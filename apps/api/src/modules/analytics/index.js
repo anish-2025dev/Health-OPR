@@ -4,7 +4,7 @@ import { validate } from '../../core/validate.js';
 import { withTenant } from '../../core/db.js';
 import { AppError, forbidden } from '../../core/errors.js';
 import { PERMISSIONS } from '../staff-access/permissions.js';
-import { addDays, monthEnd } from '../hr-attendance/calc.js';
+import { addDays, monthEnd } from '../../core/time.js';
 
 const P = PERMISSIONS;
 const MONTH = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');

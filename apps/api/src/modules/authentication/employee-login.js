@@ -2,6 +2,9 @@ import { AppError } from '../../core/errors.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { recordAudit } from '../audit/index.js';
 
+/** Owner decision 2026-11-22: at most two active employee sessions; a third sign-in ends the oldest. */
+export const MAX_EMPLOYEE_SESSIONS = 2;
+
 const SIGN_IN_STATUSES = ['active', 'on_notice'];
 
 /**
@@ -144,7 +147,9 @@ export function createEmployeeLogin({ db, otp, authService }) {
             ip: meta.ip,
             requestId: meta.requestId,
           });
-          return authService.startSession(trx, user, meta);
+          return authService.startSession(trx, user, meta, {
+            maxSessions: MAX_EMPLOYEE_SESSIONS,
+          });
         },
       );
     },

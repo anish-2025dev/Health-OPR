@@ -28,22 +28,25 @@ run recorded in §3 below.
 | **S-2** device ID optional                               | Owner decision OD-5: optional by design                                                                                                                                                                                                       | —                                                                                                                                                                                   | Closed by decision                          |
 | **S-5** owner has all permissions                        | Owner decision OD-6                                                                                                                                                                                                                           | —                                                                                                                                                                                   | Closed by decision                          |
 
+| **OD-3** two employee sessions (phase P2, branch `suntek/p2-sessions-decoupling`) | Employee OTP sign-in revokes the oldest session families so at most two stay active; the user row is locked so concurrent sign-ins can't exceed the limit; audited (`auth.session_limit_revoked`) | `sessions.test.js` (5): third sign-in ends the oldest (access and refresh 401), refresh doesn't count as a new session, audit and reason, **concurrency** (fails without the lock: 3–4 sessions), staff logins unaffected | TESTED |
+| **D-1** Ops imported HR date helpers (P2) | Helpers moved unchanged to `core/time.js`; `hr-attendance/calc.js` re-exports them; Ops modules import `core` | `product-boundaries.test.js` (no Ops→Mgt or Mgt→Ops module imports); full regression 236/236 | TESTED |
+| **D-5** `branches` mounted three times | Left as is: harmless aliases | — | Won't change |
+
 Earlier fixes (2026-11-21, commit `6789bb0`): S-A … S-E are TESTED.
 
 ## 2. Still open
 
-| Finding                                                                                      | Why open                      | Plan item      |
-| -------------------------------------------------------------------------------------------- | ----------------------------- | -------------- |
-| S-6 114 handler-checked routes not individually reviewed                                     | Large review                  | P1 (rolling)   |
-| S-8 job failures swallowed                                                                   | Not critical                  | P6             |
-| S-9 `*.code` redaction hides Postgres error codes                                            | Not critical                  | P6             |
-| S-10 dev-only `minimatch` advisory                                                           | Waiting for ESLint release    | —              |
-| S-11 GPS/device are client-reported                                                          | Documented limitation         | —              |
-| D-1 Ops imports HR date helpers; D-2/D-3 doctors ↔ departments                               | Refactor, no behaviour change | P2             |
-| D-5 `branches` router mounted three times                                                    | Low                           | P2             |
-| R-2 no staging; R-4 entitlement backfill order; R-5 role mapping; R-8 restore drill unproven | Need owner decisions/access   | §0, P0, P3     |
-| T-4 PostgreSQL 16 locally vs 17 in CI/prod; T-5 no E2E; T-6 no coverage                      | Tooling                       | P6             |
-| Migrations 14–17 status on Neon                                                              | No database access            | §0 of the plan |
+| Finding                                                                                      | Why open                                 | Plan item      |
+| -------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------- |
+| S-6 114 handler-checked routes not individually reviewed                                     | Large review                             | P1 (rolling)   |
+| S-8 job failures swallowed                                                                   | Not critical                             | P6             |
+| S-9 `*.code` redaction hides Postgres error codes                                            | Not critical                             | P6             |
+| S-10 dev-only `minimatch` advisory                                                           | Waiting for ESLint release               | —              |
+| S-11 GPS/device are client-reported                                                          | Documented limitation                    | —              |
+| D-2/D-3 doctors ↔ departments                                                                | Needs a decision on clinical departments | later          |
+| R-2 no staging; R-4 entitlement backfill order; R-5 role mapping; R-8 restore drill unproven | Need owner decisions/access              | §0, P0, P3     |
+| T-4 PostgreSQL 16 locally vs 17 in CI/prod; T-5 no E2E; T-6 no coverage                      | Tooling                                  | P6             |
+| Migrations 14–17 status on Neon                                                              | No database access                       | §0 of the plan |
 
 ## 3. Test run for these changes (2026-11-22, local PostgreSQL 16, Redis 7, Node 22.23.5)
 

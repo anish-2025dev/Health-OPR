@@ -82,6 +82,10 @@ P10 Production release (owner approval)
 
 ## P2 — Sessions and decoupling cleanup
 
+Status 2026-11-22 (branch `suntek/p2-sessions-decoupling`): OD-3 **TESTED**; D-1 **TESTED**; device
+lock unchanged pending Q-6; D-5 not changed (the extra `/mgt/branches` and `/ops/branches` mounts are
+harmless aliases of the shared router; removing them could break callers).
+
 | Item                               | Acceptance criteria                                                                                                                                                                                                                                                | Tests                                                                                                                      |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
 | OD-3 max two employee sessions     | On a successful employee sign-in, if two active sessions exist, the oldest is revoked in the same transaction (`revoke_reason = 'session_limit'`) and audited; the revoked session's refresh fails; staff logins follow the same rule only if the owner extends it | integration: 3 logins → first refresh fails, second and third work; concurrent logins never leave more than two; audit row |

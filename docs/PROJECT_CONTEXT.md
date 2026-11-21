@@ -116,12 +116,12 @@ Redis      Rate limits only (fails open; DB lockouts still protect logins).
 **Four separate kinds of login.** Each has its own token audience and key, and they are not
 interchangeable:
 
-| Who                        | How                                        | Token / cookie                                                                                                         |
-| -------------------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| Hospital staff & employees | email+password, or company code+mobile+OTP | aud `healthos`, cookie `hos_refresh` (path `/api/v1/auth`), 15-min access token, rotating refresh with reuse detection |
-| Patients                   | phone + OTP on patient website             | aud `healthos-patient`, cookie `hos_patient_refresh` (path `/api/v1/patient-auth`), 30 days                            |
-| Platform admins (operator) | email+password at `/platform`              | aud `healthos-platform`, cookie `hos_platform_refresh` (path `/api/v1/platform/auth`), 7 days                          |
-| Patient tracking link      | unguessable 16-char code in URL, no login  | shows token/position only, never names                                                                                 |
+| Who                        | How                                        | Token / cookie                                                                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hospital staff & employees | email+password, or company code+mobile+OTP | aud `healthos`, cookie `hos_refresh` (path `/api/v1/auth`), 15-min access token, rotating refresh with reuse detection; **employee OTP sign-ins: at most 2 active sessions, a third ends the oldest** (owner decision 2026-11-22) |
+| Patients                   | phone + OTP on patient website             | aud `healthos-patient`, cookie `hos_patient_refresh` (path `/api/v1/patient-auth`), 30 days                                                                                                                                       |
+| Platform admins (operator) | email+password at `/platform`              | aud `healthos-platform`, cookie `hos_platform_refresh` (path `/api/v1/platform/auth`), 7 days                                                                                                                                     |
+| Patient tracking link      | unguessable 16-char code in URL, no login  | shows token/position only, never names                                                                                                                                                                                            |
 
 CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`.
 

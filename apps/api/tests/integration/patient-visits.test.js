@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays } from '../../src/modules/hr-attendance/calc.js';
+import { addDays } from '../../src/core/time.js';
 import { localDate } from '../../src/modules/clinic/calc.js';
 
 // Deactivating or merging a patient must not leave them in any queue. Fictional people only.
