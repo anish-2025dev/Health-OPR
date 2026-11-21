@@ -45,6 +45,8 @@ export const PERMISSIONS = Object.freeze({
   CLAIMS_READ: 'claims.read',
   CLAIMS_MANAGE: 'claims.manage',
   CLAIMS_AUDIT: 'claims.audit',
+  // Finance: sees approved loans/advances only and records the payout (OD-8; never decides).
+  CLAIMS_DISBURSE: 'claims.disburse',
   // Shift change & Profile update requests
   SHIFT_REQUESTS_READ: 'shift_requests.read',
   SHIFT_REQUESTS_MANAGE: 'shift_requests.manage',
@@ -176,6 +178,9 @@ export const ROLES = Object.freeze({
       P.QUEUE_MANAGE,
     ],
   },
+  // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no
+  // unapproved requests, HR files, payroll or patient data, and cannot change HR decisions.
+  finance_manager: { label: 'Finance', permissions: [P.CLAIMS_DISBURSE] },
   employee: { label: 'Employee', permissions: [P.HOLIDAYS_READ] },
 });
 

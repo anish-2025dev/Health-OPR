@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
+import { addUser, bearer, createTenant, enableLoans, login, setupTestApp, sys } from './helpers.js';
 
 /**
  * Object-level authorization and data checks for tasks, claims, shift and profile requests,
@@ -44,6 +44,7 @@ const newEmployee = (body) =>
 
 beforeAll(async () => {
   t = await createTenant(db, 'hard');
+  await enableLoans(db, t.organization.id);
   other = await createTenant(db, 'hardb');
 
   hr = api(
@@ -177,7 +178,12 @@ describe('Claims: repayments', () => {
   it('refuses repayments above the outstanding amount and for insurance', async () => {
     const w = api(tokens.workerA);
     loanId = (
-      await w.post('/me/claims', { claimType: 'loan', requestedAmount: '500000', purpose: 'Rent' })
+      await w.post('/me/claims', {
+        claimType: 'loan',
+        requestedAmount: '500000',
+        purpose: 'Rent',
+        durationMonths: 5,
+      })
     ).body.id;
     insuranceId = (
       await w.post('/me/claims', {
@@ -191,6 +197,12 @@ describe('Claims: repayments', () => {
       200,
     );
 
+    // Paid out (Finance step, covered in loans-finance.test.js), so repayments can be recorded.
+    await sys(db, (x) =>
+      x('employee_claims')
+        .where({ id: loanId })
+        .update({ payment_status: 'paid', paid_on: '2026-01-05', repayment_start: '2026-02-01' }),
+    );
     const over = await hr.post(`/hr/claims/${loanId}/repay`, { amount: '500001' });
     expect(over.status).toBe(400);
     expect(over.body.error.code).toBe('REPAYMENT_EXCEEDS_OUTSTANDING');
@@ -420,6 +432,7 @@ describe('Owner decisions and audit fixes (2026-11-22)', () => {
       claimType: 'loan',
       requestedAmount: '100000',
       purpose: 'Own loan',
+      durationMonths: 2,
     });
     expect(mine.status).toBe(201);
     const self = await hrSelf.post(`/hr/claims/${mine.body.id}/decide`, { status: 'approved' });

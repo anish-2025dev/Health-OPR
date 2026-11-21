@@ -197,6 +197,7 @@ const METRIC_UNITS = {
  * @param {number} input.fullDayMinutes from the attendance policy (for hourly rates)
  * @param {Array}  input.policies       applicable pay policies, each with { installmentsUsed }
  * @param {Array}  input.adjustments    { kind, label, amount, reason }
+ * @param {Array}  input.loanDeductions { claimId, label, amount } amount in paise (string)
  * @param {Array}  input.statutoryLines precomputed statutory lines (Phase 11), { kind, code, label, amount, detail }
  */
 export function computePayslip(input) {
@@ -326,6 +327,17 @@ export function computePayslip(input) {
       ...s,
       amount: typeof s.amount === 'bigint' ? s.amount : toPaise(s.amount),
       source: 'statutory',
+    });
+  }
+  // 7. Loan and salary advance repayments (fixed instalments, amounts in paise strings).
+  for (const d of input.loanDeductions ?? []) {
+    lines.push({
+      kind: 'deduction',
+      code: 'LOAN',
+      label: d.label,
+      amount: BigInt(d.amount),
+      source: 'loan',
+      claimId: d.claimId,
     });
   }
   for (const a of input.adjustments ?? []) {
