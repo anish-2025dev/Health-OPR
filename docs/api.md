@@ -113,6 +113,10 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 
 ## Analytics
 
+Each product serves only its own figures: Suntek-Mgt mounts `/analytics/workforce` and
+`/analytics/owner`; Suntek-ops mounts `/analytics/clinic`. With `PRODUCT_MODE=all` (the pilot) all three
+answer as before; an Ops-only API returns `404` for workforce and owner figures.
+
 | Endpoint                                 | Permission                           | Returns                                                                                                                           |
 | ---------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                                |
@@ -120,6 +124,10 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 | `GET /analytics/owner?month=YYYY-MM`     | `organization.manage` (owner/admin)  | Employees, attendance (month), tasks, leave, financial requests, payroll of **approved** runs starting that month (paise strings) |
 
 ## Tasks, financial requests, shift and profile changes, devices
+
+**Separation of duties:** nobody can decide (or record a repayment on) their own financial request,
+shift request or profile request (`403`); leave and attendance corrections already refused this.
+`supportingDocumentUrl` must be an `https://` link (`400` otherwise).
 
 Money in financial requests is an **integer number of paise as a string** (`"2500050"` = ₹25,000.50).
 Every lookup by ID checks the caller may see that record; a record the caller may not see answers
