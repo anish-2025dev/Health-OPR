@@ -151,6 +151,7 @@ Every lookup by ID checks the caller may see that record; a record the caller ma
 | Profile requests     | `GET /hr/profile-requests` · `GET /hr/profile-requests/:id` · `POST /hr/profile-requests/:id/decide`                                                             | `profile_requests.read` / `profile_requests.manage`                                                                                                                   |
 | Devices              | `GET /me/device` · `GET /hr/employees/:id/device` · `POST /hr/employees/:id/reset-device`                                                                        | employee; `employees.read`; reset needs `employees.manage`. The device fingerprint is never returned                                                                  |
 
-Employee sign-in (`POST /auth/employee/verify-otp`) accepts `deviceFingerprint` and `deviceLabel`. The web
-app sends a random per-browser ID; the first device that signs in is registered, and another device is
-refused with `403 DEVICE_RESTRICTED` until HR resets it.
+Employee sign-in (`POST /auth/employee/verify-otp`) accepts `deviceFingerprint` and `deviceLabel`. The
+registered device is **information only** (owner decision 2026-11-22): a sign-in from a different device
+is allowed, becomes the registered device, keeps the previous one as history and is audited
+(`device.changed`). Sessions are limited to two instead (see the session limit above).
