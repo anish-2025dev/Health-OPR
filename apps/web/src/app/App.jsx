@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { AgreementsPage } from '@/features/agreements/AgreementsPage';
 import { useAuth } from '@/features/auth/auth-context';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
@@ -464,6 +465,14 @@ export function App() {
           element={
             <RequirePermission permission="organization.manage">
               <OwnerDashboardPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="agreements"
+          element={
+            <RequirePermission permission="organization.manage">
+              <AgreementsPage />
             </RequirePermission>
           }
         />

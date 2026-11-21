@@ -176,3 +176,21 @@ active, cancelled, none · cancelled → trial, active, none. Same-status update
 
 **Not enforced yet:** subscriptions are recorded but do not block any route until the enforcement
 phase (P3c).
+
+## Product agreements (owner decision OD-1)
+
+Suntek platform admins write and publish one agreement per product; engineering does not write the
+text. Published versions are immutable (database trigger) and at most one version per product is
+published. Publishing a new version retires the old one, and **every organization must accept again**.
+
+| Endpoint                                     | Who                                 | Purpose                                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /platform/products/:code/agreements`    | platform admin                      | All versions with text and status (`draft`, `published`, `retired`)                                                                                                                                                          |
+| `POST /platform/products/:code/agreements`   | platform admin                      | New draft `{ title, body }` with the next version number                                                                                                                                                                     |
+| `PATCH /platform/agreements/:id` / `DELETE`  | platform admin                      | Edit or delete a **draft** only (`409` once published)                                                                                                                                                                       |
+| `POST /platform/agreements/:id/publish`      | platform admin                      | `{ reason }`; retires the previous version                                                                                                                                                                                   |
+| `GET /platform/organizations/:id/agreements` | platform admin                      | An organization's acceptance status per product                                                                                                                                                                              |
+| `GET /agreements`                            | owner/admin (`organization.manage`) | Per product: `status` (`accepted`, `pending`, `not_published`), the current text, the acceptance, `lastAcceptedVersion`, `canAccept`                                                                                         |
+| `POST /agreements/:id/accept`                | **organization owner role only**    | `{ version }` must equal the current published version (`409 AGREEMENT_VERSION_CHANGED` / `AGREEMENT_NOT_CURRENT`). Records user, time, IP, user agent and a SHA-256 of the text; idempotent; audited (`agreement.accepted`) |
+
+**Not enforced yet:** an unaccepted agreement does not block the product until the enforcement phase (P3c).

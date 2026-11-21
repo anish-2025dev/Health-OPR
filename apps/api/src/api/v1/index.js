@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { subscriptionsRouter } from '../../modules/subscriptions/routes.js';
+import { agreementsRouter } from '../../modules/agreements/routes.js';
 import { startIntervalJob } from '../../core/jobs.js';
 import { healthRouter } from './health.routes.js';
 import { createAuthService } from '../../modules/authentication/auth.service.js';
@@ -83,6 +84,7 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
   router.use('/users', authenticate, usersRouter({ db }));
   router.use('/audit-logs', authenticate, auditRouter({ db }));
   router.use('/subscriptions', authenticate, subscriptionsRouter({ db }));
+  router.use('/agreements', authenticate, agreementsRouter({ db }));
 
   // 2. Instantiate & Mount Decoupled Domain Routers Based on PRODUCT_MODE
   const productMode = config.PRODUCT_MODE || 'all';

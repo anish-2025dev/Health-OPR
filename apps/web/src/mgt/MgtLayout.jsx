@@ -55,6 +55,7 @@ const MGT_NAV = [
   { to: '/holidays', label: 'Holidays', permission: 'holidays.read' },
   { to: '/company-setup', label: 'Company setup', permission: 'org_structure.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.read' },
+  { to: '/agreements', label: 'Agreements', permission: 'organization.manage' },
   { to: '/users', label: 'Users & roles', permission: 'users.read' },
   { to: '/audit', label: 'Audit log', permission: 'audit.read' },
 ];
