@@ -1,3 +1,4 @@
+import { postPayrollRepayments } from '../hr-claims/loans.js';
 import { Router } from 'express';
 import { csvCell } from '../../core/csv.js';
 import { z } from 'zod';
@@ -949,6 +950,12 @@ export function payrollRouter({ db }) {
         .count({ n: '*' })
         .first();
       if (Number(count.n) === 0) throw conflict('EMPTY_RUN', 'This payroll has no employees');
+      // Loan/advance deductions on these payslips become repayments in the same transaction.
+      const loanRepayments = await postPayrollRepayments(trx, {
+        organizationId: req.auth.organizationId,
+        run,
+        actorUserId: req.auth.userId,
+      });
       await trx('payroll_runs').where({ id: run.id }).update({
         status: 'approved',
         approved_by_user_id: req.auth.userId,
@@ -959,7 +966,7 @@ export function payrollRouter({ db }) {
         action: 'payroll.run_approved',
         entityType: 'payroll_run',
         entityId: run.id,
-        metadata: { confirm: body.confirm, employees: Number(count.n) },
+        metadata: { confirm: body.confirm, employees: Number(count.n), loanRepayments },
       });
       // Tell each employee their payslip is ready (in-app; amounts stay on the payslip).
       const employeeIds = await trx('payroll_items')

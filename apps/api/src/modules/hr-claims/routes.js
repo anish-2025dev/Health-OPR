@@ -13,6 +13,8 @@ import {
   submitClaim,
 } from './service.js';
 import { calculateClaimStats } from './calc.js';
+import { LOAN_TYPES, getLoanSettings, presentLoanSettings, recordPayout } from './loans.js';
+import { recordAudit, auditContext } from '../audit/index.js';
 
 const P = PERMISSIONS;
 
@@ -59,8 +61,31 @@ const decideClaimSchema = z
     status: z.enum(['approved', 'rejected']),
     decisionComment: z.string().trim().max(1000).optional(),
     approvedAmount: amountSchema.optional(),
+    // Loans and salary advances: number of monthly payroll deductions (HR decides at approval).
+    approvedMonths: z.number().int().min(1).max(120).optional(),
   })
   .strict();
+
+const limitSchema = amountSchema.nullable();
+const loanSettingsSchema = z
+  .object({
+    loans: z.object({ enabled: z.boolean(), hrLimit: limitSchema }).strict(),
+    advances: z.object({ enabled: z.boolean(), hrLimit: limitSchema }).strict(),
+  })
+  .strict()
+  .refine(
+    (v) =>
+      (!v.loans.enabled || BigInt(v.loans.hrLimit ?? 0) > 0n) &&
+      (!v.advances.enabled || BigInt(v.advances.hrLimit ?? 0) > 0n),
+    { message: 'Set an HR approval limit above zero before switching an option on' },
+  );
+
+const payoutSchema = z.union([
+  z.object({ expectedPaymentDate: DATE }).strict(),
+  z.object({ paidOn: DATE, reference: z.string().trim().min(2).max(100) }).strict(),
+]);
+
+const isOwner = (auth) => auth.roleKeys?.includes('organization_owner');
 
 const repayClaimSchema = z
   .object({
@@ -80,6 +105,105 @@ const listQuerySchema = z.object({
 
 export function claimsRouter({ db }) {
   const router = Router();
+
+  // Loan and advance options: everyone who works with claims can read them; only the owner changes them.
+  router.get('/loan-settings', async (req, res) => {
+    if (!isOwner(req.auth) && !req.auth.permissions.has(P.CLAIMS_READ)) throw forbidden();
+    const orgId = req.auth.organizationId;
+    const s = await withTenant(db, orgId, (trx) => getLoanSettings(trx, orgId));
+    res.json({ ...presentLoanSettings(s), canChange: isOwner(req.auth) });
+  });
+
+  router.put('/loan-settings', async (req, res) => {
+    if (!isOwner(req.auth)) throw forbidden('Only an organization owner can change loan settings');
+    const body = validate(loanSettingsSchema, req.body);
+    const orgId = req.auth.organizationId;
+    const s = await withTenant(db, orgId, async (trx) => {
+      const [row] = await trx('organizations')
+        .where({ id: orgId })
+        .update({
+          loans_enabled: body.loans.enabled,
+          loan_hr_limit: body.loans.hrLimit,
+          advances_enabled: body.advances.enabled,
+          advance_hr_limit: body.advances.hrLimit,
+          updated_at: trx.fn.now(),
+        })
+        .returning(['loans_enabled', 'advances_enabled', 'loan_hr_limit', 'advance_hr_limit']);
+      await recordAudit(trx, {
+        ...auditContext(req),
+        action: 'loan_settings.changed',
+        entityType: 'organization',
+        entityId: orgId,
+        metadata: presentLoanSettings(row),
+      });
+      return row;
+    });
+    res.json({ ...presentLoanSettings(s), canChange: true });
+  });
+
+  // Finance: approved loans/advances only, with the minimum fields needed to pay them.
+  router.get('/payouts', requirePermission(P.CLAIMS_DISBURSE), async (req, res) => {
+    const { status } = validate(
+      z.object({ status: z.enum(['open', 'paid', 'all']).default('open') }),
+      req.query,
+    );
+    const orgId = req.auth.organizationId;
+    const rows = await withTenant(db, orgId, (trx) => {
+      const q = baseClaimQuery(trx, orgId)
+        .where('c.status', 'approved')
+        .whereIn('c.claim_type', LOAN_TYPES)
+        .orderBy('c.decided_at');
+      if (req.auth.branchIds !== null) q.whereIn('e.branch_id', req.auth.branchIds);
+      if (status === 'open') q.whereIn('c.payment_status', ['awaiting_payment', 'scheduled']);
+      if (status === 'paid') q.where('c.payment_status', 'paid');
+      return q;
+    });
+    res.json({
+      data: rows.map((c) => ({
+        id: c.id,
+        claimType: c.claim_type,
+        employee: { fullName: c.employee_name, employeeNumber: c.employee_number },
+        approvedAmount: String(c.approved_amount),
+        approvedMonths: c.approved_months,
+        instalmentAmount: c.instalment_amount ? String(c.instalment_amount) : null,
+        approvedAt: c.decided_at,
+        approvedBy: c.decider_name,
+        status: c.payment_status,
+        expectedPaymentDate: c.expected_payment_date,
+        paidOn: c.paid_on,
+        reference: c.payment_reference,
+        repaymentStartsOn: c.repayment_start,
+      })),
+    });
+  });
+
+  router.post('/:id/payout', requirePermission(P.CLAIMS_DISBURSE), async (req, res) => {
+    if (!isUuid(req.params.id)) throw notFound();
+    const body = validate(payoutSchema, req.body);
+    const orgId = req.auth.organizationId;
+    const claim = await withTenant(db, orgId, async (trx) => {
+      await trx('employee_claims')
+        .where({ organization_id: orgId, id: req.params.id })
+        .forUpdate()
+        .first('id');
+      const c = await getClaimById(trx, orgId, req.params.id);
+      // Finance never sees pending, rejected or non-loan requests.
+      if (c.status !== 'approved' || !LOAN_TYPES.includes(c.claim_type)) throw notFound();
+      if (req.auth.branchIds !== null && !req.auth.branchIds.includes(c.branch_id))
+        throw notFound();
+      assertNotOwnRequest(req.auth, c);
+      await recordPayout(trx, orgId, c, body, req.auth);
+      return getClaimById(trx, orgId, c.id);
+    });
+    res.json({
+      id: claim.id,
+      status: claim.payment_status,
+      expectedPaymentDate: claim.expected_payment_date,
+      paidOn: claim.paid_on,
+      reference: claim.payment_reference,
+      repaymentStartsOn: claim.repayment_start,
+    });
+  });
 
   // HR / Owner list all claims
   router.get('/', requirePermission(P.CLAIMS_READ), async (req, res) => {
@@ -166,7 +290,7 @@ export function claimsRouter({ db }) {
         throw forbidden();
       }
       assertNotOwnRequest(req.auth, c);
-      return decideClaim(trx, orgId, req.params.id, body, req.auth.userId);
+      return decideClaim(trx, orgId, req.params.id, body, req.auth);
     });
 
     res.json(presentClaim(claim));
@@ -203,6 +327,17 @@ export function selfClaimsRouter({ db }) {
     if (!req.auth.employee) throw notFound('No employee profile linked to this login');
     return req.auth.employee.id;
   };
+
+  // Which request types the owner has switched on (the form hides the others).
+  router.get('/options', async (req, res) => {
+    requireEmployee(req);
+    const orgId = req.auth.organizationId;
+    const s = await withTenant(db, orgId, (trx) => getLoanSettings(trx, orgId));
+    res.json({
+      loansEnabled: Boolean(s?.loans_enabled),
+      advancesEnabled: Boolean(s?.advances_enabled),
+    });
+  });
 
   // Employee list own claims
   router.get('/', async (req, res) => {

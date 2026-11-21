@@ -1,5 +1,6 @@
 import { notFound, AppError, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
+import { assertRequestAllowed, isLoanType, loanApproval } from './loans.js';
 
 export function presentClaim(c) {
   const approved = c.approved_amount ? BigInt(c.approved_amount) : 0n;
@@ -22,6 +23,17 @@ export function presentClaim(c) {
     repaidAmount: String(c.repaid_amount || '0'),
     outstandingAmount: String(outstanding),
     repaymentComplete: Boolean(c.repayment_complete),
+    approvedMonths: c.approved_months ?? null,
+    instalmentAmount: c.instalment_amount ? String(c.instalment_amount) : null,
+    payment: c.payment_status
+      ? {
+          status: c.payment_status,
+          expectedDate: c.expected_payment_date ?? null,
+          paidOn: c.paid_on ?? null,
+          reference: c.payment_reference ?? null,
+          repaymentStartsOn: c.repayment_start ?? null,
+        }
+      : null,
     employee: c.employee_id
       ? {
           id: c.employee_id,
@@ -73,6 +85,7 @@ export async function submitClaim(trx, orgId, employeeId, data) {
     .whereIn('employment_status', ['active', 'on_notice'])
     .first('id', 'branch_id');
   if (!emp) throw notFound('Active employee not found');
+  await assertRequestAllowed(trx, orgId, data.claimType);
 
   if (data.idempotencyKey) {
     const existing = await trx('employee_claims')
@@ -125,7 +138,8 @@ async function lockClaim(trx, orgId, claimId) {
     .first('id');
 }
 
-export async function decideClaim(trx, orgId, claimId, decision, actorUserId) {
+export async function decideClaim(trx, orgId, claimId, decision, auth) {
+  const actorUserId = auth.userId;
   await lockClaim(trx, orgId, claimId);
   const claim = await getClaimById(trx, orgId, claimId);
   if (claim.status !== 'pending') {
@@ -140,7 +154,14 @@ export async function decideClaim(trx, orgId, claimId, decision, actorUserId) {
     updated_at: trx.fn.now(),
   };
 
-  if (decision.status === 'approved') {
+  if (isLoanType(claim.claim_type)) {
+    if (!auth.roleKeys?.includes('hr_manager')) {
+      throw new AppError(403, 'HR_ONLY', 'Only HR can decide loan and salary advance requests');
+    }
+    if (decision.status === 'approved') {
+      Object.assign(patch, await loanApproval(trx, orgId, claim, decision, auth));
+    }
+  } else if (decision.status === 'approved') {
     patch.approved_amount = decision.approvedAmount || claim.requested_amount || 0;
   }
 
@@ -155,6 +176,8 @@ export async function decideClaim(trx, orgId, claimId, decision, actorUserId) {
     metadata: {
       status: decision.status,
       approvedAmount: patch.approved_amount,
+      approvedMonths: patch.approved_months,
+      approvalLimit: patch.approval_limit,
       claimType: claim.claim_type,
       employeeId: claim.employee_id,
     },
@@ -169,8 +192,11 @@ export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUse
   if (claim.status !== 'approved') {
     throw new AppError(400, 'CLAIM_NOT_APPROVED', 'Can only record repayment for approved claims');
   }
-  if (!['loan', 'salary_advance'].includes(claim.claim_type)) {
+  if (!isLoanType(claim.claim_type)) {
     throw new AppError(400, 'NOT_REPAYABLE', 'Repayments apply only to loans and salary advances');
+  }
+  if (claim.payment_status !== 'paid') {
+    throw new AppError(400, 'NOT_PAID_OUT', 'Nothing can be repaid before the money is paid out');
   }
 
   const approved = BigInt(claim.approved_amount || 0);
@@ -199,6 +225,14 @@ export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUse
     repayment_complete: isComplete,
     updated_at: trx.fn.now(),
   });
+  await trx('claim_repayments').insert({
+    organization_id: orgId,
+    claim_id: claimId,
+    employee_id: claim.employee_id,
+    amount: additional.toString(),
+    source: 'manual',
+    recorded_by_user_id: actorUserId,
+  });
 
   await recordAudit(trx, {
     organizationId: orgId,
@@ -207,6 +241,7 @@ export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUse
     entityType: 'employee_claim',
     entityId: claimId,
     metadata: {
+      source: 'manual',
       additionalRepayment: additional.toString(),
       totalRepaid: newRepaid.toString(),
       repaymentComplete: isComplete,

@@ -348,7 +348,56 @@ export function analyticsRouter({
       // 11.5 Financial Analytics
       const claims = await trx('employee_claims')
         .where('organization_id', org)
-        .select('claim_type', 'status', 'approved_amount', 'repaid_amount', 'requested_amount');
+        .select(
+          'claim_type',
+          'status',
+          'approved_amount',
+          'repaid_amount',
+          'requested_amount',
+          'payment_status',
+        );
+      // Loans and advances for the owner (owner decision 2026-11-21: owners watch, HR approves).
+      const lending = {
+        loan: { awaitingPayout: 0, awaitingPayoutAmount: 0n, paidOut: 0n, outstanding: 0n },
+        salary_advance: {
+          awaitingPayout: 0,
+          awaitingPayoutAmount: 0n,
+          paidOut: 0n,
+          outstanding: 0n,
+        },
+      };
+      for (const c of claims) {
+        const l = lending[c.claim_type];
+        if (!l || c.status !== 'approved') continue;
+        const amount = BigInt(c.approved_amount || 0);
+        if (c.payment_status === 'paid') {
+          l.paidOut += amount;
+          const rep = BigInt(c.repaid_amount || 0);
+          l.outstanding += amount > rep ? amount - rep : 0n;
+        } else if (c.payment_status) {
+          l.awaitingPayout += 1;
+          l.awaitingPayoutAmount += amount;
+        }
+      }
+      // Payroll deductions count in their payroll month; manual repayments when they were recorded.
+      const recovered = await trx('claim_repayments')
+        .where({ organization_id: org })
+        .first(
+          trx.raw(
+            "coalesce(sum(amount) FILTER (WHERE source = 'payroll' AND period_start BETWEEN ? AND ?), 0)::text AS payroll",
+            [from, to],
+          ),
+          trx.raw(
+            "coalesce(sum(amount) FILTER (WHERE source = 'manual' AND created_at >= ?::date AND created_at < ?::date + 1), 0)::text AS manual",
+            [from, to],
+          ),
+        );
+      const presentLending = (l) => ({
+        awaitingPayout: l.awaitingPayout,
+        awaitingPayoutAmount: l.awaitingPayoutAmount.toString(),
+        paidOutAmount: l.paidOut.toString(),
+        outstandingAmount: l.outstanding.toString(),
+      });
       let totalClaims = claims.length;
       let approvedLoansCount = 0;
       let totalApprovedLoanAmount = 0n;
@@ -423,6 +472,13 @@ export function analyticsRouter({
           approvedLoansCount,
           totalApprovedLoanAmount: totalApprovedLoanAmount.toString(),
           totalOutstandingLoanAmount: totalOutstandingLoanAmount.toString(),
+          loans: presentLending(lending.loan),
+          advances: presentLending(lending.salary_advance),
+          // Paise recovered in the selected month (payroll deductions and manual repayments).
+          recoveredThisMonth: {
+            payroll: recovered?.payroll ?? '0',
+            manual: recovered?.manual ?? '0',
+          },
         },
         payrollAnalytics: {
           runsCount: n(payroll?.runs),

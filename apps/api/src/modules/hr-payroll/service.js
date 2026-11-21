@@ -1,3 +1,4 @@
+import { dueLoanDeductions } from '../hr-claims/loans.js';
 import { addDays, monthEnd } from '../hr-attendance/calc.js';
 import { buildMonth, getPolicy, loadEmployee, todayFor } from '../hr-attendance/service.js';
 import { attendanceMetrics, computePayslip } from './engine.js';
@@ -218,7 +219,15 @@ export async function calculateRun(trx, { organizationId, run }) {
       settings,
     });
 
+    const loanDeductions = await dueLoanDeductions(
+      trx,
+      organizationId,
+      employeeId,
+      run.period_start,
+    );
+
     const inputs = {
+      loanDeductions,
       components,
       structureAmounts: structure.amounts,
       settings,

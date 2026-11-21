@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
+import { addUser, bearer, createTenant, enableLoans, login, setupTestApp, sys } from './helpers.js';
 
 const { app, db, sms } = setupTestApp();
 
 let t;
 let other;
 let hr;
+let finance;
 let worker;
 let workerToken;
 let otherWorkerToken;
@@ -31,8 +32,13 @@ beforeAll(async () => {
   t = await createTenant(db, 'clm');
   other = await createTenant(db, 'clmb');
 
+  await enableLoans(db, t.organization.id);
   const hrUser = await addUser(db, t.organization.id, ['hr_manager'], 'hr');
   hr = api((await login(app, hrUser.email)).token);
+  finance = api(
+    (await login(app, (await addUser(db, t.organization.id, ['finance_manager'], 'fin')).email))
+      .token,
+  );
 
   const workerRes = await hr.post('/hr/employees', {
     fullName: 'Clara Claimant',
@@ -137,6 +143,18 @@ describe('Employee Financial Claims & Loans Integration Tests (§9)', () => {
   });
 
   it('HR can record repayments and system tracks outstanding balance', async () => {
+    // Nothing can be repaid before Finance records the payout.
+    const early = await hr.post(`/hr/claims/${loanClaimId}/repay`, { amount: '1000000' });
+    expect(early.status).toBe(400);
+    expect(early.body.error.code).toBe('NOT_PAID_OUT');
+    expect(
+      (
+        await finance.post(`/hr/claims/${loanClaimId}/payout`, {
+          paidOn: '2026-03-10',
+          reference: 'UTR-TEST-0001',
+        })
+      ).status,
+    ).toBe(200);
     // Record partial repayment of 10,000 INR (1,000,000 paise)
     const partialRes = await hr.post(`/hr/claims/${loanClaimId}/repay`, {
       amount: '1000000',

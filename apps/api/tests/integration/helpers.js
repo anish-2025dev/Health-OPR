@@ -117,3 +117,18 @@ export async function login(app, email, password = PASSWORD) {
 }
 
 export const bearer = (token) => ({ Authorization: `Bearer ${token}` });
+
+/** Switches loans and salary advances on with HR limits in paise (owner settings; P5). */
+export const enableLoans = (
+  db,
+  organizationId,
+  { loanLimit = '10000000', advanceLimit = '5000000' } = {},
+) =>
+  sys(db, (x) =>
+    x('organizations').where({ id: organizationId }).update({
+      loans_enabled: true,
+      advances_enabled: true,
+      loan_hr_limit: loanLimit,
+      advance_hr_limit: advanceLimit,
+    }),
+  );
