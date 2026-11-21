@@ -1,11 +1,16 @@
 import { describe, expect, it, vi } from 'vitest';
 import pino from 'pino';
 import { Writable } from 'node:stream';
-import { createJobRunner } from '../src/core/jobs.js';
+import {
+  JOB_ALERT_AFTER,
+  backgroundJobsHealth,
+  createJobRunner,
+  resetJobStates,
+} from '../src/core/jobs.js';
 import { dbDiagnostics } from '../src/core/middleware.js';
 import { REDACT_PATHS } from '../src/core/logger.js';
 
-const fakeLogger = () => ({ info: vi.fn(), error: vi.fn() });
+const fakeLogger = () => ({ info: vi.fn(), error: vi.fn(), fatal: vi.fn() });
 
 describe('background jobs (S-8)', () => {
   it('logs each failure with a consecutive count, never throws, and logs recovery', async () => {
@@ -30,6 +35,34 @@ describe('background jobs (S-8)', () => {
     );
     await tick();
     expect(logger.info).toHaveBeenCalledTimes(1);
+  });
+
+  it('raises an alert after repeated failures and reports it in readiness until it recovers', async () => {
+    resetJobStates();
+    const logger = fakeLogger();
+    let fail = true;
+    const tick = createJobRunner({
+      name: 'expiry',
+      logger,
+      run: async () => {
+        if (fail) throw new Error('provider down');
+      },
+    });
+    for (let i = 1; i < JOB_ALERT_AFTER; i++) await tick();
+    expect(logger.fatal).not.toHaveBeenCalled();
+    expect(backgroundJobsHealth()).toBe('ok');
+    await tick();
+    expect(logger.fatal).toHaveBeenCalledWith(
+      { alert: 'background_job_failing', job: 'expiry', consecutiveFailures: JOB_ALERT_AFTER },
+      'ALERT: background job keeps failing',
+    );
+    expect(backgroundJobsHealth()).toBe('failing');
+    // Not on every failure: again only after another JOB_ALERT_AFTER failures.
+    await tick();
+    expect(logger.fatal).toHaveBeenCalledTimes(1);
+    fail = false;
+    await tick();
+    expect(backgroundJobsHealth()).toBe('ok');
   });
 });
 

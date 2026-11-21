@@ -49,7 +49,7 @@ P2 Sessions + decoupling cleanup ──────┤  needs Q-6
 P3 Products, subscriptions, agreements ┤  needs Q-1, Q-2, Q-3, Q-17; precedes entitlement enforcement
 P4 WhatsApp employee OTP ──────────────┤  TESTED (needs Meta template approval to go live)
 P5 Finance handoff for loans/advances ─┤  TESTED (P5a API, P5b screens)
-P6 Operations hardening ───────────────┤  independent
+P6 Operations hardening ───────────────┤  TESTED
 P7 HRMS SRS gaps ──────────────────────┤  some need file storage (Q-4, Q-5)
 P8 Hospital gaps (patient phone change)┘  TESTED
 P9 Entitlement enforcement + dynamic navigation (after P3 backfill observed in staging)
@@ -143,9 +143,20 @@ switched-on types and shows payout/deduction status, owner dashboard loan figure
 
 ## P6 — Operations hardening
 
-Status 2026-11-22 (branch `suntek/p6-ops-hardening`): S-8 and S-9 **TESTED**. Still to do: PostgreSQL 17
-locally (T-4), Playwright E2E (T-5), coverage (T-6), `npm audit` + Semgrep in CI, alert rule for
-repeated job failures.
+Status 2026-11-22 (branch `suntek/p6-ops-hardening`): S-8 and S-9 **TESTED**.
+
+Status 2026-11-21 (branch `suntek/p6-ops-hardening-2`): **TESTED**.
+
+- T-4: `docker-compose.yml` and CI already run PostgreSQL 17 (the integration tests run on it in CI).
+- T-5: Playwright journeys in `e2e/` (employee code sign-in and loan request, HR approval within the
+  limit, owner loan settings, patient sign-in + join + registration) on a throwaway database; CI job
+  `e2e`.
+- T-6: coverage reports (API integration 81% lines, web 32%) with floors that fail CI if coverage drops.
+- CI `security` job: `npm audit --audit-level=high` and project Semgrep rules in `.semgrep/` (blocking);
+  Semgrep registry rules report-only until triaged. The new rules found float arithmetic on money in the
+  late-penalty calculation and the salary-structure list; both now use exact paise (`core/money.js`).
+- Repeated job failures: fatal-level `alert: background_job_failing` after 3 consecutive failures and
+  `backgroundJobs` in `/health/ready`.
 
 Job failure logging/alerts (S-8), precise OTP redaction (S-9), PostgreSQL 17 locally (T-4), Playwright
 E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgrep in CI.

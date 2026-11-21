@@ -10,23 +10,9 @@ export const ENGINE_VERSION = 'payroll-engine/1';
 
 // ------------------------------------------------------------------ exact arithmetic
 
-/** "12345.6" -> 1234560n (paise). */
-export function toPaise(value) {
-  const s = String(value ?? '0').trim();
-  if (!/^-?\d+(\.\d{1,2})?$/.test(s)) throw new Error(`Invalid money amount: ${s}`);
-  const negative = s.startsWith('-');
-  const [rupees, paise = ''] = s.replace('-', '').split('.');
-  const v = BigInt(rupees) * 100n + BigInt(paise.padEnd(2, '0'));
-  return negative ? -v : v;
-}
-
-/** 1234560n -> "12345.60" */
-export function fromPaise(p) {
-  const negative = p < 0n;
-  const abs = negative ? -p : p;
-  const s = `${abs / 100n}.${String(abs % 100n).padStart(2, '0')}`;
-  return negative ? `-${s}` : s;
-}
+// Exact money helpers live in core/money.js (shared with attendance penalties).
+export { fromPaise, toPaise } from '../../core/money.js';
+import { fromPaise, toPaise } from '../../core/money.js';
 
 /** Fraction from a decimal string/number with up to `scale` decimals: "12.5" -> { num: 125n, den: 10n }. */
 export function decimalFraction(value, scale = 4) {

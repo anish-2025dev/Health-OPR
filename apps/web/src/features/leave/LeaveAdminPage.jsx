@@ -18,7 +18,7 @@ import { MonthPicker } from '@/features/attendance/MonthView';
 import { REQUEST_TONE } from './format';
 
 const fmtDays = (n) =>
-  n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1);
+  n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
 
 function Requests() {
   const queryClient = useQueryClient();

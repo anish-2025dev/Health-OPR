@@ -46,6 +46,14 @@ jobs:
 
       - run: npm ci
       - run: npm test
+      - name: Web coverage (fails below the floor in apps/web/vite.config.js)
+        run: npm run test:coverage --workspace apps/web
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-web
+          path: apps/web/coverage
+          retention-days: 14
 
   test-domains:
     name: Unit tests (${{ matrix.domain }})
@@ -113,8 +121,15 @@ jobs:
       - name: Apply migrations to a throwaway database
         run: npm run db:migrate
 
-      - name: Integration tests (auth, tenant isolation, RLS, permissions)
-        run: npm run test:integration --workspace apps/api
+      - name: Integration tests with coverage (auth, tenant isolation, RLS, permissions)
+        run: npm run test:integration:coverage --workspace apps/api
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverage-api-integration
+          path: apps/api/coverage/integration
+          retention-days: 14
 
       - name: API readiness smoke test
         run: |
@@ -135,3 +150,60 @@ jobs:
       - name: gitleaks
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 detect --source /repo --redact --verbose
+
+  # Dependency and code security checks (P6). Blocking: high/critical advisories and the project's own
+  # rules in .semgrep/ (AGENTS.md hard rules). Report-only for now: Semgrep registry rules, until their
+  # first results are triaged.
+  security:
+    name: Security scan (npm audit, Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: npm audit (high and critical fail the build)
+        run: npm audit --audit-level=high
+      - name: Semgrep project rules (.semgrep/)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \
+            semgrep scan --config .semgrep/ --error --metrics=off apps
+      - name: Semgrep registry rules (report only)
+        continue-on-error: true
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \
+            semgrep scan --config p/javascript --config p/nodejsscan --config p/react \
+            --metrics=off --error apps
+
+  # Browser tests of the critical journeys (P6, T-5): real API + staff app + patient website on a
+  # throwaway database (fictional data only).
+  e2e:
+    name: End-to-end journeys (Playwright)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Start PostgreSQL and Redis with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - run: npm ci
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: Seed the E2E database and run the journeys
+        run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: e2e-report
+          path: |
+            e2e/report
+            test-results
+          retention-days: 14

@@ -4,14 +4,15 @@ How to run HealthOS day to day once it is deployed ([deployment guide](../deploy
 
 ## Monitoring
 
-| What                             | How                                                                                                                                            | Alert when                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| API alive                        | Render health check on `GET /api/v1/health` (built in; Render restarts failing instances)                                                      | Render emails on failed deploys or health checks |
-| API can reach database and Redis | External uptime monitor (for example UptimeRobot or Better Stack) on `GET /api/v1/health/ready` every 1–5 minutes                              | Status is not 200 for 2 checks in a row          |
-| Websites up                      | Uptime monitor on both website URLs                                                                                                            | Not 200                                          |
-| Errors                           | Render → healthos-api → Logs. Search `"level":50` (error) or `"level":60` (fatal). Every response has an `x-request-id`; search the log for it | Spikes in errors                                 |
-| SMS / WhatsApp                   | Staff app → **WhatsApp & SMS** → Recent appointment confirmations; API logs warn on send failures                                              | Many `failed` rows                               |
-| Disk / database size             | Neon dashboard                                                                                                                                 | Near your plan's limit                           |
+| What                             | How                                                                                                                                                                                   | Alert when                                                       |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| API alive                        | Render health check on `GET /api/v1/health` (built in; Render restarts failing instances)                                                                                             | Render emails on failed deploys or health checks                 |
+| API can reach database and Redis | External uptime monitor (for example UptimeRobot or Better Stack) on `GET /api/v1/health/ready` every 1–5 minutes                                                                     | Status is not 200 for 2 checks in a row                          |
+| Websites up                      | Uptime monitor on both website URLs                                                                                                                                                   | Not 200                                                          |
+| Errors                           | Render → healthos-api → Logs. Search `"level":50` (error) or `"level":60` (fatal). Every response has an `x-request-id`; search the log for it                                        | Spikes in errors                                                 |
+| SMS / WhatsApp                   | Staff app → **WhatsApp & SMS** → Recent appointment confirmations; API logs warn on send failures                                                                                     | Many `failed` rows                                               |
+| Background jobs                  | Logs: alert rule on `"alert":"background_job_failing"` (logged at fatal level after 3 failures in a row, again every 3). `GET /api/v1/health/ready` shows `backgroundJobs: "failing"` | Any alert line; recovery is logged as `background job recovered` |
+| Disk / database size             | Neon dashboard                                                                                                                                                                        | Near your plan's limit                                           |
 
 Logs never contain passwords, OTPs, tokens, bank details or full identity numbers. Request bodies are
 not logged.

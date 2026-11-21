@@ -17,7 +17,7 @@ import { fmtDate } from '@/features/attendance/format';
 
 import { REQUEST_TONE } from './format';
 const fmtDays = (n) =>
-  n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1);
+  n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
 
 export function BalanceCards({ balances }) {
   return (

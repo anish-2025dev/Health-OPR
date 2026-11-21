@@ -105,8 +105,9 @@ function GeofenceForm({ branch, onDone }) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
-        setLat(pos.coords.latitude.toFixed(6));
-        setLng(pos.coords.longitude.toFixed(6));
+        // Map coordinates, not money.
+        setLat(pos.coords.latitude.toFixed(6)); // nosemgrep: no-float-money
+        setLng(pos.coords.longitude.toFixed(6)); // nosemgrep: no-float-money
         setFix(Math.round(pos.coords.accuracy));
       },
       (err) => {

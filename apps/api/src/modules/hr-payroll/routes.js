@@ -415,12 +415,12 @@ export function payrollRouter({ db }) {
         const monthly = s
           ? components
               .filter((c) => c.kind === 'earning' && c.calc === 'fixed' && s.amounts[c.id])
-              .reduce((a, c) => a + Number(s.amounts[c.id]), 0)
+              .reduce((a, c) => a + toPaise(s.amounts[c.id]), 0n)
           : null;
         out.push({
           employee: { id: e.id, fullName: e.full_name, employeeNumber: e.employee_number },
           structure: s,
-          fixedEarnings: monthly === null ? null : monthly.toFixed(2),
+          fixedEarnings: monthly === null ? null : fromPaise(monthly),
         });
       }
       return out;

@@ -1,3 +1,4 @@
+import { fromPaise, toPaise } from '../../core/money.js';
 import {
   localParts,
   zonedToUtc,
@@ -135,9 +136,6 @@ export function computeDay({
 
 // ------------------------------------------------------------------ late penalty
 
-const toPaise = (amount) => Math.round(Number(amount) * 100);
-const fromPaise = (paise) => (paise / 100).toFixed(2);
-
 /**
  * Monthly late penalty from the policy (requirements §2.1). Amounts are returned as decimal strings and
  * computed in integer paise, never floating-point rupees.
@@ -153,7 +151,10 @@ export function latePenalty(policy, lateCount) {
   };
   switch (policy.latePenaltyMode) {
     case 'fixed_amount':
-      return { ...result, amount: fromPaise(penalized * toPaise(policy.latePenaltyAmount ?? 0)) };
+      return {
+        ...result,
+        amount: fromPaise(BigInt(penalized) * toPaise(policy.latePenaltyAmount ?? '0')),
+      };
     case 'half_day_per_n':
       return { ...result, deductionDays: Math.floor(penalized / policy.latePenaltyEveryN) * 0.5 };
     case 'full_day_per_n':

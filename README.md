@@ -194,22 +194,26 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 
 ## Everyday commands
 
-| Command                                         | What it does                                                                        |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `make up` / `make down`                         | Start / stop PostgreSQL and Redis (your data is kept)                               |
-| `make dev`                                      | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload |
-| `make migrate` / `make rollback`                | Apply / undo database migrations                                                    |
-| `npm run seed:demo`                             | Create a demo hospital with fictional data (`-- --slug other` for another one)      |
-| `npm run org:create --workspace apps/api -- …`  | Create a real organization and its owner login                                      |
-| `make test`                                     | Run all 187 automated unit tests across API and Web                                 |
-| `npm run test:mgt`                              | Run Suntek-Mgt domain unit tests (API + Web)                                        |
-| `npm run test:ops`                              | Run Suntek-ops domain unit tests (API + Web)                                        |
-| `npm run test:platform`                         | Run Platform Console domain unit tests (API + Web)                                  |
-| `npm run build:all`                             | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)        |
-| `npm run test:integration --workspace apps/api` | API tests against a real PostgreSQL test database (`make up` first)                 |
-| `make lint`                                     | ESLint and Prettier checks                                                          |
-| `npm run build`                                 | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)    |
-| `docker compose down -v`                        | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)    |
+| Command                                                  | What it does                                                                                      |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                             |
+| `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload               |
+| `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                  |
+| `npm run seed:demo`                                      | Create a demo hospital with fictional data (`-- --slug other` for another one)                    |
+| `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                    |
+| `make test`                                              | Run the automated unit tests across API and Web                                                   |
+| `npm run test:mgt`                                       | Run Suntek-Mgt domain unit tests (API + Web)                                                      |
+| `npm run test:ops`                                       | Run Suntek-ops domain unit tests (API + Web)                                                      |
+| `npm run test:platform`                                  | Run Platform Console domain unit tests (API + Web)                                                |
+| `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                      |
+| `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                               |
+| `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
+| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`)                                            |
+| `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
+| `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
+| `make lint`                                              | ESLint and Prettier checks                                                                        |
+| `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
+| `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |
 
 Before committing, everything below must pass (CI runs the same):
 

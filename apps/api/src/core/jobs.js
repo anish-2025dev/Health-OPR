@@ -1,20 +1,50 @@
 /**
  * Background jobs (S-8): a failing run is logged with the job name and the number of consecutive
- * failures (so repeated failures can be alerted on), and the job keeps running; recovery is logged too.
- * A job must never crash the API process.
+ * failures, and the job keeps running; recovery is logged too. A job must never crash the API process.
+ *
+ * Alerting: after JOB_ALERT_AFTER consecutive failures (and every JOB_ALERT_AFTER failures after that)
+ * the runner logs at `fatal` level with `alert: 'background_job_failing'`. Point the log platform's
+ * alert rule at that field (see docs/operations/runbook.md). /health/ready also reports
+ * `backgroundJobs: 'failing'` (without failing readiness: the API itself still serves requests).
  */
+export const JOB_ALERT_AFTER = 3;
+
+const states = new Map();
+
+/** Summary for the readiness endpoint: 'ok', or 'failing' when any job is at the alert threshold. */
+export function backgroundJobsHealth() {
+  for (const s of states.values()) {
+    if (s.consecutiveFailures >= JOB_ALERT_AFTER) return 'failing';
+  }
+  return 'ok';
+}
+
+/** Tests only. */
+export const resetJobStates = () => states.clear();
+
 export function createJobRunner({ name, run, logger }) {
-  let consecutiveFailures = 0;
+  const state = { consecutiveFailures: 0 };
+  states.set(name, state);
   return async function tick() {
     try {
       await run();
-      if (consecutiveFailures > 0) {
-        logger.info({ job: name, afterFailures: consecutiveFailures }, 'background job recovered');
+      if (state.consecutiveFailures > 0) {
+        logger.info(
+          { job: name, afterFailures: state.consecutiveFailures },
+          'background job recovered',
+        );
       }
-      consecutiveFailures = 0;
+      state.consecutiveFailures = 0;
     } catch (err) {
-      consecutiveFailures += 1;
+      state.consecutiveFailures += 1;
+      const consecutiveFailures = state.consecutiveFailures;
       logger.error({ err, job: name, consecutiveFailures }, 'background job failed');
+      if (consecutiveFailures % JOB_ALERT_AFTER === 0) {
+        (logger.fatal ?? logger.error)(
+          { alert: 'background_job_failing', job: name, consecutiveFailures },
+          'ALERT: background job keeps failing',
+        );
+      }
     }
   };
 }
