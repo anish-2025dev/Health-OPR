@@ -61,6 +61,7 @@ const NAV = [
   { to: '/tasks', label: 'Tasks', show: canSeeTasks },
   { to: '/requests', label: 'Change requests', show: canSeeRequests },
   { to: '/claims', label: 'Financial requests', permission: 'claims.read' },
+  { to: '/claims/payouts', label: 'Loan payouts', permission: 'claims.disburse' },
   { to: '/payroll', label: 'Payroll', permission: 'payroll.read' },
   {
     to: '/messages',

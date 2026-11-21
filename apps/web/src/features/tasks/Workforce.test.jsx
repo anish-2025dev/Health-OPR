@@ -50,6 +50,18 @@ const OWNER_ME = {
   employee: null,
 };
 
+const HR_ME = {
+  ...OWNER_ME,
+  user: { id: 'u5', email: 'hr@example.test', fullName: 'Hari HR', mustChangePassword: false },
+  roles: [{ role: 'hr_manager', label: 'HR manager', branchId: null }],
+  permissions: ['claims.read', 'claims.manage', 'employees.read'],
+};
+const LOAN_SETTINGS = {
+  loans: { enabled: true, hrLimit: '4500000' },
+  advances: { enabled: true, hrLimit: '500000' },
+  canChange: false,
+};
+
 const TASK = {
   id: 'tk1',
   title: 'Restock ward B',
@@ -135,6 +147,7 @@ describe('employee self-service pages', () => {
   it('sends a salary advance request in paise with an idempotency key', async () => {
     const requests = renderAt('/my-claims', EMPLOYEE_ME, {
       'GET /me/claims': () => json(200, { data: [] }),
+      'GET /me/claims/options': () => json(200, { loansEnabled: true, advancesEnabled: true }),
       'POST /me/claims': () => json(201, { id: 'c1' }),
     });
     const user = userEvent.setup();
@@ -152,6 +165,22 @@ describe('employee self-service pages', () => {
       purpose: 'School fees',
     });
     expect(body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe('loans and advances switched off by the owner', () => {
+  it('are not offered in the request form', async () => {
+    renderAt('/my-claims', EMPLOYEE_ME, {
+      'GET /me/claims': () => json(200, { data: [] }),
+      'GET /me/claims/options': () => json(200, { loansEnabled: false, advancesEnabled: true }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New request' }));
+    const type = screen.getByLabelText('Type');
+    await waitFor(() =>
+      expect(within(type).queryByRole('option', { name: 'Employee loan' })).toBeNull(),
+    );
+    expect(within(type).getByRole('option', { name: 'Salary advance' })).toBeInTheDocument();
   });
 });
 
@@ -227,8 +256,9 @@ describe('owner pages', () => {
       createdAt: '2026-11-01T05:00:00Z',
       updatedAt: '2026-11-01T05:00:00Z',
     };
-    const requests = renderAt('/claims', OWNER_ME, {
+    const routes = {
       'GET /hr/claims': () => json(200, { total: 1, data: [claim] }),
+      'GET /hr/claims/loan-settings': () => json(200, LOAN_SETTINGS),
       'GET /hr/claims/analytics': () =>
         json(200, {
           totals: {
@@ -246,21 +276,53 @@ describe('owner pages', () => {
           byDepartment: [],
         }),
       'POST /hr/claims/c1/decide': () => json(200, { ...claim, status: 'approved' }),
-    });
+    };
+    const requests = renderAt('/claims', HR_ME, routes);
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
     const amount = screen.getByLabelText('Approved amount (₹)');
     expect(amount).toHaveValue('50000.00');
+    const row = screen.getByRole('button', { name: /Wendy Worker/ }).closest('li');
+    // ₹50,000 is above the ₹45,000 HR may approve.
+    expect(await within(row).findByText(/More than the ₹45,000.00 HR may approve/)).toBeTruthy();
+    expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled();
     await user.clear(amount);
     await user.type(amount, '40000');
-    const row = screen.getByRole('button', { name: /Wendy Worker/ }).closest('li');
+    expect(within(row).getByText('₹4,000.00 a month from salary')).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
       expect(requests.find((r) => r.key === 'POST /hr/claims/c1/decide')?.body).toEqual({
         status: 'approved',
         approvedAmount: '4000000',
+        approvedMonths: 10,
       }),
     );
+  });
+
+  it('owners see loans but cannot approve them', async () => {
+    const claim = {
+      id: 'c2',
+      claimType: 'loan',
+      requestedAmount: '100000',
+      purpose: 'Bike',
+      durationMonths: 2,
+      status: 'pending',
+      repaidAmount: '0',
+      outstandingAmount: '0',
+      employee: { id: 'e2', fullName: 'Wendy Worker', employeeNumber: 'EMP-0002' },
+      createdAt: '2026-11-01T05:00:00Z',
+    };
+    renderAt('/claims', OWNER_ME, {
+      'GET /hr/claims': () => json(200, { total: 1, data: [claim] }),
+      'GET /hr/claims/loan-settings': () => json(200, { ...LOAN_SETTINGS, canChange: true }),
+      'GET /hr/claims/analytics': () => json(200, { byType: {}, byHr: [], byDepartment: [] }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
+    expect(screen.getByText('Loans and salary advances are decided by HR.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    // The owner can change the loan settings.
+    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
 
   it('shows only https document links as clickable (S-1)', async () => {

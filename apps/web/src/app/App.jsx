@@ -51,6 +51,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
+import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
@@ -441,6 +442,14 @@ export function App() {
           element={
             <RequirePermission permission="claims.read">
               <ClaimsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="claims/payouts"
+          element={
+            <RequirePermission permission="claims.disburse">
+              <LoanPayoutsPage />
             </RequirePermission>
           }
         />
