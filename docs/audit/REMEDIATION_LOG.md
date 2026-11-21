@@ -57,3 +57,12 @@ Earlier fixes (2026-11-21, commit `6789bb0`): S-A … S-E are TESTED.
 | `npm run test:integration --workspace apps/api`              | 231 passed / 231 (22 files)                                                                      |
 | `npm run test:mgt` / `test:ops` / `test:platform`            | 51+21, 28+3, 90+8 passed                                                                         |
 | Migrations 18 and 19                                         | `migrate:latest` → `rollback` → `latest` on the local dev database with demo data: all succeeded |
+
+## 4. Phase P6 (branch `suntek/p6-ops-hardening`, 2026-11-22)
+
+| Finding                                               | What changed                                                                                                                                                                                    | Tests                                                            | Status |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------ |
+| **S-8** background job failures swallowed             | `core/jobs.js`: each failed run logs `background job failed` with the job name and `consecutiveFailures`; recovery is logged; a failure never crashes the API. Used by the WhatsApp retry sweep | `jobs-and-logging.test.js`                                       | TESTED |
+| **S-9** `*.code` redaction hid PostgreSQL error codes | Unhandled-error logs add `db: { sqlState, constraint, table, column }` for PostgreSQL errors; `*.code` stays redacted (OTP codes)                                                               | `jobs-and-logging.test.js` (OTP code redacted, SQLSTATE visible) | TESTED |
+
+Alerting on `consecutiveFailures` needs a log platform rule (Render log streams); not configured.
