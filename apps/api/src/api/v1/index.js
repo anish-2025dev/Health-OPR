@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { runExpiryWarnings } from '../../modules/subscriptions/expiry-warnings.js';
 import { subscriptionsRouter } from '../../modules/subscriptions/routes.js';
 import { agreementsRouter } from '../../modules/agreements/routes.js';
 import { startIntervalJob } from '../../core/jobs.js';
@@ -64,6 +65,13 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
       run: () => whatsappProcessor.sweep(),
       logger,
       intervalMs: 60_000,
+    });
+    // 3-day subscription expiry warnings (idempotent; safe on several servers).
+    startIntervalJob({
+      name: 'subscription_expiry_warnings',
+      run: () => runExpiryWarnings({ db, sms: smsSender, logger }),
+      logger,
+      intervalMs: 15 * 60_000,
     });
   }
   const employeeLogin = createEmployeeLogin({ db, otp, authService });

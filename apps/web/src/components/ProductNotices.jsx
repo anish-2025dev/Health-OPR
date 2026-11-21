@@ -22,10 +22,22 @@ export function ProductNotices() {
   const products = auth.me?.products ?? [];
   if (auth.me?.entitlementMode === 'off') return null;
   const blocked = products.filter((p) => p.visible && p.readOnly);
-  if (!blocked.length) return null;
   const canManage = auth.can('organization.manage');
+  // In-app 3-day expiry warning for owners/admins (computed from the date, so never duplicated).
+  const soon = canManage ? products.filter((p) => p.visible && p.expiresSoon) : [];
+  if (!blocked.length && !soon.length) return null;
   return (
     <div className="mb-6 space-y-2">
+      {soon.map((p) => (
+        <Alert key={`soon-${p.product}`} tone="amber">
+          <strong>{p.name}</strong> subscription ends on{' '}
+          {new Date(p.expiresAt).toLocaleString('en-IN', {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+          })}
+          . After that it becomes read-only. Contact Suntek to renew.
+        </Alert>
+      ))}
       {blocked.map((p) => (
         <Alert key={p.product} tone="amber">
           <strong>{p.name} is read-only</strong>: {REASON[p.reason] ?? 'access is restricted'}

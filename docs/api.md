@@ -219,5 +219,14 @@ accept an agreement. `GET /auth/me` returns `products` (per product: `writable`,
 
 Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
 
-**Not covered yet (P3d):** the hospital's public routes: patient website bookings
-(`/public/clinics/...`, `/patient`) and the WhatsApp bot.
+**Public hospital routes (P3d):** the patient website and the WhatsApp bot follow the same rule.
+While Suntek-ops is read-only, patients can still view; registering, consents, privacy requests,
+booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that
+does not reveal the hospital's billing reason; the WhatsApp bot only replies that the service is not
+available.
+
+**Expiry warning (P3d):** a job every 15 minutes warns each active organization owner by SMS 3 days
+before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID`; otherwise
+recorded as `no_channel`). One warning per subscription and expiry date; failures retried on later
+runs (max 5); cancelled if the subscription was renewed first. Owners/admins also see an in-app
+notice (`expiresSoon` in `/auth/me`). The platform console's subscription view lists the warnings.

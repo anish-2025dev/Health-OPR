@@ -78,6 +78,12 @@ const schema = z
     // Optional SMS telling an employee a new in-app message is waiting (no content). Separate DLT
     // template; its two variable names, in order: organization name, link.
     MSG91_MESSAGE_ALERT_TEMPLATE_ID: z.string().default(''),
+    // Optional DLT template for the 3-day subscription expiry warning (variables: org, product, date).
+    MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID: z.string().default(''),
+    MSG91_SUBSCRIPTION_EXPIRY_VARIABLES: z
+      .string()
+      .regex(/^[A-Za-z0-9_]{1,30}(,[A-Za-z0-9_]{1,30}){2}$/)
+      .default('org,product,date'),
     MSG91_MESSAGE_ALERT_VARIABLES: z
       .string()
       .regex(/^[A-Za-z0-9_]{1,30},[A-Za-z0-9_]{1,30}$/)

@@ -153,8 +153,9 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 21  | products_subscriptions        | `products`, `product_modules` (seeded: SUNTEK_MGT, SUNTEK_OPS, SUNTEK_TRANSPORT planned), `organization_subscriptions` (tenant RLS), `subscription_history` (append-only, tenant RLS); no backfill                |
 | 22  | product_agreements            | `product_agreements` (versions; published text immutable; one published per product) and `agreement_acceptances` (tenant RLS, append-only, SHA-256 of the accepted text)                                          |
 | 23  | initial_agreement_drafts      | a simple first agreement per product as an unpublished **draft** marked for Suntek review (not legal advice)                                                                                                      |
+| 24  | subscription_notifications    | 3-day expiry warning delivery records (unique per subscription, kind, expiry; statuses pending/sent/partly_sent/no_channel/failed/cancelled; tenant RLS)                                                          |
 
-**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21–23 are on the P3a/P3b/P3c branches.**
+**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21–23 are on `main`; 24 is on the P3d branch.**
 Whether 14–17 were ever applied by hand to either Neon database is **not verified** (no access from
 the build environment); 18 and 19 are forward migrations that work either way.
 
@@ -387,7 +388,9 @@ Other building blocks:
   an organization owner must accept the current agreement, and again for each new version. A product
   without an active/trial subscription or with a pending agreement is **read-only** for signed-in
   users (`PRODUCT_READ_ONLY` on writes); a product never subscribed is hidden from menus.
-  `ENTITLEMENT_MODE=log|off` is the rollback switch. Public patient routes and WhatsApp: not gated yet.
+  `ENTITLEMENT_MODE=log|off` is the rollback switch. The patient website and WhatsApp bot are
+  read-only too (P3d). Owners get an in-app notice and, with a DLT template configured, an SMS 3 days
+  before a subscription expires.
 - **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,
   tasks, leave, financial requests, and payroll totals of **approved** runs starting that month.
 

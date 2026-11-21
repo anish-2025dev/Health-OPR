@@ -40,9 +40,33 @@ export function registerPlatformSubscriptionRoutes(router, { db, platformAudit }
     const result = await withSystem(db, async (trx) => {
       const org = await trx('organizations').where({ id: req.params.id }).first('id');
       if (!org) throw notFound('Organization not found');
+      const warnings = await trx('subscription_notifications as n')
+        .join('organization_subscriptions as s', 's.id', 'n.subscription_id')
+        .join('products as p', 'p.id', 's.product_id')
+        .where('n.organization_id', org.id)
+        .orderBy('n.created_at', 'desc')
+        .limit(50)
+        .select(
+          'p.code',
+          'n.kind',
+          'n.expires_at',
+          'n.status',
+          'n.recipients',
+          'n.last_error',
+          'n.sent_at',
+        );
       return {
         data: await organizationEntitlements(trx, org.id),
         history: await subscriptionHistory(trx, org.id),
+        warnings: warnings.map((w) => ({
+          product: w.code,
+          kind: w.kind,
+          expiresAt: w.expires_at,
+          status: w.status,
+          recipients: w.recipients,
+          note: w.last_error,
+          sentAt: w.sent_at,
+        })),
       };
     });
     res.json(result);

@@ -28,6 +28,11 @@ export function decideAccess({ product, subscription, publishedAgreement, accept
     effectiveStatus: effective,
     expiresAt: subscription?.expires_at ? new Date(subscription.expires_at).toISOString() : null,
     writable: reason === null,
+    // Within the 3-day warning window before expiry (in-app warning for owners).
+    expiresSoon:
+      reason === null &&
+      Boolean(subscription?.expires_at) &&
+      new Date(subscription.expires_at).getTime() - (now ?? new Date()).getTime() <= 3 * 86_400_000,
     readOnly: reason !== null,
     visible: Boolean(subscription && subscription.status !== 'none'),
     reason,

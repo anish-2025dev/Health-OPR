@@ -80,7 +80,14 @@ export function createOpsRouter({
   router.use('/patient', patientAccountRouter({ db, config, authenticate: authenticatePatient }));
   router.use(
     '/public/clinics',
-    portalRouter({ db, rateLimitStore: limiterStore, authenticatePatient, notifier }),
+    portalRouter({
+      db,
+      config,
+      logger,
+      rateLimitStore: limiterStore,
+      authenticatePatient,
+      notifier,
+    }),
   );
 
   return router;

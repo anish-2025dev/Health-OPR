@@ -38,13 +38,15 @@ beforeAll(async () => {
       .update({ latitude: 12.9716, longitude: 77.5946, geofence_radius_m: 50 }),
   );
   await sys(db, async (x) => {
-    const mgt = await x('products').where({ code: 'SUNTEK_MGT' }).first('id');
-    await x('organization_subscriptions').insert({
-      organization_id: demoOrg.organization.id,
-      product_id: mgt.id,
-      status: 'active',
-      reason: 'Test demo organization',
-    });
+    const products = await x('products').whereIn('code', ['SUNTEK_MGT', 'SUNTEK_OPS']).select('id');
+    await x('organization_subscriptions').insert(
+      products.map((p) => ({
+        organization_id: demoOrg.organization.id,
+        product_id: p.id,
+        status: 'active',
+        reason: 'Test demo organization',
+      })),
+    );
   });
   other = await createTenant(db, 'demob');
   await addEmployee(demoOrg.organization.id, demoOrg.branch.id, '+919000000102', 'Ravi Demo');
