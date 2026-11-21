@@ -75,4 +75,8 @@ channel), 13 (file storage, Q-4), 14 (task review workflow), 15 (patient phone r
 
 Still open: Q-2 (who accepts: proposed default **any organization owner**), Q-3 (agreement text is
 entered by Suntek; not drafted by engineering), Q-4/Q-5 (storage, retention), Q-7…Q-9 (WhatsApp OTP),
-Q-10, Q-11, Q-12, Q-13, Q-14, Q-16 (Neon check, now only relevant for the demo database).
+Q-10, Q-11, Q-12, Q-13, Q-14.
+
+**2026-11-21:** `demo` is obsolete and will be deleted once `main` is complete; treat it as
+non-existent. The final deployment uses a new database, so Q-16 (Neon check) is **closed** and the
+"do not merge `main` into `demo`" warning above no longer matters.

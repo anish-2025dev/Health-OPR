@@ -14,11 +14,13 @@ roles (§7) and deployment (§12) were checked against the code and Git history 
 
 - This is an **existing HealthOS application**, not a new project. Verified features and evidence:
   `docs/audit/FEATURE_INVENTORY.md`.
-- **Deployed code is pre-Suntek.** `main` (pilot) = `72bc277`; `demo` = `219cba9` (same application
-  code). Every Suntek change (product routers, migrations 14–19, tasks/claims/requests screens, audit
-  fixes) exists **only on branches** (`agentic-development`, `ccr-db9bce37-2qpnkc`). The owner reported
-  on 2026-11-22 that `main` is not currently deployed and the demo is running; this was not checked in
-  the Render dashboard.
+- **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
+  Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the client demo. Both will be shut
+  down when the project is complete. **Treat `demo` as if it did not exist**: it is not updated, `main`
+  is never merged into it, and its data is not migrated. After completion the owner runs the project
+  locally, then deploys `main` on **Azure or Oracle Cloud** (whichever is cheaper) with a **new
+  database**; no data from the current Render or Neon databases is carried over.
+- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#11).
 - **No staging environment exists.** Nothing on the Suntek branches has been staged or
   production-validated.
 - Latest measured tests (2026-11-22, local PostgreSQL 16 + Redis 7, branch `ccr-db9bce37-2qpnkc`):
@@ -86,6 +88,7 @@ Status: **pilot build**. Synthetic data only, until the legal, payroll and SMS i
 | **Bulk employee upload** from Excel/CSV                                                                                                                                                                                                                                                                                                                                                                                                                                          | `docs/api.md`                                           |
 | Push policy: **confirm with the owner before every push to GitHub** (pushes trigger Render deploys)                                                                                                                                                                                                                                                                                                                                                                              | Conversation rule                                       |
 | **Two deployments**: free **demo** (branch `demo`, fictional data, 2 logins of every type, password published in `DEMO.md`, sign-in codes shown on screen for demo numbers) to show partners; **pilot** on Render Starter (branch `main`)                                                                                                                                                                                                                                        | `DEMO.md`, `docs/deployment/demo-setup.md`              |
+| **2026-11-21 deployment decision:** `demo` is obsolete and will be deleted after `main` is complete (treat it as non-existent; never merge into it); the current Render deployment of `main` is temporary; the final deployment is Azure or Oracle Cloud (cheaper one) on a **new database**, with no data carried over                                                                                                                                                          | Owner, conversation 2026-11-21                          |
 | **2026-11-22 decisions:** no Render: the product will run locally, then deploy to **Azure or Oracle Cloud** (provider not chosen; no paid service without approval); no staging environment for now; demo clients will **register again** on the real product (no subscription backfill); a new agreement version must be **re-accepted** before the product can be used; a second device is allowed (device registration is information only); max two active employee sessions | `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`          |
 
 ## 4. Architecture in one page
@@ -155,9 +158,9 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 23  | initial_agreement_drafts      | a simple first agreement per product as an unpublished **draft** marked for Suntek review (not legal advice)                                                                                                      |
 | 24  | subscription_notifications    | 3-day expiry warning delivery records (unique per subscription, kind, expiry; statuses pending/sent/partly_sent/no_channel/failed/cancelled; tenant RLS)                                                          |
 
-**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21–23 are on `main`; 24 is on the P3d branch.**
-Whether 14–17 were ever applied by hand to either Neon database is **not verified** (no access from
-the build environment); 18 and 19 are forward migrations that work either way.
+**Deployment status of migrations:** 1–24 are on `main`. The old `demo` branch has 1–13 only and is
+not updated. The final deployment starts from a **new, empty database** and runs every migration once,
+so the state of the current Render/Neon databases does not matter (the old Neon check, Q-16, is closed).
 
 IDs are UUIDs; money is `numeric` and handled as strings or BigInt paise; timestamps are `timestamptz`;
 `date` columns come back as `'YYYY-MM-DD'` strings (pg type parser).
