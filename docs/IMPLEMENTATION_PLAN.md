@@ -48,7 +48,7 @@ P1 Release readiness ──────────────────┤  
 P2 Sessions + decoupling cleanup ──────┤  needs Q-6
 P3 Products, subscriptions, agreements ┤  needs Q-1, Q-2, Q-3, Q-17; precedes entitlement enforcement
 P4 WhatsApp employee OTP ──────────────┤  TESTED (needs Meta template approval to go live)
-P5 Finance handoff for loans/advances ─┤  P5a (API) TESTED; P5b (screens) next
+P5 Finance handoff for loans/advances ─┤  TESTED (P5a API, P5b screens)
 P6 Operations hardening ───────────────┤  independent
 P7 HRMS SRS gaps ──────────────────────┤  some need file storage (Q-4, Q-5)
 P8 Hospital gaps (patient phone change)┘  independent of P3–P5
@@ -132,8 +132,10 @@ Status 2026-11-21: **P5a (API, migration 26) TESTED** on branch `suntek/p5-loans
 (`tests/integration/loans-finance.test.js`, 15 tests). Owner answers: separate owner switches for loans
 and advances with an HR limit each; HR approves up to the limit (owners only see analytics); single
 payout recorded by a Finance role; fixed monthly payroll deductions from the month after payout, terms
-fixed at approval. **P5b** (screens: owner settings, HR approval months, Finance payouts, employee
-status, owner dashboard figures) is next.
+fixed at approval. **P5b (screens) TESTED** on branch `suntek/p5b-loan-screens`: owner loan settings card
+(Financial requests page), HR approval with months, limit check and monthly preview (owners see "decided
+by HR"), Finance **Loan payouts** page (`/claims/payouts`, `claims.disburse`), employee form offers only
+switched-on types and shows payout/deduction status, owner dashboard loan figures.
 
 | Acceptance criteria                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | Tests                                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

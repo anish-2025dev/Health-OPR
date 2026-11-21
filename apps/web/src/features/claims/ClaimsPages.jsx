@@ -18,6 +18,7 @@ import {
 } from '@/components/ui';
 import { fmtDate } from '@/features/attendance/format';
 import { REQUEST_TONE } from '@/features/leave/format';
+import { LoanSettingsCard, PaymentLine } from './LoanPages';
 
 const CLAIM_TYPES = {
   insurance: 'Insurance',
@@ -26,6 +27,7 @@ const CLAIM_TYPES = {
   other: 'Other benefit',
 };
 const REPAYABLE = ['loan', 'salary_advance'];
+const hasRole = (auth, key) => Boolean(auth.me?.roles?.some((r) => r.role === key));
 
 /** True only for absolute https:// URLs (blocks javascript:, data: and other schemes). */
 const isHttpsUrl = (value) => {
@@ -55,7 +57,23 @@ const EMPTY = {
 
 function NewClaimForm({ onDone }) {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState(EMPTY);
+  // The owner switches loans and salary advances on or off; switched-off types are not offered.
+  const options = useQuery({
+    queryKey: ['me', 'claims', 'options'],
+    queryFn: () => apiFetch('/me/claims/options'),
+  });
+  const available = Object.keys(CLAIM_TYPES).filter(
+    (k) =>
+      (k !== 'loan' || options.data?.loansEnabled) &&
+      (k !== 'salary_advance' || options.data?.advancesEnabled),
+  );
+  const [chosen, setForm] = useState(EMPTY);
+  const form = available.includes(chosen.claimType)
+    ? chosen
+    : {
+        ...chosen,
+        claimType: available.includes('salary_advance') ? 'salary_advance' : 'insurance',
+      };
   // One key per form, so a double click or a retry never creates two requests.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const set = (k) => (e) => setForm({ ...form, [k]: e.target.value });
@@ -105,11 +123,13 @@ function NewClaimForm({ onDone }) {
       >
         <Field label="Type" htmlFor="cl-type">
           <Select id="cl-type" value={form.claimType} onChange={set('claimType')}>
-            {Object.entries(CLAIM_TYPES).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
+            {Object.entries(CLAIM_TYPES)
+              .filter(([k]) => available.includes(k))
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
           </Select>
         </Field>
         {form.claimType === 'other' && (
@@ -269,6 +289,7 @@ export function MyClaimsPage() {
                   {fmtDate(c.createdAt.slice(0, 10))}
                   <span className="block text-slate-600">{c.purpose}</span>
                   <AmountLine claim={c} />
+                  <PaymentLine claim={c} />
                   {c.decidedBy && (
                     <span className="block text-xs text-slate-500">
                       {c.status === 'approved' ? 'Approved' : 'Decided'} by {c.decidedBy.fullName}
@@ -289,11 +310,17 @@ export function MyClaimsPage() {
   );
 }
 
-function DecideForm({ claim, onDone }) {
+function DecideForm({ claim, onDone, limit }) {
   const queryClient = useQueryClient();
+  const isLoan = REPAYABLE.includes(claim.claimType);
   const [amount, setAmount] = useState(paiseToRupees(claim.requestedAmount) ?? '');
+  const [months, setMonths] = useState(claim.durationMonths ? String(claim.durationMonths) : '');
   const [comment, setComment] = useState('');
   const paise = amount ? rupeesToPaise(amount) : undefined;
+  const n = Number(months);
+  const badMonths = isLoan && !(Number.isInteger(n) && n >= 1 && n <= 120);
+  const overLimit = Boolean(isLoan && limit && paise && BigInt(paise) > BigInt(limit));
+  const instalment = isLoan && paise && !badMonths ? (BigInt(paise) / BigInt(n)).toString() : null;
   const decide = useMutation({
     mutationFn: (status) =>
       apiFetch(`/hr/claims/${claim.id}/decide`, {
@@ -302,6 +329,7 @@ function DecideForm({ claim, onDone }) {
           status,
           ...(comment.trim() ? { decisionComment: comment.trim() } : {}),
           ...(status === 'approved' && paise ? { approvedAmount: paise } : {}),
+          ...(status === 'approved' && isLoan ? { approvedMonths: n } : {}),
         },
       }),
     onSuccess: () => {
@@ -314,7 +342,14 @@ function DecideForm({ claim, onDone }) {
       <Field
         label="Approved amount (₹)"
         htmlFor={`d-amt-${claim.id}`}
-        error={paise === null ? 'Enter an amount like 25000 or 25000.50' : undefined}
+        error={
+          paise === null
+            ? 'Enter an amount like 25000 or 25000.50'
+            : overLimit
+              ? `More than the ${inrPaise(limit)} HR may approve`
+              : undefined
+        }
+        hint={isLoan && limit ? `HR may approve up to ${inrPaise(limit)}` : undefined}
       >
         <Input
           id={`d-amt-${claim.id}`}
@@ -323,7 +358,24 @@ function DecideForm({ claim, onDone }) {
           onChange={(e) => setAmount(e.target.value)}
         />
       </Field>
-      <div className="sm:col-span-2">
+      {isLoan && (
+        <Field
+          label="Repay over (months)"
+          htmlFor={`d-mo-${claim.id}`}
+          error={months !== '' && badMonths ? 'Between 1 and 120 months' : undefined}
+          hint={instalment ? `${inrPaise(instalment)} a month from salary` : undefined}
+        >
+          <Input
+            id={`d-mo-${claim.id}`}
+            type="number"
+            min={1}
+            max={120}
+            value={months}
+            onChange={(e) => setMonths(e.target.value)}
+          />
+        </Field>
+      )}
+      <div className={isLoan ? '' : 'sm:col-span-2'}>
         <Field label="Comment" htmlFor={`d-cm-${claim.id}`}>
           <Input
             id={`d-cm-${claim.id}`}
@@ -337,7 +389,7 @@ function DecideForm({ claim, onDone }) {
       <div className="flex gap-2 sm:col-span-3">
         <Button
           size="sm"
-          disabled={decide.isPending || paise === null}
+          disabled={decide.isPending || paise === null || badMonths || overLimit}
           onClick={() => decide.mutate('approved')}
         >
           Approve
@@ -400,11 +452,13 @@ function RepayForm({ claim }) {
   );
 }
 
-function ClaimRow({ claim, canManage }) {
+function ClaimRow({ claim, canManage, isHr, limits }) {
   const [open, setOpen] = useState(false);
+  const isLoan = REPAYABLE.includes(claim.claimType);
   const owes =
     claim.status === 'approved' &&
-    REPAYABLE.includes(claim.claimType) &&
+    isLoan &&
+    claim.payment?.status === 'paid' &&
     !claim.repaymentComplete &&
     claim.outstandingAmount !== '0';
   return (
@@ -425,6 +479,7 @@ function ClaimRow({ claim, canManage }) {
             {typeLabel(claim)} · {claim.purpose}
           </span>
           <AmountLine claim={claim} />
+          <PaymentLine claim={claim} />
         </button>
         <span className="flex items-center gap-2">
           {claim.repaymentComplete && <Badge tone="green">repaid</Badge>}
@@ -494,8 +549,15 @@ function ClaimRow({ claim, canManage }) {
               </div>
             )}
           </dl>
-          {canManage && claim.status === 'pending' && (
-            <DecideForm claim={claim} onDone={() => setOpen(false)} />
+          {canManage && claim.status === 'pending' && (!isLoan || isHr) && (
+            <DecideForm
+              claim={claim}
+              limit={claim.claimType === 'loan' ? limits?.loans.hrLimit : limits?.advances.hrLimit}
+              onDone={() => setOpen(false)}
+            />
+          )}
+          {canManage && claim.status === 'pending' && isLoan && !isHr && (
+            <p className="text-xs text-slate-500">Loans and salary advances are decided by HR.</p>
           )}
           {canManage && owes && <RepayForm claim={claim} />}
         </div>
@@ -543,6 +605,11 @@ function StatsTable({ title, columns, rows }) {
 export function ClaimsAdminPage() {
   const auth = useAuth();
   const canManage = auth.can('claims.manage');
+  const isHr = hasRole(auth, 'hr_manager');
+  const limits = useQuery({
+    queryKey: ['claims', 'loan-settings'],
+    queryFn: () => apiFetch('/hr/claims/loan-settings'),
+  });
   const [status, setStatus] = useState('pending');
   const [claimType, setClaimType] = useState('all');
   const params = new URLSearchParams({ status, claimType, limit: '200' });
@@ -586,6 +653,7 @@ export function ClaimsAdminPage() {
         {!canManage && (
           <Alert tone="amber">You can view and audit requests. Only HR can approve them.</Alert>
         )}
+        <LoanSettingsCard />
         <Card title={`Requests${list.data ? ` (${list.data.total})` : ''}`}>
           <div className="mb-3 grid gap-3 sm:grid-cols-4">
             <Field label="Status" htmlFor="cf-status">
@@ -612,7 +680,13 @@ export function ClaimsAdminPage() {
           {list.data?.data.length === 0 && <p className="text-sm text-slate-500">No requests.</p>}
           <ul className="divide-y divide-slate-100">
             {list.data?.data.map((c) => (
-              <ClaimRow key={c.id} claim={c} canManage={canManage} />
+              <ClaimRow
+                key={c.id}
+                claim={c}
+                canManage={canManage}
+                isHr={isHr}
+                limits={limits.data}
+              />
             ))}
           </ul>
         </Card>

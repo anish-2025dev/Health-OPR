@@ -148,6 +148,28 @@ export function OwnerDashboardPage() {
               <p className="mt-2 text-xs text-slate-500">
                 Total approved in loans: {inrPaise(d.financialAnalytics.totalApprovedLoanAmount)}
               </p>
+              {d.financialAnalytics.loans && (
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                  {[
+                    ['Loans', d.financialAnalytics.loans],
+                    ['Salary advances', d.financialAnalytics.advances],
+                  ].map(([label, l]) => (
+                    <div key={label} className="col-span-2 sm:col-span-1">
+                      <dt className="font-medium text-slate-700">{label}</dt>
+                      <dd className="text-slate-600">
+                        {l.awaitingPayout} waiting for payment ({inrPaise(l.awaitingPayoutAmount)})
+                        · paid out {inrPaise(l.paidOutAmount)} · still owed{' '}
+                        {inrPaise(l.outstandingAmount)}
+                      </dd>
+                    </div>
+                  ))}
+                  <div className="col-span-2 text-slate-600">
+                    Recovered this month:{' '}
+                    {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
+                    {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
+                  </div>
+                </dl>
+              )}
             </Section>
           </div>
 

@@ -38,6 +38,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
+import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { Spinner } from '@/components/ui';
@@ -356,6 +357,14 @@ export function MgtAppContent() {
           element={
             <RequirePermission permission="claims.read">
               <ClaimsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="claims/payouts"
+          element={
+            <RequirePermission permission="claims.disburse">
+              <LoanPayoutsPage />
             </RequirePermission>
           }
         />
