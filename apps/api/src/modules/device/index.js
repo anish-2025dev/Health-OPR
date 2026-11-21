@@ -27,11 +27,11 @@ export function hrDeviceRouter({ db }) {
         .where({ organization_id: orgId, employee_id: emp.id, is_active: true })
         .first();
 
+      // The device fingerprint is never returned: whoever knows it could sign in as that device.
       return active
         ? {
             id: active.id,
             employeeId: active.employee_id,
-            deviceFingerprint: active.device_fingerprint,
             deviceLabel: active.device_label,
             registeredAt: active.registered_at,
             lastSeenAt: active.last_seen_at,

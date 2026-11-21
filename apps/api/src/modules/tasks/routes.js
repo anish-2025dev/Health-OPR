@@ -6,10 +6,11 @@ import { notFound, forbidden } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
 import { PERMISSIONS } from '../staff-access/permissions.js';
 import {
+  assertCanAssign,
   baseTaskQuery,
   createTask,
-  getTaskById,
   getTaskWithComments,
+  getVisibleTask,
   presentTask,
   updateTask,
   updateTaskStatus,
@@ -158,11 +159,18 @@ export function tasksRouter({ db }) {
 
     const stats = await withTenant(db, orgId, async (trx) => {
       let query = baseTaskQuery(trx, orgId);
+      // Same scope as the task list, so the numbers match what the caller can open.
       if (!hasOrgAccess && isManager) {
-        query = query.where('e.reporting_manager_id', req.auth.employee.id);
+        query = query.where((b) =>
+          b
+            .where('e.reporting_manager_id', req.auth.employee.id)
+            .orWhere('t.created_by_user_id', req.auth.userId),
+        );
       }
       if (req.auth.branchIds !== null) {
-        query = query.whereIn('t.branch_id', req.auth.branchIds);
+        query = query.where((b) =>
+          b.whereNull('t.branch_id').orWhereIn('t.branch_id', req.auth.branchIds),
+        );
       }
       const tasks = await query;
       return {
@@ -184,16 +192,15 @@ export function tasksRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const task = await withTenant(db, orgId, async (trx) => {
-      // If manager without TASKS_MANAGE, check assigned employee reports to manager
-      if (!hasPerm && isManager && body.assignedToEmployeeId) {
-        const target = await trx('employees')
-          .where({ organization_id: orgId, id: body.assignedToEmployeeId })
-          .first('reporting_manager_id');
-        if (!target || target.reporting_manager_id !== req.auth.employee.id) {
-          throw forbidden('You can only assign tasks to your team members');
-        }
+      if (body.assignedToEmployeeId)
+        await assertCanAssign(trx, req.auth, body.assignedToEmployeeId);
+      if (
+        body.branchId &&
+        req.auth.branchIds !== null &&
+        !req.auth.branchIds.includes(body.branchId)
+      ) {
+        throw forbidden('You can only create tasks in your own branches');
       }
-
       return createTask(trx, orgId, body, {
         userId: req.auth.userId,
         employeeId: req.auth.employee?.id,
@@ -207,9 +214,11 @@ export function tasksRouter({ db }) {
   router.get('/:id', async (req, res) => {
     if (!isUuid(req.params.id)) throw notFound();
     const orgId = req.auth.organizationId;
-    const task = await withTenant(db, orgId, (trx) =>
-      getTaskWithComments(trx, orgId, req.params.id),
-    );
+    const task = await withTenant(db, orgId, async (trx) => {
+      const { access } = await getVisibleTask(trx, req.auth, req.params.id);
+      const full = await getTaskWithComments(trx, orgId, req.params.id);
+      return { ...full, canManage: access.canManage };
+    });
     res.json(task);
   });
 
@@ -224,6 +233,10 @@ export function tasksRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const task = await withTenant(db, orgId, async (trx) => {
+      const { access } = await getVisibleTask(trx, req.auth, req.params.id);
+      if (!access.canManage) throw forbidden('You can only change tasks of your own team');
+      if (body.assignedToEmployeeId)
+        await assertCanAssign(trx, req.auth, body.assignedToEmployeeId);
       return updateTask(trx, orgId, req.params.id, body, {
         userId: req.auth.userId,
       });
@@ -241,7 +254,8 @@ export function tasksRouter({ db }) {
 
     const orgId = req.auth.organizationId;
     await withTenant(db, orgId, async (trx) => {
-      const task = await getTaskById(trx, orgId, req.params.id);
+      const { task, access } = await getVisibleTask(trx, req.auth, req.params.id);
+      if (!access.canManage) throw forbidden('You can only archive tasks of your own team');
       await trx('tasks')
         .where({ organization_id: orgId, id: req.params.id })
         .update({ is_archived: true, updated_at: trx.fn.now() });
@@ -265,6 +279,7 @@ export function tasksRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const comment = await withTenant(db, orgId, async (trx) => {
+      await getVisibleTask(trx, req.auth, req.params.id);
       return addTaskComment(trx, orgId, req.params.id, body.body, {
         userId: req.auth.userId,
         employeeId: req.auth.employee?.id,
@@ -340,6 +355,8 @@ export function selfTasksRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const comment = await withTenant(db, orgId, async (trx) => {
+      const { access } = await getVisibleTask(trx, req.auth, req.params.id);
+      if (!access.isAssignee) throw notFound('Task not found');
       return addTaskComment(trx, orgId, req.params.id, body.body, {
         userId: req.auth.userId,
         employeeId: me,

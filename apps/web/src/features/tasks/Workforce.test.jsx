@@ -1,0 +1,336 @@
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from '@/features/auth/auth-context';
+import { tokenStore } from '@/lib/api-client';
+import { App } from '@/app/App';
+
+const json = (status, body) => ({
+  ok: status < 400,
+  status,
+  statusText: 'x',
+  json: async () => body,
+});
+
+const EMPLOYEE_ME = {
+  user: { id: 'u9', email: null, fullName: 'Wendy Worker', mustChangePassword: false },
+  organization: { id: 'o1', name: 'Sunrise Clinic', slug: 'sunrise', timezone: 'Asia/Kolkata' },
+  roles: [{ role: 'employee', label: 'Employee', branchId: null }],
+  permissions: ['holidays.read'],
+  branchIds: null,
+  employee: {
+    id: 'e2',
+    employeeNumber: 'EMP-0002',
+    fullName: 'Wendy Worker',
+    branchId: 'b1',
+    status: 'active',
+    isManager: false,
+  },
+};
+const OWNER_ME = {
+  ...EMPLOYEE_ME,
+  user: {
+    id: 'u1',
+    email: 'owner@example.test',
+    fullName: 'Olga Owner',
+    mustChangePassword: false,
+  },
+  roles: [{ role: 'organization_owner', label: 'Organization owner', branchId: null }],
+  permissions: [
+    'organization.manage',
+    'claims.read',
+    'claims.manage',
+    'tasks.read',
+    'tasks.manage',
+    'audit.read',
+    'employees.read',
+  ],
+  employee: null,
+};
+
+const TASK = {
+  id: 'tk1',
+  title: 'Restock ward B',
+  description: 'Gloves and masks',
+  priority: 'high',
+  status: 'pending',
+  startDate: null,
+  deadline: '2020-01-02',
+  isOverdue: true,
+  completedAt: null,
+  completionNotes: null,
+  assignedTo: { id: 'e2', fullName: 'Wendy Worker', employeeNumber: 'EMP-0002' },
+  assignedBy: { id: 'u3', fullName: 'Tara Lead' },
+  department: null,
+  branchId: 'b1',
+  createdAt: '2026-11-01T05:00:00Z',
+  updatedAt: '2026-11-01T05:00:00Z',
+};
+
+/** Renders the app at `path` with `routes` as mocked API responses ("METHOD /path" -> fn). */
+function renderAt(path, me, routes) {
+  const requests = [];
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+    const key = `${init.method ?? 'GET'} ${
+      String(url)
+        .replace(/^.*\/api\/v1/, '')
+        .split('?')[0]
+    }`;
+    if (key === 'POST /auth/refresh') return json(200, { accessToken: 't', expiresIn: 900 });
+    if (key === 'GET /auth/me') return json(200, me);
+    requests.push({ key, url: String(url), body: init.body ? JSON.parse(init.body) : undefined });
+    const handler = routes[key];
+    return handler ? handler(init) : json(404, { error: { code: 'NOT_MOCKED', message: key } });
+  });
+  tokenStore.clear();
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <App />
+        </AuthProvider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  return requests;
+}
+
+const SUMMARY = { pending: 1, inProgress: 0, onHold: 0, completed: 0, cancelled: 0, overdue: 1 };
+
+describe('employee self-service pages', () => {
+  it('shows the new menu items and blocks HR-only pages for employees', async () => {
+    renderAt('/claims', EMPLOYEE_ME, {});
+    expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav).toHaveTextContent('My tasks');
+    expect(nav).toHaveTextContent('My financial requests');
+    expect(nav).toHaveTextContent('My shift & profile');
+    expect(nav).not.toHaveTextContent('Owner dashboard');
+    expect(nav).not.toHaveTextContent('Change requests');
+  });
+
+  it('lists my tasks, highlights overdue ones and marks one completed with notes', async () => {
+    const requests = renderAt('/my-tasks', EMPLOYEE_ME, {
+      'GET /me/tasks': () => json(200, { summary: { total: 1, ...SUMMARY }, data: [TASK] }),
+      'PATCH /me/tasks/tk1/status': () => json(200, { ...TASK, status: 'completed' }),
+    });
+    expect(await screen.findByText('Restock ward B')).toBeInTheDocument();
+    expect(screen.getByText(/overdue by/)).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Mark completed' }));
+    await user.type(screen.getByLabelText('Completion notes (optional)'), 'Done by noon');
+    await user.click(screen.getByRole('button', { name: 'Confirm' }));
+    await waitFor(() =>
+      expect(requests.find((r) => r.key === 'PATCH /me/tasks/tk1/status')?.body).toEqual({
+        status: 'completed',
+        completionNotes: 'Done by noon',
+      }),
+    );
+  });
+
+  it('sends a salary advance request in paise with an idempotency key', async () => {
+    const requests = renderAt('/my-claims', EMPLOYEE_ME, {
+      'GET /me/claims': () => json(200, { data: [] }),
+      'POST /me/claims': () => json(201, { id: 'c1' }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New request' }));
+    await user.type(screen.getByLabelText('Amount (₹)'), '25000.50');
+    await user.type(screen.getByLabelText('Duration (months)'), '5');
+    await user.type(screen.getByLabelText('Purpose'), 'School fees');
+    await user.click(screen.getByRole('button', { name: 'Send request' }));
+    await waitFor(() => expect(requests.some((r) => r.key === 'POST /me/claims')).toBe(true));
+    const body = requests.find((r) => r.key === 'POST /me/claims').body;
+    expect(body).toMatchObject({
+      claimType: 'salary_advance',
+      requestedAmount: '2500050',
+      durationMonths: 5,
+      purpose: 'School fees',
+    });
+    expect(body.idempotencyKey).toMatch(/^[0-9a-f-]{36}$/);
+  });
+});
+
+describe('owner pages', () => {
+  it('shows the owner dashboard with amounts formatted from paise', async () => {
+    renderAt('/owner', OWNER_ME, {
+      'GET /analytics/owner': () =>
+        json(200, {
+          month: '2026-11',
+          employeeStats: {
+            total: 12,
+            active: 11,
+            inactive: 1,
+            newRegistrationsMonth: 2,
+            exitsMonth: 0,
+            departmentDistribution: { Nursing: 7, Front: 5 },
+          },
+          attendanceAnalytics: { presentDays: 200, absentDays: 4, lateDays: 9, overtimeHours: 6.5 },
+          taskAnalytics: { total: 10, completed: 6, pending: 4, overdue: 2 },
+          leaveAnalytics: { total: 8, approved: 5, rejected: 1, pending: 2 },
+          financialAnalytics: {
+            totalClaims: 3,
+            pendingClaims: 1,
+            approvedLoansCount: 1,
+            totalApprovedLoanAmount: '5000000',
+            totalOutstandingLoanAmount: '3000000',
+          },
+          payrollAnalytics: {
+            runsCount: 1,
+            approvedRunsCount: 1,
+            totalGrossPaise: '123456700',
+            totalNetPaise: '110000000',
+            totalDeductionsPaise: '13456700',
+          },
+        }),
+    });
+    expect(await screen.findByText('₹30,000.00')).toBeInTheDocument();
+    expect(screen.getByText('₹12,34,567.00')).toBeInTheDocument();
+    expect(screen.getByText('1 of 1')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(nav).toHaveTextContent('Owner dashboard');
+    expect(nav).toHaveTextContent('Financial requests');
+  });
+
+  it('lets HR approve a pending loan with an adjusted amount', async () => {
+    const claim = {
+      id: 'c1',
+      claimType: 'loan',
+      claimTypeLabel: null,
+      requestedAmount: '5000000',
+      purpose: 'House repair',
+      requestedDate: null,
+      durationMonths: 10,
+      repaymentNotes: null,
+      supportingDocumentUrl: null,
+      additionalComments: null,
+      status: 'pending',
+      approvedAmount: null,
+      repaidAmount: '0',
+      outstandingAmount: '0',
+      repaymentComplete: false,
+      employee: {
+        id: 'e2',
+        fullName: 'Wendy Worker',
+        employeeNumber: 'EMP-0002',
+        department: 'Nursing',
+        branchId: 'b1',
+      },
+      decidedBy: null,
+      decidedAt: null,
+      decisionComment: null,
+      createdAt: '2026-11-01T05:00:00Z',
+      updatedAt: '2026-11-01T05:00:00Z',
+    };
+    const requests = renderAt('/claims', OWNER_ME, {
+      'GET /hr/claims': () => json(200, { total: 1, data: [claim] }),
+      'GET /hr/claims/analytics': () =>
+        json(200, {
+          totals: {
+            totalCount: 1,
+            pendingCount: 1,
+            approvedCount: 0,
+            rejectedCount: 0,
+            totalRequestedAmount: '5000000',
+            totalApprovedAmount: '0',
+            totalRepaidAmount: '0',
+            totalOutstandingAmount: '0',
+          },
+          byType: {},
+          byHr: [],
+          byDepartment: [],
+        }),
+      'POST /hr/claims/c1/decide': () => json(200, { ...claim, status: 'approved' }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
+    const amount = screen.getByLabelText('Approved amount (₹)');
+    expect(amount).toHaveValue('50000.00');
+    await user.clear(amount);
+    await user.type(amount, '40000');
+    const row = screen.getByRole('button', { name: /Wendy Worker/ }).closest('li');
+    await user.click(within(row).getByRole('button', { name: 'Approve' }));
+    await waitFor(() =>
+      expect(requests.find((r) => r.key === 'POST /hr/claims/c1/decide')?.body).toEqual({
+        status: 'approved',
+        approvedAmount: '4000000',
+      }),
+    );
+  });
+
+  it('shows only https document links as clickable (S-1)', async () => {
+    const base = {
+      claimType: 'insurance',
+      claimTypeLabel: null,
+      requestedAmount: '100000',
+      requestedDate: null,
+      durationMonths: null,
+      repaymentNotes: null,
+      additionalComments: null,
+      status: 'pending',
+      approvedAmount: null,
+      repaidAmount: '0',
+      outstandingAmount: '0',
+      repaymentComplete: false,
+      decidedBy: null,
+      decidedAt: null,
+      decisionComment: null,
+      createdAt: '2026-11-01T05:00:00Z',
+      updatedAt: '2026-11-01T05:00:00Z',
+    };
+    const person = (n) => ({
+      id: `e${n}`,
+      fullName: `Person ${n}`,
+      employeeNumber: `EMP-000${n}`,
+      department: null,
+      branchId: 'b1',
+    });
+    const claims = [
+      {
+        ...base,
+        id: 'c1',
+        purpose: 'Unsafe link',
+        employee: person(1),
+        supportingDocumentUrl: 'javascript:alert(1)',
+      },
+      {
+        ...base,
+        id: 'c2',
+        purpose: 'Safe link',
+        employee: person(2),
+        supportingDocumentUrl: 'https://files.example.test/bill.pdf',
+      },
+    ];
+    renderAt('/claims', OWNER_ME, {
+      'GET /hr/claims': () => json(200, { total: 2, data: claims }),
+      'GET /hr/claims/analytics': () =>
+        json(200, {
+          totals: {
+            totalCount: 2,
+            pendingCount: 2,
+            approvedCount: 0,
+            rejectedCount: 0,
+            totalRequestedAmount: '200000',
+            totalApprovedAmount: '0',
+            totalRepaidAmount: '0',
+            totalOutstandingAmount: '0',
+          },
+          byType: {},
+          byHr: [],
+          byDepartment: [],
+        }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Unsafe link/ }));
+    await user.click(screen.getByRole('button', { name: /Safe link/ }));
+    const links = screen.getAllByRole('link', { name: 'open link' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', 'https://files.example.test/bill.pdf');
+    expect(screen.getByText(/javascript:alert\(1\) \(not a safe link\)/)).toBeInTheDocument();
+  });
+});

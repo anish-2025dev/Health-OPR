@@ -44,38 +44,35 @@ professional payroll validation (Phase 11).
 
 ---
 
-## Suntek Ecosystem Architecture Restructuring Roadmap
+## Suntek Ecosystem Architecture Restructuring Roadmap (corrected 2026-11-22)
 
-Transforming HealthOS into two independent, loosely coupled, scalable SaaS products and an operator control plane:
+An earlier version of this table marked phases 0–9 "✅ Done", including "Production & Staging
+Verification". That overstated the position: the work exists **only on branches**, nothing has been
+staged or deployed, and no staging environment exists. Current, evidence-based status and the plan
+going forward: `docs/PROJECT_CONTEXT.md` §16, `docs/audit/EXISTING_SYSTEM_AUDIT.md` and
+`docs/IMPLEMENTATION_PLAN.md`.
 
-| Phase | Title                                          | Scope & Key Deliverables                                                                                                                                                                                                                          | Status  |
-| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **0** | **System Audit & SRS Gap Analysis**            | Baseline audit of 131 tests, SRS implementation for missing features (Tasks, Claims, Device restriction, Shift/Profile requests, Owner analytics).                                                                                                | ✅ Done |
-| **1** | **Architectural Design & Contracts**           | Specifications for Suntek-Mgt, Suntek-ops, Platform Control Plane, Integration Contracts, and Target Topologies in `docs/architecture/`.                                                                                                          | ✅ Done |
-| **2** | **Logical Product Decoupling**                 | Domain router factories (`createMgtRouter`, `createOpsRouter`, `createPlatformDomainRouter`), mounted at `/api/v1/mgt/*`, `/api/v1/ops/*`, and `/api/v1/platform/*` with 100% root backward compatibility.                                        | ✅ Done |
-| **3** | **Independent Frontend Surfaces**              | Portal shells (`MgtApp.jsx`, `OpsApp.jsx`), surface switcher in `Root.jsx`, build scripts (`build:mgt`, `build:ops`, `build:patient`, `build:platform`).                                                                                          | ✅ Done |
-| **4** | **Database Decoupling & Isolation**            | Foreign key relaxation on `doctors.department_id` (`ON DELETE SET NULL`, migration 17), defensive handling for missing departments, independent schema queries.                                                                                   | ✅ Done |
-| **5** | **Error Handling & Observability**             | Domain-scoped error factories (`mgtError`, `opsError`, `platformError`), correlation ID tracking (`X-Correlation-ID`), Pino logging, audit metadata injection.                                                                                    | ✅ Done |
-| **6** | **Automated Testing & CI/CD Pipelines**        | Domain test segregation (`test:mgt`, `test:ops`, `test:platform`), parallel GitHub Actions matrix execution for domain tests and multi-surface builds.                                                                                            | ✅ Done |
-| **7** | **Security Hardening & Boundary Verification** | Row-Level Security audit across all 17 migrations, cryptographic JWT audience isolation (`healthos`, `healthos-patient`, `healthos-platform`), PII redaction.                                                                                     | ✅ Done |
-| **8** | **Production Deployment Blueprint**            | Infrastructure as Code blueprints (`render.yaml`, `render.decoupled.yaml`), runtime `PRODUCT_MODE` scoping, multi-origin CORS, health probe suite (`/healthz`, `/api/v1/health/live`, `/api/v1/health/ready`), zero-downtime & rollback runbooks. | ✅ Done |
-| **9** | **Production & Staging Verification**          | End-to-end integration checklist, cross-domain test execution, documentation finalization, and release sign-off.                                                                                                                                  | ✅ Done |
+| Phase | Title (earlier plan)                       | Actual status                                                                        |
+| ----- | ------------------------------------------ | ------------------------------------------------------------------------------------ |
+| 0     | System audit & SRS gap analysis            | Redone as a read-only audit on 2026-11-21 (`docs/audit/`); owner review in progress  |
+| 1     | Architectural design & contracts           | Documents exist in `docs/architecture/`; not approved against the Suntek master spec |
+| 2     | Logical product decoupling                 | IMPLEMENTED, TESTED; coupling remains (DEPENDENCY_MAP D-1…D-3)                       |
+| 3     | Independent frontend surfaces              | IMPLEMENTED (builds); not deployed                                                   |
+| 4     | Database decoupling & isolation            | Migration 17 had a defect, fixed by migration 18                                     |
+| 5     | Error handling & observability             | IMPLEMENTED, TESTED; S-8/S-9 open                                                    |
+| 6     | Testing & CI/CD                            | CI gaps found and fixed 2026-11-22; no E2E/load/SAST yet                             |
+| 7     | Security hardening & boundary verification | Several findings (S-1…S-13); critical ones fixed 2026-11-22                          |
+| 8     | Production deployment blueprint            | Extra paid services removed from `render.yaml`; split blueprint not approved         |
+| 9     | Production & staging verification          | **Not done**: no staging environment                                                 |
 
 ---
 
-## Suntek Ecosystem Architecture Restructuring Roadmap
+## SRS workforce platform (Employee Management & Workforce Operations SRS)
 
-Transforming HealthOS into two independent, loosely coupled, scalable SaaS products and an operator control plane:
-
-| Phase | Title                                          | Scope & Key Deliverables                                                                                                                                                                                                                          | Status  |
-| ----- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| **0** | **System Audit & SRS Gap Analysis**            | Baseline audit of 131 tests, SRS implementation for missing features (Tasks, Claims, Device restriction, Shift/Profile requests, Owner analytics).                                                                                                | ✅ Done |
-| **1** | **Architectural Design & Contracts**           | Specifications for Suntek-Mgt, Suntek-ops, Platform Control Plane, Integration Contracts, and Target Topologies in `docs/architecture/`.                                                                                                          | ✅ Done |
-| **2** | **Logical Product Decoupling**                 | Domain router factories (`createMgtRouter`, `createOpsRouter`, `createPlatformDomainRouter`), mounted at `/api/v1/mgt/*`, `/api/v1/ops/*`, and `/api/v1/platform/*` with 100% root backward compatibility.                                        | ✅ Done |
-| **3** | **Independent Frontend Surfaces**              | Portal shells (`MgtApp.jsx`, `OpsApp.jsx`), surface switcher in `Root.jsx`, build scripts (`build:mgt`, `build:ops`, `build:patient`, `build:platform`).                                                                                          | ✅ Done |
-| **4** | **Database Decoupling & Isolation**            | Foreign key relaxation on `doctors.department_id` (`ON DELETE SET NULL`, migration 17), defensive handling for missing departments, independent schema queries.                                                                                   | ✅ Done |
-| **5** | **Error Handling & Observability**             | Domain-scoped error factories (`mgtError`, `opsError`, `platformError`), correlation ID tracking (`X-Correlation-ID`), Pino logging, audit metadata injection.                                                                                    | ✅ Done |
-| **6** | **Automated Testing & CI/CD Pipelines**        | Domain test segregation (`test:mgt`, `test:ops`, `test:platform`), parallel GitHub Actions matrix execution for domain tests and multi-surface builds.                                                                                            | ✅ Done |
-| **7** | **Security Hardening & Boundary Verification** | Row-Level Security audit across all 17 migrations, cryptographic JWT audience isolation (`healthos`, `healthos-patient`, `healthos-platform`), PII redaction.                                                                                     | ✅ Done |
-| **8** | **Production Deployment Blueprint**            | Infrastructure as Code blueprints (`render.yaml`, `render.decoupled.yaml`), runtime `PRODUCT_MODE` scoping, multi-origin CORS, health probe suite (`/healthz`, `/api/v1/health/live`, `/api/v1/health/ready`), zero-downtime & rollback runbooks. | ✅ Done |
-| **9** | **Production & Staging Verification**          | End-to-end integration checklist, cross-domain test execution, documentation finalization, and release sign-off.                                                                                                                                  | ✅ Done |
+| Phase | Title                        | Scope                                                                                                                                                                                                                                    | Status                                       |
+| ----- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| **A** | Web screens for built APIs   | My tasks, task board, financial requests (employee, HR, owner audit), shift/profile change requests and approvals, device card and reset, owner dashboard; object-level access fixes, owner payroll query fix; device ID sent at sign-in | IMPLEMENTED, TESTED (2026-11-21); not staged |
+| **B** | Leave approver per type      | Approver role per leave type (TL / manager / HR / owner), "request more information" status                                                                                                                                              | Proposed                                     |
+| **C** | Notifications upgrade        | Priority, team/department broadcast, delivery status, task deadline reminders (scheduled job)                                                                                                                                            | Proposed                                     |
+| **D** | WhatsApp OTP                 | Employee sign-in and attendance OTPs over WhatsApp with SMS fallback (needs an approved Meta template)                                                                                                                                   | Proposed                                     |
+| **E** | Temporary shifts in schedule | Apply approved temporary shift changes to attendance for their dates                                                                                                                                                                     | Proposed                                     |

@@ -163,8 +163,16 @@ describe('employee sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'My attendance' })).toBeInTheDocument();
     expect(calls).toEqual([
       { company: 'sunrise', mobile: '9100000002' },
-      { company: 'sunrise', mobile: '9100000002', code: '123456' },
+      {
+        company: 'sunrise',
+        mobile: '9100000002',
+        code: '123456',
+        // Single-device restriction (SRS §3.2): a stable per-browser ID and a readable label.
+        deviceFingerprint: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        deviceLabel: expect.any(String),
+      },
     ]);
+    expect(calls[1].deviceFingerprint).toBe(localStorage.getItem('healthos.deviceId'));
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My attendance');
     expect(nav).not.toHaveTextContent('Dashboard');

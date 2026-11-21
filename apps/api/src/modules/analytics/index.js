@@ -16,10 +16,19 @@ const n = (v) => Number(v ?? 0);
  * clinic figures need appointments.read. HR roles never see patient data here and clinic roles never
  * see salaries. Branch-scoped users see only their branches.
  */
-export function analyticsRouter({ db }) {
+export function analyticsRouter({
+  db,
+  sections = ['workforce', 'clinic', 'owner'],
+  authenticate = null,
+}) {
   const router = Router();
+  // Each product mounts only its own figures: Suntek-Mgt `workforce` + `owner`, Suntek-ops `clinic`.
+  // A route that is not mounted answers 404, so an Ops-only deployment exposes no HR or payroll data.
+  // `authenticate` runs per mounted section, so an unmounted section is a plain 404 (not a 401).
+  const route = (name) => (sections.includes(name) ? router : Router());
+  const auth = authenticate ? [authenticate] : [];
 
-  router.get('/workforce', async (req, res) => {
+  route('workforce').get('/workforce', ...auth, async (req, res) => {
     if (
       !req.auth.permissions.has(P.EMPLOYEES_READ) ||
       !req.auth.permissions.has(P.ATTENDANCE_READ)
@@ -150,7 +159,7 @@ export function analyticsRouter({ db }) {
     res.json(out);
   });
 
-  router.get('/clinic', async (req, res) => {
+  route('clinic').get('/clinic', ...auth, async (req, res) => {
     if (!req.auth.permissions.has(P.APPOINTMENTS_READ)) throw forbidden();
     const q = validate(z.object({ from: DATE, to: DATE }), req.query);
     if (q.to < q.from || addDays(q.from, 366) < q.to) {
@@ -252,7 +261,7 @@ export function analyticsRouter({ db }) {
   });
 
   // Owner Dashboard & Organization Analytics (§11)
-  router.get('/owner', async (req, res) => {
+  route('owner').get('/owner', ...auth, async (req, res) => {
     if (!req.auth.permissions.has(P.ORGANIZATION_MANAGE)) throw forbidden();
     const { month } = validate(
       z.object({ month: MONTH.default(new Date().toISOString().slice(0, 7)) }),
@@ -356,19 +365,29 @@ export function analyticsRouter({ db }) {
         }
       }
 
-      // 11.6 Payroll Analytics
-      const payrollRuns = await trx('payroll_runs')
-        .where({ organization_id: org, period_month: month })
-        .select('id', 'status', 'gross_pay_paise', 'net_pay_paise', 'total_deductions_paise');
-
-      let totalGross = 0n;
-      let totalNet = 0n;
-      let totalDeductions = 0n;
-      for (const r of payrollRuns) {
-        totalGross += BigInt(r.gross_pay_paise || 0);
-        totalNet += BigInt(r.net_pay_paise || 0);
-        totalDeductions += BigInt(r.total_deductions_paise || 0);
-      }
+      // 11.6 Payroll Analytics: approved runs whose period starts in this month. Amounts are
+      // numeric rupees; they are summed in SQL and returned as paise strings (no JS floats).
+      const payroll = await trx('payroll_runs as r')
+        .leftJoin('payroll_items as i', function joinItems() {
+          this.on('i.payroll_run_id', 'r.id').andOn('i.organization_id', 'r.organization_id');
+        })
+        .where('r.organization_id', org)
+        .whereBetween('r.period_start', [from, to])
+        .first(
+          trx.raw('count(DISTINCT r.id)::int AS runs'),
+          trx.raw(
+            "count(DISTINCT r.id) FILTER (WHERE r.status = 'approved')::int AS approved_runs",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.gross_earnings) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS gross",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.net_pay) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS net",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.total_deductions) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS deductions",
+          ),
+        );
 
       return {
         month,
@@ -406,10 +425,11 @@ export function analyticsRouter({ db }) {
           totalOutstandingLoanAmount: totalOutstandingLoanAmount.toString(),
         },
         payrollAnalytics: {
-          runsCount: payrollRuns.length,
-          totalGrossPaise: totalGross.toString(),
-          totalNetPaise: totalNet.toString(),
-          totalDeductionsPaise: totalDeductions.toString(),
+          runsCount: n(payroll?.runs),
+          approvedRunsCount: n(payroll?.approved_runs),
+          totalGrossPaise: payroll?.gross ?? '0',
+          totalNetPaise: payroll?.net ?? '0',
+          totalDeductionsPaise: payroll?.deductions ?? '0',
         },
       };
     });

@@ -133,17 +133,14 @@ export const ROLES = Object.freeze({
       P.SHIFT_REQUESTS_MANAGE,
     ],
   },
-  // Team Leader role (SRS §2) - manages team members, tasks, deadlines, shift requests.
+  // Team Leader role (SRS §2). Owner decision 2026-11-22: team leaders see ONLY their own team.
+  // They hold no organization-wide task or shift permissions; their tasks, shift requests,
+  // attendance and leave approvals come from the reporting line (people whose reporting manager is
+  // the team leader's linked employee record). Wider access needs an explicit, scoped, audited
+  // delegation (not built yet).
   team_leader: {
     label: 'Team leader',
-    permissions: [
-      P.BRANCHES_READ,
-      P.HOLIDAYS_READ,
-      P.TASKS_READ,
-      P.TASKS_MANAGE,
-      P.SHIFT_REQUESTS_READ,
-      P.SHIFT_REQUESTS_MANAGE,
-    ],
+    permissions: [P.BRANCHES_READ, P.HOLIDAYS_READ],
   },
   // Clinical/front-desk roles: no employee records (spec: no salary/PF/ESI access by default).
   // HR and payroll roles above get no patient permissions (spec).

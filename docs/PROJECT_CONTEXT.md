@@ -7,6 +7,25 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
+**Last corrected 2026-11-22** on branch `ccr-db9bce37-2qpnkc`: Suntek status (§16), migrations (§5),
+roles (§7) and deployment (§12) were checked against the code and Git history and corrected.
+
+### Existing application status (verified current state vs history)
+
+- This is an **existing HealthOS application**, not a new project. Verified features and evidence:
+  `docs/audit/FEATURE_INVENTORY.md`.
+- **Deployed code is pre-Suntek.** `main` (pilot) = `72bc277`; `demo` = `219cba9` (same application
+  code). Every Suntek change (product routers, migrations 14–19, tasks/claims/requests screens, audit
+  fixes) exists **only on branches** (`agentic-development`, `ccr-db9bce37-2qpnkc`). The owner reported
+  on 2026-11-22 that `main` is not currently deployed and the demo is running; this was not checked in
+  the Render dashboard.
+- **No staging environment exists.** Nothing on the Suntek branches has been staged or
+  production-validated.
+- Latest measured tests (2026-11-22, local PostgreSQL 16 + Redis 7, branch `ccr-db9bce37-2qpnkc`):
+  lint/format clean; API unit 169/169; web 32/32; builds 6/6; API integration 231/231.
+- Open findings and their status: `docs/audit/REMEDIATION_LOG.md`. Plan: `docs/IMPLEMENTATION_PLAN.md`.
+- Business rules that must not change without owner approval: §3 and `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`.
+
 ---
 
 ## 1. What HealthOS is
@@ -108,24 +127,31 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 
 ## 5. Database migrations (`apps/api/src/db/migrations`)
 
-| #   | File                        | Adds                                                                                                                                                  |
-| --- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | tenancy_foundation          | organizations, branches, users, user_role_assignments, auth_sessions, audit_logs (append-only)                                                        |
-| 2   | org_structure_and_employees | departments, designations, shifts, holidays, employees; branch lat/long + `geofence_radius_m` (default 10)                                            |
-| 3   | attendance                  | otp_challenges, attendance_policies, attendance_punches, attendance_days, attendance_regularizations                                                  |
-| 4   | leave                       | leave_types, leave_balance_adjustments, leave_requests                                                                                                |
-| 5   | payroll                     | payroll_settings, salary_components, salary_structures(+lines), pay_policies, payroll_runs, payroll_items, payroll_adjustments; immutability triggers |
-| 6   | statutory                   | statutory_rules (immutable when approved), employee_statutory                                                                                         |
-| 7   | patients_consent            | patient_settings, privacy_notice_versions, contacts, patients, contact_patient_links, consents, patient_duplicate_flags, data_principal_requests      |
-| 8   | appointments_queue          | doctors, doctor_schedules, doctor_time_off, appointments, queue_counters, queue_entries                                                               |
-| 9   | patient_accounts            | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (platform-level, no tenant RLS)                             |
-| 10  | whatsapp_notifications      | whatsapp_channels, whatsapp_inbound_events, whatsapp_conversations, notification_log                                                                  |
-| 11  | employee_messages           | employee_messages, employee_message_recipients                                                                                                        |
-| 12  | platform_admin              | platform_admins, platform_sessions, platform_audit_logs, user_invites (tenant RLS)                                                                    |
-| 13  | whatsapp_registration       | allows `whatsapp` as patient registration / link channel                                                                                              |
-| 14  | tasks                       | tasks, task_comments (tenant RLS forced)                                                                                                              |
-| 15  | employee_claims             | employee_claims (tenant RLS forced)                                                                                                                   |
-| 16  | device_shift_profile        | employee_device_registrations, shift_change_requests, profile_update_requests (tenant RLS forced)                                                     |
+| #   | File                          | Adds                                                                                                                                                              |
+| --- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | tenancy_foundation            | organizations, branches, users, user_role_assignments, auth_sessions, audit_logs (append-only)                                                                    |
+| 2   | org_structure_and_employees   | departments, designations, shifts, holidays, employees; branch lat/long + `geofence_radius_m` (default 10)                                                        |
+| 3   | attendance                    | otp_challenges, attendance_policies, attendance_punches, attendance_days, attendance_regularizations                                                              |
+| 4   | leave                         | leave_types, leave_balance_adjustments, leave_requests                                                                                                            |
+| 5   | payroll                       | payroll_settings, salary_components, salary_structures(+lines), pay_policies, payroll_runs, payroll_items, payroll_adjustments; immutability triggers             |
+| 6   | statutory                     | statutory_rules (immutable when approved), employee_statutory                                                                                                     |
+| 7   | patients_consent              | patient_settings, privacy_notice_versions, contacts, patients, contact_patient_links, consents, patient_duplicate_flags, data_principal_requests                  |
+| 8   | appointments_queue            | doctors, doctor_schedules, doctor_time_off, appointments, queue_counters, queue_entries                                                                           |
+| 9   | patient_accounts              | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (platform-level, no tenant RLS)                                         |
+| 10  | whatsapp_notifications        | whatsapp_channels, whatsapp_inbound_events, whatsapp_conversations, notification_log                                                                              |
+| 11  | employee_messages             | employee_messages, employee_message_recipients                                                                                                                    |
+| 12  | platform_admin                | platform_admins, platform_sessions, platform_audit_logs, user_invites (tenant RLS)                                                                                |
+| 13  | whatsapp_registration         | allows `whatsapp` as patient registration / link channel                                                                                                          |
+| 14  | tasks                         | tasks, task_comments (tenant RLS forced)                                                                                                                          |
+| 15  | employee_claims               | employee_claims (tenant RLS forced)                                                                                                                               |
+| 16  | device_shift_profile          | employee_device_registrations, shift_change_requests, profile_update_requests (tenant RLS forced)                                                                 |
+| 17  | decouple_doctors_department   | `doctors.department_id` FK `ON DELETE SET NULL` (defect: nulls `organization_id` too; fixed by 18)                                                                |
+| 18  | composite_tenant_foreign_keys | composite `(organization_id, …)` FKs for the 18 single-column references in 14–16; `tasks (organization_id, id)` unique; fixes 17 with `SET NULL (department_id)` |
+| 19  | team_leader_role_key          | allows `team_leader` in `user_role_assignments.role_key` (role existed in code but could not be assigned)                                                         |
+
+**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–19 exist only on branches.**
+Whether 14–17 were ever applied by hand to either Neon database is **not verified** (no access from
+the build environment); 18 and 19 are forward migrations that work either way.
 
 IDs are UUIDs; money is `numeric` and handled as strings or BigInt paise; timestamps are `timestamptz`;
 `date` columns come back as `'YYYY-MM-DD'` strings (pg type parser).
@@ -168,17 +194,18 @@ Other building blocks:
 
 ## 7. Roles and permissions (`modules/staff-access/permissions.js`)
 
-| Role                                   | Permissions                                                                                                                                                                         |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| organization_owner, organization_admin | everything                                                                                                                                                                          |
-| clinic_manager                         | branches.read, users.read, holidays.read, employees.read, attendance.read, leave.read, patients.read/manage, privacy.manage, doctors.manage, appointments.read/manage, queue.manage |
-| hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage (**no patients**)                                  |
-| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**)                                                    |
-| department_manager                     | branches.read, holidays.read (team rights come from being someone's "reports to")                                                                                                   |
-| receptionist                           | branches.read, holidays.read, patients.read/manage, appointments.read/manage, queue.manage                                                                                          |
-| doctor                                 | branches.read, holidays.read, patients.read, appointments.read, queue.manage (**own queue only**, can't cancel)                                                                     |
-| nurse                                  | branches.read, holidays.read, patients.read, appointments.read, queue.manage                                                                                                        |
-| employee                               | holidays.read (+ own attendance/leave/payslips/messages via employee link)                                                                                                          |
+| Role                                   | Permissions                                                                                                                                                                                                                                         |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| organization_owner, organization_admin | everything in their own organization (owner decision 2026-11-22: owners keep full permissions; platform-wide controls stay with Suntek super admins)                                                                                                |
+| clinic_manager                         | branches.read, users.read, holidays.read, employees.read, attendance.read, leave.read, patients.read/manage, privacy.manage, doctors.manage, appointments.read/manage, queue.manage, tasks.read/manage, shift_requests.read/manage                  |
+| hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage, tasks.read/manage, claims.read/manage, shift_requests.read/manage, profile_requests.read/manage (**no patients**) |
+| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**)                                                                                                                    |
+| department_manager                     | branches.read, holidays.read, tasks.read/manage, shift_requests.read/manage (branch-wide; open question, see OWNER_DECISIONS_RECONCILIATION) + team rights from "reports to"                                                                        |
+| team_leader                            | branches.read, holidays.read **only**; team rights come from "reports to" (owner decision: team leaders see only their own team). Assignable from migration 19                                                                                      |
+| receptionist                           | branches.read, holidays.read, patients.read/manage, appointments.read/manage, queue.manage                                                                                                                                                          |
+| doctor                                 | branches.read, holidays.read, patients.read, appointments.read, queue.manage (**own queue only**, can't cancel)                                                                                                                                     |
+| nurse                                  | branches.read, holidays.read, patients.read, appointments.read, queue.manage                                                                                                                                                                        |
+| employee                               | holidays.read (+ own attendance/leave/payslips/messages/tasks/claims/requests via employee link)                                                                                                                                                    |
 
 - **Managers** are simply employees whom others "report to". They get "My team", leave and
   correction approvals, and can message their team.
@@ -327,6 +354,31 @@ Other building blocks:
 - Clinic (`appointments.read`): bookings, seen, no-show rate, waits, consultations, per day, per
   doctor, by channel, arrivals by hour, new patients.
 
+**Tasks, financial requests, shift and profile changes, devices** (SRS §3.2, §4, §7.2, §8, §9):
+
+- **Tasks**: a task can be seen by its assignee, the assignee's reporting manager, its creator, or
+  `tasks.read` (within the caller's branches); anyone else gets `404`. Changing, reassigning or
+  archiving needs `tasks.manage`, being the assignee's manager, or being the creator. Without
+  `tasks.manage`, work can only be assigned to one's own direct reports. Employees change status and
+  comment through `/me/tasks` only on their own tasks; a cancelled task is frozen.
+- **Financial requests**: amounts are integer paise. Only `claims.manage` (HR; owner/admin have every
+  permission) decides and records repayments. Decisions and repayments lock the row; repayments are
+  only for approved loans and salary advances and never exceed the outstanding amount. Submissions
+  take an idempotency key. The analytics show who approved what.
+- **Shift requests**: temporary, permanent or swap. The requested shift and swap colleague are checked
+  to belong to the organization (colleague: same branch). Approval by `shift_requests.manage` or the
+  employee's reporting manager updates the shift for **permanent** changes and **swaps**; temporary
+  changes are recorded but not yet applied to the schedule (§13).
+- **Profile requests**: only `fullName`, `email`, `emergencyContactName`, `emergencyContactPhone`
+  (normalized to +91…) are applied on HR approval; `other` is free text HR applies by hand (e.g. a new
+  mobile number, which is also the sign-in). Stored values are re-checked before applying.
+- **Device**: the web app sends a random per-browser ID at employee sign-in
+  (`apps/web/src/lib/device.js`). The first device is registered; another is refused with
+  `DEVICE_RESTRICTED` until HR resets it on the employee page. The fingerprint is never returned by
+  the API. The server still accepts a sign-in that sends **no** ID (§13).
+- **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,
+  tasks, leave, financial requests, and payroll totals of **approved** runs starting that month.
+
 ## 9. Web surfaces and main pages (`apps/web/src`)
 
 **Staff/employee app** (`app/App.jsx`):
@@ -334,9 +386,10 @@ Other building blocks:
 | Area                 | Paths                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Public pages         | `/login`, `/employee-login`, `/invite`, `/track/:code`, `/queue-display/:doctorId`, `/platform/*`                                                                                                                                                                |
-| Signed in            | `/` (dashboard with role shortcuts), `clinic`, `analytics`, `reception`, `patients`, `patients/new`, `patients/:id`, `doctors`, `privacy`, `messaging`                                                                                                           |
+| Signed in            | `/` (dashboard with role shortcuts), `owner` (owner dashboard), `clinic`, `analytics`, `reception`, `patients`, `patients/new`, `patients/:id`, `doctors`, `privacy`, `messaging`                                                                                |
+| Workforce            | `tasks` (assign, monitor, workload), `requests` (shift and profile change approvals), `claims` (financial requests: HR decisions, repayments, owner audit); device card on `employees/:id`                                                                       |
 | HR and payroll       | `attendance` (+ `register`, `settings`, `requests`, `team`, `employees/:id`), `leave`, `payroll` (+ `runs/:id`, `salaries`, `statutory`, `setup`), `employees` (+ `import`, `new`, `:id`), `holidays`, `company-setup`, `branches`, `users`, `audit`, `messages` |
-| Employee's own pages | `my-attendance`, `my-leave`, `my-payslips`, `my-messages`                                                                                                                                                                                                        |
+| Employee's own pages | `my-attendance`, `my-tasks`, `my-leave`, `my-payslips`, `my-claims`, `my-requests` (shift, profile changes, device), `my-messages`                                                                                                                               |
 
 **Patient website** (`patient/PatientApp.jsx`): `/` (sign in, then My hospitals and add by code),
 `/clinic/:code` (QR landing; auto-joins; Book, My appointments, Family & privacy tabs),
@@ -381,12 +434,17 @@ Local commands (full guide in `README.md`):
   - `npm run lint && npm run format:check && npm test && npm run build`
   - `npm run test:integration --workspace apps/api` (needs `make up`; it recreates the
     `healthos_test` database)
-- Test counts at commit `38efeda`: API unit 94, web 19, API integration 175. Every module has a
-  cross-tenant isolation test.
+- Test counts on 2026-11-21 (workforce screens): API unit 166, web 31, API integration 225. Every
+  module has a cross-tenant isolation test; `srs-access-hardening.test.js` covers object-level access
+  for tasks, claims, shift/profile requests, devices and the owner dashboard.
 
 ## 12. Deployment state and the next manual steps
 
-- `render.yaml` defines 3 web services and Redis.
+- `render.yaml` defines 3 web services and Redis, and is the only blueprint in use. The extra
+  `suntek-*` services once added on the Suntek branch were removed again (2026-11-22): no duplicate
+  deployments or new paid services without owner approval, and exactly **one** service runs
+  `db:migrate` per database (enforced by `tests/deployment-blueprint.test.js`).
+  `render.decoupled.yaml` is a future option only.
 - Owner decision: **free plan for the demo** (to show investors/partners), **Starter (~US$7/month)
   for the pilot**. The build (`npm ci && npm run db:migrate && npm run bootstrap`) works on both;
   switching is one line (`plan:`) in `render.yaml` + Blueprint sync.
@@ -424,8 +482,25 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - Staff-user invite links inside a hospital (owners still create users with temporary passwords).
 - Performance reviews (only messages).
 - Automatic monthly accrual job (accrual is computed at read time).
+- SRS items still open after the workforce screens (2026-11-21):
+  - temporary shift changes are approved but not applied to the attendance schedule;
+  - task deadline notifications and reminders; task and claim file attachments (needs file storage);
+  - leave approver chosen per leave type by role (TL / manager / HR / owner) and "request more
+    information"; today it is 1 level (manager) or 2 (manager then HR);
+  - notification priority, team/department broadcast and delivery status;
+  - OTP over WhatsApp for employee sign-in and attendance (SMS today);
+  - owner dashboard trends (monthly series, department-wise payroll).
 
 **Known limits:**
+
+- The single-device rule is enforced only when the client sends a device ID (the web app always
+  does); the API still accepts a sign-in without one. Clearing the browser's storage counts as a new
+  device and needs an HR reset.
+- `team_leader` and `department_manager` roles hold org-wide `tasks.*` and `shift_requests.*`, so they
+  see every task and shift request in their branches, not only their team's.
+- Owners and admins hold `claims.manage` (all permissions), so they can approve financial requests too.
+- Task, claim, shift and profile tables use single-column foreign keys; tenant ownership of referenced
+  rows is checked in the services.
 
 - A mid-month salary revision uses the period-end structure (a warning is shown).
 - TDS is a manual monthly amount.
@@ -482,17 +557,27 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 | Integration Contracts     | `docs/architecture/integration-contracts.md`              |
 | Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`   |
 
-## 16. Suntek Ecosystem Restructuring Status
+## 16. Suntek Ecosystem Restructuring Status (corrected 2026-11-22)
 
-The platform is transitioning into two independent SaaS products (Suntek-Mgt and Suntek-ops) alongside the Platform Console:
+The earlier version of this section reported phases 0–9 as "Completed", including "Production &
+Staging Verification". **That was not accurate**: no staging environment exists, and none of the
+Suntek work has been deployed anywhere. Statuses below use the levels required by the owner:
+**IMPLEMENTED** (code exists) → **TESTED** (automated tests pass locally) → **VERIFIED** (reviewed
+end to end against requirements, including negative/security cases) → **STAGED** (running in a
+staging environment) → **PRODUCTION-VALIDATED**.
 
-- **Phase 0 (System Audit & Baseline):** Completed. Feature gap analysis and 131 test baseline established.
-- **Phase 1 (Architectural Design & Contracts):** Completed. Formal boundary definitions, integration contracts, and deployment topologies documented in `docs/architecture/`.
-- **Phase 2 (Logical Product Decoupling):** Completed. Decoupled domain router factories implemented (`createMgtRouter`, `createOpsRouter`, `createPlatformDomainRouter`), mounted under `/api/v1/mgt/*`, `/api/v1/ops/*`, and `/api/v1/platform/*` while retaining 100% backward-compatible root `/api/v1/*` routes. Verified with 135 automated tests passing.
-- **Phase 3 (Frontend Surfaces & Build Targets):** Completed. Standalone portal shells created (`apps/web/src/mgt/MgtApp.jsx`, `apps/web/src/ops/OpsApp.jsx`), multi-surface switcher implemented in `Root.jsx`, independent build scripts configured (`build:mgt`, `build:ops`, `build:patient`, `build:platform`), and verified with 138 passing tests and independent production builds under 1 second.
-- **Phase 4 (Database Decoupling & Isolation Strategy):** Completed. Safe foreign key relaxation on `doctors.department_id` via Knex Migration 17 (`20261121000017_decouple_doctors_department.js`) using `ON DELETE SET NULL`, defensive handling for missing departments table in standalone hospital deployments, full verification that Suntek-ops modules execute zero mandatory joins on Suntek-Mgt tables, and 10 standalone database isolation tests passing.
-- **Phase 5 (Standardized Error Handling & Cross-Service Observability):** Completed. Product-scoped error tagging in `AppError` (`suntek-mgt`, `suntek-ops`, `platform`, `shared`), domain error factories (`mgtError`, `opsError`, `platformError`), correlation ID tracking (`x-correlation-id` and `x-request-id`), Pino request logging with correlation IDs, automatic audit metadata injection, and 16 automated error handling tests passing.
-- **Phase 6 (Automated Testing Pipelines & CI/CD Strategy):** Completed. Domain-segregated test scripts added (`test:mgt`, `test:ops`, `test:platform`), all four independent distribution builds automated (`build:mgt`, `build:ops`, `build:patient`, `build:platform`, `build:all`), GitHub Actions CI matrix configured in `.github/workflows/ci.yml` for parallel domain test and build execution, and all 165 tests passing across domains.
-- **Phase 7 (Security Hardening & Cross-Tenant Boundary Verification):** Completed. Dependency vulnerability audit executed, multi-tenant PostgreSQL Row-Level Security verified across all 17 migrations with automated test assertions, cryptographic token audience isolation verified across `healthos`, `healthos-patient`, and `healthos-platform`, sensitive field redaction validated, and 168 tests passing.
-- **Phase 8 (Production Deployment Blueprint Preparation):** Completed. Structured production Infrastructure as Code (IaC) deployment descriptors in `render.yaml` (supporting both unified demo/pilot and independent decoupled services) and standalone `render.decoupled.yaml`. Implemented runtime `PRODUCT_MODE` scoping (`all`, `mgt`, `ops`, `platform`), multi-origin CORS support (`MGT_FRONTEND_URL`, `OPS_FRONTEND_URL`, `PLATFORM_CONSOLE_URL`), health and liveness probe suite (`/healthz`, `/api/v1/health`, `/api/v1/health/live`, `/api/v1/health/ready`), zero-downtime deployment sequences and rollback runbooks in `docs/operations/runbook.md`, verified with 187 automated tests passing.
-- **Phase 9 (Production & Staging Verification):** Completed. Comprehensive end-to-end integration and staging verification executed across all domains (Suntek-Mgt, Suntek-ops, Platform Console). All 187 automated tests passing, 0 ESLint errors/warnings, 100% Prettier compliance, 5 independent production bundle builds validated, and deployment runbooks verified for production launch.
+| Work                                                                                                                 | IMPLEMENTED                   | TESTED                                                           | VERIFIED                                                                                             | STAGED | PRODUCTION-VALIDATED |
+| -------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------- |
+| Product router factories, `PRODUCT_MODE` (`mgt`/`ops`/`platform`/`all`)                                              | yes                           | yes (`decoupling-routers`, `deployment-blueprint`)               | partial: analytics boundary fixed 2026-11-22; Ops still imports HR date helpers (DEPENDENCY_MAP D-1) | no     | no                   |
+| Separate web shells and builds (`build:mgt/ops/patient/platform`)                                                    | yes                           | builds pass; CI builds them plus the staff app (from 2026-11-22) | no                                                                                                   | no     | no                   |
+| Migration 17 (doctor department FK)                                                                                  | yes                           | yes                                                              | **defect found** (nulls `organization_id`); fixed by 18                                              | no     | no                   |
+| Error tagging, correlation IDs, logging                                                                              | yes                           | yes (`error-handling.test.js`)                                   | partly (S-8, S-9 open)                                                                               | no     | no                   |
+| Domain CI matrix                                                                                                     | yes                           | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
+| RLS across migrations                                                                                                | yes                           | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
+| Render blueprint for split services                                                                                  | yes (`render.decoupled.yaml`) | blueprint tests                                                  | not approved for use                                                                                 | no     | no                   |
+| Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)                                       | yes                           | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
+| Phase 0 audit (`docs/audit/*`)                                                                                       | yes                           | —                                                                | owner review pending                                                                                 | —      | —                    |
+| Products, subscriptions, entitlements, agreements, patient phone change, Finance step, 2-session limit, WhatsApp OTP | **no**                        | —                                                                | —                                                                                                    | —      | —                    |
+
+Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
+`docs/IMPLEMENTATION_PLAN.md`.

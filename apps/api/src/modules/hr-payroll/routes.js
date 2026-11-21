@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { csvCell } from '../../core/csv.js';
 import { z } from 'zod';
 import yazl from 'yazl';
 import { validate } from '../../core/validate.js';
@@ -33,11 +34,6 @@ const CODE = z
   .regex(/^[A-Z0-9_]{1,16}$/, 'Up to 16 letters, digits or _');
 const UNIQUE = '23505';
 
-const csvCell = (v) => {
-  let s = v === null || v === undefined ? '' : String(v);
-  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = `'${s}`;
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
 const sendCsv = (res, filename, rows) => {
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.set('Content-Disposition', `attachment; filename="${filename}"`);
