@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { withTenant } from '../../core/db.js';
+import { organizationAccess } from '../subscriptions/access.js';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { rateLimit } from '../../core/rate-limit.js';
@@ -59,7 +61,14 @@ export function presentMe(auth) {
   };
 }
 
-export function authRouter({ config, authService, authenticate, rateLimitStore, employeeLogin }) {
+export function authRouter({
+  config,
+  db,
+  authService,
+  authenticate,
+  rateLimitStore,
+  employeeLogin,
+}) {
   const router = Router();
   const secureCookie = config.APP_ENV === 'production' || config.APP_ENV === 'staging';
   const cookieOptions = {
@@ -200,8 +209,19 @@ export function authRouter({ config, authService, authenticate, rateLimitStore, 
     res.status(204).end();
   });
 
-  router.get('/me', authenticate, (req, res) => {
-    res.json(presentMe(req.auth));
+  router.get('/me', authenticate, async (req, res) => {
+    // Products the organization can use, for navigation and read-only notices. The server still
+    // enforces access on every request (subscriptions/gate.js).
+    const products = db
+      ? await withTenant(db, req.auth.organizationId, (trx) =>
+          organizationAccess(trx, req.auth.organizationId),
+        )
+      : [];
+    res.json({
+      ...presentMe(req.auth),
+      products,
+      entitlementMode: config.ENTITLEMENT_MODE ?? 'enforce',
+    });
   });
 
   router.post('/change-password', authenticate, async (req, res) => {

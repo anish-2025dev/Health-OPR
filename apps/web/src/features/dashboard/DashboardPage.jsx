@@ -2,7 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/auth-context';
 import { PageHeader } from '@/components/ui';
 import { SystemStatus } from '@/features/system-status/SystemStatus';
-import { canSeeRequests, canSeeTasks } from '@/app/access';
+import { canSeeRequests, canSeeTasks, pathVisible } from '@/app/access';
 
 /** Shortcuts to each person's main tasks, using the same permission rules as the menu. */
 const SHORTCUTS = [
@@ -96,7 +96,7 @@ const SHORTCUTS = [
 export function DashboardPage() {
   const auth = useAuth();
   const { me } = auth;
-  const shortcuts = SHORTCUTS.filter((s) => s.show(auth)).slice(0, 6);
+  const shortcuts = SHORTCUTS.filter((s) => s.show(auth) && pathVisible(auth, s.to)).slice(0, 6);
   return (
     <>
       <PageHeader

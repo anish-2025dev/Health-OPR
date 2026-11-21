@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useUnreadMessages } from '@/features/messages/shared';
@@ -128,6 +129,7 @@ export function MgtLayout() {
           </Button>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-8">
+          <ProductNotices />
           <Outlet />
         </main>
       </div>

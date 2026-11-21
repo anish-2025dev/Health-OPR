@@ -73,6 +73,7 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
     '/auth',
     authRouter({
       config,
+      db,
       authService,
       authenticate,
       rateLimitStore: limiterStore,

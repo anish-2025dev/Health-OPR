@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router';
+import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 
@@ -97,6 +98,7 @@ export function OpsLayout() {
           </Button>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-8">
+          <ProductNotices />
           <Outlet />
         </main>
       </div>

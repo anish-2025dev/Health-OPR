@@ -1,8 +1,9 @@
 import { NavLink, Outlet } from 'react-router';
+import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useUnreadMessages } from '@/features/messages/shared';
-import { canSeeRequests, canSeeTasks } from './access';
+import { canSeeRequests, canSeeTasks, pathVisible } from './access';
 
 const NAV = [
   {
@@ -83,7 +84,10 @@ export function AppLayout() {
   const unread = useUnreadMessages(Boolean(me.employee));
   // Hiding links is a convenience only; the API enforces every permission.
   const links = NAV.filter(
-    (item) => (!item.permission || auth.can(item.permission)) && (!item.show || item.show(auth)),
+    (item) =>
+      (!item.permission || auth.can(item.permission)) &&
+      (!item.show || item.show(auth)) &&
+      pathVisible(auth, item.to),
   );
 
   return (
@@ -141,6 +145,7 @@ export function AppLayout() {
           </Button>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-8">
+          <ProductNotices />
           <Outlet />
         </main>
       </div>

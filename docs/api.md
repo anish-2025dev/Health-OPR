@@ -174,8 +174,7 @@ Allowed transitions: none → trial, active · trial → active, suspended, canc
 grace_period, suspended, cancelled, none · grace_period → active, suspended, cancelled, none · suspended →
 active, cancelled, none · cancelled → trial, active, none. Same-status updates (extend, renew) are allowed.
 
-**Not enforced yet:** subscriptions are recorded but do not block any route until the enforcement
-phase (P3c).
+**Enforcement:** see "Product access (read-only when blocked)" below.
 
 ## Product agreements (owner decision OD-1)
 
@@ -193,4 +192,32 @@ published. Publishing a new version retires the old one, and **every organizatio
 | `GET /agreements`                            | owner/admin (`organization.manage`) | Per product: `status` (`accepted`, `pending`, `not_published`), the current text, the acceptance, `lastAcceptedVersion`, `canAccept`                                                                                         |
 | `POST /agreements/:id/accept`                | **organization owner role only**    | `{ version }` must equal the current published version (`409 AGREEMENT_VERSION_CHANGED` / `AGREEMENT_NOT_CURRENT`). Records user, time, IP, user agent and a SHA-256 of the text; idempotent; audited (`agreement.accepted`) |
 
-**Not enforced yet:** an unaccepted agreement does not block the product until the enforcement phase (P3c).
+**Enforcement:** see "Product access (read-only when blocked)" below.
+
+## Product access (read-only when blocked)
+
+Every **signed-in** route of a product (`/api/v1/*`, `/mgt/*`, `/ops/*` for Suntek-Mgt and
+Suntek-ops) checks the organization's access (`ENTITLEMENT_MODE=enforce`, the default). A product is
+**writable** when its subscription is `trial`/`active` inside its dates **and** the current published
+agreement (if any) is accepted. Otherwise it is **read-only** (owner decision): `GET` works, and every
+create/change returns
+
+```json
+{
+  "error": {
+    "code": "PRODUCT_READ_ONLY",
+    "details": { "product": "SUNTEK_OPS", "reason": "suspended", "expiresAt": null }
+  }
+}
+```
+
+`reason`: `no_subscription`, `expired`, `scheduled`, `suspended`, `cancelled`, `grace_period`,
+`agreement_pending`, `product_unavailable`. Shared routes (`/auth`, `/agreements`, `/subscriptions`,
+`/organizations`, `/branches`, `/users`, `/audit-logs`) are never blocked, so an owner can always
+accept an agreement. `GET /auth/me` returns `products` (per product: `writable`, `readOnly`,
+`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`.
+
+Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
+
+**Not covered yet (P3d):** the hospital's public routes: patient website bookings
+(`/public/clinics/...`, `/patient`) and the WhatsApp bot.
