@@ -5,5 +5,11 @@ export default defineConfig({
   test: {
     include: ['tests/**/*.test.js'],
     exclude: ['tests/integration/**', 'node_modules/**'],
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.js'],
+      reporter: ['text-summary', 'json-summary', 'html'],
+      reportsDirectory: 'coverage/unit',
+    },
   },
 });

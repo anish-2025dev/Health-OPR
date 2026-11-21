@@ -25,7 +25,11 @@ describe('health endpoints', () => {
   it('readiness returns 200 when all dependencies are reachable', async () => {
     const res = await request(buildApp()).get('/api/v1/health/ready');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ status: 'ok', dependencies: { postgres: 'ok', redis: 'ok' } });
+    expect(res.body).toEqual({
+      status: 'ok',
+      dependencies: { postgres: 'ok', redis: 'ok' },
+      backgroundJobs: 'ok',
+    });
   });
 
   it('readiness returns 503 and hides error details when a dependency fails', async () => {
@@ -38,6 +42,7 @@ describe('health endpoints', () => {
     expect(res.body).toEqual({
       status: 'degraded',
       dependencies: { postgres: 'ok', redis: 'unavailable' },
+      backgroundJobs: 'ok',
     });
     expect(JSON.stringify(res.body)).not.toContain('10.0.0.5');
   });

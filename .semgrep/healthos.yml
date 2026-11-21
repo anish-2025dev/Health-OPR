@@ -1,0 +1,104 @@
+# Project rules for HealthOS (AGENTS.md hard rules). Run: semgrep scan --config .semgrep/ --error
+# ERROR findings fail CI. Add a rule whenever a review finds a new class of mistake.
+rules:
+  - id: no-withsystem-in-tenant-modules
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      withSystem() bypasses row-level security. Tenant modules must use withTenant(db,
+      req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform).
+    paths:
+      include:
+        - /apps/api/src/modules/hr-*/
+        - /apps/api/src/modules/tasks/
+        - /apps/api/src/modules/messages/
+        - /apps/api/src/modules/analytics/
+        - /apps/api/src/modules/org-structure/
+        - /apps/api/src/modules/branches/
+        - /apps/api/src/modules/notifications/
+        - /apps/api/src/modules/staff-access/
+    pattern: withSystem(...)
+
+  - id: no-float-money
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Money is numeric in PostgreSQL and strings/BigInt in JS. parseFloat/toFixed lose precision;
+      use the paise helpers (hr-payroll/engine.js toPaise/fromPaise, web lib/money.js).
+    paths:
+      include: [/apps/api/src/, /apps/web/src/]
+      exclude: ['*.test.js', '*.test.jsx']
+    pattern-either:
+      - pattern: parseFloat(...)
+      - pattern: $X.toFixed(...)
+
+  - id: no-dangerously-set-inner-html
+    severity: ERROR
+    languages: [javascript]
+    message: Never render raw HTML; React escapes text for you.
+    paths:
+      include: [/apps/web/src/]
+    pattern-either:
+      - pattern: '<$EL dangerouslySetInnerHTML={...} />'
+      - pattern: '<$EL dangerouslySetInnerHTML={...}>...</$EL>'
+
+  - id: no-eval
+    severity: ERROR
+    languages: [javascript]
+    message: No dynamic code execution.
+    paths:
+      include: [/apps/]
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: no-insecure-random-in-api
+    severity: ERROR
+    languages: [javascript]
+    message: Use node:crypto (randomInt, randomUUID, randomBytes) for codes, tokens and IDs.
+    paths:
+      include: [/apps/api/src/]
+    pattern: Math.random()
+
+  - id: no-secrets-in-logs
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Never log OTPs, passwords, tokens or full statutory identifiers. Log a masked value or nothing,
+      and add new sensitive keys to REDACT_PATHS in apps/api/src/core/logger.js.
+    paths:
+      include: [/apps/api/src/]
+    patterns:
+      - pattern-either:
+          - pattern: '$LOG.$LEVEL({..., code: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., otp: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., password: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., token: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., pan: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., aadhaar: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., bankAccount: $V, ...}, ...)'
+      - metavariable-regex:
+          metavariable: $LEVEL
+          regex: ^(trace|debug|info|warn|error|fatal)$
+
+  - id: no-console-log-in-api
+    severity: WARNING
+    languages: [javascript]
+    message: Use the request/app logger (pino) so redaction applies.
+    paths:
+      include: [/apps/api/src/]
+    pattern: console.log(...)
+
+  - id: raw-sql-with-interpolation
+    severity: WARNING
+    languages: [javascript]
+    message: >-
+      Interpolating into raw SQL risks injection. Use ? bindings; interpolate only constants.
+    paths:
+      include: [/apps/api/src/modules/, /apps/api/src/core/]
+    patterns:
+      - pattern-either:
+          - pattern: $DB.raw(`...${$X}...`, ...)
+          - pattern: $DB.raw(`...${$X}...`)
+          - pattern: $Q.whereRaw(`...${$X}...`, ...)
+          - pattern: $Q.whereRaw(`...${$X}...`)

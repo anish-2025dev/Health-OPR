@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { backgroundJobsHealth } from '../../core/jobs.js';
 
 const CHECK_TIMEOUT_MS = 2000;
 
@@ -13,7 +14,8 @@ function withTimeout(promise, ms) {
 /**
  * GET /health        liveness: the process is up (no dependency checks).
  * GET /health/live   liveness alias for cloud/k8s orchestrators.
- * GET /health/ready  readiness: PostgreSQL and Redis are reachable.
+ * GET /health/ready  readiness: PostgreSQL and Redis are reachable. Also reports `backgroundJobs`
+ *                    ('ok' / 'failing'); failing jobs do not make the API unready.
  * Responses contain no infrastructure details (hosts, versions, error text).
  */
 export function healthRouter({ checks }) {
@@ -41,7 +43,11 @@ export function healthRouter({ checks }) {
     );
     const dependencies = Object.fromEntries(entries);
     const ready = entries.every(([, state]) => state === 'ok');
-    res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'degraded', dependencies });
+    res.status(ready ? 200 : 503).json({
+      status: ready ? 'ok' : 'degraded',
+      dependencies,
+      backgroundJobs: backgroundJobsHealth(),
+    });
   });
 
   return router;

@@ -97,7 +97,7 @@ export function createOtpService({ db, config, sms, whatsapp = null, logger = nu
     ) {
       const recent = await trx('otp_challenges')
         .where({ organization_id: organizationId, employee_id: employeeId, purpose })
-        .where('created_at', '>', trx.raw(`now() - interval '${WINDOW_MINUTES} minutes'`))
+        .where('created_at', '>', trx.raw('now() - make_interval(mins => ?)', [WINDOW_MINUTES]))
         .orderBy('created_at', 'desc')
         .select('created_at');
       if (recent.length >= OTP_MAX_PER_WINDOW) {
