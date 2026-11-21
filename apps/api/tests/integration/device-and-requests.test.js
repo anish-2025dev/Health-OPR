@@ -45,7 +45,7 @@ afterAll(async () => {
 });
 
 describe('Device Restriction & Operations Integration Tests (§3.2, §7.2, §8.2)', () => {
-  it('Employee logs in on device A, and second login on device B is restricted (§3.2)', async () => {
+  it('Employee signs in on device A, then device B: B becomes the registered device (owner decision)', async () => {
     const mobile = '9500000001';
     const company = t.organization.slug;
 
@@ -74,7 +74,7 @@ describe('Device Restriction & Operations Integration Tests (§3.2, §7.2, §8.2
     await request(app).post('/api/v1/auth/employee/request-otp').send({ company, mobile });
     code = sms.lastCodeFor(`+91${mobile}`);
 
-    // 4. Verify OTP on Device B (must be restricted)
+    // 4. Device B is allowed (sessions are limited to two instead of one device)
     const loginB = await request(app).post('/api/v1/auth/employee/verify-otp').send({
       company,
       mobile,
@@ -82,30 +82,32 @@ describe('Device Restriction & Operations Integration Tests (§3.2, §7.2, §8.2
       deviceFingerprint: 'device-fingerprint-B',
       deviceLabel: 'Safari on iPhone',
     });
-    expect(loginB.status).toBe(403);
-    expect(loginB.body.error.code).toBe('DEVICE_RESTRICTED');
+    expect(loginB.status).toBe(200);
+    workerToken = loginB.body.accessToken;
 
-    // 5. HR resets the registered device
+    // 5. Device B is now the registered device; device A is kept as history; the change is audited
+    const device = await hr.get(`/hr/employees/${worker.id}/device`);
+    expect(device.body.device.deviceLabel).toBe('Safari on iPhone');
+    const rows = await sys(db, (x) =>
+      x('employee_device_registrations')
+        .where({ employee_id: worker.id })
+        .orderBy('registered_at')
+        .select('device_label', 'is_active'),
+    );
+    expect(rows).toEqual([
+      { device_label: 'Chrome on Pixel 8', is_active: false },
+      { device_label: 'Safari on iPhone', is_active: true },
+    ]);
+    const audit = await sys(db, (x) =>
+      x('audit_logs').where({ entity_id: worker.id, action: 'device.changed' }).first('id'),
+    );
+    expect(audit).toBeTruthy();
+
+    // 6. HR reset still works (clears the registered device)
     const resetRes = await hr.post(`/hr/employees/${worker.id}/reset-device`);
     expect(resetRes.status).toBe(200);
     expect(resetRes.body.reset).toBe(true);
-
-    // 6. Now Device B can successfully register and log in
-    await sys(db, (x) =>
-      x('otp_challenges').update({ created_at: x.raw("created_at - interval '1 minute'") }),
-    );
-    await request(app).post('/api/v1/auth/employee/request-otp').send({ company, mobile });
-    code = sms.lastCodeFor(`+91${mobile}`);
-
-    const loginBRetry = await request(app).post('/api/v1/auth/employee/verify-otp').send({
-      company,
-      mobile,
-      code,
-      deviceFingerprint: 'device-fingerprint-B',
-      deviceLabel: 'Safari on iPhone',
-    });
-    expect(loginBRetry.status).toBe(200);
-    workerToken = loginBRetry.body.accessToken;
+    expect((await hr.get(`/hr/employees/${worker.id}/device`)).body.device).toBeNull();
   });
 
   it('Employee can submit and HR approve a Profile Update Request (§7.2)', async () => {

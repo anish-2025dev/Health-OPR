@@ -148,3 +148,51 @@ describe('database-level isolation (row-level security)', () => {
     await expect(sys(db, (t) => t('audit_logs').delete())).rejects.toThrow(/append-only/);
   });
 });
+
+describe('RLS policy shape (every tenant table)', () => {
+  it('every tenant table uses the canonical NULLIF/COALESCE policy with WITH CHECK', async () => {
+    const rows = await sys(db, (t) =>
+      t.raw(`
+        SELECT c.relname AS table, p.polname, pg_get_expr(p.polqual, p.polrelid) AS using_expr,
+               pg_get_expr(p.polwithcheck, p.polrelid) AS check_expr
+        FROM pg_policy p JOIN pg_class c ON c.oid = p.polrelid
+        WHERE c.relnamespace = 'public'::regnamespace
+      `),
+    );
+    const bad = rows.rows
+      .filter(
+        (r) =>
+          !/nullif\(current_setting\('app\.current_organization_id'/i.test(r.using_expr ?? '') ||
+          !/coalesce\(current_setting\('app\.rls_bypass'/i.test(r.using_expr ?? '') ||
+          !r.check_expr,
+      )
+      .map((r) => r.table);
+    expect(bad).toEqual([]);
+  });
+
+  it('system-mode queries work on a connection that already served a tenant transaction', async () => {
+    const one = await createTenant(db, 'rlsconn');
+    // A single-connection pool makes the reuse deterministic.
+    const knexMod = (await import('knex')).default;
+    const single = knexMod({
+      client: 'pg',
+      connection: db.client.config.connection,
+      pool: { min: 1, max: 1 },
+    });
+    try {
+      await withTenant(single, one.organization.id, (t) => t('tasks').count({ n: '*' }));
+      for (const table of [
+        'tasks',
+        'employee_claims',
+        'employee_device_registrations',
+        'shift_change_requests',
+        'profile_update_requests',
+        'task_comments',
+      ]) {
+        await expect(sys(single, (t) => t(table).count({ n: '*' }))).resolves.toBeDefined();
+      }
+    } finally {
+      await single.destroy();
+    }
+  });
+});

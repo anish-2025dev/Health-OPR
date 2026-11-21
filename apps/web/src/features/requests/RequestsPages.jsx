@@ -329,7 +329,8 @@ export function MyRequestsPage() {
                     used {formatDateTime(device.data.registeredDevice.lastSeenAt)}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Your account works on this device only. To use a new phone, ask HR to reset it.
+                    This is the device you last signed in with. You can be signed in on at most two
+                    devices; signing in on a third signs out the oldest.
                   </p>
                 </div>
               ) : (

@@ -63,3 +63,16 @@ permissions), 9 (team leaders: team only), 10 (Finance role: yes, in the form OD
 required), 12 (OTP channel: WhatsApp preferred). Still open from the audit: 1 (push/PR policy: answered
 "create PRs to main"), 3 (Neon check, Q-16), 5 (staging, Q-15), 6 (backfill, Q-17), 7 (expiry warning
 channel), 13 (file storage, Q-4), 14 (task review workflow), 15 (patient phone replace vs add).
+
+## 5. Answers received 2026-11-22 (second round)
+
+| Question                        | Answer                                                                                                                                 | Effect                                                                                                                                                                                                                       |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q-1 agreement re-acceptance     | A new version must be **re-accepted** before the organization can use that product; other products keep working                        | Built into P3 agreements                                                                                                                                                                                                     |
+| Q-6 device lock vs two sessions | **Allow a second device**; the registered device is information only                                                                   | Implemented (branch `suntek/p2b-second-device`)                                                                                                                                                                              |
+| Q-15 staging                    | **No staging, no Render.** The owner will run the project locally after the work is complete, then deploy on **Azure or Oracle Cloud** | `render.yaml` is no longer the deployment target; deployment documentation will be written for the chosen provider later. STAGED status will mean "verified on a local production-like run" until a cloud environment exists |
+| Q-17 existing organizations     | The 4 demo clients will **register again** on the real product if they continue after their 1-month demo; no backfill                  | Subscriptions start empty; new organizations get products only when a Super Admin assigns them. **Do not merge `main` into `demo` after P3** without a separate plan, or demo organizations would lose access                |
+
+Still open: Q-2 (who accepts: proposed default **any organization owner**), Q-3 (agreement text is
+entered by Suntek; not drafted by engineering), Q-4/Q-5 (storage, retention), Q-7…Q-9 (WhatsApp OTP),
+Q-10, Q-11, Q-12, Q-13, Q-14, Q-16 (Neon check, now only relevant for the demo database).
