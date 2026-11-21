@@ -77,7 +77,16 @@ export function createOpsRouter({
       rateLimitStore: limiterStore,
     }),
   );
-  router.use('/patient', patientAccountRouter({ db, config, authenticate: authenticatePatient }));
+  router.use(
+    '/patient',
+    patientAccountRouter({
+      db,
+      config,
+      authenticate: authenticatePatient,
+      sms: smsSender,
+      rateLimitStore: limiterStore,
+    }),
+  );
   router.use(
     '/public/clinics',
     portalRouter({

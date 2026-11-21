@@ -14,6 +14,7 @@ import { hashToken, newRefreshToken } from '../authentication/tokens.js';
 import { requireCsrfHeader } from '../authentication/middleware.js';
 import { upsertContact } from '../patients/service.js';
 import { demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
+import { registerPhoneChangeRoutes } from './phone-change.js';
 
 /**
  * Patient accounts (ADR 0009): sign in to the patient website with phone + OTP, stay signed in on the
@@ -174,8 +175,9 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
           `Please wait ${OTP_COOLDOWN_SECONDS} seconds before requesting another code.`,
         );
       }
+      // Counted across purposes above (SMS volume per number); only earlier sign-in codes end here.
       await trx('patient_account_otps')
-        .where({ phone_e164: phone })
+        .where({ phone_e164: phone, purpose: 'login' })
         .whereNull('consumed_at')
         .update({ consumed_at: trx.fn.now() });
       const id = randomUUID();
@@ -224,7 +226,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
     // Pre-account sign-in: no tenant is involved yet.
     const outcome = await withSystem(db, async (trx) => {
       const challenge = await trx('patient_account_otps')
-        .where({ phone_e164: phone })
+        .where({ phone_e164: phone, purpose: 'login' })
         .whereNull('consumed_at')
         .orderBy('created_at', 'desc')
         .forUpdate()
@@ -314,9 +316,11 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
 }
 
 /** /patient: the signed-in account and the hospitals it has joined. */
-export function patientAccountRouter({ db, config, authenticate }) {
+export function patientAccountRouter({ db, config, authenticate, sms, rateLimitStore }) {
   const router = Router();
   router.use(authenticate);
+  // Add or change the phone number (OTP to the new number first; Suntek Part 2 §12).
+  registerPhoneChangeRoutes(router, { db, config, sms, rateLimitStore });
 
   const clinics = (accountId) =>
     withSystem(db, (trx) =>

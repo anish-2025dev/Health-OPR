@@ -51,7 +51,7 @@ P4 WhatsApp employee OTP ──────────────┤  TESTED (
 P5 Finance handoff for loans/advances ─┤  TESTED (P5a API, P5b screens)
 P6 Operations hardening ───────────────┤  independent
 P7 HRMS SRS gaps ──────────────────────┤  some need file storage (Q-4, Q-5)
-P8 Hospital gaps (patient phone change)┘  independent of P3–P5
+P8 Hospital gaps (patient phone change)┘  TESTED
 P9 Entitlement enforcement + dynamic navigation (after P3 backfill observed in staging)
 P10 Production release (owner approval)
 ```
@@ -161,6 +161,15 @@ after payroll adviser review), owner dashboard trends. Uploads only after Q-4/Q-
 ## P8 — Hospital: patient phone add/change verification
 
 As designed in `docs/audit/EXISTING_SYSTEM_AUDIT.md` §8; tests from Suntek Part 2 §12.4.
+
+Status 2026-11-21 (branch `suntek/p8-patient-phone-verification`): **TESTED**. Migration 27 makes patient
+OTPs purpose-bound (`login` / `phone_change`, with account). `tests/integration/patient-phone-change.test.js`
+(17): formats, same number, no change before verification, wrong/expired/replayed code, other number,
+other account (IDOR), sign-in ↔ change codes not interchangeable, brute force lock, cooldown, per-number
+limit, keep vs replace (family links preserved / revoked), no patient merge, old number no longer opens
+profiles, number already owned, tenant isolation, read-only hospital. Patient website: "My phone number"
+card with the §12.2 states. Reception-added numbers become verified when the patient signs in with them
+and joins (existing flow).
 
 ## P9 — Entitlement enforcement and dynamic navigation
 
