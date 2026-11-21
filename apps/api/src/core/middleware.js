@@ -45,7 +45,7 @@ export function errorHandler(err, req, res, next) {
 
   if (status >= 500) {
     req.log?.error(
-      { err, correlationId: req.correlationId, product, requestId: req.id },
+      { err, db: dbDiagnostics(err), correlationId: req.correlationId, product, requestId: req.id },
       'unhandled error',
     );
   }
@@ -63,4 +63,16 @@ export function errorHandler(err, req, res, next) {
     body.error.details = err.details;
   }
   res.status(status).json(body);
+}
+
+/**
+ * PostgreSQL diagnostics for server logs (S-9). `*.code` is redacted everywhere because OTP codes use
+ * that name, which also hid the SQLSTATE of database errors; it is logged here as `sqlState`.
+ * Only identifiers are logged, never values.
+ */
+export function dbDiagnostics(err) {
+  if (!err || typeof err.code !== 'string' || !/^[0-9A-Z]{5}$/.test(err.code) || !err.severity) {
+    return undefined;
+  }
+  return { sqlState: err.code, constraint: err.constraint, table: err.table, column: err.column };
 }

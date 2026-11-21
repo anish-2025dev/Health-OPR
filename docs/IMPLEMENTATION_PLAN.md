@@ -118,6 +118,10 @@ harmless aliases of the shared router; removing them could break callers).
 
 ## P6 — Operations hardening
 
+Status 2026-11-22 (branch `suntek/p6-ops-hardening`): S-8 and S-9 **TESTED**. Still to do: PostgreSQL 17
+locally (T-4), Playwright E2E (T-5), coverage (T-6), `npm audit` + Semgrep in CI, alert rule for
+repeated job failures.
+
 Job failure logging/alerts (S-8), precise OTP redaction (S-9), PostgreSQL 17 locally (T-4), Playwright
 E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgrep in CI.
 
