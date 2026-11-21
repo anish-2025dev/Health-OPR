@@ -267,6 +267,7 @@ export function selfAttendanceRouter({ db, otp }) {
       challengeId: result.challenge.challengeId,
       expiresInSeconds: result.challenge.expiresInSeconds,
       sentTo: maskMobile(result.emp.mobile),
+      channel: result.challenge.channel ?? null,
       action: result.action,
       distanceM: result.geo.distanceM,
       ...(result.challenge.demoCode ? { demoCode: result.challenge.demoCode } : {}),

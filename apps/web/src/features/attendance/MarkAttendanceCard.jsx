@@ -169,8 +169,13 @@ export function MarkAttendanceCard() {
           >
             <p className="text-sm text-slate-700">
               Location verified ({Math.round(challenge.distanceM)} m from the branch). Enter the
-              code sent to <span className="font-mono">{challenge.sentTo}</span> to{' '}
-              {action.toLowerCase()}.
+              code sent{' '}
+              {challenge.channel === 'whatsapp'
+                ? 'on WhatsApp '
+                : challenge.channel === 'sms'
+                  ? 'by SMS '
+                  : ''}
+              to <span className="font-mono">{challenge.sentTo}</span> to {action.toLowerCase()}.
             </p>
             <Field label="6-digit code" htmlFor="att-code">
               <Input

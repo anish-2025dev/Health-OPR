@@ -45,9 +45,9 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
   const authService = createAuthService({ db, config, tokens });
   const authenticate = authenticateMiddleware({ tokens, authService });
   const smsSender = sms ?? createSmsSender(config, { logger });
-  const otp = createOtpService({ db, config, sms: smsSender });
   const limiterStore = rateLimitStore ?? createMemoryStore();
   const whatsappSender = whatsapp ?? createWhatsAppSender(config);
+  const otp = createOtpService({ db, config, sms: smsSender, whatsapp: whatsappSender, logger });
   const notifier = createNotifier({ db, config, whatsapp: whatsappSender, sms: smsSender, logger });
   const whatsappProcessor = createWhatsAppProcessor({
     db,

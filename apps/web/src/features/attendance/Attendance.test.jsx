@@ -138,7 +138,7 @@ describe('employee sign-in', () => {
         calls.push(JSON.parse(init.body));
         return json(202, {
           message:
-            'If this mobile number is registered with this company, a 6-digit code has been sent by SMS.',
+            'If this mobile number is registered with this company, a 6-digit code has been sent on WhatsApp or by SMS.',
         });
       },
       'POST /auth/employee/verify-otp': (init) => {

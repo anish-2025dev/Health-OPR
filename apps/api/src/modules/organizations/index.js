@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { withSystem, withTenant } from '../../core/db.js';
-import { notFound } from '../../core/errors.js';
+import { forbidden, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
 import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
 
@@ -13,6 +13,7 @@ const present = (o) => ({
   slug: o.slug,
   status: o.status,
   timezone: o.timezone,
+  otpSmsFallback: o.otp_sms_fallback,
   createdAt: o.created_at,
 });
 
@@ -30,6 +31,8 @@ const updateSchema = z
     name: z.string().trim().min(2).max(200).optional(),
     legalName: z.string().trim().max(200).nullable().optional(),
     timezone: z.string().refine(isValidTimezone, 'Unknown timezone').optional(),
+    // Send sign-in codes by SMS when WhatsApp fails (owner decision 2026-11-21: owners and Suntek).
+    otpSmsFallback: z.boolean().optional(),
   })
   .strict();
 
@@ -46,8 +49,12 @@ export function organizationsRouter({ db }) {
 
   router.patch('/current', requirePermission(PERMISSIONS.ORGANIZATION_MANAGE), async (req, res) => {
     const body = validate(updateSchema, req.body);
+    if (body.otpSmsFallback !== undefined && !req.auth.roleKeys?.includes('organization_owner')) {
+      throw forbidden('Only an organization owner can change SMS fallback');
+    }
     const org = await withTenant(db, req.auth.organizationId, async (trx) => {
       const changes = {};
+      if (body.otpSmsFallback !== undefined) changes.otp_sms_fallback = body.otpSmsFallback;
       if (body.name !== undefined) changes.name = body.name;
       if (body.legalName !== undefined) changes.legal_name = body.legalName;
       if (body.timezone !== undefined) changes.timezone = body.timezone;
@@ -60,7 +67,10 @@ export function organizationsRouter({ db }) {
         action: 'organization.updated',
         entityType: 'organization',
         entityId: req.auth.organizationId,
-        metadata: { fields: Object.keys(body) },
+        metadata: {
+          fields: Object.keys(body),
+          ...(body.otpSmsFallback !== undefined ? { otpSmsFallback: body.otpSmsFallback } : {}),
+        },
       });
       return updated;
     });

@@ -14,12 +14,73 @@ const invalidCode = () =>
   new AppError(400, 'OTP_INVALID', 'The code is incorrect or has expired. Request a new code.');
 
 /**
+ * Delivery order (owner decision 2026-11-21): WhatsApp from the single Suntek number first, when it
+ * is configured (WHATSAPP_OTP_PHONE_NUMBER_ID + WHATSAPP_OTP_TEMPLATE). If WhatsApp fails, SMS is
+ * used only when the organization allows SMS fallback (organizations.otp_sms_fallback, switched by
+ * the owner or Suntek). When WhatsApp is not configured at all, SMS is the only channel.
+ * Returns the channel used. Errors never include the phone number or the code.
+ */
+export function createOtpDelivery({ config, sms, whatsapp, logger }) {
+  const whatsappReady = () =>
+    Boolean(
+      whatsapp?.sendOtp && config.WHATSAPP_OTP_PHONE_NUMBER_ID && config.WHATSAPP_OTP_TEMPLATE,
+    );
+
+  async function viaSms(to, code, purpose) {
+    try {
+      await sms.sendOtp({ to, code, purpose });
+      return 'sms';
+    } catch (err) {
+      if (err instanceof SmsNotConfiguredError) {
+        throw new AppError(
+          503,
+          'SMS_NOT_CONFIGURED',
+          'SMS is not set up yet. Contact your administrator.',
+        );
+      }
+      throw new AppError(502, 'SMS_SEND_FAILED', 'Could not send the SMS. Please try again.');
+    }
+  }
+
+  return {
+    whatsappReady,
+    async send(trx, { organizationId, to, code, purpose }) {
+      if (!whatsappReady()) return viaSms(to, code, purpose);
+      try {
+        await whatsapp.sendOtp({
+          phoneNumberId: config.WHATSAPP_OTP_PHONE_NUMBER_ID,
+          to,
+          template: config.WHATSAPP_OTP_TEMPLATE,
+          language: config.WHATSAPP_TEMPLATE_LANGUAGE || 'en',
+          code,
+        });
+        return 'whatsapp';
+      } catch (err) {
+        logger?.warn({ err: err.message, purpose }, 'WhatsApp sign-in code failed');
+      }
+      const org = await trx('organizations')
+        .where({ id: organizationId })
+        .first('otp_sms_fallback');
+      if (!org?.otp_sms_fallback) {
+        throw new AppError(
+          502,
+          'OTP_SEND_FAILED',
+          'Could not send the code on WhatsApp. Please try again in a minute.',
+        );
+      }
+      return viaSms(to, code, purpose);
+    },
+  };
+}
+
+/**
  * One-time codes for employee sign-in and attendance confirmation.
  * - 6 digits, 5-minute expiry, single use, at most 5 wrong attempts per code.
  * - Stored as HMAC-SHA256(APP_SECRET_KEY, challengeId:code), never in plain text, never logged.
  * - At most 5 codes per employee per purpose per 15 minutes, 30 seconds apart.
  */
-export function createOtpService({ db, config, sms }) {
+export function createOtpService({ db, config, sms, whatsapp = null, logger = null }) {
+  const delivery = createOtpDelivery({ config, sms, whatsapp, logger });
   const key = config.APP_SECRET_KEY || 'development-only-otp-key';
   const digest = (challengeId, code) =>
     createHmac('sha256', key).update(`${challengeId}:${code}`).digest();
@@ -74,25 +135,16 @@ export function createOtpService({ db, config, sms }) {
         expires_at: new Date(Date.now() + OTP_TTL_SECONDS * 1000),
         metadata,
         ip,
+        channel: demo ? 'demo' : null,
       });
 
       if (demo) {
         return { challengeId: id, expiresInSeconds: OTP_TTL_SECONDS, demoCode: code };
       }
-      try {
-        await sms.sendOtp({ to: mobile, code, purpose });
-      } catch (err) {
-        // Throwing rolls back the challenge, so no unusable code is left behind.
-        if (err instanceof SmsNotConfiguredError) {
-          throw new AppError(
-            503,
-            'SMS_NOT_CONFIGURED',
-            'SMS is not set up yet. Contact your administrator.',
-          );
-        }
-        throw new AppError(502, 'SMS_SEND_FAILED', 'Could not send the SMS. Please try again.');
-      }
-      return { challengeId: id, expiresInSeconds: OTP_TTL_SECONDS };
+      // Throwing rolls back the challenge, so no unusable code is left behind.
+      const channel = await delivery.send(trx, { organizationId, to: mobile, code, purpose });
+      await trx('otp_challenges').where({ id }).update({ channel });
+      return { challengeId: id, expiresInSeconds: OTP_TTL_SECONDS, channel };
     },
 
     /**

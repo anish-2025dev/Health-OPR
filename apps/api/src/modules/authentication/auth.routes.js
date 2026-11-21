@@ -147,8 +147,8 @@ export function authRouter({
       const r = await employeeLogin.requestOtp({ ...body, ip: req.ip ?? null });
       res.status(202).json({
         message: r.demoCode
-          ? 'Demo hospital: the code is shown below instead of being sent by SMS.'
-          : 'If this mobile number is registered with this company, a 6-digit code has been sent by SMS.',
+          ? 'Demo hospital: the code is shown below instead of being sent.'
+          : 'If this mobile number is registered with this company, a 6-digit code has been sent on WhatsApp or by SMS.',
         expiresInSeconds: 300,
         ...(r.demoCode ? { demoCode: r.demoCode } : {}),
       });
