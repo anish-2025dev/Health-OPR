@@ -14,6 +14,8 @@ export function createMemoryStore() {
       entry.count += 1;
       return entry.count;
     },
+    /** Tests only: forget all counters. */
+    reset: () => hits.clear(),
   };
 }
 

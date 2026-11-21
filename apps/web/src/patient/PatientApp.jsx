@@ -28,6 +28,7 @@ import {
   setPatientAuthLost,
   setPatientToken,
 } from './patient-api';
+import { PhoneChangeCard } from './PhoneChange';
 
 // ------------------------------------------------------------------ session
 const PatientAuth = createContext(null);
@@ -215,6 +216,7 @@ function HomePage() {
         </ul>
         {me.data && <p className="mt-2 text-xs text-slate-500">Signed in as {me.data.phone}</p>}
       </Card>
+      {me.data && <PhoneChangeCard currentPhone={me.data.phone} />}
       <Card title="Add a hospital">
         <ErrorMessage error={join.error} />
         <form

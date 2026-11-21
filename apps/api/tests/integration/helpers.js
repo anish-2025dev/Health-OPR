@@ -29,16 +29,17 @@ export function setupTestApp(overrides = {}) {
   const db = knex({ client: 'pg', connection: config.DATABASE_URL, pool: { min: 0, max: 5 } });
   const sms = createMemorySms();
   const whatsapp = createMemoryWhatsApp();
+  const rateLimitStore = createMemoryStore();
   const app = createApp({
     config,
     logger: createLogger(config),
     db,
     sms,
     whatsapp,
-    rateLimitStore: createMemoryStore(),
+    rateLimitStore,
     checks: { postgres: () => db.raw('select 1') },
   });
-  return { app, db, config, sms, whatsapp };
+  return { app, db, config, sms, whatsapp, rateLimitStore };
 }
 
 const suffix = () => randomUUID().slice(0, 8);

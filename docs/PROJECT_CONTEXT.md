@@ -161,8 +161,9 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 24  | subscription_notifications    | 3-day expiry warning delivery records (unique per subscription, kind, expiry; statuses pending/sent/partly_sent/no_channel/failed/cancelled; tenant RLS)                                                                                                               |
 | 25  | otp_channels                  | `organizations.otp_sms_fallback` (default on; owner or Suntek switch) and `otp_challenges.channel` (whatsapp/sms/demo) for employee sign-in codes sent from one Suntek WhatsApp number                                                                                 |
 | 26  | loan_finance                  | owner loan/advance switches and HR limits on `organizations`; approval terms, Finance payout and repayment start on `employee_claims`; append-only `claim_repayments` (payroll or manual, one payroll deduction per request per month); role `finance_manager` allowed |
+| 27  | patient_phone_change          | patient OTPs get `purpose` (`login` / `phone_change`) and `account_id`, so a phone-change code is bound to the account and the exact new number and can never sign in                                                                                                  |
 
-**Deployment status of migrations:** 1–26 are on `main`. The old `demo` branch has 1–13 only and is
+**Deployment status of migrations:** 1–26 are on `main`; 27 is on the P8 branch. The old `demo` branch has 1–13 only and is
 not updated. The final deployment starts from a **new, empty database** and runs every migration once,
 so the state of the current Render/Neon databases does not matter (the old Neon check, Q-16, is closed).
 
