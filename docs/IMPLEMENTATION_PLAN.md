@@ -154,5 +154,5 @@ expiry warnings (idempotent job). Rollback: a configuration switch returns to lo
 
 ## P10 — Production release
 
-Owner approval; merge to `main`, then `main` → `demo` keeping the demo `render.yaml`; post-deploy
-checks; mark items PRODUCTION-VALIDATED only after real-use verification.
+Owner approval; local production-like run; deploy `main` on Azure or Oracle Cloud (cheaper one) with a
+new database; shut down the temporary Render deployment and delete `demo`; post-deploy checks; mark items PRODUCTION-VALIDATED only after real-use verification.
