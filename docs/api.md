@@ -113,7 +113,31 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 
 ## Analytics
 
-| Endpoint                                 | Permission                           | Returns                                                                                                                          |
-| ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                               |
-| `GET /analytics/clinic?from=&to=`        | `appointments.read`                  | Bookings, seen, no-show rate, average wait/consultation, per day, per doctor, by booking channel, arrivals by hour, new patients |
+| Endpoint                                 | Permission                           | Returns                                                                                                                           |
+| ---------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                                |
+| `GET /analytics/clinic?from=&to=`        | `appointments.read`                  | Bookings, seen, no-show rate, average wait/consultation, per day, per doctor, by booking channel, arrivals by hour, new patients  |
+| `GET /analytics/owner?month=YYYY-MM`     | `organization.manage` (owner/admin)  | Employees, attendance (month), tasks, leave, financial requests, payroll of **approved** runs starting that month (paise strings) |
+
+## Tasks, financial requests, shift and profile changes, devices
+
+Money in financial requests is an **integer number of paise as a string** (`"2500050"` = ₹25,000.50).
+Every lookup by ID checks the caller may see that record; a record the caller may not see answers
+`404`, so its existence is not revealed.
+
+| Group                | Endpoints                                                                                                                                                        | Who                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Own tasks            | `GET /me/tasks?status=` · `PATCH /me/tasks/:id/status` · `POST /me/tasks/:id/comments`                                                                           | the assignee only; a cancelled task can't change (`409 TASK_CANCELLED`)                                                                                               |
+| Task board           | `GET /tasks` (filters `status, priority, assignedToEmployeeId, departmentId, branchId, overdue, q`) · `GET /tasks/analytics` · `POST /tasks`                     | `tasks.read` / `tasks.manage` within the caller's branches, or a reporting manager for their direct reports and tasks they created                                    |
+| One task             | `GET /tasks/:id` (adds `canManage`) · `PATCH /tasks/:id` · `DELETE /tasks/:id` (archives) · `POST /tasks/:id/comments`                                           | view: assignee, their manager, creator, or `tasks.read`; change/archive: `tasks.manage`, their manager or creator. Assigning needs `tasks.manage` or a direct report  |
+| Own claims           | `GET/POST /me/claims` · `GET /me/claims/:id`                                                                                                                     | employee; `POST` takes an optional `idempotencyKey`                                                                                                                   |
+| Claims admin         | `GET /hr/claims` · `GET /hr/claims/analytics` · `GET /hr/claims/:id` · `POST /hr/claims/:id/decide` · `POST /hr/claims/:id/repay`                                | `claims.read`; decide and repay need `claims.manage`. Repayments only for approved loans and salary advances, never above the outstanding amount                      |
+| Own shift            | `GET /me/shift-requests/current` · `GET /me/shift-requests/options` (active shifts; same-branch colleagues: name, number, shift) · `GET/POST /me/shift-requests` | employee; the requested shift and swap colleague must belong to the organization (and branch)                                                                         |
+| Shift requests admin | `GET /shift-requests?status=&employeeId=` · `POST /shift-requests/:id/decide`                                                                                    | `shift_requests.read` / `shift_requests.manage`, or a reporting manager for direct reports. Approval updates the shift for permanent changes and swaps                |
+| Own profile requests | `GET/POST /me/profile-requests`                                                                                                                                  | employee. `changes` may contain `fullName`, `email`, `emergencyContactName`, `emergencyContactPhone` (applied on approval) and `other` (free text HR applies by hand) |
+| Profile requests     | `GET /hr/profile-requests` · `GET /hr/profile-requests/:id` · `POST /hr/profile-requests/:id/decide`                                                             | `profile_requests.read` / `profile_requests.manage`                                                                                                                   |
+| Devices              | `GET /me/device` · `GET /hr/employees/:id/device` · `POST /hr/employees/:id/reset-device`                                                                        | employee; `employees.read`; reset needs `employees.manage`. The device fingerprint is never returned                                                                  |
+
+Employee sign-in (`POST /auth/employee/verify-otp`) accepts `deviceFingerprint` and `deviceLabel`. The web
+app sends a random per-browser ID; the first device that signs in is registered, and another device is
+refused with `403 DEVICE_RESTRICTED` until HR resets it.

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch, refreshAccessToken, setAuthLostHandler, tokenStore } from '@/lib/api-client';
+import { getDeviceId, getDeviceLabel } from '@/lib/device';
 
 const AuthContext = createContext(null);
 
@@ -63,7 +64,13 @@ export function AuthProvider({ children }) {
       async loginWithOtp(company, mobile, code) {
         const result = await apiFetch('/auth/employee/verify-otp', {
           method: 'POST',
-          body: { company, mobile, code },
+          body: {
+            company,
+            mobile,
+            code,
+            deviceFingerprint: getDeviceId(),
+            deviceLabel: getDeviceLabel(),
+          },
           auth: false,
         });
         tokenStore.set(result.accessToken);

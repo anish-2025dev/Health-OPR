@@ -34,8 +34,15 @@ import {
 } from '@/features/attendance/AdminAttendancePages';
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
+import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
+import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
+import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
+import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { Spinner } from '@/components/ui';
 import { MgtLayout } from './MgtLayout';
+
+const isEmployee = (a) => Boolean(a.me.employee);
 
 function RequirePermission({ permission, allow, children }) {
   const auth = useAuth();
@@ -316,6 +323,62 @@ export function MgtAppContent() {
           element={
             <RequirePermission permission="audit.read">
               <AuditPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-tasks"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyTasksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="tasks"
+          element={
+            <RequirePermission allow={canSeeTasks}>
+              <TasksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-claims"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyClaimsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="claims"
+          element={
+            <RequirePermission permission="claims.read">
+              <ClaimsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-requests"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyRequestsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="requests"
+          element={
+            <RequirePermission allow={canSeeRequests}>
+              <RequestsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="owner"
+          element={
+            <RequirePermission permission="organization.manage">
+              <OwnerDashboardPage />
             </RequirePermission>
           }
         />

@@ -1,6 +1,53 @@
 import { isOverdue } from './calc.js';
-import { notFound, forbidden } from '../../core/errors.js';
+import { notFound, forbidden, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
+import { PERMISSIONS } from '../staff-access/permissions.js';
+
+/**
+ * Object-level access to one task (prevents IDOR). `task` is a row from baseTaskQuery.
+ * - Org-wide `tasks.read` / `tasks.manage` apply only inside the caller's branches.
+ * - A manager may view and manage tasks of their direct reports and tasks they created.
+ * - The assignee may view the task (and change its status / comment through /me/tasks).
+ */
+export function taskAccess(auth, task) {
+  const inBranch =
+    auth.branchIds === null || !task.branch_id || auth.branchIds.includes(task.branch_id);
+  const employeeId = auth.employee?.id ?? null;
+  const isAssignee = Boolean(employeeId) && task.assigned_to_employee_id === employeeId;
+  const leadsAssignee = Boolean(employeeId) && task.reporting_manager_id === employeeId;
+  const isCreator = Boolean(auth.userId) && task.created_by_user_id === auth.userId;
+  const canManage =
+    (auth.permissions.has(PERMISSIONS.TASKS_MANAGE) && inBranch) || leadsAssignee || isCreator;
+  const canView =
+    canManage || isAssignee || (auth.permissions.has(PERMISSIONS.TASKS_READ) && inBranch);
+  return { canView, canManage, isAssignee };
+}
+
+/** Loads a task the caller may see; anything else is reported as not found (no existence leak). */
+export async function getVisibleTask(trx, auth, taskId) {
+  const task = await getTaskById(trx, auth.organizationId, taskId);
+  const access = taskAccess(auth, task);
+  if (!access.canView) throw notFound('Task not found');
+  return { task, access };
+}
+
+/**
+ * Checks that the caller may assign work to `employeeId`: org-wide `tasks.manage` within their
+ * branches, otherwise only their own direct reports.
+ */
+export async function assertCanAssign(trx, auth, employeeId) {
+  const emp = await trx('employees')
+    .where({ organization_id: auth.organizationId, id: employeeId })
+    .first('id', 'branch_id', 'reporting_manager_id', 'employment_status');
+  if (!emp) throw notFound('Assigned employee not found');
+  if (['exited', 'suspended'].includes(emp.employment_status)) {
+    throw conflict('EMPLOYEE_INACTIVE', 'Tasks can only be assigned to current employees');
+  }
+  const inBranch = auth.branchIds === null || auth.branchIds.includes(emp.branch_id);
+  if (auth.permissions.has(PERMISSIONS.TASKS_MANAGE) && inBranch) return emp;
+  if (auth.employee?.id && emp.reporting_manager_id === auth.employee.id) return emp;
+  throw forbidden('You can only assign tasks to your team members');
+}
 
 export function presentTask(t, asOfDate = new Date().toISOString().slice(0, 10)) {
   return {
@@ -104,6 +151,19 @@ export async function createTask(trx, orgId, data, actor) {
     branchId = branchId || emp.branch_id;
     departmentId = departmentId || emp.department_id;
   }
+  // The foreign keys are single-column, so tenant ownership is checked here.
+  if (branchId) {
+    const branch = await trx('branches')
+      .where({ organization_id: orgId, id: branchId })
+      .first('id');
+    if (!branch) throw notFound('Branch not found');
+  }
+  if (departmentId) {
+    const dept = await trx('departments')
+      .where({ organization_id: orgId, id: departmentId })
+      .first('id');
+    if (!dept) throw notFound('Department not found');
+  }
 
   const [row] = await trx('tasks')
     .insert({
@@ -190,6 +250,9 @@ export async function updateTaskStatus(trx, orgId, taskId, status, notes, actor)
   // If actor is employee, check that they are the assigned employee
   if (actor.employeeId && current.assigned_to_employee_id !== actor.employeeId) {
     throw forbidden('You can only update your own assigned tasks');
+  }
+  if (current.status === 'cancelled') {
+    throw conflict('TASK_CANCELLED', 'This task was cancelled and can no longer be updated');
   }
 
   const patch = {

@@ -2,17 +2,32 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
-import { notFound, forbidden, conflict } from '../../core/errors.js';
+import { AppError, notFound, forbidden, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
 import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { mobileSchema } from '../../core/phone.js';
 
 const P = PERMISSIONS;
 
+// Fields HR can apply automatically on approval. `other` is free text for changes HR makes by hand
+// (for example a new mobile number, which is also the employee's sign-in, so HR verifies it first).
+const changesSchema = z
+  .object({
+    fullName: z.string().trim().min(2).max(120).optional(),
+    email: z.string().trim().toLowerCase().email().max(254).optional(),
+    emergencyContactName: z.string().trim().min(2).max(120).optional(),
+    // Same rule as the employee form: stored as E.164 (+91…), as the database requires.
+    emergencyContactPhone: mobileSchema.optional(),
+    other: z.string().trim().min(3).max(1000).optional(),
+  })
+  .strict();
+
 const changeRequestSchema = z
   .object({
-    changes: z
-      .record(z.string(), z.any())
-      .refine((obj) => Object.keys(obj).length > 0, 'Must specify at least one field to update'),
+    changes: changesSchema.refine(
+      (obj) => Object.keys(obj).length > 0,
+      'Must specify at least one field to update',
+    ),
     reason: z.string().trim().min(3).max(1000),
   })
   .strict();
@@ -143,6 +158,10 @@ export function hrProfileRequestsRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const updated = await withTenant(db, orgId, async (trx) => {
+      await trx('profile_update_requests')
+        .where({ organization_id: orgId, id: req.params.id })
+        .forUpdate()
+        .first('id');
       const r = await baseQuery(trx, orgId).where('r.id', req.params.id).first();
       if (!r) throw notFound('Profile update request not found');
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(r.branch_id)) {
@@ -168,8 +187,17 @@ export function hrProfileRequestsRouter({ db }) {
           emergencyContactName: 'emergency_contact_name',
           emergencyContactPhone: 'emergency_contact_phone',
         };
-        const changesObj =
-          typeof r.changes === 'string' ? JSON.parse(r.changes) : (r.changes ?? {});
+        const stored = typeof r.changes === 'string' ? JSON.parse(r.changes) : (r.changes ?? {});
+        // Re-check what was stored (older requests predate the field rules) before applying it.
+        const parsed = changesSchema.safeParse(stored);
+        if (!parsed.success) {
+          throw new AppError(
+            422,
+            'INVALID_REQUESTED_CHANGES',
+            'This request contains values that cannot be applied. Reject it and ask the employee to send a new one.',
+          );
+        }
+        const changesObj = parsed.data;
         const employeePatch = {};
         for (const [key, col] of Object.entries(allowedColumns)) {
           if (changesObj[key] !== undefined) {

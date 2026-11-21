@@ -27,7 +27,10 @@ const requestShiftChangeSchema = z
       return true;
     },
     { message: 'Missing required parameters for the specified shift request type' },
-  );
+  )
+  .refine((v) => !v.effectiveFrom || !v.effectiveTo || v.effectiveTo >= v.effectiveFrom, {
+    message: 'The end date must be on or after the start date',
+  });
 
 const decideShiftChangeSchema = z
   .object({
@@ -156,6 +159,11 @@ export function shiftRequestsRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const updated = await withTenant(db, orgId, async (trx) => {
+      // Lock first so two people deciding at once can't both apply the change.
+      await trx('shift_change_requests')
+        .where({ organization_id: orgId, id: req.params.id })
+        .forUpdate()
+        .first('id');
       const r = await baseQuery(trx, orgId).where('r.id', req.params.id).first();
       if (!r) throw notFound('Shift change request not found');
 
@@ -280,6 +288,46 @@ export function selfShiftRequestsRouter({ db }) {
     res.json(data);
   });
 
+  // Choices for the request form: active shifts, and colleagues in the same branch for a swap
+  // (names and employee numbers only).
+  router.get('/options', async (req, res) => {
+    const me = requireEmployee(req);
+    const orgId = req.auth.organizationId;
+
+    const data = await withTenant(db, orgId, async (trx) => {
+      const self = await trx('employees')
+        .where({ organization_id: orgId, id: me })
+        .first('branch_id');
+      const shifts = await trx('shifts')
+        .where({ organization_id: orgId, status: 'active' })
+        .orderBy('start_time')
+        .select('id', 'name', 'start_time', 'end_time');
+      const colleagues = await trx('employees as e')
+        .leftJoin('shifts as s', 's.id', 'e.shift_id')
+        .where({ 'e.organization_id': orgId, 'e.branch_id': self.branch_id })
+        .whereIn('e.employment_status', ['active', 'on_notice'])
+        .whereNot('e.id', me)
+        .orderBy('e.full_name')
+        .select('e.id', 'e.full_name', 'e.employee_number', 's.name as shift_name');
+      return {
+        shifts: shifts.map((x) => ({
+          id: x.id,
+          name: x.name,
+          startTime: x.start_time,
+          endTime: x.end_time,
+        })),
+        colleagues: colleagues.map((c) => ({
+          id: c.id,
+          fullName: c.full_name,
+          employeeNumber: c.employee_number,
+          shiftName: c.shift_name,
+        })),
+      };
+    });
+
+    res.json(data);
+  });
+
   // Employee list own shift requests
   router.get('/', async (req, res) => {
     const me = requireEmployee(req);
@@ -301,7 +349,28 @@ export function selfShiftRequestsRouter({ db }) {
     const row = await withTenant(db, orgId, async (trx) => {
       const emp = await trx('employees')
         .where({ organization_id: orgId, id: me })
-        .first('shift_id');
+        .first('shift_id', 'branch_id');
+
+      // The foreign keys are single-column, so tenant ownership is checked here.
+      if (body.requestedShiftId) {
+        const shift = await trx('shifts')
+          .where({ organization_id: orgId, id: body.requestedShiftId, status: 'active' })
+          .first('id');
+        if (!shift) throw notFound('Shift not found');
+        if (body.requestedShiftId === emp?.shift_id) {
+          throw conflict('SAME_SHIFT', 'You are already on this shift');
+        }
+      }
+      if (body.swapWithEmployeeId) {
+        if (body.swapWithEmployeeId === me) {
+          throw conflict('SWAP_WITH_SELF', 'Choose a colleague to swap with');
+        }
+        const partner = await trx('employees')
+          .where({ organization_id: orgId, id: body.swapWithEmployeeId, branch_id: emp?.branch_id })
+          .whereIn('employment_status', ['active', 'on_notice'])
+          .first('id');
+        if (!partner) throw notFound('Colleague not found in your branch');
+      }
 
       const [created] = await trx('shift_change_requests')
         .insert({

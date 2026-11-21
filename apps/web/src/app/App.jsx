@@ -47,10 +47,17 @@ import {
 import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
+import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
+import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
+import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { Spinner } from '@/components/ui';
 import { AppLayout } from './AppLayout';
+import { canSeeRequests, canSeeTasks } from './access';
+
+const isEmployee = (a) => Boolean(a.me.employee);
 
 /** Friendly page for routes the user can't open. The API enforces the same permission. */
 function RequirePermission({ permission, allow, children }) {
@@ -401,6 +408,62 @@ export function App() {
               }
             >
               <AnalyticsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-tasks"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyTasksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="tasks"
+          element={
+            <RequirePermission allow={canSeeTasks}>
+              <TasksPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-claims"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyClaimsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="claims"
+          element={
+            <RequirePermission permission="claims.read">
+              <ClaimsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="my-requests"
+          element={
+            <RequirePermission allow={isEmployee}>
+              <MyRequestsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="requests"
+          element={
+            <RequirePermission allow={canSeeRequests}>
+              <RequestsAdminPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="owner"
+          element={
+            <RequirePermission permission="organization.manage">
+              <OwnerDashboardPage />
             </RequirePermission>
           }
         />

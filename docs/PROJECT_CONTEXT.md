@@ -327,6 +327,31 @@ Other building blocks:
 - Clinic (`appointments.read`): bookings, seen, no-show rate, waits, consultations, per day, per
   doctor, by channel, arrivals by hour, new patients.
 
+**Tasks, financial requests, shift and profile changes, devices** (SRS §3.2, §4, §7.2, §8, §9):
+
+- **Tasks**: a task can be seen by its assignee, the assignee's reporting manager, its creator, or
+  `tasks.read` (within the caller's branches); anyone else gets `404`. Changing, reassigning or
+  archiving needs `tasks.manage`, being the assignee's manager, or being the creator. Without
+  `tasks.manage`, work can only be assigned to one's own direct reports. Employees change status and
+  comment through `/me/tasks` only on their own tasks; a cancelled task is frozen.
+- **Financial requests**: amounts are integer paise. Only `claims.manage` (HR; owner/admin have every
+  permission) decides and records repayments. Decisions and repayments lock the row; repayments are
+  only for approved loans and salary advances and never exceed the outstanding amount. Submissions
+  take an idempotency key. The analytics show who approved what.
+- **Shift requests**: temporary, permanent or swap. The requested shift and swap colleague are checked
+  to belong to the organization (colleague: same branch). Approval by `shift_requests.manage` or the
+  employee's reporting manager updates the shift for **permanent** changes and **swaps**; temporary
+  changes are recorded but not yet applied to the schedule (§13).
+- **Profile requests**: only `fullName`, `email`, `emergencyContactName`, `emergencyContactPhone`
+  (normalized to +91…) are applied on HR approval; `other` is free text HR applies by hand (e.g. a new
+  mobile number, which is also the sign-in). Stored values are re-checked before applying.
+- **Device**: the web app sends a random per-browser ID at employee sign-in
+  (`apps/web/src/lib/device.js`). The first device is registered; another is refused with
+  `DEVICE_RESTRICTED` until HR resets it on the employee page. The fingerprint is never returned by
+  the API. The server still accepts a sign-in that sends **no** ID (§13).
+- **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,
+  tasks, leave, financial requests, and payroll totals of **approved** runs starting that month.
+
 ## 9. Web surfaces and main pages (`apps/web/src`)
 
 **Staff/employee app** (`app/App.jsx`):
@@ -334,9 +359,10 @@ Other building blocks:
 | Area                 | Paths                                                                                                                                                                                                                                                            |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Public pages         | `/login`, `/employee-login`, `/invite`, `/track/:code`, `/queue-display/:doctorId`, `/platform/*`                                                                                                                                                                |
-| Signed in            | `/` (dashboard with role shortcuts), `clinic`, `analytics`, `reception`, `patients`, `patients/new`, `patients/:id`, `doctors`, `privacy`, `messaging`                                                                                                           |
+| Signed in            | `/` (dashboard with role shortcuts), `owner` (owner dashboard), `clinic`, `analytics`, `reception`, `patients`, `patients/new`, `patients/:id`, `doctors`, `privacy`, `messaging`                                                                                |
+| Workforce            | `tasks` (assign, monitor, workload), `requests` (shift and profile change approvals), `claims` (financial requests: HR decisions, repayments, owner audit); device card on `employees/:id`                                                                       |
 | HR and payroll       | `attendance` (+ `register`, `settings`, `requests`, `team`, `employees/:id`), `leave`, `payroll` (+ `runs/:id`, `salaries`, `statutory`, `setup`), `employees` (+ `import`, `new`, `:id`), `holidays`, `company-setup`, `branches`, `users`, `audit`, `messages` |
-| Employee's own pages | `my-attendance`, `my-leave`, `my-payslips`, `my-messages`                                                                                                                                                                                                        |
+| Employee's own pages | `my-attendance`, `my-tasks`, `my-leave`, `my-payslips`, `my-claims`, `my-requests` (shift, profile changes, device), `my-messages`                                                                                                                               |
 
 **Patient website** (`patient/PatientApp.jsx`): `/` (sign in, then My hospitals and add by code),
 `/clinic/:code` (QR landing; auto-joins; Book, My appointments, Family & privacy tabs),
@@ -381,8 +407,9 @@ Local commands (full guide in `README.md`):
   - `npm run lint && npm run format:check && npm test && npm run build`
   - `npm run test:integration --workspace apps/api` (needs `make up`; it recreates the
     `healthos_test` database)
-- Test counts at commit `38efeda`: API unit 94, web 19, API integration 175. Every module has a
-  cross-tenant isolation test.
+- Test counts on 2026-11-21 (workforce screens): API unit 166, web 31, API integration 225. Every
+  module has a cross-tenant isolation test; `srs-access-hardening.test.js` covers object-level access
+  for tasks, claims, shift/profile requests, devices and the owner dashboard.
 
 ## 12. Deployment state and the next manual steps
 
@@ -424,8 +451,25 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - Staff-user invite links inside a hospital (owners still create users with temporary passwords).
 - Performance reviews (only messages).
 - Automatic monthly accrual job (accrual is computed at read time).
+- SRS items still open after the workforce screens (2026-11-21):
+  - temporary shift changes are approved but not applied to the attendance schedule;
+  - task deadline notifications and reminders; task and claim file attachments (needs file storage);
+  - leave approver chosen per leave type by role (TL / manager / HR / owner) and "request more
+    information"; today it is 1 level (manager) or 2 (manager then HR);
+  - notification priority, team/department broadcast and delivery status;
+  - OTP over WhatsApp for employee sign-in and attendance (SMS today);
+  - owner dashboard trends (monthly series, department-wise payroll).
 
 **Known limits:**
+
+- The single-device rule is enforced only when the client sends a device ID (the web app always
+  does); the API still accepts a sign-in without one. Clearing the browser's storage counts as a new
+  device and needs an HR reset.
+- `team_leader` and `department_manager` roles hold org-wide `tasks.*` and `shift_requests.*`, so they
+  see every task and shift request in their branches, not only their team's.
+- Owners and admins hold `claims.manage` (all permissions), so they can approve financial requests too.
+- Task, claim, shift and profile tables use single-column foreign keys; tenant ownership of referenced
+  rows is checked in the services.
 
 - A mid-month salary revision uses the period-end structure (a warning is shown).
 - TDS is a manual monthly amount.

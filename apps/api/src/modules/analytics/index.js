@@ -356,19 +356,29 @@ export function analyticsRouter({ db }) {
         }
       }
 
-      // 11.6 Payroll Analytics
-      const payrollRuns = await trx('payroll_runs')
-        .where({ organization_id: org, period_month: month })
-        .select('id', 'status', 'gross_pay_paise', 'net_pay_paise', 'total_deductions_paise');
-
-      let totalGross = 0n;
-      let totalNet = 0n;
-      let totalDeductions = 0n;
-      for (const r of payrollRuns) {
-        totalGross += BigInt(r.gross_pay_paise || 0);
-        totalNet += BigInt(r.net_pay_paise || 0);
-        totalDeductions += BigInt(r.total_deductions_paise || 0);
-      }
+      // 11.6 Payroll Analytics: approved runs whose period starts in this month. Amounts are
+      // numeric rupees; they are summed in SQL and returned as paise strings (no JS floats).
+      const payroll = await trx('payroll_runs as r')
+        .leftJoin('payroll_items as i', function joinItems() {
+          this.on('i.payroll_run_id', 'r.id').andOn('i.organization_id', 'r.organization_id');
+        })
+        .where('r.organization_id', org)
+        .whereBetween('r.period_start', [from, to])
+        .first(
+          trx.raw('count(DISTINCT r.id)::int AS runs'),
+          trx.raw(
+            "count(DISTINCT r.id) FILTER (WHERE r.status = 'approved')::int AS approved_runs",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.gross_earnings) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS gross",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.net_pay) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS net",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.total_deductions) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS deductions",
+          ),
+        );
 
       return {
         month,
@@ -406,10 +416,11 @@ export function analyticsRouter({ db }) {
           totalOutstandingLoanAmount: totalOutstandingLoanAmount.toString(),
         },
         payrollAnalytics: {
-          runsCount: payrollRuns.length,
-          totalGrossPaise: totalGross.toString(),
-          totalNetPaise: totalNet.toString(),
-          totalDeductionsPaise: totalDeductions.toString(),
+          runsCount: n(payroll?.runs),
+          approvedRunsCount: n(payroll?.approved_runs),
+          totalGrossPaise: payroll?.gross ?? '0',
+          totalNetPaise: payroll?.net ?? '0',
+          totalDeductionsPaise: payroll?.deductions ?? '0',
         },
       };
     });
