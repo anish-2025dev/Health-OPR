@@ -30,6 +30,9 @@ export function createMemoryWhatsApp() {
     async sendTemplate(msg) {
       sent.push({ type: 'template', ...msg });
     },
+    async sendOtp(msg) {
+      sent.push({ type: 'otp', ...msg });
+    },
     lastTo: (to) => [...sent].reverse().find((m) => m.to === to),
     clear: () => sent.splice(0),
   };
@@ -80,6 +83,25 @@ function createMetaWhatsApp(config, fetchImpl = globalThis.fetch) {
           ],
         },
       }),
+    // Authentication template: the code fills the body and the copy-code (URL) button.
+    sendOtp: ({ phoneNumberId, to, template, language, code }) =>
+      post(phoneNumberId, {
+        to: to.replace(/^\+/, ''),
+        type: 'template',
+        template: {
+          name: template,
+          language: { code: language },
+          components: [
+            { type: 'body', parameters: [{ type: 'text', text: code }] },
+            {
+              type: 'button',
+              sub_type: 'url',
+              index: '0',
+              parameters: [{ type: 'text', text: code }],
+            },
+          ],
+        },
+      }),
   };
 }
 
@@ -94,6 +116,9 @@ function createConsoleWhatsApp() {
     async sendTemplate({ to, template, params }) {
       print(`template ${template}`, to, params.join(' | '));
     },
+    async sendOtp({ to, code }) {
+      print('sign-in code', to, code);
+    },
   };
 }
 
@@ -101,7 +126,7 @@ function notConfigured(reason) {
   const fail = async () => {
     throw new WhatsAppNotConfiguredError(reason);
   };
-  return { provider: 'none', reason, sendText: fail, sendTemplate: fail };
+  return { provider: 'none', reason, sendText: fail, sendTemplate: fail, sendOtp: fail };
 }
 
 export function createWhatsAppSender(config, { fetchImpl } = {}) {

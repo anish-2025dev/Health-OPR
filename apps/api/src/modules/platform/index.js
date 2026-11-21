@@ -287,7 +287,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
   async function summaries(trx, ids = null) {
     const q = trx('organizations as o')
       .orderBy('o.created_at', 'desc')
-      .select('o.id', 'o.name', 'o.slug', 'o.status', 'o.created_at');
+      .select('o.id', 'o.name', 'o.slug', 'o.status', 'o.otp_sms_fallback', 'o.created_at');
     if (ids) q.whereIn('o.id', ids);
     const orgs = await q;
     const [branches, staff, employees, patients] = await Promise.all([
@@ -317,6 +317,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
       name: o.name,
       code: o.slug,
       status: o.status,
+      otpSmsFallback: o.otp_sms_fallback,
       createdAt: o.created_at,
       counts: {
         branches: b[o.id] ?? 0,
@@ -514,6 +515,40 @@ export function platformRouter({ db, config, rateLimitStore }) {
       res.json(summary);
     });
   }
+
+  /** SMS fallback for employee sign-in codes (owner decision 2026-11-21: owners and Suntek). */
+  router.put('/organizations/:id/otp-sms-fallback', async (req, res) => {
+    const { enabled, reason } = validate(
+      z.object({ enabled: z.boolean(), reason: z.string().trim().min(3).max(500) }).strict(),
+      req.body,
+    );
+    if (!isUuid(req.params.id)) throw notFound('Hospital not found');
+    const orgId = req.params.id;
+    await withSystem(db, async (trx) => {
+      const updated = await trx('organizations')
+        .where({ id: orgId })
+        .update({ otp_sms_fallback: enabled, updated_at: trx.fn.now() });
+      if (!updated) throw notFound('Hospital not found');
+      await platformAudit(trx, req, {
+        action: 'platform.otp_sms_fallback_changed',
+        organizationId: orgId,
+        reason,
+        metadata: { enabled },
+      });
+    });
+    await withTenant(db, orgId, (trx) =>
+      recordAudit(trx, {
+        organizationId: orgId,
+        action: 'organization.updated',
+        entityType: 'organization',
+        entityId: orgId,
+        reason,
+        metadata: { by: 'platform', fields: ['otpSmsFallback'], otpSmsFallback: enabled },
+      }),
+    );
+    const [summary] = await withSystem(db, (trx) => summaries(trx, [orgId]));
+    res.json(summary);
+  });
 
   registerPlatformSubscriptionRoutes(router, { db, platformAudit });
   registerPlatformAgreementRoutes(router, { db, platformAudit });

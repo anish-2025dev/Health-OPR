@@ -47,7 +47,7 @@ P0 Fix-first security/data isolation ─┐  (done on branch; PR review)
 P1 Release readiness ──────────────────┤  needs §0 + Q-15 (free staging)
 P2 Sessions + decoupling cleanup ──────┤  needs Q-6
 P3 Products, subscriptions, agreements ┤  needs Q-1, Q-2, Q-3, Q-17; precedes entitlement enforcement
-P4 WhatsApp employee OTP ──────────────┤  needs Q-7, Q-8, Q-9 (+ Meta template approval)
+P4 WhatsApp employee OTP ──────────────┤  TESTED (needs Meta template approval to go live)
 P5 Finance handoff for loans/advances ─┤  needs Q-10, Q-13, Q-14
 P6 Operations hardening ───────────────┤  independent
 P7 HRMS SRS gaps ──────────────────────┤  some need file storage (Q-4, Q-5)
@@ -114,6 +114,13 @@ P3 is complete apart from owner review.
 | Effective-access evaluation in **log-only** mode | `effectiveAccess(org, branch, product, now)` pure function; logs would-deny decisions, blocks nothing                                                                                                                                                                                                                                                 | unit (all branches of the decision)                                                                     |
 
 ## P4 — WhatsApp employee OTP (OD-4)
+
+Status 2026-11-21 (branch `suntek/p4-whatsapp-employee-otp`): **TESTED**. Owner answers: codes come from
+**one Suntek WhatsApp number** (Q-7); employee numbers are entered by the organization (HR), so no
+extra verification step for employees; phone verification matters for **patients** adding or changing
+numbers (P8) (Q-8); SMS fallback is per organization and can be switched by the **owner** and by
+**Suntek** (Q-9), on by default. Going live needs an approved Meta authentication template and
+`WHATSAPP_OTP_PHONE_NUMBER_ID` / `WHATSAPP_OTP_TEMPLATE`; until then codes go by SMS.
 
 | Acceptance criteria                                                                                                                                                                                                                                                                                           | Tests                                                                                                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

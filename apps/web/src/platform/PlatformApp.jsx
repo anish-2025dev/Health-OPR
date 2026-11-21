@@ -451,6 +451,14 @@ function Hospital() {
       platformFetch(`/organizations/${id}/${action}`, { method: 'POST', body: { reason } }),
     onSuccess: refresh,
   });
+  const fallback = useMutation({
+    mutationFn: ({ enabled, reason }) =>
+      platformFetch(`/organizations/${id}/otp-sms-fallback`, {
+        method: 'PUT',
+        body: { enabled, reason },
+      }),
+    onSuccess: refresh,
+  });
   if (org.isPending) return <Spinner />;
   if (org.error) return <ErrorMessage error={org.error} />;
   const o = org.data;
@@ -483,7 +491,7 @@ function Hospital() {
           </div>
         }
       />
-      <ErrorMessage error={invite.error || status.error} />
+      <ErrorMessage error={invite.error || status.error || fallback.error} />
       {link && (
         <div className="mb-4">
           <CopyLink url={link.url} expiresAt={link.expiresAt} />
@@ -530,6 +538,27 @@ function Hospital() {
           </p>
         </Card>
         <ProductsCard orgId={id} />
+        <Card title="Employee sign-in codes">
+          <p className="text-sm text-slate-700">
+            Codes go on WhatsApp from the Suntek number. SMS fallback is{' '}
+            <strong>{o.otpSmsFallback ? 'on' : 'off'}</strong>: when on, a code WhatsApp cannot
+            deliver is sent by SMS. The owner can change this too.
+          </p>
+          <Button
+            className="mt-3"
+            size="sm"
+            variant="secondary"
+            disabled={fallback.isPending}
+            onClick={() => {
+              const reason = window.prompt(
+                `Reason for turning SMS fallback ${o.otpSmsFallback ? 'off' : 'on'}`,
+              );
+              if (reason) fallback.mutate({ enabled: !o.otpSmsFallback, reason });
+            }}
+          >
+            {o.otpSmsFallback ? 'Turn off SMS fallback' : 'Turn on SMS fallback'}
+          </Button>
+        </Card>
         <Card title="History" className="lg:col-span-2">
           <ul className="divide-y divide-slate-100 text-sm">
             {o.history.map((h) => (

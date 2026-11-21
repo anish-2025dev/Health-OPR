@@ -110,6 +110,14 @@ const schema = z
     // take four parameters, in order: token, date, time, link.
     WHATSAPP_APPOINTMENT_TEMPLATE: z.string().default(''),
     WHATSAPP_TEMPLATE_LANGUAGE: z.string().default('en'),
+    // Employee sign-in codes go from ONE Suntek WhatsApp number for every organization (owner
+    // decision 2026-11-21). Its phone number ID, and an approved AUTHENTICATION template whose body
+    // takes the code and which has a copy-code button. Empty = codes go by SMS only.
+    WHATSAPP_OTP_PHONE_NUMBER_ID: z
+      .string()
+      .regex(/^(\d{5,30})?$/)
+      .default(''),
+    WHATSAPP_OTP_TEMPLATE: z.string().default(''),
   })
   .superRefine((env, ctx) => {
     const deployed = env.APP_ENV === 'staging' || env.APP_ENV === 'production';

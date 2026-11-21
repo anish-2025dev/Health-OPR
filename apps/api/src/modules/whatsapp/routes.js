@@ -192,10 +192,21 @@ export function whatsappSettingsRouter({ db, config, whatsapp }) {
 
   router.get('/whatsapp', manage, async (req, res) => {
     const org = req.auth.organizationId;
-    const row = await withTenant(db, org, (trx) =>
-      trx('whatsapp_channels').where({ organization_id: org }).first(),
+    const [row, orgRow] = await withTenant(db, org, (trx) =>
+      Promise.all([
+        trx('whatsapp_channels').where({ organization_id: org }).first(),
+        trx('organizations').where({ id: org }).first('otp_sms_fallback'),
+      ]),
     );
     res.json({
+      // Employee sign-in codes come from the single Suntek WhatsApp number (not this hospital's).
+      signInCodes: {
+        whatsappReady:
+          whatsapp.provider !== 'none' &&
+          Boolean(config.WHATSAPP_OTP_PHONE_NUMBER_ID && config.WHATSAPP_OTP_TEMPLATE),
+        smsFallback: orgRow?.otp_sms_fallback ?? true,
+        canChange: Boolean(req.auth.roleKeys?.includes('organization_owner')),
+      },
       provider: whatsapp.provider,
       providerReady: whatsapp.provider !== 'none',
       appointmentTemplateSet: Boolean(config.WHATSAPP_APPOINTMENT_TEMPLATE),

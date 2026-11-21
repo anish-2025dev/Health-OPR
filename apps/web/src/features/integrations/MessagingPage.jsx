@@ -16,6 +16,46 @@ import {
 
 const STATUS_TONE = { sent: 'green', failed: 'red', skipped: 'slate' };
 
+/** Employee sign-in codes: sent on WhatsApp from Suntek's number; SMS only as a fallback. */
+export function SignInCodesCard({ info }) {
+  const qc = useQueryClient();
+  const toggle = useMutation({
+    mutationFn: (otpSmsFallback) =>
+      apiFetch('/organizations/current', { method: 'PATCH', body: { otpSmsFallback } }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['whatsapp-settings'] }),
+  });
+  return (
+    <Card title="Employee sign-in codes">
+      <ErrorMessage error={toggle.error} />
+      <p className="text-sm text-slate-700">
+        Employees get their sign-in and attendance codes on WhatsApp from Suntek&apos;s number.{' '}
+        {info.whatsappReady
+          ? 'WhatsApp codes are switched on.'
+          : 'WhatsApp codes are not set up yet, so codes go by SMS.'}
+      </p>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Badge tone={info.smsFallback ? 'green' : 'slate'}>
+          SMS fallback {info.smsFallback ? 'on' : 'off'}
+        </Badge>
+        {info.canChange && (
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={toggle.isPending}
+            onClick={() => toggle.mutate(!info.smsFallback)}
+          >
+            {info.smsFallback ? 'Turn off SMS fallback' : 'Turn on SMS fallback'}
+          </Button>
+        )}
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        When SMS fallback is on, a code that cannot be delivered on WhatsApp is sent by SMS instead.
+        {info.canChange ? '' : ' Only an organization owner can change this.'}
+      </p>
+    </Card>
+  );
+}
+
 export function MessagingPage() {
   const qc = useQueryClient();
   const settings = useQuery({
@@ -57,6 +97,7 @@ export function MessagingPage() {
         description="Patients who are already registered can book, check and cancel appointments on WhatsApp. Confirmations go out by WhatsApp or SMS, depending on each patient's consent."
       />
       <div className="grid gap-6 lg:grid-cols-2">
+        {settings.data?.signInCodes && <SignInCodesCard info={settings.data.signInCodes} />}
         <Card title="Hospital WhatsApp number">
           {settings.isPending && <Spinner />}
           <ErrorMessage error={settings.error || save.error} />
