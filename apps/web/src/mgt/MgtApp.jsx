@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { AgreementsPage } from '@/features/agreements/AgreementsPage';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { EmployeeLoginPage } from '@/features/auth/EmployeeLoginPage';
@@ -379,6 +380,14 @@ export function MgtAppContent() {
           element={
             <RequirePermission permission="organization.manage">
               <OwnerDashboardPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="agreements"
+          element={
+            <RequirePermission permission="organization.manage">
+              <AgreementsPage />
             </RequirePermission>
           }
         />

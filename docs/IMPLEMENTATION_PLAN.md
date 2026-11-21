@@ -97,8 +97,8 @@ harmless aliases of the shared router; removing them could break callers).
 
 Status 2026-11-22: **P3a** (catalog, subscriptions, state machine, platform console card, history,
 audit; branch `suntek/p3a-products-subscriptions`) **TESTED**. Per the owner's answers: no backfill
-(demo clients register again), agreements must be re-accepted on a new version. Next: P3b agreements,
-then P3c enforcement + navigation + status screen.
+(demo clients register again), agreements must be re-accepted on a new version. **P3b** (agreements: platform drafts/publish, owner acceptance, re-acceptance on new versions;
+branch `suntek/p3b-agreements`) **TESTED**. Next: P3c enforcement + navigation + status screen.
 
 | Item                                             | Acceptance criteria                                                                                                                                                                                                                                                                                                                                   | Tests                                                                                                   |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
