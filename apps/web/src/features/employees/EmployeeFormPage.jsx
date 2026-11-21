@@ -19,6 +19,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { STATUS_LABEL, STATUS_TONE } from './status';
+import { EmployeeDeviceCard } from '@/features/requests/RequestsPages';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const optional = (schema) => schema.optional().or(z.literal(''));
@@ -386,6 +387,11 @@ export function EmployeeFormPage() {
           )}
         </div>
       </form>
+      {!isNew && (
+        <div className="mt-6">
+          <EmployeeDeviceCard employeeId={id} canReset={canManage} />
+        </div>
+      )}
     </>
   );
 }

@@ -83,6 +83,18 @@ const org = created.organization.id;
 await withSystem(db, (trx) =>
   trx('users').where({ id: created.owner.id }).update({ must_change_password: false }),
 );
+// The demo organization uses both products (a real organization gets them from a platform admin).
+await withSystem(db, async (trx) => {
+  const products = await trx('products').whereIn('code', ['SUNTEK_MGT', 'SUNTEK_OPS']).select('id');
+  await trx('organization_subscriptions').insert(
+    products.map((p) => ({
+      organization_id: org,
+      product_id: p.id,
+      status: 'active',
+      reason: 'Demo organization',
+    })),
+  );
+});
 
 // ---- run the API in-process (SMS is captured in memory, never sent)
 const memorySms = createMemorySms();

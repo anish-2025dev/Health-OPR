@@ -18,6 +18,8 @@ import {
   setPlatformAuthLost,
   setPlatformToken,
 } from './platform-api';
+import { ProductsCard } from './ProductsCard';
+import { AgreementsPage } from './AgreementsPage';
 
 /**
  * Platform console for the operator's own team: onboard hospitals, send owner sign-in links, suspend or
@@ -77,6 +79,12 @@ function Shell({ children }) {
           </Link>
           {p.status === 'authenticated' && (
             <div className="flex items-center gap-3 text-sm">
+              <Link to="/platform" className="text-brand-50/90 hover:text-white">
+                Hospitals
+              </Link>
+              <Link to="/platform/agreements" className="text-brand-50/90 hover:text-white">
+                Agreements
+              </Link>
               <span className="hidden text-brand-50/80 sm:inline">{p.me.fullName}</span>
               <Button size="sm" variant="secondary" onClick={() => p.signOut()}>
                 Sign out
@@ -521,6 +529,7 @@ function Hospital() {
             and staff inside the hospital.
           </p>
         </Card>
+        <ProductsCard orgId={id} />
         <Card title="History" className="lg:col-span-2">
           <ul className="divide-y divide-slate-100 text-sm">
             {o.history.map((h) => (
@@ -554,6 +563,7 @@ export function PlatformApp() {
           <Routes>
             <Route index element={<Hospitals />} />
             <Route path="hospitals/:id" element={<Hospital />} />
+            <Route path="agreements" element={<AgreementsPage />} />
             <Route path="*" element={<Navigate to="/platform" replace />} />
           </Routes>
         </Gate>

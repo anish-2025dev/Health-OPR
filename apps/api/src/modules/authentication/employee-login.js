@@ -2,6 +2,18 @@ import { AppError } from '../../core/errors.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { recordAudit } from '../audit/index.js';
 
+/**
+ * What to do with the registered device at sign-in: 'register' (none yet), 'touch' (same device:
+ * update last seen) or 'switch' (another device: it becomes the registered one). Never refuses.
+ */
+export function planDeviceRegistration(activeDevice, deviceFingerprint) {
+  if (!activeDevice) return 'register';
+  return activeDevice.device_fingerprint === deviceFingerprint ? 'touch' : 'switch';
+}
+
+/** Owner decision 2026-11-22: at most two active employee sessions; a third sign-in ends the oldest. */
+export const MAX_EMPLOYEE_SESSIONS = 2;
+
 const SIGN_IN_STATUSES = ['active', 'on_notice'];
 
 /**
@@ -58,17 +70,25 @@ export function createEmployeeLogin({ db, otp, authService }) {
       return otp.verify(
         { organizationId: org.id, employeeId: employee.id, purpose: 'employee_login', code },
         async (trx) => {
-          // Device restriction check (§3.2)
+          // Registered device (SRS §3.2), information only. Owner decision 2026-11-22: a different
+          // device may sign in (sessions are limited to two instead); it becomes the registered device,
+          // the previous one is kept as history and HR sees the change in the audit log.
           if (deviceFingerprint) {
             const activeDevice = await trx('employee_device_registrations')
-              .where({
-                organization_id: org.id,
-                employee_id: employee.id,
-                is_active: true,
-              })
+              .where({ organization_id: org.id, employee_id: employee.id, is_active: true })
+              .orderBy('registered_at', 'desc')
               .first();
-
-            if (!activeDevice) {
+            const action = planDeviceRegistration(activeDevice, deviceFingerprint);
+            if (action === 'touch') {
+              await trx('employee_device_registrations')
+                .where({ organization_id: org.id, id: activeDevice.id })
+                .update({ last_seen_at: trx.fn.now() });
+            } else {
+              if (action === 'switch') {
+                await trx('employee_device_registrations')
+                  .where({ organization_id: org.id, employee_id: employee.id, is_active: true })
+                  .update({ is_active: false, updated_at: trx.fn.now() });
+              }
               await trx('employee_device_registrations').insert({
                 organization_id: org.id,
                 employee_id: employee.id,
@@ -78,16 +98,18 @@ export function createEmployeeLogin({ db, otp, authService }) {
                 registered_at: trx.fn.now(),
                 last_seen_at: trx.fn.now(),
               });
-            } else if (activeDevice.device_fingerprint !== deviceFingerprint) {
-              throw new AppError(
-                403,
-                'DEVICE_RESTRICTED',
-                'This account is registered to another device. Simultaneous logins from multiple devices are not allowed. Contact HR to reset your registered device.',
-              );
-            } else {
-              await trx('employee_device_registrations')
-                .where({ id: activeDevice.id })
-                .update({ last_seen_at: trx.fn.now() });
+              if (action === 'switch') {
+                await recordAudit(trx, {
+                  organizationId: org.id,
+                  actorUserId: employee.user_id ?? null,
+                  action: 'device.changed',
+                  entityType: 'employee',
+                  entityId: employee.id,
+                  ip: meta.ip,
+                  requestId: meta.requestId,
+                  metadata: { deviceLabel: deviceLabel || null },
+                });
+              }
             }
           }
 
@@ -144,7 +166,9 @@ export function createEmployeeLogin({ db, otp, authService }) {
             ip: meta.ip,
             requestId: meta.requestId,
           });
-          return authService.startSession(trx, user, meta);
+          return authService.startSession(trx, user, meta, {
+            maxSessions: MAX_EMPLOYEE_SESSIONS,
+          });
         },
       );
     },

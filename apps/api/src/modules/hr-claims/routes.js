@@ -15,6 +15,13 @@ import {
 import { calculateClaimStats } from './calc.js';
 
 const P = PERMISSIONS;
+
+/** Separation of duties: nobody decides or records repayments on their own request. */
+function assertNotOwnRequest(auth, claim) {
+  if (auth.employee?.id && auth.employee.id === claim.employee_id) {
+    throw forbidden('You cannot act on your own request. Another HR user must handle it.');
+  }
+}
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 
 const CLAIM_TYPES = ['insurance', 'salary_advance', 'loan', 'other'];
@@ -34,7 +41,14 @@ const submitClaimSchema = z
     requestedDate: DATE.optional(),
     durationMonths: z.number().int().min(1).max(60).optional(),
     repaymentNotes: z.string().trim().max(1000).optional(),
-    supportingDocumentUrl: z.string().trim().url().max(1000).optional(),
+    // https only: the link is shown to HR, so javascript:, data: and other schemes are refused.
+    supportingDocumentUrl: z
+      .string()
+      .trim()
+      .max(1000)
+      .url()
+      .refine((v) => /^https:\/\//i.test(v), 'Use an https:// link')
+      .optional(),
     additionalComments: z.string().trim().max(2000).optional(),
     idempotencyKey: z.string().trim().max(100).optional(),
   })
@@ -151,6 +165,7 @@ export function claimsRouter({ db }) {
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(c.branch_id)) {
         throw forbidden();
       }
+      assertNotOwnRequest(req.auth, c);
       return decideClaim(trx, orgId, req.params.id, body, req.auth.userId);
     });
 
@@ -168,6 +183,7 @@ export function claimsRouter({ db }) {
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(c.branch_id)) {
         throw forbidden();
       }
+      assertNotOwnRequest(req.auth, c);
       return recordRepayment(trx, orgId, req.params.id, body.amount, req.auth.userId);
     });
 

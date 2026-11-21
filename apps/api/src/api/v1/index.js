@@ -1,4 +1,7 @@
 import { Router } from 'express';
+import { subscriptionsRouter } from '../../modules/subscriptions/routes.js';
+import { agreementsRouter } from '../../modules/agreements/routes.js';
+import { startIntervalJob } from '../../core/jobs.js';
 import { healthRouter } from './health.routes.js';
 import { createAuthService } from '../../modules/authentication/auth.service.js';
 import { authRouter } from '../../modules/authentication/auth.routes.js';
@@ -56,7 +59,12 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
     app.locals.notifier = notifier;
   }
   if (config.APP_ENV !== 'test') {
-    setInterval(() => whatsappProcessor.sweep().catch(() => {}), 60_000).unref();
+    startIntervalJob({
+      name: 'whatsapp_retry_sweep',
+      run: () => whatsappProcessor.sweep(),
+      logger,
+      intervalMs: 60_000,
+    });
   }
   const employeeLogin = createEmployeeLogin({ db, otp, authService });
 
@@ -65,6 +73,7 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
     '/auth',
     authRouter({
       config,
+      db,
       authService,
       authenticate,
       rateLimitStore: limiterStore,
@@ -75,6 +84,8 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
   router.use('/branches', authenticate, branchesRouter({ db }));
   router.use('/users', authenticate, usersRouter({ db }));
   router.use('/audit-logs', authenticate, auditRouter({ db }));
+  router.use('/subscriptions', authenticate, subscriptionsRouter({ db }));
+  router.use('/agreements', authenticate, agreementsRouter({ db }));
 
   // 2. Instantiate & Mount Decoupled Domain Routers Based on PRODUCT_MODE
   const productMode = config.PRODUCT_MODE || 'all';

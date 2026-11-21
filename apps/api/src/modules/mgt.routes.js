@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { withProductGate } from './subscriptions/gate.js';
 import { orgStructureRouters } from './org-structure/index.js';
 import { employeesRouter } from './hr-employees/index.js';
 import { hrDeviceRouter, selfDeviceRouter } from './device/index.js';
@@ -34,6 +35,9 @@ import { branchesRouter } from './branches/index.js';
  */
 export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger }) {
   const router = Router();
+  // Every signed-in route of this product checks the organization's subscription and agreement:
+  // without them the product is read-only (Suntek Part 2 §7–8, owner decision 2026-11-22).
+  authenticate = withProductGate(authenticate, { db, config, logger, productCode: 'SUNTEK_MGT' });
 
   const structure = orgStructureRouters({ db });
   router.use('/departments', authenticate, structure.departments);
@@ -64,7 +68,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/messages', authenticate, messagesRouter({ db, config, sms: smsSender, logger }));
   router.use('/payroll/statutory', authenticate, statutoryRouter({ db }));
   router.use('/payroll', authenticate, payrollRouter({ db }));
-  router.use('/analytics', authenticate, analyticsRouter({ db }));
+  router.use('/analytics', analyticsRouter({ db, sections: ['workforce', 'owner'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 
   return router;

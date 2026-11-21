@@ -44,7 +44,11 @@ export function setupTestApp(overrides = {}) {
 const suffix = () => randomUUID().slice(0, 8);
 
 /** Creates an organization whose owner has a known password and no forced password change. */
-export async function createTenant(db, label = 'org') {
+export async function createTenant(
+  db,
+  label = 'org',
+  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'] } = {},
+) {
   const s = suffix();
   const result = await createOrganizationWithOwner(db, {
     name: `Test ${label} ${s}`,
@@ -56,6 +60,20 @@ export async function createTenant(db, label = 'org') {
   await withSystem(db, (t) =>
     t('users').where({ id: result.owner.id }).update({ must_change_password: false }),
   );
+  // Test organizations are subscribed (and writable) unless a test asks otherwise.
+  if (products.length) {
+    await withSystem(db, async (t) => {
+      const rows = await t('products').whereIn('code', products).select('id');
+      await t('organization_subscriptions').insert(
+        rows.map((p) => ({
+          organization_id: result.organization.id,
+          product_id: p.id,
+          status: 'active',
+          reason: 'Test organization',
+        })),
+      );
+    });
+  }
   return result;
 }
 

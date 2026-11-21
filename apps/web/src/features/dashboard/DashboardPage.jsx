@@ -2,9 +2,16 @@ import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/auth-context';
 import { PageHeader } from '@/components/ui';
 import { SystemStatus } from '@/features/system-status/SystemStatus';
+import { canSeeRequests, canSeeTasks, pathVisible } from '@/app/access';
 
 /** Shortcuts to each person's main tasks, using the same permission rules as the menu. */
 const SHORTCUTS = [
+  {
+    to: '/owner',
+    label: 'Owner dashboard',
+    hint: 'Employees, attendance, tasks, leave, money',
+    show: (a) => a.can('organization.manage'),
+  },
   {
     to: '/reception',
     label: 'Reception & queue',
@@ -42,6 +49,24 @@ const SHORTCUTS = [
     show: (a) => a.can('leave.read') || Boolean(a.me.employee?.isManager),
   },
   {
+    to: '/tasks',
+    label: 'Tasks',
+    hint: 'Assign work and follow deadlines',
+    show: canSeeTasks,
+  },
+  {
+    to: '/requests',
+    label: 'Change requests',
+    hint: 'Shift and profile changes to decide',
+    show: canSeeRequests,
+  },
+  {
+    to: '/claims',
+    label: 'Financial requests',
+    hint: 'Loans, advances and insurance',
+    show: (a) => a.can('claims.read'),
+  },
+  {
     to: '/payroll',
     label: 'Payroll',
     hint: 'Runs, payslips and salaries',
@@ -71,7 +96,7 @@ const SHORTCUTS = [
 export function DashboardPage() {
   const auth = useAuth();
   const { me } = auth;
-  const shortcuts = SHORTCUTS.filter((s) => s.show(auth)).slice(0, 6);
+  const shortcuts = SHORTCUTS.filter((s) => s.show(auth) && pathVisible(auth, s.to)).slice(0, 6);
   return (
     <>
       <PageHeader

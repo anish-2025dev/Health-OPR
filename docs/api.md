@@ -16,6 +16,11 @@ returns the original result instead of booking twice.
 
 ## Platform, staff, HR and attendance
 
+**Employee session limit:** `POST /auth/employee/verify-otp` keeps at most **two** active sessions per
+employee. A third successful sign-in ends the oldest session at once (its access and refresh tokens
+return `401`; audit action `auth.session_limit_revoked`; `revoke_reason = 'session_limit'`). Staff
+email/password sign-ins are not limited.
+
 | Endpoint                                                                            | Auth / permission                                 | Purpose                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
 | `GET /health`                                                                       | public                                            | Liveness: `{"status":"ok"}`                                                |
@@ -113,7 +118,106 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 
 ## Analytics
 
-| Endpoint                                 | Permission                           | Returns                                                                                                                          |
-| ---------------------------------------- | ------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                               |
-| `GET /analytics/clinic?from=&to=`        | `appointments.read`                  | Bookings, seen, no-show rate, average wait/consultation, per day, per doctor, by booking channel, arrivals by hour, new patients |
+Each product serves only its own figures: Suntek-Mgt mounts `/analytics/workforce` and
+`/analytics/owner`; Suntek-ops mounts `/analytics/clinic`. With `PRODUCT_MODE=all` (the pilot) all three
+answer as before; an Ops-only API returns `404` for workforce and owner figures.
+
+| Endpoint                                 | Permission                           | Returns                                                                                                                           |
+| ---------------------------------------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                                |
+| `GET /analytics/clinic?from=&to=`        | `appointments.read`                  | Bookings, seen, no-show rate, average wait/consultation, per day, per doctor, by booking channel, arrivals by hour, new patients  |
+| `GET /analytics/owner?month=YYYY-MM`     | `organization.manage` (owner/admin)  | Employees, attendance (month), tasks, leave, financial requests, payroll of **approved** runs starting that month (paise strings) |
+
+## Tasks, financial requests, shift and profile changes, devices
+
+**Separation of duties:** nobody can decide (or record a repayment on) their own financial request,
+shift request or profile request (`403`); leave and attendance corrections already refused this.
+`supportingDocumentUrl` must be an `https://` link (`400` otherwise).
+
+Money in financial requests is an **integer number of paise as a string** (`"2500050"` = ₹25,000.50).
+Every lookup by ID checks the caller may see that record; a record the caller may not see answers
+`404`, so its existence is not revealed.
+
+| Group                | Endpoints                                                                                                                                                        | Who                                                                                                                                                                   |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Own tasks            | `GET /me/tasks?status=` · `PATCH /me/tasks/:id/status` · `POST /me/tasks/:id/comments`                                                                           | the assignee only; a cancelled task can't change (`409 TASK_CANCELLED`)                                                                                               |
+| Task board           | `GET /tasks` (filters `status, priority, assignedToEmployeeId, departmentId, branchId, overdue, q`) · `GET /tasks/analytics` · `POST /tasks`                     | `tasks.read` / `tasks.manage` within the caller's branches, or a reporting manager for their direct reports and tasks they created                                    |
+| One task             | `GET /tasks/:id` (adds `canManage`) · `PATCH /tasks/:id` · `DELETE /tasks/:id` (archives) · `POST /tasks/:id/comments`                                           | view: assignee, their manager, creator, or `tasks.read`; change/archive: `tasks.manage`, their manager or creator. Assigning needs `tasks.manage` or a direct report  |
+| Own claims           | `GET/POST /me/claims` · `GET /me/claims/:id`                                                                                                                     | employee; `POST` takes an optional `idempotencyKey`                                                                                                                   |
+| Claims admin         | `GET /hr/claims` · `GET /hr/claims/analytics` · `GET /hr/claims/:id` · `POST /hr/claims/:id/decide` · `POST /hr/claims/:id/repay`                                | `claims.read`; decide and repay need `claims.manage`. Repayments only for approved loans and salary advances, never above the outstanding amount                      |
+| Own shift            | `GET /me/shift-requests/current` · `GET /me/shift-requests/options` (active shifts; same-branch colleagues: name, number, shift) · `GET/POST /me/shift-requests` | employee; the requested shift and swap colleague must belong to the organization (and branch)                                                                         |
+| Shift requests admin | `GET /shift-requests?status=&employeeId=` · `POST /shift-requests/:id/decide`                                                                                    | `shift_requests.read` / `shift_requests.manage`, or a reporting manager for direct reports. Approval updates the shift for permanent changes and swaps                |
+| Own profile requests | `GET/POST /me/profile-requests`                                                                                                                                  | employee. `changes` may contain `fullName`, `email`, `emergencyContactName`, `emergencyContactPhone` (applied on approval) and `other` (free text HR applies by hand) |
+| Profile requests     | `GET /hr/profile-requests` · `GET /hr/profile-requests/:id` · `POST /hr/profile-requests/:id/decide`                                                             | `profile_requests.read` / `profile_requests.manage`                                                                                                                   |
+| Devices              | `GET /me/device` · `GET /hr/employees/:id/device` · `POST /hr/employees/:id/reset-device`                                                                        | employee; `employees.read`; reset needs `employees.manage`. The device fingerprint is never returned                                                                  |
+
+Employee sign-in (`POST /auth/employee/verify-otp`) accepts `deviceFingerprint` and `deviceLabel`. The
+registered device is **information only** (owner decision 2026-11-22): a sign-in from a different device
+is allowed, becomes the registered device, keeps the previous one as history and is audited
+(`device.changed`). Sessions are limited to two instead (see the session limit above).
+
+## Products and subscriptions (Suntek platform)
+
+Products: `SUNTEK_MGT` (HRMS), `SUNTEK_OPS` (hospital), `SUNTEK_TRANSPORT` (planned, cannot be assigned).
+Stored statuses: `none`, `trial`, `active`, `grace_period`, `suspended`, `cancelled`. The **effective**
+status adds `expired` (after `expiresAt`) and `scheduled` (before `startsAt`). Only `trial` and `active`
+give access; `grace_period` gives **no** access until a grace policy is defined. No row means `none`.
+
+| Endpoint                                                     | Who                                              | Purpose                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /platform/products`                                     | platform admin                                   | Catalog                                                                                                                                                                                                                                                                                                      |
+| `GET /platform/organizations/:id/subscriptions`              | platform admin                                   | Every product with stored/effective status, `hasAccess`, dates, `version`, `allowedStatuses`, plus history                                                                                                                                                                                                   |
+| `PUT /platform/organizations/:id/subscriptions/:productCode` | platform admin                                   | Body `{ status, startsAt?, expiresAt?, graceUntil?, reason, expectedVersion? }`. Invalid transition `400 INVALID_TRANSITION`; trial without expiry `400 TRIAL_NEEDS_EXPIRY`; stale `expectedVersion` `409 VERSION_CONFLICT`; planned product `409 PRODUCT_NOT_AVAILABLE`. Writes history and both audit logs |
+| `GET /subscriptions`                                         | organization owner/admin (`organization.manage`) | Own organization's products, read-only. Owners cannot change subscriptions                                                                                                                                                                                                                                   |
+
+Allowed transitions: none → trial, active · trial → active, suspended, cancelled, none · active →
+grace_period, suspended, cancelled, none · grace_period → active, suspended, cancelled, none · suspended →
+active, cancelled, none · cancelled → trial, active, none. Same-status updates (extend, renew) are allowed.
+
+**Enforcement:** see "Product access (read-only when blocked)" below.
+
+## Product agreements (owner decision OD-1)
+
+Suntek platform admins write and publish one agreement per product; engineering does not write the
+text. Published versions are immutable (database trigger) and at most one version per product is
+published. Publishing a new version retires the old one, and **every organization must accept again**.
+
+| Endpoint                                     | Who                                 | Purpose                                                                                                                                                                                                                      |
+| -------------------------------------------- | ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /platform/products/:code/agreements`    | platform admin                      | All versions with text and status (`draft`, `published`, `retired`)                                                                                                                                                          |
+| `POST /platform/products/:code/agreements`   | platform admin                      | New draft `{ title, body }` with the next version number                                                                                                                                                                     |
+| `PATCH /platform/agreements/:id` / `DELETE`  | platform admin                      | Edit or delete a **draft** only (`409` once published)                                                                                                                                                                       |
+| `POST /platform/agreements/:id/publish`      | platform admin                      | `{ reason }`; retires the previous version                                                                                                                                                                                   |
+| `GET /platform/organizations/:id/agreements` | platform admin                      | An organization's acceptance status per product                                                                                                                                                                              |
+| `GET /agreements`                            | owner/admin (`organization.manage`) | Per product: `status` (`accepted`, `pending`, `not_published`), the current text, the acceptance, `lastAcceptedVersion`, `canAccept`                                                                                         |
+| `POST /agreements/:id/accept`                | **organization owner role only**    | `{ version }` must equal the current published version (`409 AGREEMENT_VERSION_CHANGED` / `AGREEMENT_NOT_CURRENT`). Records user, time, IP, user agent and a SHA-256 of the text; idempotent; audited (`agreement.accepted`) |
+
+**Enforcement:** see "Product access (read-only when blocked)" below.
+
+## Product access (read-only when blocked)
+
+Every **signed-in** route of a product (`/api/v1/*`, `/mgt/*`, `/ops/*` for Suntek-Mgt and
+Suntek-ops) checks the organization's access (`ENTITLEMENT_MODE=enforce`, the default). A product is
+**writable** when its subscription is `trial`/`active` inside its dates **and** the current published
+agreement (if any) is accepted. Otherwise it is **read-only** (owner decision): `GET` works, and every
+create/change returns
+
+```json
+{
+  "error": {
+    "code": "PRODUCT_READ_ONLY",
+    "details": { "product": "SUNTEK_OPS", "reason": "suspended", "expiresAt": null }
+  }
+}
+```
+
+`reason`: `no_subscription`, `expired`, `scheduled`, `suspended`, `cancelled`, `grace_period`,
+`agreement_pending`, `product_unavailable`. Shared routes (`/auth`, `/agreements`, `/subscriptions`,
+`/organizations`, `/branches`, `/users`, `/audit-logs`) are never blocked, so an owner can always
+accept an agreement. `GET /auth/me` returns `products` (per product: `writable`, `readOnly`,
+`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`.
+
+Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
+
+**Not covered yet (P3d):** the hospital's public routes: patient website bookings
+(`/public/clinics/...`, `/patient`) and the WhatsApp bot.

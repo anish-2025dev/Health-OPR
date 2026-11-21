@@ -1,5 +1,5 @@
 import { AppError } from '../../core/errors.js';
-import { addDays } from '../hr-attendance/calc.js';
+import { addDays } from '../../core/time.js';
 import { localDate } from '../clinic/calc.js';
 import { bookAppointment, loadDoctor, slotsFor, transition } from '../clinic/service.js';
 import { recordConsents } from '../patients/service.js';

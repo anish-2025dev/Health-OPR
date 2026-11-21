@@ -1,7 +1,9 @@
 import { NavLink, Outlet } from 'react-router';
+import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useUnreadMessages } from '@/features/messages/shared';
+import { canSeeRequests, canSeeTasks } from '@/app/access';
 
 const MGT_NAV = [
   {
@@ -10,9 +12,13 @@ const MGT_NAV = [
     end: true,
     show: (a) => !a.me.roles.every((r) => r.role === 'employee'),
   },
+  { to: '/owner', label: 'Owner dashboard', permission: 'organization.manage' },
   { to: '/my-attendance', label: 'My attendance', show: (a) => Boolean(a.me.employee) },
+  { to: '/my-tasks', label: 'My tasks', show: (a) => Boolean(a.me.employee) },
   { to: '/my-leave', label: 'My leave', show: (a) => Boolean(a.me.employee) },
   { to: '/my-payslips', label: 'My payslips', show: (a) => Boolean(a.me.employee) },
+  { to: '/my-claims', label: 'My financial requests', show: (a) => Boolean(a.me.employee) },
+  { to: '/my-requests', label: 'My shift & profile', show: (a) => Boolean(a.me.employee) },
   {
     to: '/my-messages',
     label: 'My messages',
@@ -36,6 +42,9 @@ const MGT_NAV = [
     label: 'My team',
     show: (a) => Boolean(a.me.employee?.isManager) && !a.can('attendance.read'),
   },
+  { to: '/tasks', label: 'Tasks', show: canSeeTasks },
+  { to: '/requests', label: 'Change requests', show: canSeeRequests },
+  { to: '/claims', label: 'Financial requests', permission: 'claims.read' },
   { to: '/payroll', label: 'Payroll', permission: 'payroll.read' },
   {
     to: '/messages',
@@ -47,6 +56,7 @@ const MGT_NAV = [
   { to: '/holidays', label: 'Holidays', permission: 'holidays.read' },
   { to: '/company-setup', label: 'Company setup', permission: 'org_structure.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.read' },
+  { to: '/agreements', label: 'Agreements', permission: 'organization.manage' },
   { to: '/users', label: 'Users & roles', permission: 'users.read' },
   { to: '/audit', label: 'Audit log', permission: 'audit.read' },
 ];
@@ -119,6 +129,7 @@ export function MgtLayout() {
           </Button>
         </header>
         <main className="mx-auto max-w-6xl px-6 py-8">
+          <ProductNotices />
           <Outlet />
         </main>
       </div>

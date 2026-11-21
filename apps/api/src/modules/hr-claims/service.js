@@ -117,7 +117,16 @@ export async function submitClaim(trx, orgId, employeeId, data) {
   return getClaimById(trx, orgId, row.id);
 }
 
+/** Row lock so two simultaneous decisions or repayments can't both apply. */
+async function lockClaim(trx, orgId, claimId) {
+  await trx('employee_claims')
+    .where({ organization_id: orgId, id: claimId })
+    .forUpdate()
+    .first('id');
+}
+
 export async function decideClaim(trx, orgId, claimId, decision, actorUserId) {
+  await lockClaim(trx, orgId, claimId);
   const claim = await getClaimById(trx, orgId, claimId);
   if (claim.status !== 'pending') {
     throw conflict('CLAIM_ALREADY_DECIDED', 'This claim has already been decided');
@@ -155,9 +164,13 @@ export async function decideClaim(trx, orgId, claimId, decision, actorUserId) {
 }
 
 export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUserId) {
+  await lockClaim(trx, orgId, claimId);
   const claim = await getClaimById(trx, orgId, claimId);
   if (claim.status !== 'approved') {
     throw new AppError(400, 'CLAIM_NOT_APPROVED', 'Can only record repayment for approved claims');
+  }
+  if (!['loan', 'salary_advance'].includes(claim.claim_type)) {
+    throw new AppError(400, 'NOT_REPAYABLE', 'Repayments apply only to loans and salary advances');
   }
 
   const approved = BigInt(claim.approved_amount || 0);
@@ -165,6 +178,17 @@ export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUse
   const additional = BigInt(amountPaise);
   if (additional <= 0n) {
     throw new AppError(400, 'INVALID_AMOUNT', 'Repayment amount must be positive');
+  }
+
+  if (claim.repayment_complete || currentRepaid >= approved) {
+    throw conflict('REPAYMENT_COMPLETE', 'This request has already been fully repaid');
+  }
+  if (currentRepaid + additional > approved) {
+    throw new AppError(
+      400,
+      'REPAYMENT_EXCEEDS_OUTSTANDING',
+      'The repayment is more than the outstanding amount',
+    );
   }
 
   const newRepaid = currentRepaid + additional;

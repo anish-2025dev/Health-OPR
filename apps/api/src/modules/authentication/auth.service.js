@@ -52,6 +52,52 @@ export function createAuthService({ db, config, tokens }) {
     return { accessToken, refreshToken, expiresIn: tokens.ttlSeconds };
   }
 
+  /**
+   * Keeps at most `limit` active sessions for a user by revoking the oldest ones before a new
+   * session starts (owner decision 2026-11-22: employees may have two active sessions; a third
+   * successful sign-in ends the oldest). A session is a refresh-token family; it is active while its
+   * current token is unrevoked, unrotated and unexpired. Locking the user row serializes concurrent
+   * sign-ins, so they can never leave more than `limit` sessions.
+   */
+  async function enforceSessionLimit(trx, user, limit, meta) {
+    await trx('users')
+      .where({ organization_id: user.organization_id, id: user.id })
+      .forUpdate()
+      .first('id');
+    const activeFamilies = trx('auth_sessions')
+      .where({ organization_id: user.organization_id, user_id: user.id })
+      .whereNull('revoked_at')
+      .whereNull('rotated_at')
+      .where('expires_at', '>', trx.fn.now())
+      .select('family_id');
+    const families = await trx('auth_sessions')
+      .where({ organization_id: user.organization_id, user_id: user.id })
+      .whereIn('family_id', activeFamilies)
+      .groupBy('family_id')
+      .select('family_id', trx.raw('min(created_at) AS started_at'))
+      .orderBy('started_at', 'asc');
+    const excess = families.slice(0, Math.max(0, families.length - (limit - 1)));
+    if (excess.length === 0) return;
+    await trx('auth_sessions')
+      .where({ organization_id: user.organization_id, user_id: user.id })
+      .whereIn(
+        'family_id',
+        excess.map((f) => f.family_id),
+      )
+      .whereNull('revoked_at')
+      .update({ revoked_at: trx.fn.now(), revoke_reason: 'session_limit' });
+    await recordAudit(trx, {
+      organizationId: user.organization_id,
+      actorUserId: user.id,
+      action: 'auth.session_limit_revoked',
+      entityType: 'user',
+      entityId: user.id,
+      ip: meta.ip,
+      requestId: meta.requestId,
+      metadata: { revokedSessions: excess.length, limit },
+    });
+  }
+
   async function revokeFamily(organizationId, familyId, reason) {
     await withTenant(db, organizationId, (trx) =>
       trx('auth_sessions')
@@ -92,8 +138,14 @@ export function createAuthService({ db, config, tokens }) {
   }
 
   return {
-    /** Starts a new session family for an already-verified user (used by employee OTP sign-in). */
-    startSession: (trx, user, meta) => issueSession(trx, { user, familyId: randomUUID(), meta }),
+    /**
+     * Starts a new session family for an already-verified user (used by employee OTP sign-in).
+     * With `maxSessions`, the oldest active sessions are ended first so at most that many remain.
+     */
+    async startSession(trx, user, meta, { maxSessions } = {}) {
+      if (maxSessions) await enforceSessionLimit(trx, user, maxSessions, meta);
+      return issueSession(trx, { user, familyId: randomUUID(), meta });
+    },
 
     /** Who a one-time invite link is for (shown before the person sets a password). */
     async inviteInfo(token) {
