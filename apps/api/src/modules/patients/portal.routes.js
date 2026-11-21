@@ -9,7 +9,7 @@ import { recordAudit } from '../audit/index.js';
 import { membership } from '../patient-accounts/index.js';
 import { bookAppointment, loadDoctor, slotsFor, transition } from '../clinic/service.js';
 import { localDate } from '../clinic/calc.js';
-import { addDays } from '../hr-attendance/calc.js';
+import { addDays } from '../../core/time.js';
 import { consentChoicesSchema } from './routes.js';
 import {
   selfRegister,
