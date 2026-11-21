@@ -262,4 +262,75 @@ describe('owner pages', () => {
       }),
     );
   });
+
+  it('shows only https document links as clickable (S-1)', async () => {
+    const base = {
+      claimType: 'insurance',
+      claimTypeLabel: null,
+      requestedAmount: '100000',
+      requestedDate: null,
+      durationMonths: null,
+      repaymentNotes: null,
+      additionalComments: null,
+      status: 'pending',
+      approvedAmount: null,
+      repaidAmount: '0',
+      outstandingAmount: '0',
+      repaymentComplete: false,
+      decidedBy: null,
+      decidedAt: null,
+      decisionComment: null,
+      createdAt: '2026-11-01T05:00:00Z',
+      updatedAt: '2026-11-01T05:00:00Z',
+    };
+    const person = (n) => ({
+      id: `e${n}`,
+      fullName: `Person ${n}`,
+      employeeNumber: `EMP-000${n}`,
+      department: null,
+      branchId: 'b1',
+    });
+    const claims = [
+      {
+        ...base,
+        id: 'c1',
+        purpose: 'Unsafe link',
+        employee: person(1),
+        supportingDocumentUrl: 'javascript:alert(1)',
+      },
+      {
+        ...base,
+        id: 'c2',
+        purpose: 'Safe link',
+        employee: person(2),
+        supportingDocumentUrl: 'https://files.example.test/bill.pdf',
+      },
+    ];
+    renderAt('/claims', OWNER_ME, {
+      'GET /hr/claims': () => json(200, { total: 2, data: claims }),
+      'GET /hr/claims/analytics': () =>
+        json(200, {
+          totals: {
+            totalCount: 2,
+            pendingCount: 2,
+            approvedCount: 0,
+            rejectedCount: 0,
+            totalRequestedAmount: '200000',
+            totalApprovedAmount: '0',
+            totalRepaidAmount: '0',
+            totalOutstandingAmount: '0',
+          },
+          byType: {},
+          byHr: [],
+          byDepartment: [],
+        }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Unsafe link/ }));
+    await user.click(screen.getByRole('button', { name: /Safe link/ }));
+    const links = screen.getAllByRole('link', { name: 'open link' });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAttribute('href', 'https://files.example.test/bill.pdf');
+    expect(screen.getByText(/javascript:alert\(1\) \(not a safe link\)/)).toBeInTheDocument();
+  });
 });

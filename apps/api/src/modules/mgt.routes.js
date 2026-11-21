@@ -64,7 +64,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/messages', authenticate, messagesRouter({ db, config, sms: smsSender, logger }));
   router.use('/payroll/statutory', authenticate, statutoryRouter({ db }));
   router.use('/payroll', authenticate, payrollRouter({ db }));
-  router.use('/analytics', authenticate, analyticsRouter({ db }));
+  router.use('/analytics', analyticsRouter({ db, sections: ['workforce', 'owner'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 
   return router;

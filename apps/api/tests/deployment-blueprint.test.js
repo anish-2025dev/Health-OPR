@@ -87,6 +87,9 @@ describe('PRODUCT_MODE Route Scoping', () => {
     const opsRes = await request(app).get('/api/v1/ops/appointments');
     expect(opsRes.status).toBe(404);
 
+    // Patient-visit figures belong to Suntek-ops.
+    expect((await request(app).get('/api/v1/analytics/clinic')).status).toBe(404);
+
     const opsRootRes = await request(app).get('/api/v1/appointments');
     expect(opsRootRes.status).toBe(404);
   });
@@ -114,6 +117,17 @@ describe('PRODUCT_MODE Route Scoping', () => {
 
     const mgtRootRes = await request(app).get('/api/v1/leave/types');
     expect(mgtRootRes.status).toBe(404);
+
+    // HR, owner and payroll figures belong to Suntek-Mgt: not served by an Ops-only API.
+    for (const url of [
+      '/api/v1/analytics/workforce',
+      '/api/v1/analytics/owner',
+      '/api/v1/ops/analytics/workforce',
+      '/api/v1/ops/analytics/owner',
+    ]) {
+      expect((await request(app).get(url)).status).toBe(404);
+    }
+    expect((await request(app).get('/api/v1/ops/analytics/clinic')).status).not.toBe(404);
   });
 
   it('PRODUCT_MODE=platform mounts Platform Console routes and excludes domain routes', async () => {
@@ -234,27 +248,22 @@ describe('Production Environment Validation', () => {
 });
 
 describe('Blueprint Files Infrastructure as Code Integrity', () => {
-  it('render.yaml contains all unified and decoupled service definitions', () => {
-    const renderYamlPath = path.resolve(here, '../../../render.yaml');
-    const content = fs.readFileSync(renderYamlPath, 'utf8');
+  const migratingBuilds = (content) =>
+    content.split('\n').filter((l) => /^\s*buildCommand:.*db:migrate/.test(l)).length;
 
-    // Unified services
+  it('render.yaml deploys the pilot only: one API, no extra paid product services', () => {
+    const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
+
     expect(content).toContain('name: healthos-api');
     expect(content).toContain('name: healthos-web');
     expect(content).toContain('name: healthos-patient');
     expect(content).toContain('name: healthos-redis');
 
-    // Decoupled services
-    expect(content).toContain('name: suntek-mgt-api');
-    expect(content).toContain('name: suntek-mgt-web');
-    expect(content).toContain('name: suntek-ops-api');
-    expect(content).toContain('name: suntek-ops-web');
-    expect(content).toContain('name: suntek-platform-web');
-
-    // Product modes and surfaces
-    expect(content).toContain('value: mgt');
-    expect(content).toContain('value: ops');
-    expect(content).toContain('value: platform');
+    // Owner decision (2026-11-22): no duplicate application deployments or new paid services
+    // without approval. Split product services live only in render.decoupled.yaml.
+    expect(content).not.toMatch(/name: suntek-/);
+    // Exactly one service runs migrations against the database.
+    expect(migratingBuilds(content)).toBe(1);
   });
 
   it('render.decoupled.yaml defines standalone decoupled topology', () => {
@@ -269,5 +278,7 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
     expect(content).toContain('name: suntek-patient-web');
     expect(content).toContain('name: suntek-platform-web');
     expect(content).toContain('name: suntek-redis');
+    // Both APIs share one database today: only one of them may run migrations.
+    expect(migratingBuilds(content)).toBe(1);
   });
 });

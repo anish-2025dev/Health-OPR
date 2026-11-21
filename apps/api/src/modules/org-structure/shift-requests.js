@@ -173,6 +173,10 @@ export function shiftRequestsRouter({ db }) {
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(r.branch_id)) {
         throw forbidden();
       }
+      // Separation of duties: nobody decides their own request.
+      if (req.auth.employee?.id === r.employee_id) {
+        throw forbidden('You cannot decide your own request');
+      }
       if (r.status !== 'pending') {
         throw conflict('ALREADY_DECIDED', 'This shift request has already been decided');
       }

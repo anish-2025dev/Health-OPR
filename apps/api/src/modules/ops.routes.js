@@ -44,7 +44,7 @@ export function createOpsRouter({
   router.use('/doctors', authenticate, doctorsRouter({ db }));
   router.use('/appointments', authenticate, appointmentsRouter({ db, notifier }));
   router.use('/queue', authenticate, queueRouter({ db }));
-  router.use('/analytics', authenticate, analyticsRouter({ db }));
+  router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 
   router.use(

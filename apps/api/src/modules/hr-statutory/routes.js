@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { toCsv } from '../../core/csv.js';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
@@ -424,14 +425,13 @@ export function statutoryRouter({ db }) {
         ];
       }),
     ];
-    const cell = (v) =>
-      /[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : String(v);
     res.set('Content-Type', 'text/csv; charset=utf-8');
     res.set(
       'Content-Disposition',
       `attachment; filename="statutory-${run.period_start.slice(0, 7)}.csv"`,
     );
-    res.send(`${lines.map((l) => l.map(cell).join(',')).join('\r\n')}\r\n`);
+    // Formula-injection safe: employee names and codes come from user input.
+    res.send(toCsv(lines));
   });
 
   return router;

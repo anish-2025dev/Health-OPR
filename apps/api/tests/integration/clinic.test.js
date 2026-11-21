@@ -16,8 +16,25 @@ let doctorUser;
 let docA;
 let docB;
 const patients = [];
-const today = localDate('Asia/Kolkata');
-const tomorrow = addDays(today, 1);
+// The queue tests book slots "today". Doctors' days end at 23:55 and past slots can't be booked, so
+// a fixed timezone made these tests fail when run late at night there (T-1 in docs/audit). Run the
+// clinic in a timezone where it is currently daytime instead; "today" follows that timezone.
+const ZONES = [
+  'Asia/Kolkata',
+  'Europe/London',
+  'America/New_York',
+  'Asia/Tokyo',
+  'America/Los_Angeles',
+];
+const localHour = (zone) =>
+  Number(
+    new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', hourCycle: 'h23' }).format(
+      new Date(),
+    ),
+  );
+const clinicZone = ZONES.find((z) => localHour(z) >= 3 && localHour(z) <= 20);
+let today;
+let tomorrow;
 
 const api = (token) => ({
   get: (url) => request(app).get(`/api/v1${url}`).set(bearer(token)),
@@ -51,6 +68,11 @@ const firstFree = async (doctorId, date) =>
 beforeAll(async () => {
   t = await createTenant(db, 'clin');
   other = await createTenant(db, 'clinb');
+  await sys(db, (x) =>
+    x('branches').whereIn('id', [t.branch.id, other.branch.id]).update({ timezone: clinicZone }),
+  );
+  today = localDate(clinicZone);
+  tomorrow = addDays(today, 1);
   owner = api((await login(app, t.owner.email)).token);
   reception = api(
     (await login(app, (await addUser(db, t.organization.id, ['receptionist'], 'rec')).email)).token,

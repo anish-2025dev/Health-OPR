@@ -29,6 +29,24 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
 
+  # Every unit/component test file (API and web). The domain jobs below run hand-kept file lists, so a
+  # new test file is only guaranteed to run here.
+  test-all:
+    name: Unit tests (all files)
+    needs: lint-and-format
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm test
+
   test-domains:
     name: Unit tests (${{ matrix.domain }})
     needs: lint-and-format
@@ -58,7 +76,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        surface: [mgt, ops, patient, platform]
+        # `staff` is the default build (apps/web/dist) that Render's healthos-web deploys.
+        surface: [staff, mgt, ops, patient, platform]
     steps:
       - uses: actions/checkout@v4
 
@@ -69,7 +88,7 @@ jobs:
 
       - run: npm ci
       - name: Build ${{ matrix.surface }} bundle
-        run: npm run build:${{ matrix.surface }}
+        run: npm run ${{ matrix.surface == 'staff' && 'build' || format('build:{0}', matrix.surface) }}
 
   services:
     name: Services and migrations

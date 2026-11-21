@@ -350,3 +350,195 @@ describe('Owner dashboard', () => {
     expect((await api(tokens.workerA).get('/analytics/owner')).status).toBe(403);
   });
 });
+
+describe('Owner decisions and audit fixes (2026-11-22)', () => {
+  /** A staff login (password) linked to an employee record, as the API resolves `req.auth.employee`. */
+  async function staffEmployee(roles, label, body) {
+    const user = await addUser(db, t.organization.id, roles, label);
+    const emp = (await newEmployee(body)).body;
+    await sys(db, (x) =>
+      x('employees')
+        .where({ organization_id: t.organization.id, id: emp.id })
+        .update({ user_id: user.id }),
+    );
+    return { emp, client: api((await login(app, user.email)).token) };
+  }
+
+  let hrEmp;
+  let hrSelf;
+  let tl;
+  let tlReport;
+
+  beforeAll(async () => {
+    ({ emp: hrEmp, client: hrSelf } = await staffEmployee(['hr_manager'], 'hrself', {
+      fullName: 'Hema HR',
+      mobile: '9620000001',
+    }));
+    ({ client: tl } = await staffEmployee(['team_leader'], 'tl', {
+      fullName: 'Tanvi Lead',
+      mobile: '9620000002',
+    }));
+    const tlRow = await sys(db, (x) =>
+      x('employees')
+        .where({ organization_id: t.organization.id, mobile_e164: '+919620000002' })
+        .first('id'),
+    );
+    tlReport = (
+      await newEmployee({
+        fullName: 'Rohan Report',
+        mobile: '9620000003',
+        reportingManagerId: tlRow.id,
+      })
+    ).body;
+  });
+
+  it('S-1: claim document links must be https', async () => {
+    const w = api(tokens.workerA);
+    for (const bad of [
+      'javascript:alert(1)',
+      'javascript://%0aalert(1)',
+      'data:text/html,<b>x</b>',
+      'http://example.test/a.pdf',
+    ]) {
+      const res = await w.post('/me/claims', {
+        claimType: 'insurance',
+        purpose: 'Bill',
+        supportingDocumentUrl: bad,
+      });
+      expect(res.status, bad).toBe(400);
+    }
+    const ok = await w.post('/me/claims', {
+      claimType: 'insurance',
+      purpose: 'Bill',
+      supportingDocumentUrl: 'https://files.example.test/bill.pdf',
+    });
+    expect(ok.status).toBe(201);
+  });
+
+  it('S-13: HR cannot decide or record repayment on their own loan; another HR user can', async () => {
+    const mine = await hrSelf.post('/me/claims', {
+      claimType: 'loan',
+      requestedAmount: '100000',
+      purpose: 'Own loan',
+    });
+    expect(mine.status).toBe(201);
+    const self = await hrSelf.post(`/hr/claims/${mine.body.id}/decide`, { status: 'approved' });
+    expect(self.status).toBe(403);
+    expect(
+      (await hr.post(`/hr/claims/${mine.body.id}/decide`, { status: 'approved' })).status,
+    ).toBe(200);
+    expect((await hrSelf.post(`/hr/claims/${mine.body.id}/repay`, { amount: '100' })).status).toBe(
+      403,
+    );
+    // The decision record names the other HR user.
+    const after = await hr.get(`/hr/claims/${mine.body.id}`);
+    expect(after.body.decidedBy.id).not.toBeNull();
+    expect(after.body.employee.id).toBe(hrEmp.id);
+  });
+
+  it('S-13: nobody decides their own shift or profile request', async () => {
+    const shift = await hrSelf.post('/me/shift-requests', {
+      requestType: 'permanent',
+      requestedShiftId: dayShift.id,
+      reason: 'Prefer days',
+    });
+    expect(shift.status).toBe(201);
+    expect(
+      (await hrSelf.post(`/shift-requests/${shift.body.id}/decide`, { status: 'approved' })).status,
+    ).toBe(403);
+    const profile = await hrSelf.post('/me/profile-requests', {
+      changes: { fullName: 'Hema H R' },
+      reason: 'Spelling',
+    });
+    expect(profile.status).toBe(201);
+    expect(
+      (await hrSelf.post(`/hr/profile-requests/${profile.body.id}/decide`, { status: 'approved' }))
+        .status,
+    ).toBe(403);
+    expect(
+      (await hr.post(`/hr/profile-requests/${profile.body.id}/decide`, { status: 'approved' }))
+        .status,
+    ).toBe(200);
+  });
+
+  it('Owner decision: a team leader sees and assigns only within their own team', async () => {
+    const own = await hr.post('/tasks', { title: 'Team task', assignedToEmployeeId: tlReport.id });
+    const others = await hr.post('/tasks', {
+      title: 'Other team task',
+      assignedToEmployeeId: workerB.id,
+    });
+    expect(own.status).toBe(201);
+    expect(others.status).toBe(201);
+
+    const list = await tl.get('/tasks?limit=200');
+    expect(list.status).toBe(200);
+    const ids = list.body.data.map((x) => x.id);
+    expect(ids).toContain(own.body.id);
+    expect(ids).not.toContain(others.body.id);
+    expect((await tl.get(`/tasks/${others.body.id}`)).status).toBe(404);
+    expect(
+      (await tl.post('/tasks', { title: 'Not my team', assignedToEmployeeId: workerB.id })).status,
+    ).toBe(403);
+    expect(
+      (await tl.post('/tasks', { title: 'My team task', assignedToEmployeeId: tlReport.id }))
+        .status,
+    ).toBe(201);
+
+    const shifts = await tl.get('/shift-requests?status=all');
+    expect(shifts.status).toBe(200);
+    expect(shifts.body.data.every((r) => r.employee.id === tlReport.id)).toBe(true);
+  });
+
+  it('S-3: the database refuses rows that point at another organization', async () => {
+    const insert = (table, row) =>
+      sys(db, (x) => x(table).insert({ organization_id: t.organization.id, ...row }));
+    // Task in organization A placed in organization B's branch.
+    await expect(
+      insert('tasks', {
+        title: 'Cross',
+        status: 'pending',
+        priority: 'low',
+        branch_id: other.branch.id,
+      }),
+    ).rejects.toMatchObject({ code: '23503' });
+    // Shift request in organization A asking for organization B's shift.
+    await expect(
+      insert('shift_change_requests', {
+        employee_id: workerA.id,
+        request_type: 'permanent',
+        requested_shift_id: otherShift.id,
+        reason: 'Cross tenant',
+        status: 'pending',
+      }),
+    ).rejects.toMatchObject({ code: '23503' });
+    // The same rows inside one organization are accepted.
+    await expect(
+      insert('shift_change_requests', {
+        employee_id: workerA.id,
+        request_type: 'permanent',
+        requested_shift_id: dayShift.id,
+        reason: 'Same tenant',
+        status: 'pending',
+      }),
+    ).resolves.toBeDefined();
+  });
+
+  it('migration 18: deleting a department clears only the doctor link', async () => {
+    const result = await sys(db, async (x) => {
+      const [dept] = await x('departments')
+        .insert({ organization_id: t.organization.id, name: 'Temp dept for doctor' })
+        .returning('id');
+      const [doc] = await x('doctors')
+        .insert({
+          organization_id: t.organization.id,
+          branch_id: t.branch.id,
+          display_name: 'Dr Temp',
+          department_id: dept.id,
+        })
+        .returning('id');
+      await x('departments').where({ id: dept.id }).delete();
+      return x('doctors').where({ id: doc.id }).first('organization_id', 'department_id');
+    });
+    expect(result).toEqual({ organization_id: t.organization.id, department_id: null });
+  });
+});

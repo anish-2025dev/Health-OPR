@@ -27,6 +27,15 @@ const CLAIM_TYPES = {
 };
 const REPAYABLE = ['loan', 'salary_advance'];
 
+/** True only for absolute https:// URLs (blocks javascript:, data: and other schemes). */
+const isHttpsUrl = (value) => {
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
 const typeLabel = (c) =>
   c.claimType === 'other' && c.claimTypeLabel ? c.claimTypeLabel : CLAIM_TYPES[c.claimType];
 
@@ -182,6 +191,7 @@ function NewClaimForm({ onDone }) {
             <Input
               id="cl-doc"
               type="url"
+              pattern="https://.*"
               value={form.supportingDocumentUrl}
               onChange={set('supportingDocumentUrl')}
               placeholder="https://"
@@ -456,14 +466,21 @@ function ClaimRow({ claim, canManage }) {
               <div className="sm:col-span-2">
                 <dt className="inline text-slate-500">Document: </dt>
                 <dd className="inline">
-                  <a
-                    href={claim.supportingDocumentUrl}
-                    target="_blank"
-                    rel="noopener noreferrer nofollow"
-                    className="text-brand-700 underline"
-                  >
-                    open link
-                  </a>
+                  {/* Only https links are clickable; anything else (older data) is shown as text. */}
+                  {!isHttpsUrl(claim.supportingDocumentUrl) ? (
+                    <span className="break-all">
+                      {claim.supportingDocumentUrl} (not a safe link)
+                    </span>
+                  ) : (
+                    <a
+                      href={claim.supportingDocumentUrl}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow"
+                      className="text-brand-700 underline"
+                    >
+                      open link
+                    </a>
+                  )}
                 </dd>
               </div>
             )}

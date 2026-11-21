@@ -6,6 +6,10 @@
 # 3. Suntek-ops Patient Web (Public & Patient Portal)
 # 4. Platform Console Web (Operator Control Plane)
 # 5. Shared / Dedicated Redis KeyValue Store
+#
+# NOT IN USE. The pilot deploys from render.yaml (one API). Using this file adds paid services and
+# needs explicit owner approval. Both APIs share one database today, so ONLY suntek-mgt-api runs
+# migrations; suntek-ops-api must never run `db:migrate` against the same database.
 
 services:
   # ==============================================================================
@@ -125,7 +129,8 @@ services:
     runtime: node
     region: singapore
     plan: starter
-    buildCommand: npm ci && npm run db:migrate && npm run bootstrap --workspace apps/api
+    # Single migration runner per database: migrations run from suntek-mgt-api only.
+    buildCommand: npm ci
     startCommand: npm run start --workspace apps/api
     healthCheckPath: /api/v1/health
     autoDeployTrigger: checksPass
