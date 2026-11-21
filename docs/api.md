@@ -155,3 +155,24 @@ Employee sign-in (`POST /auth/employee/verify-otp`) accepts `deviceFingerprint` 
 registered device is **information only** (owner decision 2026-11-22): a sign-in from a different device
 is allowed, becomes the registered device, keeps the previous one as history and is audited
 (`device.changed`). Sessions are limited to two instead (see the session limit above).
+
+## Products and subscriptions (Suntek platform)
+
+Products: `SUNTEK_MGT` (HRMS), `SUNTEK_OPS` (hospital), `SUNTEK_TRANSPORT` (planned, cannot be assigned).
+Stored statuses: `none`, `trial`, `active`, `grace_period`, `suspended`, `cancelled`. The **effective**
+status adds `expired` (after `expiresAt`) and `scheduled` (before `startsAt`). Only `trial` and `active`
+give access; `grace_period` gives **no** access until a grace policy is defined. No row means `none`.
+
+| Endpoint                                                     | Who                                              | Purpose                                                                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------------ | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /platform/products`                                     | platform admin                                   | Catalog                                                                                                                                                                                                                                                                                                      |
+| `GET /platform/organizations/:id/subscriptions`              | platform admin                                   | Every product with stored/effective status, `hasAccess`, dates, `version`, `allowedStatuses`, plus history                                                                                                                                                                                                   |
+| `PUT /platform/organizations/:id/subscriptions/:productCode` | platform admin                                   | Body `{ status, startsAt?, expiresAt?, graceUntil?, reason, expectedVersion? }`. Invalid transition `400 INVALID_TRANSITION`; trial without expiry `400 TRIAL_NEEDS_EXPIRY`; stale `expectedVersion` `409 VERSION_CONFLICT`; planned product `409 PRODUCT_NOT_AVAILABLE`. Writes history and both audit logs |
+| `GET /subscriptions`                                         | organization owner/admin (`organization.manage`) | Own organization's products, read-only. Owners cannot change subscriptions                                                                                                                                                                                                                                   |
+
+Allowed transitions: none → trial, active · trial → active, suspended, cancelled, none · active →
+grace_period, suspended, cancelled, none · grace_period → active, suspended, cancelled, none · suspended →
+active, cancelled, none · cancelled → trial, active, none. Same-status updates (extend, renew) are allowed.
+
+**Not enforced yet:** subscriptions are recorded but do not block any route until the enforcement
+phase (P3c).
