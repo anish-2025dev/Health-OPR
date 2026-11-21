@@ -150,8 +150,9 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 18  | composite_tenant_foreign_keys | composite `(organization_id, …)` FKs for the 18 single-column references in 14–16; `tasks (organization_id, id)` unique; fixes 17 with `SET NULL (department_id)`                                                 |
 | 19  | team_leader_role_key          | allows `team_leader` in `user_role_assignments.role_key` (role existed in code but could not be assigned)                                                                                                         |
 | 20  | canonical_tenant_policies     | recreates the RLS policies of the six tables from 14–16 in the canonical form (`NULLIF`/`COALESCE`, explicit `WITH CHECK`); the old ones could fail system-mode queries with `invalid input syntax for type uuid` |
+| 21  | products_subscriptions        | `products`, `product_modules` (seeded: SUNTEK_MGT, SUNTEK_OPS, SUNTEK_TRANSPORT planned), `organization_subscriptions` (tenant RLS), `subscription_history` (append-only, tenant RLS); no backfill                |
 
-**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere).**
+**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21 is on the P3a branch.**
 Whether 14–17 were ever applied by hand to either Neon database is **not verified** (no access from
 the build environment); 18 and 19 are forward migrations that work either way.
 

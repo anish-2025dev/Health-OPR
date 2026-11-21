@@ -17,6 +17,7 @@ import { hashToken, newRefreshToken } from '../authentication/tokens.js';
 import { requireCsrfHeader } from '../authentication/middleware.js';
 import { createInvite, inviteUrl } from '../authentication/invites.js';
 import { createOrganizationWithOwner } from '../organizations/index.js';
+import { registerPlatformSubscriptionRoutes } from '../subscriptions/routes.js';
 
 /**
  * Platform administration (ADR 0011): the operator's team onboards and manages client hospitals.
@@ -512,6 +513,8 @@ export function platformRouter({ db, config, rateLimitStore }) {
       res.json(summary);
     });
   }
+
+  registerPlatformSubscriptionRoutes(router, { db, platformAudit });
 
   router.get('/audit', async (req, res) => {
     const rows = await withSystem(db, (trx) =>

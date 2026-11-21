@@ -18,6 +18,7 @@ import {
   setPlatformAuthLost,
   setPlatformToken,
 } from './platform-api';
+import { ProductsCard } from './ProductsCard';
 
 /**
  * Platform console for the operator's own team: onboard hospitals, send owner sign-in links, suspend or
@@ -521,6 +522,7 @@ function Hospital() {
             and staff inside the hospital.
           </p>
         </Card>
+        <ProductsCard orgId={id} />
         <Card title="History" className="lg:col-span-2">
           <ul className="divide-y divide-slate-100 text-sm">
             {o.history.map((h) => (

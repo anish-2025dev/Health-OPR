@@ -95,6 +95,11 @@ harmless aliases of the shared router; removing them could break callers).
 
 ## P3 — Product catalog, subscriptions, agreements (no enforcement yet)
 
+Status 2026-11-22: **P3a** (catalog, subscriptions, state machine, platform console card, history,
+audit; branch `suntek/p3a-products-subscriptions`) **TESTED**. Per the owner's answers: no backfill
+(demo clients register again), agreements must be re-accepted on a new version. Next: P3b agreements,
+then P3c enforcement + navigation + status screen.
+
 | Item                                             | Acceptance criteria                                                                                                                                                                                                                                                                                                                                   | Tests                                                                                                   |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | Catalog                                          | `products` (`SUNTEK_MGT`, `SUNTEK_OPS`, `SUNTEK_TRANSPORT` planned), `product_modules`; seeded by migration                                                                                                                                                                                                                                           | unit + migration test                                                                                   |
