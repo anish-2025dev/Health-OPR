@@ -16,6 +16,11 @@ returns the original result instead of booking twice.
 
 ## Platform, staff, HR and attendance
 
+**Employee session limit:** `POST /auth/employee/verify-otp` keeps at most **two** active sessions per
+employee. A third successful sign-in ends the oldest session at once (its access and refresh tokens
+return `401`; audit action `auth.session_limit_revoked`; `revoke_reason = 'session_limit'`). Staff
+email/password sign-ins are not limited.
+
 | Endpoint                                                                            | Auth / permission                                 | Purpose                                                                    |
 | ----------------------------------------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------- |
 | `GET /health`                                                                       | public                                            | Liveness: `{"status":"ok"}`                                                |

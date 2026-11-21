@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { addDays, dayOfWeek, localParts } from '../hr-attendance/calc.js';
+import { addDays, dayOfWeek, localParts } from '../../core/time.js';
 import { TRANSITIONS, buildSlots, localDate, queuePosition } from './calc.js';
 
 export const newTrackingCode = () => randomBytes(12).toString('base64url');
