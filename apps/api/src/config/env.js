@@ -36,6 +36,9 @@ const schema = z
   .object({
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
     PRODUCT_MODE: z.enum(['all', 'mgt', 'ops', 'platform']).default('all'),
+    // Product subscriptions and agreements: `enforce` (default) makes unentitled products read-only;
+    // `log` only logs what would be blocked (rollback switch); `off` disables the check.
+    ENTITLEMENT_MODE: z.enum(['enforce', 'log', 'off']).default('enforce'),
     APP_SECRET_KEY: z.string().default(''),
     // Render (and most PaaS hosts) inject PORT; API_PORT is the local-development name.
     PORT: z.coerce.number().int().positive().optional(),

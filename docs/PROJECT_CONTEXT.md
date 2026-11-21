@@ -152,8 +152,9 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 20  | canonical_tenant_policies     | recreates the RLS policies of the six tables from 14–16 in the canonical form (`NULLIF`/`COALESCE`, explicit `WITH CHECK`); the old ones could fail system-mode queries with `invalid input syntax for type uuid` |
 | 21  | products_subscriptions        | `products`, `product_modules` (seeded: SUNTEK_MGT, SUNTEK_OPS, SUNTEK_TRANSPORT planned), `organization_subscriptions` (tenant RLS), `subscription_history` (append-only, tenant RLS); no backfill                |
 | 22  | product_agreements            | `product_agreements` (versions; published text immutable; one published per product) and `agreement_acceptances` (tenant RLS, append-only, SHA-256 of the accepted text)                                          |
+| 23  | initial_agreement_drafts      | a simple first agreement per product as an unpublished **draft** marked for Suntek review (not legal advice)                                                                                                      |
 
-**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21–22 are on the P3a/P3b branches.**
+**Deployment status of migrations:** 1–13 are on `main` and `demo`. **14–20 are on `main` (not deployed anywhere); 21–23 are on the P3a/P3b/P3c branches.**
 Whether 14–17 were ever applied by hand to either Neon database is **not verified** (no access from
 the build environment); 18 and 19 are forward migrations that work either way.
 
@@ -381,6 +382,12 @@ Other building blocks:
   2026-11-22): a different device may sign in, becomes the registered device (the previous one is
   kept as history) and the change is audited (`device.changed`). Abuse is limited by the two-session
   rule instead. The fingerprint is never returned by the API; a sign-in without an ID is accepted.
+- **Products, subscriptions, agreements** (P3, owner decisions 2026-11-22): platform admins assign
+  products per organization (no backfill; demo clients register again) and publish agreements;
+  an organization owner must accept the current agreement, and again for each new version. A product
+  without an active/trial subscription or with a pending agreement is **read-only** for signed-in
+  users (`PRODUCT_READ_ONLY` on writes); a product never subscribed is hidden from menus.
+  `ENTITLEMENT_MODE=log|off` is the rollback switch. Public patient routes and WhatsApp: not gated yet.
 - **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,
   tasks, leave, financial requests, and payroll totals of **approved** runs starting that month.
 

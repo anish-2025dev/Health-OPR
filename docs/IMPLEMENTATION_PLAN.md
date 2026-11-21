@@ -98,7 +98,10 @@ harmless aliases of the shared router; removing them could break callers).
 Status 2026-11-22: **P3a** (catalog, subscriptions, state machine, platform console card, history,
 audit; branch `suntek/p3a-products-subscriptions`) **TESTED**. Per the owner's answers: no backfill
 (demo clients register again), agreements must be re-accepted on a new version. **P3b** (agreements: platform drafts/publish, owner acceptance, re-acceptance on new versions;
-branch `suntek/p3b-agreements`) **TESTED**. Next: P3c enforcement + navigation + status screen.
+branch `suntek/p3b-agreements`) **TESTED**. **P3c** (read-only enforcement for signed-in routes, `/auth/me` products, menus hidden for
+products never subscribed, read-only notices, `ENTITLEMENT_MODE` rollback switch, initial agreement
+drafts; branch `suntek/p3c-enforcement`) **TESTED**. Next: **P3d** gate the hospital's public routes
+(patient website, WhatsApp bot) and the 3-day expiry warning job.
 
 | Item                                             | Acceptance criteria                                                                                                                                                                                                                                                                                                                                   | Tests                                                                                                   |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

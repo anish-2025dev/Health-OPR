@@ -49,7 +49,15 @@ beforeAll(async () => {
     await login(app, (await addUser(db, org.organization.id, ['organization_admin'], 'adm')).email)
   ).token;
 });
-afterAll(() => db.destroy());
+afterAll(async () => {
+  // Published agreements are platform-wide; retire them so other test files are not affected.
+  await sys(db, (x) =>
+    x('product_agreements')
+      .where({ status: 'published' })
+      .update({ status: 'retired', retired_at: x.fn.now() }),
+  );
+  await db.destroy();
+});
 
 describe('writing and publishing (platform admins)', () => {
   it('creates numbered drafts that can be edited until published', async () => {
@@ -58,7 +66,8 @@ describe('writing and publishing (platform admins)', () => {
       body: TEXT,
     });
     expect(created.status).toBe(201);
-    expect(created.body).toMatchObject({ version: 1, status: 'draft' });
+    expect(created.body.status).toBe('draft');
+    expect(created.body.version).toBeGreaterThanOrEqual(1);
     v1 = created.body;
     const edited = await platform().patch(`/agreements/${v1.id}`, { title: 'Suntek-Mgt terms v1' });
     expect(edited.body.title).toBe('Suntek-Mgt terms v1');
@@ -71,7 +80,7 @@ describe('writing and publishing (platform admins)', () => {
 
   it('publishing makes the text immutable; it can never be edited or deleted', async () => {
     const pub = await platform().post(`/agreements/${v1.id}/publish`, { reason: 'First version' });
-    expect(pub.body).toMatchObject({ status: 'published', version: 1 });
+    expect(pub.body).toMatchObject({ status: 'published', version: v1.version });
     expect(
       (await platform().patch(`/agreements/${v1.id}`, { body: `${TEXT} changed` })).status,
     ).toBe(409);
@@ -105,7 +114,9 @@ describe('acceptance (organization owners)', () => {
     expect(asAdmin.body.canAccept).toBe(false);
     expect(hrms(asAdmin.body.data)).toMatchObject({ status: 'pending' });
     expect(hrms(asAdmin.body.data).agreement.body).toBe(TEXT);
-    const denied = await tenant(adminUser).post(`/agreements/${v1.id}/accept`, { version: 1 });
+    const denied = await tenant(adminUser).post(`/agreements/${v1.id}/accept`, {
+      version: v1.version,
+    });
     expect(denied.status).toBe(403);
     const hr = (
       await login(app, (await addUser(db, org.organization.id, ['hr_manager'], 'hr')).email)
@@ -114,17 +125,20 @@ describe('acceptance (organization owners)', () => {
   });
 
   it('the owner accepts; who, when and a hash of the exact text are recorded; repeating is harmless', async () => {
-    const res = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: 1 });
+    const res = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: v1.version });
     expect(res.status).toBe(201);
-    const again = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: 1 });
+    const again = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: v1.version });
     expect(again.status).toBe(200);
     const rows = await sys(db, (x) =>
       x('agreement_acceptances').where({ organization_id: org.organization.id }),
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatchObject({ agreement_version: 1, body_sha256: bodyHash(TEXT) });
+    expect(rows[0]).toMatchObject({ agreement_version: v1.version, body_sha256: bodyHash(TEXT) });
     const view = await tenant(owner).get('/agreements');
-    expect(hrms(view.body.data)).toMatchObject({ status: 'accepted', acceptance: { version: 1 } });
+    expect(hrms(view.body.data)).toMatchObject({
+      status: 'accepted',
+      acceptance: { version: v1.version },
+    });
     const audit = await sys(db, (x) =>
       x('audit_logs').where({ organization_id: org.organization.id, action: 'agreement.accepted' }),
     );
@@ -146,34 +160,36 @@ describe('acceptance (organization owners)', () => {
         body: `${TEXT} Version two.`,
       })
     ).body;
-    expect(v2.version).toBe(2);
+    expect(v2.version).toBe(v1.version + 1);
     // An owner who was shown v1 cannot accept v2 by mistake, and vice versa.
-    expect((await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: 2 })).status).toBe(
-      409,
-    );
+    expect(
+      (await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: v2.version })).status,
+    ).toBe(409);
     await platform().post(`/agreements/${v2.id}/publish`, { reason: 'Updated terms' });
 
     const view = await tenant(owner).get('/agreements');
     expect(hrms(view.body.data)).toMatchObject({
       status: 'pending',
-      lastAcceptedVersion: 1,
-      agreement: { version: 2 },
+      lastAcceptedVersion: v1.version,
+      agreement: { version: v2.version },
     });
     const versions = await platform().get('/products/SUNTEK_MGT/agreements');
-    expect(versions.body.data.map((a) => [a.version, a.status])).toEqual([
-      [2, 'published'],
-      [1, 'retired'],
-    ]);
-    const old = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: 1 });
+    const status = Object.fromEntries(versions.body.data.map((a) => [a.version, a.status]));
+    expect(status[v2.version]).toBe('published');
+    expect(status[v1.version]).toBe('retired');
+    const old = await tenant(owner).post(`/agreements/${v1.id}/accept`, { version: v1.version });
     expect(old.status).toBe(409);
     expect(old.body.error.code).toBe('AGREEMENT_NOT_CURRENT');
-    const stale = await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: 1 });
+    const stale = await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: v1.version });
     expect(stale.body.error.code).toBe('AGREEMENT_VERSION_CHANGED');
-    expect((await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: 2 })).status).toBe(
-      201,
-    );
+    expect(
+      (await tenant(owner).post(`/agreements/${v2.id}/accept`, { version: v2.version })).status,
+    ).toBe(201);
     const after = await platform().get(`/organizations/${org.organization.id}/agreements`);
-    expect(hrms(after.body.data)).toMatchObject({ status: 'accepted', acceptance: { version: 2 } });
+    expect(hrms(after.body.data)).toMatchObject({
+      status: 'accepted',
+      acceptance: { version: v2.version },
+    });
   });
 
   it('owners cannot publish or edit agreements (platform token required)', async () => {
@@ -182,5 +198,15 @@ describe('acceptance (organization owners)', () => {
       .set(bearer(owner))
       .send({ title: 'Self-written', body: TEXT });
     expect(res.status).toBe(401);
+  });
+});
+
+describe('initial agreements (migration 23)', () => {
+  it('each product starts with a simple, unpublished draft for Suntek to review', async () => {
+    for (const code of ['SUNTEK_MGT', 'SUNTEK_OPS']) {
+      const res = await platform().get(`/products/${code}/agreements`);
+      const first = res.body.data.find((a) => a.version === 1);
+      expect(first.body).toMatch(/^DRAFT FOR SUNTEK REVIEW/);
+    }
   });
 });

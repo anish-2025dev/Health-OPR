@@ -32,8 +32,8 @@ beforeAll(async () => {
   admin = (
     await request(app).post('/api/v1/platform/auth/login').send({ email, password: PASSWORD })
   ).body.accessToken;
-  org = await createTenant(db, 'subs');
-  other = await createTenant(db, 'subsb');
+  org = await createTenant(db, 'subs', { products: [] });
+  other = await createTenant(db, 'subsb', { products: [] });
   ownerToken = (await login(app, org.owner.email)).token;
 });
 afterAll(() => db.destroy());
