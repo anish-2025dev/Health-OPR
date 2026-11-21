@@ -1,4 +1,5 @@
 import { createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
+import { patientReadOnlyError, productWriteAllowed } from '../subscriptions/gate.js';
 import { Router } from 'express';
 import { SignJWT, jwtVerify } from 'jose';
 import { z } from 'zod';
@@ -353,6 +354,16 @@ export function patientAccountRouter({ db, config, authenticate }) {
     );
     if (!org)
       throw notFound('No hospital found with this code. Check the code with the reception.');
+    // Joining creates a link at the hospital, so it is refused while the hospital is read-only.
+    const gate = await withTenant(db, org.id, (trx) =>
+      productWriteAllowed(trx, {
+        config,
+        organizationId: org.id,
+        productCode: 'SUNTEK_OPS',
+        where: 'patient_join',
+      }),
+    );
+    if (!gate.allowed) throw patientReadOnlyError();
     // Demo numbers sign in without SMS, so they may only join the demo hospital.
     if (
       demoCodesEnabled(config) &&

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { patientReadOnlyError, productWriteAllowed } from '../subscriptions/gate.js';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withSystem, withTenant } from '../../core/db.js';
@@ -52,7 +53,14 @@ const registerSchema = z
   })
   .strict();
 
-export function portalRouter({ db, rateLimitStore, authenticatePatient, notifier }) {
+export function portalRouter({
+  db,
+  config,
+  logger,
+  rateLimitStore,
+  authenticatePatient,
+  notifier,
+}) {
   const router = Router();
 
   async function findOrg(slug) {
@@ -83,6 +91,20 @@ export function portalRouter({ db, rateLimitStore, authenticatePatient, notifier
           trx('contacts').where({ organization_id: org.id, id: m.contact_id }).first(),
         );
         if (!contact) throw forbidden('Join this hospital with its code first');
+        // Read-only when the hospital is not entitled to Suntek-ops (owner decision): viewing works,
+        // registering, consents, booking and cancelling do not.
+        if (req.method !== 'GET') {
+          const gate = await withTenant(db, org.id, (trx) =>
+            productWriteAllowed(trx, {
+              config,
+              logger,
+              organizationId: org.id,
+              productCode: 'SUNTEK_OPS',
+              where: 'patient_portal',
+            }),
+          );
+          if (!gate.allowed) throw patientReadOnlyError();
+        }
         req.portal = { org, contact };
         next();
       } catch (err) {

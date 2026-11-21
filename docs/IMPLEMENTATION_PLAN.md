@@ -100,8 +100,9 @@ audit; branch `suntek/p3a-products-subscriptions`) **TESTED**. Per the owner's a
 (demo clients register again), agreements must be re-accepted on a new version. **P3b** (agreements: platform drafts/publish, owner acceptance, re-acceptance on new versions;
 branch `suntek/p3b-agreements`) **TESTED**. **P3c** (read-only enforcement for signed-in routes, `/auth/me` products, menus hidden for
 products never subscribed, read-only notices, `ENTITLEMENT_MODE` rollback switch, initial agreement
-drafts; branch `suntek/p3c-enforcement`) **TESTED**. Next: **P3d** gate the hospital's public routes
-(patient website, WhatsApp bot) and the 3-day expiry warning job.
+drafts; branch `suntek/p3c-enforcement`) **TESTED**. **P3d** (public patient routes and WhatsApp bot read-only when not entitled; idempotent 3-day
+expiry warning job with SMS + in-app notice; branch `suntek/p3d-public-gate-expiry`) **TESTED**.
+P3 is complete apart from owner review.
 
 | Item                                             | Acceptance criteria                                                                                                                                                                                                                                                                                                                                   | Tests                                                                                                   |
 | ------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

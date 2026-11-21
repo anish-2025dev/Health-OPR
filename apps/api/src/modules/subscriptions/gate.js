@@ -61,3 +61,36 @@ export function withProductGate(authenticate, { db, config, logger, productCode 
       }
     });
 }
+
+/** Shown to patients when the hospital's product is read-only. The billing reason is not revealed. */
+export const PATIENT_UNAVAILABLE =
+  'Online services for this hospital are not available right now. Please contact the hospital.';
+
+/**
+ * For routes outside the staff gate (patient website, WhatsApp bot): may this organization change
+ * data in `productCode` right now? Honours ENTITLEMENT_MODE (`log` logs and allows, `off` allows).
+ */
+export async function productWriteAllowed(
+  trx,
+  { config, logger, organizationId, productCode, where },
+) {
+  const mode = config?.ENTITLEMENT_MODE ?? 'enforce';
+  if (mode === 'off') return { allowed: true, access: null };
+  const access = await productAccess(trx, organizationId, productCode);
+  if (!access || access.writable) return { allowed: true, access };
+  if (mode === 'log') {
+    logger?.warn(
+      { product: productCode, reason: access.reason, where },
+      'entitlement would block this request (log mode)',
+    );
+    return { allowed: true, access };
+  }
+  return { allowed: false, access };
+}
+
+/** 403 for patient-facing writes when the hospital product is read-only. */
+export const patientReadOnlyError = () =>
+  new AppError(403, 'PRODUCT_READ_ONLY', PATIENT_UNAVAILABLE, {
+    product: 'suntek-ops',
+    details: { product: 'SUNTEK_OPS' },
+  });

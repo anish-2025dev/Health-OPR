@@ -31,6 +31,9 @@ export function createMemorySms() {
     async sendMessageAlert({ to, variables }) {
       sent.push({ to, purpose: 'message_alert', variables, at: new Date() });
     },
+    async sendSubscriptionExpiry({ to, variables }) {
+      sent.push({ to, purpose: 'subscription_expiry', variables, at: new Date() });
+    },
   };
 }
 
@@ -48,6 +51,11 @@ function createConsoleSms(logger) {
     async sendAppointment({ to, variables }) {
       process.stdout.write(
         `\n[dev SMS] appointment to ${to}: ${Object.values(variables).join(' | ')}\n\n`,
+      );
+    },
+    async sendSubscriptionExpiry({ to, variables }) {
+      process.stdout.write(
+        `\n[dev SMS] subscription expiry to ${to}: ${Object.values(variables).join(' | ')}\n\n`,
       );
     },
   };
@@ -92,6 +100,17 @@ function createMsg91Sms(config, fetchImpl = globalThis.fetch) {
       const names = config.MSG91_APPOINTMENT_VARIABLES.split(',');
       const values = [variables.token, variables.date, variables.time, variables.link];
       await flow(config.MSG91_APPOINTMENT_TEMPLATE_ID, {
+        mobiles: to.replace(/^\+/, ''),
+        ...Object.fromEntries(names.map((n, k) => [n, String(values[k])])),
+      });
+    },
+    async sendSubscriptionExpiry({ to, variables }) {
+      if (!config.MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID) {
+        throw new SmsNotConfiguredError('MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID is not set');
+      }
+      const names = config.MSG91_SUBSCRIPTION_EXPIRY_VARIABLES.split(',');
+      const values = [variables.org, variables.product, variables.date];
+      await flow(config.MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID, {
         mobiles: to.replace(/^\+/, ''),
         ...Object.fromEntries(names.map((n, k) => [n, String(values[k])])),
       });
@@ -150,6 +169,9 @@ function notConfigured(reason) {
       throw new SmsNotConfiguredError(reason);
     },
     async sendMessageAlert() {
+      throw new SmsNotConfiguredError(reason);
+    },
+    async sendSubscriptionExpiry() {
       throw new SmsNotConfiguredError(reason);
     },
   };

@@ -116,4 +116,17 @@ describe('products in the staff app', () => {
       '/agreements',
     );
   });
+
+  it('warns owners in-app when a subscription ends within 3 days', async () => {
+    renderWith(
+      OWNER([
+        product('SUNTEK_MGT', 'Suntek-Mgt', {
+          expiresAt: '2026-12-01T10:00:00.000Z',
+          expiresSoon: true,
+        }),
+      ]),
+    );
+    expect(await screen.findByText(/subscription ends on/)).toBeInTheDocument();
+    expect(screen.getByText(/Contact Suntek to renew/)).toBeInTheDocument();
+  });
 });

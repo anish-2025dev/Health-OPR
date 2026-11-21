@@ -1,4 +1,5 @@
 import { timingSafeEqual } from 'node:crypto';
+import { PATIENT_UNAVAILABLE, productWriteAllowed } from '../subscriptions/gate.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
@@ -48,13 +49,24 @@ export function createWhatsAppProcessor({ db, config, whatsapp, logger }) {
             .update({ status: 'ignored', processed_at: trx.fn.now() });
           return;
         }
-        replies = await handleMessage(trx, {
-          org,
-          phone: event.from_phone,
-          text: event.text,
-          messageId: event.provider_message_id,
+        // The bot books, cancels and registers; while the hospital is read-only it only explains
+        // that the service is unavailable (owner decision: read-only when not entitled).
+        const gate = await productWriteAllowed(trx, {
           config,
+          logger,
+          organizationId,
+          productCode: 'SUNTEK_OPS',
+          where: 'whatsapp_bot',
         });
+        replies = !gate.allowed
+          ? [PATIENT_UNAVAILABLE]
+          : await handleMessage(trx, {
+              org,
+              phone: event.from_phone,
+              text: event.text,
+              messageId: event.provider_message_id,
+              config,
+            });
         to = event.from_phone;
         phoneNumberId = channel.phone_number_id;
         // The message text isn't needed once handled.
