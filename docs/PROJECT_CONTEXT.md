@@ -7,7 +7,7 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
-**Last updated 2026-11-22** after PRs #2–#19 were merged into `main` (commit `42a7002`): status,
+**Last updated 2026-11-22** after PRs #2–#25 were merged into `main` (commit `42a7002`): status,
 §13 (not built) and §16 (Suntek status and remaining work) were checked against the code.
 
 ### Existing application status (verified current state vs history)
@@ -20,8 +20,8 @@ whenever a feature, decision, setting or deployment fact changes.
   is never merged into it, and its data is not migrated. After completion the owner runs the project
   locally, then deploys `main` on **Azure or Oracle Cloud** (whichever is cheaper) with a **new
   database**; no data from the current Render or Neon databases is carried over.
-- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#19): P0, P2, P3a–P3d,
-  P4, P5 (a+b), P6, P7a and P8 are **TESTED** (see §16 for what remains).
+- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#25): P0, P2, P3a–P3d,
+  P4, P5 (a+b), P6, P7 (a–f) and P8 are **TESTED** (see §16 for what remains).
 - **No staging environment exists.** Nothing on the Suntek branches has been staged or
   production-validated.
 - Latest measured tests (2026-11-22, `main` at `42a7002`; CI uses PostgreSQL 17 + Redis 7): lint/format
@@ -167,7 +167,7 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 27  | patient_phone_change          | patient OTPs get `purpose` (`login` / `phone_change`) and `account_id`, so a phone-change code is bound to the account and the exact new number and can never sign in                                                                                                  |
 | 28  | claim_attachments             | metadata of claim evidence files kept in object storage (type, size, SHA-256, name, retention `delete_after`/`deleted_at`); tenant RLS; files are never in the database                                                                                                |
 
-**Deployment status of migrations:** 1–28 are on `main`. The old `demo` branch has 1–13 only and is
+**Deployment status of migrations:** 1–31 are on `main`. The old `demo` branch has 1–13 only and is
 not updated. The final deployment starts from a **new, empty database** and runs every migration once,
 so the state of the current Render/Neon databases does not matter (the old Neon check, Q-16, is closed).
 
@@ -616,11 +616,11 @@ Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
 
 ### Remaining work (2026-11-22)
 
-| Phase                  | What is left                                                                                                                                                                                                                                                           | Waiting on                                                                                                   |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| P1 release readiness   | S-6 route review TESTED (PR #20); restore drill on the new database                                                                                                                                                                                                    | new database (drill)                                                                                         |
-| P7 HRMS gaps           | claim evidence uploads done (P7a). Still: leave approver per type + "request more information"; task review and deadline reminders; team/department messages with priority and delivery state; approved temporary shifts applied to attendance; owner dashboard trends | nothing: Q-11 department managers limited to their own department; Q-12 a team = same manager or team leader |
-| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                                                             | owner approval and provider choice                                                                           |
+| Phase                  | What is left                                                                                                                                                                                                                | Waiting on                         |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
+| P1 release readiness   | S-6 route review TESTED (PR #20); restore drill on the new database                                                                                                                                                         | new database (drill)               |
+| P7 HRMS gaps           | **done** (PRs #19, #21, #22, #24, #25): claim uploads, department scope, message priority/read status, leave approver per type + ask for information, task review + reminders, temporary shifts in attendance, owner trends | —                                  |
+| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                  | owner approval and provider choice |
 
 Also open: Q-2 (who accepts agreements; default any owner), Q-3 (final agreement text from Suntek),
 a Meta-approved WhatsApp authentication template (P4 go-live), the MSG91 expiry-warning template.
