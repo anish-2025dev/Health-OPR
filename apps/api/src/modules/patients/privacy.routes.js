@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
+import { patchSchema, validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
@@ -87,7 +87,7 @@ export function privacyRouter({ db }) {
 
   // Published wording is evidence for consents already given, so only drafts can change.
   router.patch('/notices/:id', manage, async (req, res) => {
-    const body = validate(noticeSchema.partial().strict(), req.body);
+    const body = validate(patchSchema(noticeSchema).strict(), req.body);
     const org = req.auth.organizationId;
     const row = await withTenant(db, org, async (trx) => {
       const n = await loadNotice(trx, org, req.params.id);

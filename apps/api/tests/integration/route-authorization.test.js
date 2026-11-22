@@ -113,11 +113,15 @@ const HANDLER_CHECKED = {
     employee: true,
   },
   'POST /api/v1/leave/requests/:id/approve': {
-    check: 'leave.manage in scope or manager at level 1; never own',
+    check: "the leave type's approver: manager/TL or HR, HR only, or owner only; never own",
     open: [],
   },
   'POST /api/v1/leave/requests/:id/reject': {
     check: 'leave.manage in scope or manager at level 1; never own',
+    open: [],
+  },
+  'POST /api/v1/leave/requests/:id/request-info': {
+    check: "same as deciding (the leave type's approver); never own",
     open: [],
   },
   'GET /api/v1/leave/calendar': { check: 'leave.read in scope, or manager', open: [] },

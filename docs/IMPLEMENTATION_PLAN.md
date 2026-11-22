@@ -163,6 +163,12 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7c leave approver per type + "request more information" — TESTED** (branch
+`suntek/p7c-leave-approvers`, migration 30, stacked on P7b): approver per leave type (manager/TL, manager
+then HR, HR only, owner only; existing types unchanged, R-10), ask/answer flow. Also fixed: PATCH of a
+leave type or privacy notice reset unsent fields to defaults (zod `.partial()` keeps defaults) —
+`patchSchema()` in `core/validate.js`. Tests: `leave-approvers.test.js` (9), web `LeaveApprovers.test.jsx` (4).
+
 **P7b department scope + messages — TESTED** (branch `suntek/p7b-department-scope`, migration 29):
 department managers limited to their own department for tasks and shift requests (Q-11); messages get
 priority, department-manager department messages and per-person read status; team = same manager (Q-12).

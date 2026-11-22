@@ -14,6 +14,7 @@ export const presentType = (t) => ({
   minNoticeDays: t.min_notice_days,
   maxConsecutiveDays: t.max_consecutive_days,
   approvalLevels: t.approval_levels,
+  approver: t.approver,
   status: t.status,
 });
 
