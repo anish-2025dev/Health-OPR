@@ -106,7 +106,8 @@ export function MarkAttendanceCard() {
         <div>
           <p className="text-sm text-slate-500">
             {t.branch.name}
-            {t.shift && ` · ${t.shift.name} ${t.shift.start}–${t.shift.end}`}
+            {t.shift &&
+              ` · ${t.shift.name} ${t.shift.start}–${t.shift.end}${t.shift.temporary ? ' (temporary change)' : ''}`}
           </p>
           <div className="mt-1 flex items-center gap-2">
             <p className="text-lg font-semibold text-slate-900">Today</p>

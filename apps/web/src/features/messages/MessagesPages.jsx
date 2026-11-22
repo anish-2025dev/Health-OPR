@@ -33,6 +33,7 @@ export function MessagesPage() {
     departmentId: '',
     branchId: '',
     smsAlert: false,
+    priority: 'normal',
   });
   const [q, setQ] = useState('');
   const people = useQuery({
@@ -41,7 +42,15 @@ export function MessagesPage() {
     enabled: Boolean(o?.wide) && q.trim().length >= 2,
   });
   const category = form.category || o?.categories[0] || '';
-  const audienceType = form.audienceType || (o?.wide ? 'all' : 'team');
+  const audienceType =
+    form.audienceType ||
+    (o?.wide
+      ? 'all'
+      : o?.team.length
+        ? 'team'
+        : o?.departments.length
+          ? 'department'
+          : 'employees');
   const set = (k) => (e) =>
     setForm({ ...form, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value });
   const send = useMutation({
@@ -56,7 +65,14 @@ export function MessagesPage() {
               : { type: audienceType };
       return apiFetch('/messages', {
         method: 'POST',
-        body: { category, title: form.title, body: form.body, audience, smsAlert: form.smsAlert },
+        body: {
+          category,
+          title: form.title,
+          body: form.body,
+          audience,
+          smsAlert: form.smsAlert,
+          priority: form.priority,
+        },
       });
     },
     onSuccess: () => {
@@ -100,8 +116,10 @@ export function MessagesPage() {
                   {o.wide && <option value="all">All employees</option>}
                   {o.team.length > 0 && <option value="team">My team ({o.team.length})</option>}
                   <option value="employees">One employee</option>
-                  {o.wide && o.departments.length > 0 && (
-                    <option value="department">A department</option>
+                  {o.departments.length > 0 && (
+                    <option value="department">
+                      {o.wide ? 'A department' : `My department (${o.departments[0].name})`}
+                    </option>
                   )}
                   {o.wide && <option value="branch">A branch</option>}
                 </Select>
@@ -114,7 +132,7 @@ export function MessagesPage() {
                   onChange={set('employeeId')}
                 >
                   <option value="">Choose…</option>
-                  {o.team.map((e) => (
+                  {(o.people ?? o.team).map((e) => (
                     <option key={e.id} value={e.id}>
                       {e.fullName} ({e.employeeNumber})
                     </option>
@@ -188,6 +206,12 @@ export function MessagesPage() {
                   onChange={set('body')}
                 />
               </Field>
+              <Field label="Priority" htmlFor="mp">
+                <Select id="mp" value={form.priority} onChange={set('priority')}>
+                  <option value="normal">Normal</option>
+                  <option value="important">Important (shown first and highlighted)</option>
+                </Select>
+              </Field>
               {o.smsAlertAvailable && (
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={form.smsAlert} onChange={set('smsAlert')} />
@@ -214,15 +238,49 @@ export function MessagesPage() {
                   <Badge tone={CATEGORY[m.category][1]}>{CATEGORY[m.category][0]}</Badge>
                 </div>
                 <p className="text-xs text-slate-500">
+                  {m.priority === 'important' && <Badge tone="red">Important</Badge>}{' '}
                   {when(m.createdAt)} · {m.sender} → {m.audience} · read by {m.read}/{m.recipients}
                   {m.smsAlert ? ' · SMS alert' : ''}
                 </p>
+                <ReadBy messageId={m.id} />
               </li>
             ))}
           </ul>
         </Card>
       </div>
     </>
+  );
+}
+
+/** Who has read a sent message (and the SMS alert state), loaded when opened. */
+export function ReadBy({ messageId }) {
+  const [open, setOpen] = useState(false);
+  const list = useQuery({
+    queryKey: ['messages', 'recipients', messageId],
+    queryFn: () => apiFetch(`/messages/sent/${messageId}/recipients`),
+    enabled: open,
+  });
+  return (
+    <div className="mt-1 text-xs">
+      <button type="button" className="text-brand-700 underline" onClick={() => setOpen(!open)}>
+        {open ? 'Hide who has read it' : 'Who has read it'}
+      </button>
+      {open && list.isPending && <Spinner />}
+      <ErrorMessage error={list.error} />
+      {open && list.data && (
+        <ul className="mt-1 grid gap-1 sm:grid-cols-2">
+          {list.data.data.map((r) => (
+            <li key={r.employee.id} className="flex justify-between gap-2">
+              <span>{r.employee.fullName}</span>
+              <span className={r.readAt ? 'text-emerald-700' : 'text-slate-500'}>
+                {r.readAt ? `read ${when(r.readAt)}` : 'not read yet'}
+                {r.smsStatus === 'failed' ? ' · SMS failed' : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -278,7 +336,10 @@ export function MyMessagesPage() {
                     )}
                     {m.title}
                   </span>
-                  <Badge tone={CATEGORY[m.category][1]}>{CATEGORY[m.category][0]}</Badge>
+                  <span className="flex gap-1">
+                    {m.priority === 'important' && <Badge tone="red">Important</Badge>}
+                    <Badge tone={CATEGORY[m.category][1]}>{CATEGORY[m.category][0]}</Badge>
+                  </span>
                 </div>
                 <p className="text-xs text-slate-500">
                   {m.sender} · {when(m.createdAt)}

@@ -247,3 +247,37 @@ before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEM
 recorded as `no_channel`). One warning per subscription and expiry date; failures retried on later
 runs (max 5); cancelled if the subscription was renewed first. Owners/admins also see an in-app
 notice (`expiresSoon` in `/auth/me`). The platform console's subscription view lists the warnings.
+
+**P7b (2026-11-22):** department managers (Q-11) see and manage tasks and shift requests only for
+employees of their own department (the department of the employee record linked to their login) and
+their own reports; `GET /auth/me` returns `departmentScope`. Messages: `priority` (`normal` |
+`important`; important unread first in `/me/messages`), department managers may message their own
+department (`audience.type = 'department'`) or people in it, `GET /messages/options` returns `people`,
+and `GET /messages/sent/:id/recipients` shows per-person read time and SMS state (the sender, or
+`employees.manage`; others `404`). A team (Q-12) is everyone reporting to the same manager/team leader.
+
+**P7c (2026-11-22) leave approvers:** leave types take `approver` (`manager` = reporting manager/team
+leader or HR, `manager_then_hr`, `hr`, `owner`; `approvalLevels` still accepted and kept in step).
+`POST /leave/requests/:id/request-info { question }` (whoever may decide; the employee gets an
+important in-app message) keeps the request pending; approval answers `409 WAITING_FOR_EMPLOYEE` until
+`POST /me/leave/requests/:id/answer { answer }` (own request, once per question). Requests include
+`approver` and `info { question, answer, waitingForEmployee }`. Leave-type and privacy-notice edits
+change only the fields sent (a PATCH no longer resets other fields to defaults).
+
+**P7d (2026-11-22) task review and reminders:** tasks take `requiresReview`; with it, the assignee's
+`completed` becomes `in_review` (`409 TASK_IN_REVIEW` / `TASK_APPROVED` for further assignee changes).
+`POST /tasks/:id/review { decision: 'approve' | 'return', comment }` (the assigner, the assignee's
+manager, own-department manager or `tasks.manage`; never one's own task; a return needs a comment) sends
+the assignee an in-app message. An hourly job sends in-app reminders the day before a deadline
+(assignee) and once overdue (assignee + reporting manager), once per task, kind and deadline
+(`task_reminders`). Tasks in review are not counted as overdue.
+
+**P7e (2026-11-22) temporary shifts:** an approved `temporary` shift request applies to attendance on
+its dates (`effectiveFrom`..`effectiveTo`; no end date = that one day; the latest decision wins). Late
+and overtime use that shift, `/me/attendance/today` returns it with `temporary: true`, and approving
+recalculates days already recorded in the window (payroll-locked days are not changed).
+
+**P7f (2026-11-22) owner dashboard trends:** `GET /analytics/owner?month=` also returns `trends` (six
+months ending with `month`: headcount at month end, joined, left, days present, late days, approved
+leave days, tasks completed, approved net pay in paise) and `payrollAnalytics.byDepartment` (approved
+payroll of the month per department: employees, gross and net in paise).

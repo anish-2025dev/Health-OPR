@@ -163,6 +163,28 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7f owner dashboard trends — TESTED** (branch `suntek/p7f-owner-trends`, no migration): six-month
+trend and payroll by department. Tests: `owner-trends.test.js` (3), web dashboard test extended.
+**P7 is complete** apart from review.
+
+**P7e approved temporary shifts applied to attendance — TESTED** (branch `suntek/p7e-temporary-shifts`,
+no migration, stacked on P7d). Tests: `temporary-shifts.test.js` (5).
+
+**P7d task review + deadline reminders — TESTED** (branch `suntek/p7d-task-review`, migration 31,
+stacked on P7c): optional review step (in_review → approve/return), idempotent day-before and overdue
+reminders. Tests: `task-review.test.js` (7), web `TaskReview.test.jsx` (2).
+
+**P7c leave approver per type + "request more information" — TESTED** (branch
+`suntek/p7c-leave-approvers`, migration 30, stacked on P7b): approver per leave type (manager/TL, manager
+then HR, HR only, owner only; existing types unchanged, R-10), ask/answer flow. Also fixed: PATCH of a
+leave type or privacy notice reset unsent fields to defaults (zod `.partial()` keeps defaults) —
+`patchSchema()` in `core/validate.js`. Tests: `leave-approvers.test.js` (9), web `LeaveApprovers.test.jsx` (4).
+
+**P7b department scope + messages — TESTED** (branch `suntek/p7b-department-scope`, migration 29):
+department managers limited to their own department for tasks and shift requests (Q-11); messages get
+priority, department-manager department messages and per-person read status; team = same manager (Q-12).
+Tests: `department-scope.test.js` (9), web `Messages.test.jsx` (3), route matrix updated.
+
 **P7a claim evidence uploads — TESTED** (branch `suntek/p7a-claim-uploads`, migration 28): S3-compatible
 storage adapter (local for development, memory for tests); upload/list/download/remove with type from
 magic bytes, size and count limits, IDOR and tenant checks, audited HR views; retention job (90 days

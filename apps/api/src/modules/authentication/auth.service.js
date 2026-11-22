@@ -384,7 +384,14 @@ export function createAuthService({ db, config, tokens }) {
         // Employee profile linked to this login (staff can also be employees).
         const employee = await trx('employees')
           .where({ organization_id: organizationId, user_id: userId })
-          .first('id', 'employee_number', 'full_name', 'branch_id', 'employment_status');
+          .first(
+            'id',
+            'employee_number',
+            'full_name',
+            'branch_id',
+            'department_id',
+            'employment_status',
+          );
         const directReports = employee
           ? await trx('employees')
               .where({ organization_id: organizationId, reporting_manager_id: employee.id })
@@ -416,6 +423,11 @@ export function createAuthService({ db, config, tokens }) {
           roles: assignments.map((a) => ({ role: a.role_key, branchId: a.branch_id })),
           roleKeys,
           permissions: permissionsFor(roleKeys),
+          // Q-11: a department manager's task and shift-request scope (their own department).
+          departmentScope:
+            roleKeys.includes('department_manager') && employee?.department_id
+              ? employee.department_id
+              : null,
           // null = all branches; otherwise only these branch ids.
           branchIds: allBranches ? null : [...new Set(assignments.map((a) => a.branch_id))],
           employee: employee
@@ -424,6 +436,7 @@ export function createAuthService({ db, config, tokens }) {
                 employeeNumber: employee.employee_number,
                 fullName: employee.full_name,
                 branchId: employee.branch_id,
+                departmentId: employee.department_id ?? null,
                 status: employee.employment_status,
                 isManager: Number(directReports.n) > 0,
               }

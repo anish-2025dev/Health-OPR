@@ -16,6 +16,79 @@ const n = (v) => Number(v ?? 0);
  * clinic figures need appointments.read. HR roles never see patient data here and clinic roles never
  * see salaries. Branch-scoped users see only their branches.
  */
+/**
+ * Owner dashboard trends (P7): six months ending with `month`, one row per month, computed in SQL.
+ * Money is summed in SQL and returned as paise strings (never JS floats).
+ */
+export async function ownerTrends(trx, org, month) {
+  const { rows } = await trx.raw(
+    `
+    WITH months AS (
+      SELECT d::date AS start, (d + interval '1 month - 1 day')::date AS finish
+      FROM generate_series((?::date - interval '5 months'), ?::date, interval '1 month') AS d
+    )
+    SELECT to_char(m.start, 'YYYY-MM') AS month,
+      (SELECT count(*) FROM employees e WHERE e.organization_id = ?
+         AND e.joining_date <= m.finish AND (e.exit_date IS NULL OR e.exit_date >= m.finish))::int AS headcount,
+      (SELECT count(*) FROM employees e WHERE e.organization_id = ?
+         AND e.joining_date BETWEEN m.start AND m.finish)::int AS joined,
+      (SELECT count(*) FROM employees e WHERE e.organization_id = ?
+         AND e.exit_date BETWEEN m.start AND m.finish)::int AS exited,
+      (SELECT count(*) FROM attendance_days a WHERE a.organization_id = ?
+         AND a.work_date BETWEEN m.start AND m.finish AND a.status IN ('present', 'half_day', 'reduced_hours'))::int AS present_days,
+      (SELECT count(*) FROM attendance_days a WHERE a.organization_id = ?
+         AND a.work_date BETWEEN m.start AND m.finish AND a.is_late)::int AS late_days,
+      (SELECT coalesce(sum(l.days), 0) FROM leave_requests l WHERE l.organization_id = ?
+         AND l.status = 'approved' AND l.start_date BETWEEN m.start AND m.finish)::text AS leave_days,
+      (SELECT count(*) FROM tasks t WHERE t.organization_id = ?
+         AND t.status = 'completed' AND t.completed_at >= m.start AND t.completed_at < m.finish + 1)::int AS tasks_completed,
+      (SELECT (coalesce(sum(i.net_pay), 0) * 100)::bigint::text FROM payroll_runs r
+         JOIN payroll_items i ON i.payroll_run_id = r.id AND i.organization_id = r.organization_id
+         WHERE r.organization_id = ? AND r.status = 'approved'
+           AND r.period_start BETWEEN m.start AND m.finish) AS net_pay_paise
+    FROM months m ORDER BY m.start
+    `,
+    [`${month}-01`, `${month}-01`, org, org, org, org, org, org, org, org],
+  );
+  return rows.map((r) => ({
+    month: r.month,
+    headcount: r.headcount,
+    joined: r.joined,
+    exited: r.exited,
+    presentDays: r.present_days,
+    lateDays: r.late_days,
+    leaveDays: Number(r.leave_days),
+    tasksCompleted: r.tasks_completed,
+    netPayPaise: r.net_pay_paise,
+  }));
+}
+
+/** Approved payroll of `month` by department (paise strings). */
+export async function payrollByDepartment(trx, org, month) {
+  const rows = await trx('payroll_runs as r')
+    .join('payroll_items as i', function joinItems() {
+      this.on('i.payroll_run_id', 'r.id').andOn('i.organization_id', 'r.organization_id');
+    })
+    .join('employees as e', 'e.id', 'i.employee_id')
+    .leftJoin('departments as d', 'd.id', 'e.department_id')
+    .where({ 'r.organization_id': org, 'r.status': 'approved' })
+    .whereBetween('r.period_start', [`${month}-01`, monthEnd(month)])
+    .groupBy('d.name')
+    .orderBy('d.name')
+    .select(
+      'd.name as department',
+      trx.raw('count(DISTINCT i.employee_id)::int AS employees'),
+      trx.raw('(sum(i.gross_earnings) * 100)::bigint::text AS gross'),
+      trx.raw('(sum(i.net_pay) * 100)::bigint::text AS net'),
+    );
+  return rows.map((r) => ({
+    department: r.department ?? 'No department',
+    employees: r.employees,
+    grossPaise: r.gross,
+    netPaise: r.net,
+  }));
+}
+
 export function analyticsRouter({
   db,
   sections = ['workforce', 'clinic', 'owner'],
@@ -486,7 +559,10 @@ export function analyticsRouter({
           totalGrossPaise: payroll?.gross ?? '0',
           totalNetPaise: payroll?.net ?? '0',
           totalDeductionsPaise: payroll?.deductions ?? '0',
+          byDepartment: await payrollByDepartment(trx, org, month),
         },
+        // Six months ending with the selected month.
+        trends: await ownerTrends(trx, org, month),
       };
     });
 

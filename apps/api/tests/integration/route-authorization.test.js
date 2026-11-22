@@ -60,12 +60,12 @@ const HANDLER_CHECKED = {
   'GET /api/v1/hr/claims/loan-settings': { check: 'owner or claims.read', open: ['hr_manager'] },
   'PUT /api/v1/hr/claims/loan-settings': { check: 'organization_owner role', open: [] },
   'GET /api/v1/tasks': {
-    check: 'tasks.read in branch scope, or own reports',
-    open: ['hr_manager', 'department_manager', 'clinic_manager'],
+    check: 'tasks.read in branch scope, own reports, or own department (Q-11)',
+    open: ['hr_manager', 'clinic_manager'],
   },
   'GET /api/v1/tasks/analytics': {
-    check: 'tasks.read in branch scope, or own reports',
-    open: ['hr_manager', 'department_manager', 'clinic_manager'],
+    check: 'tasks.read in branch scope, own reports, or own department (Q-11)',
+    open: ['hr_manager', 'clinic_manager'],
   },
   'POST /api/v1/tasks': {
     check: 'tasks.manage, or manager of the assignee (assertCanAssign)',
@@ -74,10 +74,14 @@ const HANDLER_CHECKED = {
   'GET /api/v1/tasks/:id': { check: 'taskAccess: scope, assigner, assignee or manager', open: [] },
   'PATCH /api/v1/tasks/:id': { check: 'taskAccess manage', open: [] },
   'DELETE /api/v1/tasks/:id': { check: 'taskAccess manage', open: [] },
+  'POST /api/v1/tasks/:id/review': {
+    check: 'taskAccess manage (assigner, manager, own department or tasks.manage); never own task',
+    open: [],
+  },
   'POST /api/v1/tasks/:id/comments': { check: 'taskAccess view', open: [] },
   'GET /api/v1/shift-requests': {
-    check: 'shift_requests.read, or manager (own reports)',
-    open: ['hr_manager', 'department_manager', 'clinic_manager'],
+    check: 'shift_requests.read, own reports, or own department (Q-11)',
+    open: ['hr_manager', 'clinic_manager'],
   },
   'POST /api/v1/shift-requests/:id/decide': {
     check: 'shift_requests.manage or manager of the requester; never own',
@@ -113,11 +117,15 @@ const HANDLER_CHECKED = {
     employee: true,
   },
   'POST /api/v1/leave/requests/:id/approve': {
-    check: 'leave.manage in scope or manager at level 1; never own',
+    check: "the leave type's approver: manager/TL or HR, HR only, or owner only; never own",
     open: [],
   },
   'POST /api/v1/leave/requests/:id/reject': {
     check: 'leave.manage in scope or manager at level 1; never own',
+    open: [],
+  },
+  'POST /api/v1/leave/requests/:id/request-info': {
+    check: "same as deciding (the leave type's approver); never own",
     open: [],
   },
   'GET /api/v1/leave/calendar': { check: 'leave.read in scope, or manager', open: [] },
@@ -132,6 +140,10 @@ const HANDLER_CHECKED = {
   'GET /api/v1/messages/sent': {
     check: 'employees.manage, payroll.manage or manager',
     open: ['hr_manager', 'payroll_manager'],
+  },
+  'GET /api/v1/messages/sent/:id/recipients': {
+    check: 'the sender of that message, or employees.manage (others: 404)',
+    open: [],
   },
   'GET /api/v1/analytics/workforce': {
     check: 'employees.read + attendance.read',

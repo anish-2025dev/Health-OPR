@@ -19,6 +19,7 @@ import {
   recordPunch,
   summarizeRegister,
   todayFor,
+  effectiveShift,
 } from './service.js';
 
 const P = PERMISSIONS;
@@ -204,7 +205,8 @@ export function selfAttendanceRouter({ db, otp }) {
           locationConfigured: Boolean(emp.branch.location),
           radiusM: emp.branch.geofenceRadiusM,
         },
-        shift: emp.shift,
+        // Today's shift, including an approved temporary change.
+        shift: await effectiveShift(trx, req.auth.organizationId, emp, workDate),
         nextAction: action,
         workDate,
         today: day ? presentDay(day, emp.branch.timeZone) : null,

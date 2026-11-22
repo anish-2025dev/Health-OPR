@@ -3,6 +3,7 @@ export const TASK_STATUS = {
   pending: { label: 'Pending', tone: 'amber' },
   in_progress: { label: 'In progress', tone: 'brand' },
   on_hold: { label: 'On hold', tone: 'slate' },
+  in_review: { label: 'In review', tone: 'amber' },
   completed: { label: 'Completed', tone: 'green' },
   cancelled: { label: 'Cancelled', tone: 'slate' },
 };

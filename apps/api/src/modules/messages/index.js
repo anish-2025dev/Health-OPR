@@ -24,6 +24,7 @@ export async function createEmployeeMessage(trx, org, m) {
       audience_type: m.audienceType,
       audience_label: m.audienceLabel,
       sms_alert: Boolean(m.smsAlert),
+      priority: m.priority ?? 'normal',
     })
     .returning('id');
   if (m.employeeIds.length) {
@@ -38,20 +39,24 @@ export async function createEmployeeMessage(trx, org, m) {
  * Who may send what:
  * - HR (employees.manage): any category, to anyone in their branch scope.
  * - Payroll (payroll.manage without employees.manage): payroll messages, to anyone in scope.
- * - Reporting managers: non-payroll messages to their own direct reports only.
+ * - Reporting managers and team leaders: non-payroll messages to their team (Q-12: everyone who
+ *   reports to them) or chosen team members.
+ * - Department managers (Q-11): non-payroll messages to their own department or people in it.
  */
 function senderRights(auth) {
   const hr = auth.permissions.has(P.EMPLOYEES_MANAGE);
   const payroll = auth.permissions.has(P.PAYROLL_MANAGE);
   const manager = Boolean(auth.employee?.isManager);
+  const department = auth.departmentScope ?? null;
   return {
-    canSend: hr || payroll || manager,
+    canSend: hr || payroll || manager || Boolean(department),
     wide: hr || payroll,
+    department,
     categories: hr
       ? CATEGORIES
       : [
           ...(payroll ? ['payroll'] : []),
-          ...(manager ? CATEGORIES.filter((c) => c !== 'payroll') : []),
+          ...(manager || department ? CATEGORIES.filter((c) => c !== 'payroll') : []),
         ],
   };
 }
@@ -72,6 +77,7 @@ const composeSchema = z
       z.object({ type: z.literal('all') }),
     ]),
     smsAlert: z.boolean().default(false),
+    priority: z.enum(['normal', 'important']).default('normal'),
   })
   .strict();
 
@@ -95,20 +101,34 @@ export function messagesRouter({ db, config, sms, logger }) {
             .orderBy('full_name')
             .select('id', 'full_name', 'employee_number')
         : [];
+      // People a non-wide sender may pick one by one: their team and (Q-11) their department.
+      const departmentPeople = rights.department
+        ? await trx('employees')
+            .where({ organization_id: org, department_id: rights.department })
+            .whereIn('employment_status', ACTIVE)
+            .whereNot('id', req.auth.employee?.id ?? '00000000-0000-0000-0000-000000000000')
+            .orderBy('full_name')
+            .select('id', 'full_name', 'employee_number')
+        : [];
+      const present = (e) => ({
+        id: e.id,
+        fullName: e.full_name,
+        employeeNumber: e.employee_number,
+      });
+      const people = new Map([...team, ...departmentPeople].map((e) => [e.id, present(e)]));
       return {
         categories: rights.categories,
         wide: rights.wide,
-        team: team.map((e) => ({
-          id: e.id,
-          fullName: e.full_name,
-          employeeNumber: e.employee_number,
-        })),
-        departments: rights.wide
-          ? await trx('departments')
-              .where({ organization_id: org, status: 'active' })
-              .orderBy('name')
-              .select('id', 'name')
-          : [],
+        team: team.map(present),
+        people: [...people.values()].sort((a, b) => a.fullName.localeCompare(b.fullName)),
+        departments:
+          rights.wide || rights.department
+            ? await trx('departments')
+                .where({ organization_id: org, status: 'active' })
+                .modify((q) => !rights.wide && q.where('id', rights.department))
+                .orderBy('name')
+                .select('id', 'name')
+            : [],
         branches: rights.wide
           ? await scope(trx('branches').where({ organization_id: org, status: 'active' }), 'id')
               .orderBy('name')
@@ -127,8 +147,11 @@ export function messagesRouter({ db, config, sms, logger }) {
     if (!rights.categories.includes(body.category))
       throw forbidden('You cannot send this kind of message');
     const a = body.audience;
-    if (!rights.wide && !['employees', 'team'].includes(a.type)) {
-      throw forbidden('Managers can message only their own team');
+    if (!rights.wide) {
+      const ownDepartment = a.type === 'department' && a.departmentId === rights.department;
+      if (!['employees', 'team'].includes(a.type) && !ownDepartment) {
+        throw forbidden('Managers can message only their own team or department');
+      }
     }
     if (body.smsAlert && !alertsAvailable()) {
       throw new AppError(409, 'SMS_ALERT_UNAVAILABLE', 'SMS alerts are not set up');
@@ -147,8 +170,12 @@ export function messagesRouter({ db, config, sms, logger }) {
       } else if (a.type === 'employees') {
         q.whereIn('id', a.employeeIds);
         if (!rights.wide) {
-          if (!req.auth.employee) throw forbidden();
-          q.where('reporting_manager_id', req.auth.employee.id);
+          // Only their own reports, or (department managers) people in their department.
+          q.where((w) => {
+            if (req.auth.employee) w.where('reporting_manager_id', req.auth.employee.id);
+            if (rights.department) w.orWhere('department_id', rights.department);
+            if (!req.auth.employee && !rights.department) w.whereRaw('false');
+          });
         }
       } else if (a.type === 'department') {
         const d = await trx('departments')
@@ -190,6 +217,7 @@ export function messagesRouter({ db, config, sms, logger }) {
         audienceLabel: label,
         employeeIds: recipients.map((r) => r.id),
         smsAlert: body.smsAlert,
+        priority: body.priority,
       });
       await recordAudit(trx, {
         ...auditContext(req),
@@ -201,6 +229,7 @@ export function messagesRouter({ db, config, sms, logger }) {
           audience: a.type,
           recipients: recipients.length,
           smsAlert: body.smsAlert,
+          priority: body.priority,
         },
       });
       const orgRow = await trx('organizations').where({ id: org }).first('name');
@@ -265,9 +294,41 @@ export function messagesRouter({ db, config, sms, logger }) {
         audience: m.audience_label,
         sender: m.sender_label,
         smsAlert: m.sms_alert,
+        priority: m.priority,
         recipients: m.recipients,
         read: m.read,
         createdAt: m.created_at,
+      })),
+    });
+  });
+
+  /** Delivery state per person: who has read it, and the SMS alert status. Sender or HR only. */
+  router.get('/sent/:id/recipients', async (req, res) => {
+    if (!isUuid(req.params.id)) throw notFound();
+    const rights = senderRights(req.auth);
+    if (!rights.canSend) throw forbidden();
+    const org = req.auth.organizationId;
+    const data = await withTenant(db, org, async (trx) => {
+      const m = await trx('employee_messages')
+        .where({ organization_id: org, id: req.params.id })
+        .first('id', 'sender_user_id');
+      // Someone else's message looks absent unless the caller is HR.
+      if (
+        !m ||
+        (!req.auth.permissions.has(P.EMPLOYEES_MANAGE) && m.sender_user_id !== req.auth.userId)
+      )
+        throw notFound('Message not found');
+      return trx('employee_message_recipients as r')
+        .join('employees as e', 'e.id', 'r.employee_id')
+        .where({ 'r.organization_id': org, 'r.message_id': m.id })
+        .orderByRaw('r.read_at IS NOT NULL, e.full_name')
+        .select('e.id', 'e.full_name', 'e.employee_number', 'r.read_at', 'r.sms_status');
+    });
+    res.json({
+      data: data.map((r) => ({
+        employee: { id: r.id, fullName: r.full_name, employeeNumber: r.employee_number },
+        readAt: r.read_at,
+        smsStatus: r.sms_status,
       })),
     });
   });
@@ -290,7 +351,8 @@ export function selfMessagesRouter({ db }) {
       trx('employee_message_recipients as r')
         .join('employee_messages as m', 'm.id', 'r.message_id')
         .where({ 'r.organization_id': org, 'r.employee_id': me })
-        .orderBy('m.created_at', 'desc')
+        // Unread important messages first, then newest.
+        .orderByRaw("(m.priority = 'important' AND r.read_at IS NULL) DESC, m.created_at DESC")
         .limit(100)
         .select(
           'm.id',
@@ -298,6 +360,7 @@ export function selfMessagesRouter({ db }) {
           'm.title',
           'm.body',
           'm.sender_label',
+          'm.priority',
           'm.created_at',
           'r.read_at',
         ),
@@ -310,6 +373,7 @@ export function selfMessagesRouter({ db }) {
         title: m.title,
         body: m.body,
         sender: m.sender_label,
+        priority: m.priority,
         createdAt: m.created_at,
         readAt: m.read_at,
       })),

@@ -207,6 +207,46 @@ function ApplyForm({ types, onDone }) {
   );
 }
 
+/** The approver's question on a pending request, and the employee's answer. */
+function InfoAnswer({ request: r }) {
+  const queryClient = useQueryClient();
+  const [answer, setAnswer] = useState('');
+  const send = useMutation({
+    mutationFn: () =>
+      apiFetch(`/me/leave/requests/${r.id}/answer`, { method: 'POST', body: { answer } }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'leave'] }),
+  });
+  return (
+    <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-xs text-slate-700">
+      Question: {r.info.question}
+      {r.info.answer ? (
+        <span className="block">Your answer: {r.info.answer}</span>
+      ) : (
+        r.status === 'pending' && (
+          <form
+            className="mt-1 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              send.mutate();
+            }}
+          >
+            <Input
+              aria-label="Your answer"
+              value={answer}
+              onChange={(e) => setAnswer(e.target.value)}
+              maxLength={1000}
+            />
+            <Button type="submit" size="sm" disabled={!answer.trim() || send.isPending}>
+              Send answer
+            </Button>
+          </form>
+        )
+      )}
+      <ErrorMessage error={send.error} />
+    </span>
+  );
+}
+
 export function MyLeavePage() {
   const queryClient = useQueryClient();
   const [applying, setApplying] = useState(false);
@@ -262,6 +302,7 @@ export function MyLeavePage() {
                       ' · approved by manager, waiting for HR'}
                     {r.decisionComment && ` · Reply: ${r.decisionComment}`}
                   </span>
+                  {r.info && <InfoAnswer request={r} />}
                 </span>
                 <span className="flex items-center gap-2">
                   <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
