@@ -7,13 +7,12 @@ into `main`; real hospitals never use it. Logins and a guided tour: [DEMO.md](..
 
 What runs where:
 
-| Part                                 | Service                                 | Plan |
-| ------------------------------------ | --------------------------------------- | ---- |
-| API                                  | Render `healthos-demo2-api`             | Free |
-| Staff/employee app, platform console | Render `healthos-demo2-web`             | Free |
-| Patient website                      | Render `healthos-demo2-patient`         | Free |
-| Rate limits                          | Render Key Value `healthos-demo2-redis` | Free |
-| Database                             | Neon project of its own                 | Free |
+| Part                                 | Service                         | Plan |
+| ------------------------------------ | ------------------------------- | ---- |
+| API                                  | Render `healthos-demo2-api`     | Free |
+| Staff/employee app, platform console | Render `healthos-demo2-web`     | Free |
+| Patient website                      | Render `healthos-demo2-patient` | Free |
+| Database                             | Neon project of its own         | Free |
 
 Check Render's and Neon's current free-plan limits when you set this up; they change. Nothing here
 needs a paid plan.
@@ -46,7 +45,7 @@ needs a paid plan.
 ## 2. Render (about 10 minutes)
 
 1. Render → **New → Blueprint**, pick this repository and the branch **`demo2`**. Render reads
-   `render.yaml` from that branch and proposes the four services above.
+   `render.yaml` from that branch and proposes the three services above (no Key Value: Render allows only one free Key Value per account, so the demo keeps its rate limits in memory).
 2. Fill in the variables Render asks for:
 
    | Variable                                                    | Value                                                                     |
