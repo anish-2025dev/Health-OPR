@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 
-// P3d: the hospital's public routes follow Suntek-ops access (read-only when not entitled).
+// P3d: the hospital's public routes follow Suntek-OPR access (read-only when not entitled).
 const { app, db, sms, whatsapp, config } = setupTestApp();
 const PHONE_NUMBER_ID = '5550001112223';
 const PATIENT = '+919844455501';
@@ -84,7 +84,7 @@ beforeAll(async () => {
 });
 afterAll(() => db.destroy());
 
-describe('patient website follows Suntek-ops access', () => {
+describe('patient website follows Suntek-OPR access', () => {
   it('joining a hospital is refused while it is read-only, with a message that hides the reason', async () => {
     await setOps('suspended');
     const res = await asPatient(request(app).post('/api/v1/patient/clinics')).send({
@@ -134,7 +134,7 @@ describe('patient website follows Suntek-ops access', () => {
   });
 });
 
-describe('WhatsApp bot follows Suntek-ops access', () => {
+describe('WhatsApp bot follows Suntek-OPR access', () => {
   it('replies "not available" and does nothing else while the hospital is read-only', async () => {
     await setOps('suspended');
     const reply = await whatsappText('+919844455599', 'Hi');

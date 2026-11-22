@@ -127,8 +127,8 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 
 ## Analytics
 
-Each product serves only its own figures: Suntek-Mgt mounts `/analytics/workforce` and
-`/analytics/owner`; Suntek-ops mounts `/analytics/clinic`. With `PRODUCT_MODE=all` (the pilot) all three
+Each product serves only its own figures: Suntek-HRS mounts `/analytics/workforce` and
+`/analytics/owner`; Suntek-OPR mounts `/analytics/clinic`. With `PRODUCT_MODE=all` (the pilot) all three
 answer as before; an Ops-only API returns `404` for workforce and owner figures.
 
 | Endpoint                                 | Permission                           | Returns                                                                                                                           |
@@ -213,8 +213,8 @@ published. Publishing a new version retires the old one, and **every organizatio
 
 ## Product access (read-only when blocked)
 
-Every **signed-in** route of a product (`/api/v1/*`, `/mgt/*`, `/ops/*` for Suntek-Mgt and
-Suntek-ops) checks the organization's access (`ENTITLEMENT_MODE=enforce`, the default). A product is
+Every **signed-in** route of a product (`/api/v1/*`, `/mgt/*`, `/ops/*` for Suntek-HRS and
+Suntek-OPR) checks the organization's access (`ENTITLEMENT_MODE=enforce`, the default). A product is
 **writable** when its subscription is `trial`/`active` inside its dates **and** the current published
 agreement (if any) is accepted. Otherwise it is **read-only** (owner decision): `GET` works, and every
 create/change returns
@@ -237,7 +237,7 @@ accept an agreement. `GET /auth/me` returns `products` (per product: `writable`,
 Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
 
 **Public hospital routes (P3d):** the patient website and the WhatsApp bot follow the same rule.
-While Suntek-ops is read-only, patients can still view; registering, consents, privacy requests,
+While Suntek-OPR is read-only, patients can still view; registering, consents, privacy requests,
 booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that
 does not reveal the hospital's billing reason; the WhatsApp bot only replies that the service is not
 available.

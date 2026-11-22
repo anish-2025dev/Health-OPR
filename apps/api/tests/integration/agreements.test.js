@@ -62,15 +62,15 @@ afterAll(async () => {
 describe('writing and publishing (platform admins)', () => {
   it('creates numbered drafts that can be edited until published', async () => {
     const created = await platform().post('/products/SUNTEK_MGT/agreements', {
-      title: 'Suntek-Mgt terms',
+      title: 'Suntek-HRS terms',
       body: TEXT,
     });
     expect(created.status).toBe(201);
     expect(created.body.status).toBe('draft');
     expect(created.body.version).toBeGreaterThanOrEqual(1);
     v1 = created.body;
-    const edited = await platform().patch(`/agreements/${v1.id}`, { title: 'Suntek-Mgt terms v1' });
-    expect(edited.body.title).toBe('Suntek-Mgt terms v1');
+    const edited = await platform().patch(`/agreements/${v1.id}`, { title: 'Suntek-HRS terms v1' });
+    expect(edited.body.title).toBe('Suntek-HRS terms v1');
   });
 
   it('an organization sees "not published" until a version is published', async () => {
@@ -156,7 +156,7 @@ describe('acceptance (organization owners)', () => {
   it('a new version requires re-acceptance (owner decision) and the old one cannot be accepted', async () => {
     v2 = (
       await platform().post('/products/SUNTEK_MGT/agreements', {
-        title: 'Suntek-Mgt terms v2',
+        title: 'Suntek-HRS terms v2',
         body: `${TEXT} Version two.`,
       })
     ).body;

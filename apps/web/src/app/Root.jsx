@@ -2,8 +2,8 @@ import { Suspense, lazy } from 'react';
 
 /**
  * Multi-product surface selection:
- * - 'mgt': Suntek-Mgt (Human Resource Management System)
- * - 'ops': Suntek-ops (Hospital Management and Operations)
+ * - 'mgt': Suntek-HRS (Human Resource Management System)
+ * - 'ops': Suntek-OPR (Hospital Management and Operations)
  * - 'patient': Standalone Public Patient Portal
  * - 'platform': Operator Control Plane Console
  * - 'staff' (default): Full legacy combined portal for backward compatibility

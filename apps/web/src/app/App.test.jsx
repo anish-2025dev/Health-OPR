@@ -54,7 +54,7 @@ describe('authentication flow', () => {
   it('shows the sign-in page when there is no session', async () => {
     mockApi({ 'POST /auth/refresh': noSession });
     renderApp('/users');
-    expect(await screen.findByRole('heading', { name: 'Sign in to HealthOS' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in to Suntek' })).toBeInTheDocument();
   });
 
   it('signs in and shows the dashboard with the organization and role', async () => {
@@ -167,7 +167,7 @@ describe('navigation by permission', () => {
     });
     renderApp('/branches');
     await waitFor(() =>
-      expect(screen.getByRole('heading', { name: 'Sign in to HealthOS' })).toBeInTheDocument(),
+      expect(screen.getByRole('heading', { name: 'Sign in to Suntek' })).toBeInTheDocument(),
     );
   });
 });

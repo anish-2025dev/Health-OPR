@@ -19,7 +19,7 @@ import { analyticsRouter } from './analytics/index.js';
 import { branchesRouter } from './branches/index.js';
 
 /**
- * Suntek-Mgt (HRMS) Domain Router.
+ * Suntek-HRS (HRMS) Domain Router.
  *
  * Encapsulates all Human Resource Management and Workforce Operations modules:
  * - Organization structure (departments, designations, shifts, holidays)

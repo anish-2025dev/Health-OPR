@@ -1,6 +1,6 @@
 /**
- * Pure date/time helpers shared by every product (moved from hr-attendance/calc.js so Suntek-ops no
- * longer imports Suntek-Mgt code; behaviour unchanged). Dates are 'YYYY-MM-DD' strings; times 'HH:MM'.
+ * Pure date/time helpers shared by every product (moved from hr-attendance/calc.js so Suntek-OPR no
+ * longer imports Suntek-HRS code; behaviour unchanged). Dates are 'YYYY-MM-DD' strings; times 'HH:MM'.
  */
 
 const partsFormatter = new Map();

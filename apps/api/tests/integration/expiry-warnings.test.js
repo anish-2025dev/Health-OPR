@@ -41,7 +41,7 @@ describe('3-day expiry warning', () => {
     const sms = createMemorySms();
     await runExpiryWarnings({ db, sms });
     expect(textsTo(sms, '+919855500001')).toHaveLength(1);
-    expect(textsTo(sms, '+919855500001')[0].variables).toMatchObject({ product: 'Suntek-Mgt' });
+    expect(textsTo(sms, '+919855500001')[0].variables).toMatchObject({ product: 'Suntek-HRS' });
     await runExpiryWarnings({ db, sms });
     expect(textsTo(sms, '+919855500001')).toHaveLength(1);
     expect(await warnings(t)).toMatchObject([{ status: 'sent', recipients: 1, attempts: 1 }]);

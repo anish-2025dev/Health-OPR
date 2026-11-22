@@ -78,7 +78,7 @@ function Shell({ children }) {
           <Link to="/" className="flex min-h-11 items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
             <span className="font-display text-base font-extrabold text-ink-900">
-              HealthOS · Patients
+              Suntek · Patients
             </span>
           </Link>
           <div className="flex items-center gap-2">

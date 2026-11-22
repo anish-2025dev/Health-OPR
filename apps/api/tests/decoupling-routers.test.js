@@ -23,7 +23,7 @@ describe('Suntek Ecosystem — Router Decoupling (Phase 2 Unit Tests)', () => {
     next();
   };
 
-  it('instantiates Suntek-Mgt router and mounts all HRMS subroutes', async () => {
+  it('instantiates Suntek-HRS router and mounts all HRMS subroutes', async () => {
     const app = express();
     const mgtRouter = createMgtRouter({
       db: mockDb,
@@ -50,7 +50,7 @@ describe('Suntek Ecosystem — Router Decoupling (Phase 2 Unit Tests)', () => {
     expect(leaveRes.status).not.toBe(404);
   });
 
-  it('instantiates Suntek-ops router and mounts all Hospital Ops subroutes', async () => {
+  it('instantiates Suntek-OPR router and mounts all Hospital Ops subroutes', async () => {
     const app = express();
     const opsRouter = createOpsRouter({
       db: mockDb,

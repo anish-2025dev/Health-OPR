@@ -74,8 +74,8 @@ describe('products in the staff app', () => {
   it('an HRMS-only organization sees no hospital menus', async () => {
     renderWith(
       OWNER([
-        product('SUNTEK_MGT', 'Suntek-Mgt'),
-        product('SUNTEK_OPS', 'Suntek-ops', {
+        product('SUNTEK_MGT', 'Suntek-HRS'),
+        product('SUNTEK_OPS', 'Suntek-OPR', {
           status: 'none',
           visible: false,
           writable: false,
@@ -89,27 +89,27 @@ describe('products in the staff app', () => {
     expect(nav).not.toHaveTextContent('Patients');
     expect(nav).not.toHaveTextContent('Clinic today');
     // A product never subscribed is hidden, not announced as read-only.
-    expect(screen.queryByText(/Suntek-ops is read-only/)).toBeNull();
+    expect(screen.queryByText(/Suntek-OPR is read-only/)).toBeNull();
   });
 
   it('a suspended product shows a read-only notice with what to do', async () => {
     renderWith(
       OWNER([
-        product('SUNTEK_MGT', 'Suntek-Mgt', {
+        product('SUNTEK_MGT', 'Suntek-HRS', {
           status: 'suspended',
           effectiveStatus: 'suspended',
           writable: false,
           readOnly: true,
           reason: 'suspended',
         }),
-        product('SUNTEK_OPS', 'Suntek-ops', {
+        product('SUNTEK_OPS', 'Suntek-OPR', {
           reason: 'agreement_pending',
           writable: false,
           readOnly: true,
         }),
       ]),
     );
-    expect(await screen.findByText(/Suntek-Mgt is read-only/)).toBeInTheDocument();
+    expect(await screen.findByText(/Suntek-HRS is read-only/)).toBeInTheDocument();
     expect(screen.getByText(/Contact Suntek to restore access/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Review the agreement' })).toHaveAttribute(
       'href',
@@ -120,7 +120,7 @@ describe('products in the staff app', () => {
   it('warns owners in-app when a subscription ends within 3 days', async () => {
     renderWith(
       OWNER([
-        product('SUNTEK_MGT', 'Suntek-Mgt', {
+        product('SUNTEK_MGT', 'Suntek-HRS', {
           expiresAt: '2026-12-01T10:00:00.000Z',
           expiresSoon: true,
         }),
