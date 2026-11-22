@@ -114,3 +114,11 @@ repayment before loan documents are deleted (proposed: none).
   PF/ESI/tax queries. **Proposed:** keep detailed payroll until the payroll adviser confirms a period;
   then build an owner setting for that period with a 30-day reminder, a download (payslips + registers)
   and summary-only analytics afterwards. No period is set until then.
+
+**2026-11-22 — Q-11 and Q-12 answered:**
+
+- **Q-11** (department manager scope): left to engineering. Decision: a department manager sees tasks
+  and shift requests only for employees of **their own department** and their own reports, not the
+  whole branch (least privilege; same as the team-leader rule). Built in P7.
+- **Q-12** (teams): a **team is everyone reporting to the same manager or team leader** (the existing
+  "reports to" line); no separately maintained team lists. Used for team messages in P7.
