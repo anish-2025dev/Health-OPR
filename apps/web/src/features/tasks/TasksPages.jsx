@@ -48,7 +48,10 @@ function StatTiles({ summary }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {tiles.map(([label, value, alert]) => (
-        <div key={label} className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm">
+        <div
+          key={label}
+          className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
+        >
           <p className="text-xs text-ink-500">{label}</p>
           <p className={`mt-1 text-2xl font-bold ${alert ? 'text-danger-700' : 'text-ink-900'}`}>
             {value}

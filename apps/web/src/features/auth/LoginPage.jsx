@@ -45,7 +45,7 @@ export function LoginPage() {
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="space-y-4 rounded-xl border border-ink-200 bg-surface p-6 shadow-sm"
+          className="space-y-4 card-pop rounded-[18px] bg-surface p-6"
         >
           {error && <Alert>{error}</Alert>}
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
