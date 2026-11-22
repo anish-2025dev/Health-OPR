@@ -62,6 +62,8 @@ needs a paid plan.
      address (both `https://…`);
    - on `healthos-demo2-web`: `VITE_PATIENT_SITE_URL` = the patient address.
 
+   **Render adds a suffix when a name is taken** (this demo got `-iqs4`, e.g.
+   `healthos-demo2-api-iqs4.onrender.com`). Use the addresses Render shows, never the plain names.
    If Render gave the API an address other than `https://healthos-demo2-api.onrender.com`, change the
    two `/api/*` rewrite destinations in `render.yaml` on the `demo2` branch to the real address.
    Then redeploy the web and patient sites.

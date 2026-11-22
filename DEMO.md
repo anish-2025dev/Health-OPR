@@ -10,13 +10,13 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 
 ## Addresses
 
-Render assigns the addresses. Write yours here after the first deploy:
+Live demo (Render added the suffix `-iqs4` because the plain names were taken by another account):
 
-| Website              | Address                                                         |
-| -------------------- | --------------------------------------------------------------- |
-| Staff & employee app | `https://healthos-demo2-web.onrender.com` (check in Render)     |
-| Patient website      | `https://healthos-demo2-patient.onrender.com` (check in Render) |
-| Platform console     | staff app address + `/platform`                                 |
+| Website              | Address                                          |
+| -------------------- | ------------------------------------------------ |
+| Staff & employee app | https://healthos-demo2-web-iqs4.onrender.com     |
+| Patient website      | https://healthos-demo2-patient-iqs4.onrender.com |
+| Platform console     | staff app address + `/platform`                  |
 
 The free server **sleeps after about 15 minutes without visitors**. The first page after that can take
 about a minute to load (longer right after 03:00 IST, while it reloads the demo data). Open it a few
