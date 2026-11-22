@@ -78,7 +78,7 @@ export function EmployeeLoginPage() {
             Use the mobile number registered with your employer
           </p>
         </div>
-        <div className="space-y-4 rounded-xl border border-ink-200 bg-surface p-6 shadow-sm">
+        <div className="space-y-4 card-pop rounded-[18px] bg-surface p-6">
           {error && <Alert>{error}</Alert>}
           {step === 'mobile' ? (
             <form onSubmit={sendCode} className="space-y-4" noValidate>
