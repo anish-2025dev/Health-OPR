@@ -2,7 +2,7 @@ import { loadConfig } from './config/env.js';
 import { createLogger } from './core/logger.js';
 import { createDb } from './core/db.js';
 import { createRedis } from './core/redis.js';
-import { createRedisStore } from './core/rate-limit.js';
+import { createMemoryStore, createRedisStore } from './core/rate-limit.js';
 import { createApp } from './app.js';
 import { createSmsSender } from './integrations/sms/index.js';
 import { createWhatsAppSender } from './integrations/whatsapp/index.js';
@@ -11,8 +11,11 @@ import { startDemoResets } from './demo/daily-reset.js';
 const config = loadConfig();
 const logger = createLogger(config);
 const db = createDb(config);
-const redis = createRedis(config);
-redis.on('error', (err) => logger.warn({ err: err.message }, 'redis connection error'));
+// DEMO2: the free demo runs as ONE server without Redis (REDIS_URL empty): rate limits are kept in
+// memory instead. Every real deployment sets REDIS_URL.
+const redis = config.REDIS_URL ? createRedis(config) : null;
+redis?.on('error', (err) => logger.warn({ err: err.message }, 'redis connection error'));
+if (!redis) logger.warn("REDIS_URL is empty: rate limits are kept in this server's memory");
 
 const sms = createSmsSender(config, { logger });
 if (sms.provider === 'none') {
@@ -43,10 +46,11 @@ const app = createApp({
   db,
   sms,
   whatsapp,
-  rateLimitStore: createRedisStore(redis),
+  rateLimitStore: redis ? createRedisStore(redis) : createMemoryStore(),
   checks: {
     postgres: () => db.raw('select 1'),
     redis: async () => {
+      if (!redis) return 'not used';
       if (redis.status === 'wait' || redis.status === 'end') await redis.connect();
       return redis.ping();
     },
@@ -87,7 +91,7 @@ async function shutdown(signal) {
     app.locals.notifier?.drain(),
   ]);
   await Promise.race([drained, new Promise((r) => setTimeout(r, 10_000).unref())]);
-  await Promise.allSettled([db.destroy(), redis.quit()]);
+  await Promise.allSettled([db.destroy(), redis?.quit()]);
   process.exit(0);
 }
 

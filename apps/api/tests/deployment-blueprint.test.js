@@ -254,7 +254,7 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
   it('render.yaml (branch demo2) deploys only the free client demo, with keyless providers', () => {
     const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
 
-    for (const name of ['api', 'web', 'patient', 'redis']) {
+    for (const name of ['api', 'web', 'patient']) {
       expect(content).toContain(`name: healthos-demo2-${name}`);
     }
     // Free plan only, built from the demo2 branch, never the pilot service names.
@@ -268,6 +268,8 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
     // Nightly reset is guarded by the database name, which the owner must enter.
     expect(content).toMatch(/key: DEMO_DATABASE_NAME\n\s+sync: false/);
     expect(content).not.toMatch(/name: suntek-/);
+    // No Key Value service: one less free resource the Blueprint has to create.
+    expect(content).not.toMatch(/type: keyvalue/);
     expect(migratingBuilds(content)).toBe(1);
   });
 

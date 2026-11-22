@@ -38,11 +38,7 @@ services:
       # https:// address of healthos-demo2-patient (CORS and patient links)
       - key: PATIENT_SITE_URL
         sync: false
-      - key: REDIS_URL
-        fromService:
-          type: keyvalue
-          name: healthos-demo2-redis
-          property: connectionString
+      # No Redis on the demo (one free server, REDIS_URL not set): rate limits are kept in memory.
       # No SMS account: codes are shown on screen for every number (DEMO_ALL_CODES) and never sent.
       - key: SMS_PROVIDER
         value: console
@@ -168,10 +164,3 @@ services:
         value: 'true'
       - key: VITE_DEMO_HOSPITAL_CODE
         value: demo2
-
-  # ---------------------------------------------------------------- Redis-compatible (rate limits)
-  - type: keyvalue
-    name: healthos-demo2-redis
-    region: singapore
-    plan: free
-    ipAllowList: [] # only Render services in this account can connect

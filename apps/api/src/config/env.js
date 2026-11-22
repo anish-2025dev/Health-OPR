@@ -59,7 +59,9 @@ const schema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.string().default('postgres://healthos@localhost:5432/healthos'),
-    REDIS_URL: z.string().default('redis://localhost:6379/0'),
+    // DEMO2 branch: unset or empty = no Redis (one demo server, rate limits in memory). Local
+    // development sets it in .env (see .env.example).
+    REDIS_URL: z.string().default(''),
     // SMS for employee OTPs: 'msg91' in deployed environments, 'console' for local development.
     SMS_PROVIDER: z.enum(['msg91', 'console', '']).default(''),
     MSG91_AUTH_KEY: z.string().default(''),
