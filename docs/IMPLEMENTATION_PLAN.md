@@ -163,6 +163,11 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7b department scope + messages — TESTED** (branch `suntek/p7b-department-scope`, migration 29):
+department managers limited to their own department for tasks and shift requests (Q-11); messages get
+priority, department-manager department messages and per-person read status; team = same manager (Q-12).
+Tests: `department-scope.test.js` (9), web `Messages.test.jsx` (3), route matrix updated.
+
 **P7a claim evidence uploads — TESTED** (branch `suntek/p7a-claim-uploads`, migration 28): S3-compatible
 storage adapter (local for development, memory for tests); upload/list/download/remove with type from
 magic bytes, size and count limits, IDOR and tenant checks, audited HR views; retention job (90 days
