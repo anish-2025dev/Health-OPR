@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
+import { patchSchema, validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, forbidden, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
@@ -8,6 +8,7 @@ import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
 import { monthEnd } from '../hr-attendance/calc.js';
 import { leaveYearOf, leaveYearRange } from './calc.js';
 import { assertRangeNotPayrollLocked } from '../hr-payroll/lock.js';
+import { createEmployeeMessage } from '../messages/index.js';
 import {
   balancesFor,
   employeeRow,
@@ -22,6 +23,7 @@ const P = PERMISSIONS;
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
 const UNIQUE = '23505';
 
+const APPROVERS = ['manager', 'manager_then_hr', 'hr', 'owner'];
 const typeSchema = z
   .object({
     name: z.string().trim().min(2).max(80),
@@ -37,11 +39,13 @@ const typeSchema = z
     allowHalfDay: z.boolean().default(true),
     minNoticeDays: z.number().int().min(0).max(90).default(0),
     maxConsecutiveDays: z.number().int().min(1).max(365).nullable().default(null),
-    approvalLevels: z.union([z.literal(1), z.literal(2)]).default(1),
+    approvalLevels: z.union([z.literal(1), z.literal(2)]).optional(),
+    // Who decides (P7): reporting manager/TL, manager then HR, HR only, or owner only.
+    approver: z.enum(APPROVERS).optional(),
   })
   .strict();
-const typeUpdateSchema = typeSchema
-  .partial()
+// Edits change only the fields sent (no defaults: a PATCH must never reset other settings).
+const typeUpdateSchema = patchSchema(typeSchema)
   .extend({ status: z.enum(['active', 'inactive']).optional() })
   .strict();
 
@@ -57,10 +61,15 @@ const toTypeColumns = (b) => {
     minNoticeDays: 'min_notice_days',
     maxConsecutiveDays: 'max_consecutive_days',
     approvalLevels: 'approval_levels',
+    approver: 'approver',
     status: 'status',
   };
+  // approver and the older approvalLevels stay consistent (approvalLevels alone keeps working).
+  const b2 = { ...b };
+  if (b2.approver) b2.approvalLevels = b2.approver === 'manager_then_hr' ? 2 : 1;
+  else if (b2.approvalLevels) b2.approver = b2.approvalLevels === 2 ? 'manager_then_hr' : 'manager';
   return Object.fromEntries(
-    Object.entries(b)
+    Object.entries(b2)
       .filter(([k]) => map[k])
       .map(([k, v]) => [map[k], v]),
   );
@@ -92,6 +101,16 @@ const presentRequest = (r) => ({
   status: r.status,
   approvalLevel: r.approval_level,
   approvalLevels: r.type_levels,
+  approver: r.type_approver,
+  info: r.info_question
+    ? {
+        question: r.info_question,
+        askedAt: r.info_asked_at,
+        answer: r.info_answer ?? null,
+        answeredAt: r.info_answered_at ?? null,
+        waitingForEmployee: !r.info_answered_at,
+      }
+    : null,
   level1By: r.level1_name ?? null,
   decidedBy: r.decider_name ?? null,
   decidedAt: r.decided_at,
@@ -112,6 +131,7 @@ const requestQuery = (trx, organizationId) =>
       't.code as type_code',
       't.is_paid as type_is_paid',
       't.approval_levels as type_levels',
+      't.approver as type_approver',
       'e.full_name as employee_name',
       'e.employee_number',
       'e.branch_id',
@@ -127,12 +147,25 @@ const isHr = (auth, branchId) =>
 const isManagerOf = (auth, reportingManagerId) =>
   Boolean(auth.employee) && reportingManagerId === auth.employee.id;
 
-/** Who may act on a pending request right now. Never the requester themself. */
+const isOwner = (auth) => Boolean(auth.roleKeys?.includes('organization_owner'));
+
+/**
+ * Who may act on a pending request right now, by the leave type's approver. Never the requester.
+ * - manager: the reporting manager / team leader, or HR (today's 1 level)
+ * - manager_then_hr: level 1 the reporting manager or HR, level 2 HR only (today's 2 levels)
+ * - hr: HR only; owner: an organization owner only
+ */
 function canDecide(auth, r) {
   if (auth.employee?.id === r.employee_id) return false;
-  if (isHr(auth, r.branch_id)) return true;
-  // Level 1 belongs to the reporting manager; level 2 is HR only.
-  return r.approval_level === 1 && isManagerOf(auth, r.reporting_manager_id);
+  const hr = isHr(auth, r.branch_id);
+  switch (r.type_approver) {
+    case 'owner':
+      return isOwner(auth);
+    case 'hr':
+      return hr;
+    default:
+      return hr || (r.approval_level === 1 && isManagerOf(auth, r.reporting_manager_id));
+  }
 }
 
 const requireEmployee = (req, res, next) =>
@@ -254,6 +287,40 @@ export function selfLeaveRouter({ db }) {
       return requestQuery(trx, req.auth.organizationId).where('r.id', created.id).first();
     });
     res.status(201).json(presentRequest(row));
+  });
+
+  /** The employee answers an approver's question; the request goes back to the approver. */
+  router.post('/requests/:id/answer', async (req, res) => {
+    if (!isUuid(req.params.id)) throw notFound();
+    const body = validate(
+      z.object({ answer: z.string().trim().min(1).max(1000) }).strict(),
+      req.body,
+    );
+    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+      const r = await trx('leave_requests')
+        .where({
+          organization_id: req.auth.organizationId,
+          id: req.params.id,
+          employee_id: req.auth.employee.id,
+        })
+        .forUpdate()
+        .first();
+      if (!r) throw notFound('Leave request not found');
+      if (r.status !== 'pending' || !r.info_question || r.info_answered_at) {
+        throw conflict('NO_QUESTION', 'There is no open question on this request');
+      }
+      await trx('leave_requests')
+        .where({ id: r.id })
+        .update({ info_answer: body.answer, info_answered_at: trx.fn.now() });
+      await recordAudit(trx, {
+        ...auditContext(req),
+        action: 'leave.info_answered',
+        entityType: 'leave_request',
+        entityId: r.id,
+      });
+      return requestQuery(trx, req.auth.organizationId).where('r.id', r.id).first();
+    });
+    res.json(presentRequest(row));
   });
 
   router.post('/requests/:id/cancel', async (req, res) => {
@@ -475,7 +542,14 @@ export function leaveRouter({ db }) {
         };
       } else {
         const hr = isHr(req.auth, r.branch_id);
-        const needsSecondLevel = r.type_levels === 2 && r.approval_level === 1 && !hr;
+        if (r.info_question && !r.info_answered_at) {
+          throw conflict(
+            'WAITING_FOR_EMPLOYEE',
+            'You asked for more information; wait for the answer before approving',
+          );
+        }
+        const needsSecondLevel =
+          r.type_approver === 'manager_then_hr' && r.approval_level === 1 && !hr;
         if (needsSecondLevel) {
           update = {
             approval_level: 2,
@@ -531,6 +605,52 @@ export function leaveRouter({ db }) {
   };
   router.post('/requests/:id/approve', decide(true));
   router.post('/requests/:id/reject', decide(false));
+
+  /** An approver asks the employee for more information; the request waits for the answer. */
+  router.post('/requests/:id/request-info', async (req, res) => {
+    if (!isUuid(req.params.id)) throw notFound();
+    const body = validate(
+      z.object({ question: z.string().trim().min(3, 'Write your question').max(500) }).strict(),
+      req.body,
+    );
+    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+      const r = await requestQuery(trx, req.auth.organizationId)
+        .where('r.id', req.params.id)
+        .first();
+      if (!r || !canDecide(req.auth, r)) throw notFound();
+      await trx('leave_requests').where({ id: r.id }).forUpdate().first('id');
+      if (r.status !== 'pending')
+        throw conflict('ALREADY_DECIDED', 'This request has already been decided');
+      await trx('leave_requests').where({ id: r.id }).update({
+        info_question: body.question,
+        info_asked_by_user_id: req.auth.userId,
+        info_asked_at: trx.fn.now(),
+        info_answer: null,
+        info_answered_at: null,
+      });
+      // The employee is told in the app (no leave details in any SMS).
+      await createEmployeeMessage(trx, req.auth.organizationId, {
+        senderUserId: req.auth.userId,
+        senderLabel: 'Leave',
+        category: 'leave',
+        title: 'More information needed for your leave request',
+        body: `${body.question}\n\nAnswer it under My leave.`,
+        audienceType: 'system',
+        audienceLabel: 'Leave request',
+        employeeIds: [r.employee_id],
+        priority: 'important',
+      });
+      await recordAudit(trx, {
+        ...auditContext(req),
+        action: 'leave.info_requested',
+        entityType: 'leave_request',
+        entityId: r.id,
+        metadata: { employeeId: r.employee_id },
+      });
+      return requestQuery(trx, req.auth.organizationId).where('r.id', r.id).first();
+    });
+    res.json(presentRequest(row));
+  });
 
   /** HR cancels any request (including approved, already-started leave) with a reason. */
   router.post('/requests/:id/cancel', requirePermission(P.LEAVE_MANAGE), async (req, res) => {

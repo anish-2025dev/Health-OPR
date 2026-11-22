@@ -83,3 +83,21 @@ describe('security headers', () => {
     expect(res.headers['x-content-type-options']).toBe('nosniff');
   });
 });
+
+describe('patchSchema (edit schemas)', () => {
+  it('makes fields optional without filling defaults, so a PATCH never resets other fields', async () => {
+    const { z } = await import('zod');
+    const { patchSchema } = await import('../src/core/validate.js');
+    const create = z.object({
+      quota: z.number().default(0),
+      name: z.string(),
+      lang: z.string().default('en'),
+    });
+    expect(patchSchema(create).strict().parse({ name: 'Casual' })).toEqual({ name: 'Casual' });
+    expect(create.partial().parse({ name: 'Casual' })).toEqual({
+      name: 'Casual',
+      quota: 0,
+      lang: 'en',
+    });
+  });
+});

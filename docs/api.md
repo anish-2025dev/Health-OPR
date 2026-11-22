@@ -255,3 +255,11 @@ their own reports; `GET /auth/me` returns `departmentScope`. Messages: `priority
 department (`audience.type = 'department'`) or people in it, `GET /messages/options` returns `people`,
 and `GET /messages/sent/:id/recipients` shows per-person read time and SMS state (the sender, or
 `employees.manage`; others `404`). A team (Q-12) is everyone reporting to the same manager/team leader.
+
+**P7c (2026-11-22) leave approvers:** leave types take `approver` (`manager` = reporting manager/team
+leader or HR, `manager_then_hr`, `hr`, `owner`; `approvalLevels` still accepted and kept in step).
+`POST /leave/requests/:id/request-info { question }` (whoever may decide; the employee gets an
+important in-app message) keeps the request pending; approval answers `409 WAITING_FOR_EMPLOYEE` until
+`POST /me/leave/requests/:id/answer { answer }` (own request, once per question). Requests include
+`approver` and `info { question, answer, waitingForEmployee }`. Leave-type and privacy-notice edits
+change only the fields sent (a PATCH no longer resets other fields to defaults).

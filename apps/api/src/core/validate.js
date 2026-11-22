@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { AppError } from './errors.js';
 
 /**
@@ -12,4 +13,15 @@ export function validate(schema, data) {
     message: issue.message,
   }));
   throw new AppError(400, 'VALIDATION_ERROR', 'Request validation failed', details);
+}
+
+/**
+ * An edit (PATCH) schema from a create schema: every field optional and WITHOUT its default.
+ * zod's .partial() still fills defaults, so a PATCH of one field would silently reset the others.
+ */
+export function patchSchema(schema) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([k, v]) => [k, v instanceof z.ZodDefault ? v.unwrap() : v]),
+  );
+  return z.object(shape).partial();
 }

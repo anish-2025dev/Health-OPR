@@ -20,24 +20,35 @@ import { REQUEST_TONE } from './format';
 const fmtDays = (n) =>
   n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
 
+const APPROVER_LABEL = {
+  manager: 'Reporting manager / team leader',
+  manager_then_hr: 'Manager, then HR',
+  hr: 'HR only',
+  owner: 'Owner only',
+};
+
 function Requests() {
   const queryClient = useQueryClient();
   const [status, setStatus] = useState('pending');
   const [rejecting, setRejecting] = useState(null);
   const [comment, setComment] = useState('');
+  const [asking, setAsking] = useState(null);
+  const [question, setQuestion] = useState('');
   const q = useQuery({
     queryKey: ['leave', 'requests', status],
     queryFn: () => apiFetch(`/leave/requests?status=${status}`),
   });
   const decide = useMutation({
-    mutationFn: ({ id, action, comment: c }) =>
+    mutationFn: ({ id, action, comment: c, question: qn }) =>
       apiFetch(`/leave/requests/${id}/${action}`, {
         method: 'POST',
-        body: c ? { comment: c } : {},
+        body: qn ? { question: qn } : c ? { comment: c } : {},
       }),
     onSuccess: () => {
       setRejecting(null);
       setComment('');
+      setAsking(null);
+      setQuestion('');
       queryClient.invalidateQueries({ queryKey: ['leave'] });
     },
   });
@@ -80,6 +91,16 @@ function Requests() {
                   {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
                 </p>
                 <p className="text-slate-500">“{r.reason}”</p>
+                {r.info && (
+                  <p className="text-xs text-slate-600">
+                    Asked: {r.info.question}
+                    {r.info.waitingForEmployee ? (
+                      <Badge tone="amber">waiting for the employee</Badge>
+                    ) : (
+                      <span className="block">Answer: {r.info.answer}</span>
+                    )}
+                  </p>
+                )}
                 {r.approvalLevels === 2 && (
                   <p className="text-xs text-slate-400">
                     Two-level approval
@@ -89,10 +110,17 @@ function Requests() {
               </div>
               {r.canDecide ? (
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={() => decide.mutate({ id: r.id, action: 'approve' })}>
+                  <Button
+                    size="sm"
+                    disabled={Boolean(r.info?.waitingForEmployee)}
+                    onClick={() => decide.mutate({ id: r.id, action: 'approve' })}
+                  >
                     {r.approvalLevels === 2 && r.approvalLevel === 1
                       ? 'Approve (level 1)'
                       : 'Approve'}
+                  </Button>
+                  <Button size="sm" variant="secondary" onClick={() => setAsking(r.id)}>
+                    Ask for more information
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => setRejecting(r.id)}>
                     Reject
@@ -102,6 +130,25 @@ function Requests() {
                 <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
               )}
             </div>
+            {asking === r.id && (
+              <form
+                className="mt-2 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  decide.mutate({ id: r.id, action: 'request-info', question });
+                }}
+              >
+                <Input
+                  aria-label="Question for the employee"
+                  placeholder="What do you need to know?"
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                />
+                <Button type="submit" size="sm" disabled={question.trim().length < 3}>
+                  Send question
+                </Button>
+              </form>
+            )}
             {rejecting === r.id && (
               <form
                 className="mt-2 flex gap-2"
@@ -347,7 +394,7 @@ const EMPTY_TYPE = {
   allowHalfDay: true,
   minNoticeDays: '0',
   maxConsecutiveDays: '',
-  approvalLevels: '1',
+  approver: 'manager',
 };
 
 function Types({ types, canManage }) {
@@ -365,7 +412,7 @@ function Types({ types, canManage }) {
         allowHalfDay: form.allowHalfDay,
         minNoticeDays: Number(form.minNoticeDays),
         maxConsecutiveDays: form.maxConsecutiveDays ? Number(form.maxConsecutiveDays) : null,
-        approvalLevels: Number(form.approvalLevels),
+        approver: form.approver,
       };
       return form.id
         ? apiFetch(`/leave/types/${form.id}`, { method: 'PATCH', body })
@@ -470,14 +517,13 @@ function Types({ types, canManage }) {
               onChange={set('maxConsecutiveDays')}
             />
           </Field>
-          <Field label="Approval" htmlFor="lt-levels">
-            <Select
-              id="lt-levels"
-              value={String(form.approvalLevels)}
-              onChange={set('approvalLevels')}
-            >
-              <option value="1">Manager</option>
-              <option value="2">Manager, then HR</option>
+          <Field label="Who approves" htmlFor="lt-approver">
+            <Select id="lt-approver" value={form.approver} onChange={set('approver')}>
+              {Object.entries(APPROVER_LABEL).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
             </Select>
           </Field>
           <label className="flex items-center gap-2 text-sm">
@@ -517,7 +563,8 @@ function Types({ types, canManage }) {
                 {t.carryForwardMax ? ` · carry forward ${t.carryForwardMax}` : ''}
                 {t.minNoticeDays ? ` · ${t.minNoticeDays}d notice` : ''}
                 {t.maxConsecutiveDays ? ` · max ${t.maxConsecutiveDays}d` : ''} ·{' '}
-                {t.approvalLevels === 2 ? 'manager + HR' : 'manager'}
+                {APPROVER_LABEL[t.approver] ??
+                  (t.approvalLevels === 2 ? 'manager + HR' : 'manager')}
               </span>
             </span>
             {canManage && (
@@ -532,7 +579,8 @@ function Types({ types, canManage }) {
                       carryForwardMax: String(t.carryForwardMax),
                       minNoticeDays: String(t.minNoticeDays),
                       maxConsecutiveDays: t.maxConsecutiveDays ? String(t.maxConsecutiveDays) : '',
-                      approvalLevels: String(t.approvalLevels),
+                      approver:
+                        t.approver ?? (t.approvalLevels === 2 ? 'manager_then_hr' : 'manager'),
                     })
                   }
                 >
