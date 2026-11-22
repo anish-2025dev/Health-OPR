@@ -468,6 +468,22 @@ Local commands (full guide in `README.md`):
 
 ## 12. Deployment state and the next manual steps
 
+**Final deployment (P10, 2026-11-22): Oracle Cloud Always Free VM, database on the same server**
+(owner's choice). Kit: `deploy/oracle` (`docker-compose.yml`: Caddy `web` with automatic HTTPS for
+`APP_DOMAIN` + `PATIENT_DOMAIN`, `api`, one-shot `migrate` (the only migration runner, before the
+API starts), PostgreSQL 17 `db` with TLS required and the certificate verified by the API
+(`sslmode=verify-full`, private CA from `scripts/make-db-certs.sh`), `redis`; only `web` publishes
+ports). App role created by `postgres-init/01-app-role.sh`: NOSUPERUSER NOCREATEDB NOBYPASSRLS.
+Backups: `scripts/backup.sh` nightly 02:15 IST (systemd timer), local copies + an off-server copy
+encrypted with an `age` public key (private key kept off the server); `scripts/restore-drill.sh`
+monthly, restores into a scratch database and compares tables, row counts, RLS policies and the
+latest migration. Rehearsed locally end to end and repeated in CI (`deploy-kit` job); static checks
+in `apps/api/tests/oracle-deployment.test.js`. Guide: `docs/deployment/oracle-cloud.md` (VM, ports,
+DNS, settings, first login, backups, updates, go-live checklist). **Owner decision still needed:**
+how long database backups are kept in the backup bucket.
+
+The Render notes below describe the **temporary** deployment, which is shut down at go-live.
+
 - `render.yaml` defines 3 web services and Redis, and is the only blueprint in use. The extra
   `suntek-*` services once added on the Suntek branch were removed again (2026-11-22): no duplicate
   deployments or new paid services without owner approval, and exactly **one** service runs
@@ -564,25 +580,25 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 
 ## 15. Where to find more
 
-| Topic                     | File                                                      |
-| ------------------------- | --------------------------------------------------------- |
-| Original requirements     | `docs/healthos-platform-project-spec.json`                |
-| Rules for contributors    | `AGENTS.md`                                               |
-| Setup and overview        | `README.md`                                               |
-| API reference             | `docs/api.md`                                             |
-| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`        |
-| Patients and consent      | `docs/requirements/patients-consent.md`                   |
-| Queue                     | `docs/requirements/appointments-queue.md`                 |
-| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                       |
-| Messages                  | `docs/requirements/employee-messages.md`                  |
-| Architecture and security | `docs/architecture/*.md` (including `security-review.md`) |
-| Decisions                 | `docs/adr/0001`–`0011`                                    |
-| Roadmap                   | `docs/roadmap.md`                                         |
-| Deploy                    | `docs/deployment/render-neon.md`                          |
-| Operations                | `docs/operations/runbook.md`                              |
-| Suntek Ecosystem Arch     | `docs/architecture/suntek-*-architecture.md`              |
-| Integration Contracts     | `docs/architecture/integration-contracts.md`              |
-| Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`   |
+| Topic                     | File                                                                    |
+| ------------------------- | ----------------------------------------------------------------------- |
+| Original requirements     | `docs/healthos-platform-project-spec.json`                              |
+| Rules for contributors    | `AGENTS.md`                                                             |
+| Setup and overview        | `README.md`                                                             |
+| API reference             | `docs/api.md`                                                           |
+| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                      |
+| Patients and consent      | `docs/requirements/patients-consent.md`                                 |
+| Queue                     | `docs/requirements/appointments-queue.md`                               |
+| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                     |
+| Messages                  | `docs/requirements/employee-messages.md`                                |
+| Architecture and security | `docs/architecture/*.md` (including `security-review.md`)               |
+| Decisions                 | `docs/adr/0001`–`0011`                                                  |
+| Roadmap                   | `docs/roadmap.md`                                                       |
+| Deploy                    | `docs/deployment/oracle-cloud.md` (final); `render-neon.md` (temporary) |
+| Operations                | `docs/operations/runbook.md`                                            |
+| Suntek Ecosystem Arch     | `docs/architecture/suntek-*-architecture.md`                            |
+| Integration Contracts     | `docs/architecture/integration-contracts.md`                            |
+| Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`                 |
 
 ## 16. Suntek Ecosystem Restructuring Status (corrected 2026-11-22)
 
@@ -616,11 +632,11 @@ Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
 
 ### Remaining work (2026-11-22)
 
-| Phase                  | What is left                                                                                                                                                                                                                | Waiting on                         |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- |
-| P1 release readiness   | S-6 route review TESTED (PR #20); restore drill on the new database                                                                                                                                                         | new database (drill)               |
-| P7 HRMS gaps           | **done** (PRs #19, #21, #22, #24, #25): claim uploads, department scope, message priority/read status, leave approver per type + ask for information, task review + reminders, temporary shifts in attendance, owner trends | —                                  |
-| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                  | owner approval and provider choice |
+| Phase                  | What is left                                                                                                                                                                                                                                                                         | Waiting on                                   |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| P1 release readiness   | S-6 route review TESTED (PR #20); restore drill on the new database                                                                                                                                                                                                                  | new database (drill)                         |
+| P7 HRMS gaps           | **done** (PRs #19, #21, #22, #24, #25): claim uploads, department scope, message priority/read status, leave approver per type + ask for information, task review + reminders, temporary shifts in attendance, owner trends                                                          | —                                            |
+| P10 production release | kit **done** (`deploy/oracle`, guide `docs/deployment/oracle-cloud.md`, CI `deploy-kit`): local production-like run, backup + restore drill rehearsed. Left: owner creates the VM and DNS, runs the guide, first drill on the real server, then shuts down Render and deletes `demo` | owner (VM, DNS, providers, backup retention) |
 
 Also open: Q-2 (who accepts agreements; default any owner), Q-3 (final agreement text from Suntek),
 a Meta-approved WhatsApp authentication template (P4 go-live), the MSG91 expiry-warning template.

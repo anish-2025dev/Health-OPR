@@ -246,7 +246,8 @@ apps/
     src/patient/           patient website
     src/features/          screens grouped by feature
 docs/                      requirements, architecture, decisions (ADRs), deployment, operations
-render.yaml                Render deployment (API, two websites, Redis)
+deploy/oracle/             final deployment: one Oracle Cloud VM (Docker Compose, Caddy, PostgreSQL, backups)
+render.yaml                temporary Render deployment (API, two websites, Redis)
 docker-compose.yml         PostgreSQL + Redis for local development only
 ```
 
@@ -289,15 +290,15 @@ The ones you'll most likely touch:
 
 ## Deploying
 
-There are two deployments from the same code:
+**Final deployment (owner decision 2026-11-22):** branch `main` on **one Oracle Cloud Always Free
+VM**, with PostgreSQL on the same server and a new, empty database. Everything is in
+[`deploy/oracle`](deploy/oracle) (Docker Compose, Caddy for HTTPS, TLS to the database, nightly
+backups with an encrypted off-server copy, a monthly restore drill). Step-by-step guide:
+**[docs/deployment/oracle-cloud.md](docs/deployment/oracle-cloud.md)**.
 
-- **Demo** (free, fictional data, logins in [DEMO.md](DEMO.md)): branch `demo`, guide
-  [docs/deployment/demo-setup.md](docs/deployment/demo-setup.md).
-- **Pilot** (real hospitals, Render Starter): branch `main`, guide below.
-
-The project deploys to **Render** (API, both websites, Redis) with **Neon** for PostgreSQL. Everything
-Render needs is in [`render.yaml`](render.yaml). The full step-by-step guide, including SMS and WhatsApp
-setup, is in **[docs/deployment/render-neon.md](docs/deployment/render-neon.md)**. Day-to-day
+The current Render + Neon deployment of `main` ([`render.yaml`](render.yaml),
+[docs/deployment/render-neon.md](docs/deployment/render-neon.md)) is **temporary** and will be shut
+down at go-live. The `demo` branch is obsolete and will be deleted. Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 
