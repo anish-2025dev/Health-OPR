@@ -100,3 +100,17 @@ themselves? Finalized payroll is immutable today and Indian record-keeping law m
 retention, so nothing is deleted until the owner confirms with the payroll adviser. (b) Retention for
 insurance/other claim evidence (proposed: 90 days after the decision). (c) Any grace period after full
 repayment before loan documents are deleted (proposed: none).
+
+**2026-11-22 — uploads, follow-up answers:**
+
+- The 90-day rule applies to **uploaded documents only**. Insurance/other claim evidence: deleted
+  **90 days after the decision**. Loan/advance evidence: deleted **after full repayment plus a short
+  dispute window** (30–60 days; 60 proposed).
+- Payroll records: the owner would like a shorter retention, then compressed analytics only, with a
+  reminder and download option before detailed payroll is deleted. Engineering assessment: a payslip
+  row is about 1.9 KB (measured, including its calculation snapshot), so 1,000 employees for a year is
+  about 23 MB and payslip PDFs are generated on demand (not stored). Deleting detailed payroll saves
+  almost no space but may conflict with record-keeping law and blocks re-issuing payslips or answering
+  PF/ESI/tax queries. **Proposed:** keep detailed payroll until the payroll adviser confirms a period;
+  then build an owner setting for that period with a 30-day reminder, a download (payslips + registers)
+  and summary-only analytics afterwards. No period is set until then.
