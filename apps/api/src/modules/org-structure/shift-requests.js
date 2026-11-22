@@ -1,3 +1,4 @@
+import { getPolicy, loadEmployee, recomputeDay } from '../hr-attendance/service.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
@@ -199,11 +200,16 @@ export function shiftRequestsRouter({ db }) {
         updated_at: trx.fn.now(),
       };
 
+      let applyTemporaryShift = null;
       if (body.status === 'approved') {
         if (r.request_type === 'permanent' && r.requested_shift_id) {
           await trx('employees')
             .where({ organization_id: orgId, id: r.employee_id })
             .update({ shift_id: r.requested_shift_id, updated_at: trx.fn.now() });
+        } else if (r.request_type === 'temporary') {
+          // Recalculate attendance already recorded in the window, so late/overtime follow the
+          // temporary shift. Days locked by finalized payroll keep their figures.
+          applyTemporaryShift = r;
         } else if (r.request_type === 'swap' && r.swap_with_employee_id) {
           const swapEmp = await trx('employees')
             .where({ organization_id: orgId, id: r.swap_with_employee_id })
@@ -223,6 +229,23 @@ export function shiftRequestsRouter({ db }) {
       await trx('shift_change_requests')
         .where({ organization_id: orgId, id: req.params.id })
         .update(patch);
+      if (applyTemporaryShift) {
+        const emp = await loadEmployee(trx, orgId, r.employee_id);
+        const policy = await getPolicy(trx, orgId);
+        const days = await trx('attendance_days')
+          .where({ organization_id: orgId, employee_id: r.employee_id })
+          .whereNull('locked_at')
+          .where('work_date', '>=', r.effective_from)
+          .where('work_date', '<=', r.effective_to ?? r.effective_from)
+          .pluck('work_date');
+        for (const workDate of days) {
+          try {
+            await recomputeDay(trx, { organizationId: orgId, emp, workDate, policy });
+          } catch (err) {
+            if (!['DAY_LOCKED', 'PAYROLL_LOCKED'].includes(err.code)) throw err;
+          }
+        }
+      }
 
       await recordAudit(trx, {
         organizationId: orgId,

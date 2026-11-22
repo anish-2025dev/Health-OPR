@@ -271,3 +271,8 @@ manager, own-department manager or `tasks.manage`; never one's own task; a retur
 the assignee an in-app message. An hourly job sends in-app reminders the day before a deadline
 (assignee) and once overdue (assignee + reporting manager), once per task, kind and deadline
 (`task_reminders`). Tasks in review are not counted as overdue.
+
+**P7e (2026-11-22) temporary shifts:** an approved `temporary` shift request applies to attendance on
+its dates (`effectiveFrom`..`effectiveTo`; no end date = that one day; the latest decision wins). Late
+and overtime use that shift, `/me/attendance/today` returns it with `temporary: true`, and approving
+recalculates days already recorded in the window (payroll-locked days are not changed).
