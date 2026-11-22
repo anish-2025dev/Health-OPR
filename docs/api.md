@@ -276,3 +276,8 @@ the assignee an in-app message. An hourly job sends in-app reminders the day bef
 its dates (`effectiveFrom`..`effectiveTo`; no end date = that one day; the latest decision wins). Late
 and overtime use that shift, `/me/attendance/today` returns it with `temporary: true`, and approving
 recalculates days already recorded in the window (payroll-locked days are not changed).
+
+**P7f (2026-11-22) owner dashboard trends:** `GET /analytics/owner?month=` also returns `trends` (six
+months ending with `month`: headcount at month end, joined, left, days present, late days, approved
+leave days, tasks completed, approved net pay in paise) and `payrollAnalytics.byDepartment` (approved
+payroll of the month per department: employees, gross and net in paise).

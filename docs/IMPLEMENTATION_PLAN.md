@@ -163,6 +163,10 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7f owner dashboard trends — TESTED** (branch `suntek/p7f-owner-trends`, no migration): six-month
+trend and payroll by department. Tests: `owner-trends.test.js` (3), web dashboard test extended.
+**P7 is complete** apart from review.
+
 **P7e approved temporary shifts applied to attendance — TESTED** (branch `suntek/p7e-temporary-shifts`,
 no migration, stacked on P7d). Tests: `temporary-shifts.test.js` (5).
 

@@ -214,10 +214,29 @@ describe('owner pages', () => {
             totalGrossPaise: '123456700',
             totalNetPaise: '110000000',
             totalDeductionsPaise: '13456700',
+            byDepartment: [
+              { department: 'Nursing', employees: 7, grossPaise: '70000000', netPaise: '63000050' },
+            ],
           },
+          trends: [
+            {
+              month: '2026-10',
+              headcount: 11,
+              joined: 1,
+              exited: 0,
+              presentDays: 210,
+              lateDays: 7,
+              leaveDays: 4.5,
+              tasksCompleted: 9,
+              netPayPaise: '104500000',
+            },
+          ],
         }),
     });
     expect(await screen.findByText('₹30,000.00')).toBeInTheDocument();
+    expect(screen.getByText('₹6,30,000.50')).toBeInTheDocument(); // Nursing net pay
+    expect(screen.getByText('Last six months')).toBeInTheDocument();
+    expect(screen.getByText('₹10,45,000.00')).toBeInTheDocument(); // October net pay
     expect(screen.getByText('₹12,34,567.00')).toBeInTheDocument();
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
