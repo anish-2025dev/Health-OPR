@@ -65,7 +65,7 @@ function EditForm({ orgId, entitlement: e, onDone }) {
   const id = (k) => `sub-${e.product.code}-${k}`;
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-2"
+      className="mt-3 grid gap-3 rounded-lg bg-ink-50 p-3 sm:grid-cols-2"
       onSubmit={(ev) => {
         ev.preventDefault();
         save.mutate();
@@ -153,14 +153,14 @@ export function ProductsCard({ orgId }) {
       <ErrorMessage error={subs.error} />
       {subs.data && (
         <>
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {subs.data.data.map((e) => (
               <li key={e.product.code} className="py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     <span className="font-medium">{e.product.name}</span>{' '}
-                    <span className="text-xs text-slate-500">{e.product.description}</span>
-                    <span className="block text-xs text-slate-500">
+                    <span className="text-xs text-ink-500">{e.product.description}</span>
+                    <span className="block text-xs text-ink-500">
                       {e.product.status === 'planned'
                         ? 'Planned product: cannot be assigned yet'
                         : `From ${fmt(e.startsAt)} · until ${e.expiresAt ? fmt(e.expiresAt) : 'no end date'}`}
@@ -187,8 +187,8 @@ export function ProductsCard({ orgId }) {
           </ul>
           {subs.data.history.length > 0 && (
             <details className="mt-3 text-sm">
-              <summary className="cursor-pointer text-slate-600">Subscription history</summary>
-              <ul className="mt-2 space-y-1 text-xs text-slate-600">
+              <summary className="cursor-pointer text-ink-600">Subscription history</summary>
+              <ul className="mt-2 space-y-1 text-xs text-ink-600">
                 {subs.data.history.map((h, i) => (
                   <li key={i}>
                     {fmt(h.at)} · {h.product}: {STATUS_LABEL[h.fromStatus ?? 'none']} →{' '}

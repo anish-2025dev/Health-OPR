@@ -104,13 +104,13 @@ export function MarkAttendanceCard() {
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             {t.branch.name}
             {t.shift &&
               ` · ${t.shift.name} ${t.shift.start}–${t.shift.end}${t.shift.temporary ? ' (temporary change)' : ''}`}
           </p>
           <div className="mt-1 flex items-center gap-2">
-            <p className="text-lg font-semibold text-slate-900">Today</p>
+            <p className="text-lg font-semibold text-ink-900">Today</p>
             {t.today ? (
               <StatusBadge status={t.today.status} />
             ) : (
@@ -118,11 +118,11 @@ export function MarkAttendanceCard() {
             )}
           </div>
           {t.today && (
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1 text-sm text-ink-600">
               In <span className="font-mono">{t.today.checkIn ?? '—'}</span> · Out{' '}
               <span className="font-mono">{t.today.checkOut ?? '—'}</span>
               {t.today.isLate && (
-                <span className="text-amber-700"> · {t.today.lateMinutes} min late</span>
+                <span className="text-warning-700"> · {t.today.lateMinutes} min late</span>
               )}
             </p>
           )}
@@ -168,7 +168,7 @@ export function MarkAttendanceCard() {
               confirm.mutate();
             }}
           >
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-ink-700">
               Location verified ({Math.round(challenge.distanceM)} m from the branch). Enter the
               code sent{' '}
               {challenge.channel === 'whatsapp'

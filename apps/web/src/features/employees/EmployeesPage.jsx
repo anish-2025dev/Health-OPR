@@ -85,10 +85,10 @@ export function EmployeesPage() {
         <ErrorMessage error={employees.error} />
         {employees.data && (
           <>
-            <p className="mb-2 text-xs text-slate-500">{employees.data.total} employees</p>
+            <p className="mb-2 text-xs text-ink-500">{employees.data.total} employees</p>
             <div className="overflow-x-auto">
               <table className="min-w-full text-sm">
-                <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                   <tr>
                     <th className="py-2 pr-4">Employee</th>
                     <th className="py-2 pr-4">Department / designation</th>
@@ -98,9 +98,9 @@ export function EmployeesPage() {
                     <th className="py-2 pr-4">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-ink-100">
                   {employees.data.data.map((e) => (
-                    <tr key={e.id} className="hover:bg-slate-50">
+                    <tr key={e.id} className="hover:bg-ink-50">
                       <td className="py-2 pr-4">
                         <Link
                           to={`/employees/${e.id}`}
@@ -108,16 +108,14 @@ export function EmployeesPage() {
                         >
                           {e.fullName}
                         </Link>
-                        <p className="font-mono text-xs text-slate-500">{e.employeeNumber}</p>
+                        <p className="font-mono text-xs text-ink-500">{e.employeeNumber}</p>
                       </td>
-                      <td className="py-2 pr-4 text-slate-700">
+                      <td className="py-2 pr-4 text-ink-700">
                         {e.department?.name ?? '—'}
-                        <p className="text-xs text-slate-500">{e.designation?.name ?? ''}</p>
+                        <p className="text-xs text-ink-500">{e.designation?.name ?? ''}</p>
                       </td>
-                      <td className="py-2 pr-4 text-slate-700">{e.branch.name}</td>
-                      <td className="py-2 pr-4 text-slate-700">
-                        {e.reportingManager?.name ?? '—'}
-                      </td>
+                      <td className="py-2 pr-4 text-ink-700">{e.branch.name}</td>
+                      <td className="py-2 pr-4 text-ink-700">{e.reportingManager?.name ?? '—'}</td>
                       <td className="py-2 pr-4 font-mono text-xs">{e.mobile}</td>
                       <td className="py-2 pr-4">
                         <Badge tone={STATUS_TONE[e.employmentStatus]}>
@@ -128,7 +126,7 @@ export function EmployeesPage() {
                   ))}
                   {employees.data.data.length === 0 && (
                     <tr>
-                      <td colSpan={6} className="py-6 text-center text-slate-500">
+                      <td colSpan={6} className="py-6 text-center text-ink-500">
                         No employees match these filters.
                       </td>
                     </tr>

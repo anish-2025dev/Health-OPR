@@ -288,6 +288,28 @@ The ones you'll most likely touch:
 
 ---
 
+## Theme ("Sunset Arcade")
+
+All colors, fonts and motion live in one file: [`apps/web/src/styles/index.css`](apps/web/src/styles/index.css).
+
+- **Change a color:** edit its `--t-…` value. The `:root` block is the light theme (the default),
+  and `:root[data-theme='dark']` is the dark theme. Every screen picks up the change.
+- **Use roles, not raw colors:** `ink-*` is for text and backgrounds, `brand-*` for links and active
+  items, `success-*`, `warning-*`, `danger-*` and `info-*` for status, and `surface` for cards.
+  `primary`, `accent`, `reward` and `pop` are fixed brand colors. Do not use Tailwind's default palette
+  (no green or blue).
+- **Contrast:** status colors are always paired with an icon or a word. Check any new text color
+  against its background for at least 4.5:1.
+- **Shared components:** buttons, inputs, cards, badges, alerts and the loader are in
+  `apps/web/src/components/ui.jsx`.
+- **Fonts:** Bricolage Grotesque (headings) and Inter (body) ship with the site through
+  `@fontsource-variable`, so there are no outside requests and the security policy is unchanged.
+- **Viewer settings:** the light/dark toggle and **Performance mode** (turns animations off) are
+  stored per browser (`apps/web/src/lib/theme.js`). The system "reduce motion" setting is always
+  respected.
+
+---
+
 ## Deploying
 
 **Final deployment (owner decision 2026-11-22):** branch `main` on **one Oracle Cloud Always Free

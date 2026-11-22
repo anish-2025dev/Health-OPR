@@ -423,6 +423,11 @@ Other building blocks:
 `/clinic/:code` (QR landing; auto-joins; Book, My appointments, Family & privacy tabs),
 `/track/:code`.
 
+**Theme** ("Sunset Arcade", owner request 2026-11-22): violet/coral/sun-yellow tokens in
+`styles/index.css` (no green or blue), light by default with a dark toggle and Performance mode
+(`lib/theme.js`, per browser), self-hosted fonts, neo-brutalist cards and buttons, skeleton loaders.
+Status colors always come with an icon or word. No gamification in clinical, payroll or money flows.
+
 **Platform console** (`platform/PlatformApp.jsx`, served under `/platform` on the staff site):
 sign-in, forced password change, hospital list and onboarding form, hospital detail (usage, owners,
 new link, suspend/reactivate, history).

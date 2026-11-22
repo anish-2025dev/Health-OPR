@@ -47,7 +47,7 @@ export function AuditPage() {
         {rows.length > 0 && (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="py-2 pr-4">When</th>
                   <th className="py-2 pr-4">Who</th>
@@ -55,20 +55,20 @@ export function AuditPage() {
                   <th className="py-2 pr-4">Reason</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {rows.map((e) => (
                   <tr key={e.id}>
-                    <td className="py-2 pr-4 whitespace-nowrap text-slate-600">
+                    <td className="py-2 pr-4 whitespace-nowrap text-ink-600">
                       {formatDateTime(e.createdAt, auth.me.organization.timezone)}
                     </td>
                     <td className="py-2 pr-4">{e.actorName ?? 'System'}</td>
                     <td className="py-2 pr-4">
                       {ACTION_LABELS[e.action] ?? e.action}
                       {e.entityType && (
-                        <span className="text-xs text-slate-400"> · {e.entityType}</span>
+                        <span className="text-xs text-ink-400"> · {e.entityType}</span>
                       )}
                     </td>
-                    <td className="py-2 pr-4 text-slate-600">{e.reason ?? '—'}</td>
+                    <td className="py-2 pr-4 text-ink-600">{e.reason ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

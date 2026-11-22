@@ -64,8 +64,8 @@ export function PhoneChangeCard({ currentPhone }) {
 
   return (
     <Card title="My phone number">
-      <p className="text-sm text-slate-700">
-        {currentPhone} <span className="text-xs text-slate-500">(verified)</span>
+      <p className="text-sm text-ink-700">
+        {currentPhone} <span className="text-xs text-ink-500">(verified)</span>
       </p>
       {verified && <Alert tone="green">Verified. Your number is now {verified}.</Alert>}
       {!open ? (
@@ -93,14 +93,14 @@ export function PhoneChangeCard({ currentPhone }) {
             />
           </Field>
           {!sentTo && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Not verified yet. We&apos;ll send a 6-digit code to the new number. Your current
               number keeps working until the new one is verified.
             </p>
           )}
           {sentTo && (
             <>
-              <p className="text-sm text-slate-700">
+              <p className="text-sm text-ink-700">
                 Code sent to {sentTo}. Verification pending: enter it below.
               </p>
               <Field label="6-digit code" htmlFor="pc-code">
@@ -114,7 +114,7 @@ export function PhoneChangeCard({ currentPhone }) {
                   onChange={(e) => setCode(e.target.value)}
                 />
               </Field>
-              <label className="flex items-start gap-2 text-sm text-slate-700">
+              <label className="flex items-start gap-2 text-sm text-ink-700">
                 <input
                   type="checkbox"
                   className="mt-1"
@@ -123,7 +123,7 @@ export function PhoneChangeCard({ currentPhone }) {
                 />
                 <span>
                   Remove my old number from my profiles.{' '}
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-ink-500">
                     Untick if family members still use the old number to reach the hospital.
                   </span>
                 </span>

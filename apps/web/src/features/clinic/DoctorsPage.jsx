@@ -91,15 +91,15 @@ export function DoctorsPage() {
           {doctors.isPending && <Spinner />}
           <ErrorMessage error={doctors.error} />
           {doctors.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">No doctors yet.</p>
+            <p className="text-sm text-ink-500">No doctors yet.</p>
           )}
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-ink-100">
             {doctors.data?.data.map((d) => (
               <li key={d.id}>
                 <button
                   type="button"
                   onClick={() => (setSelected(d.id), setForm(null))}
-                  className={`w-full rounded-lg px-2 py-2 text-left text-sm ${selected === d.id ? 'bg-brand-50' : 'hover:bg-slate-50'}`}
+                  className={`w-full rounded-lg px-2 py-2 text-left text-sm ${selected === d.id ? 'bg-brand-50' : 'hover:bg-ink-50'}`}
                 >
                   <span className="font-medium">{d.displayName}</span>
                   {d.status !== 'active' && (
@@ -107,7 +107,7 @@ export function DoctorsPage() {
                       <Badge>inactive</Badge>
                     </span>
                   )}
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-ink-500">
                     {d.specialization ?? 'General'} · {d.branch.name} · {d.consultationMinutes} min
                   </span>
                 </button>
@@ -241,7 +241,7 @@ export function DoctorsPage() {
                   )
                 }
               >
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-ink-600">
                   {doctor.specialization ?? 'General'} · {doctor.branch.name} · online booking{' '}
                   {doctor.onlineBookingEnabled
                     ? `up to ${doctor.bookingWindowDays} days ahead`
@@ -253,7 +253,7 @@ export function DoctorsPage() {
             </>
           )}
           {!form && !doctor && (
-            <p className="text-sm text-slate-500">Select a doctor to see their hours.</p>
+            <p className="text-sm text-ink-500">Select a doctor to see their hours.</p>
           )}
         </div>
       </div>
@@ -294,7 +294,7 @@ function ScheduleEditor({ doctor, canManage }) {
       {schedule.isPending && <Spinner />}
       <ErrorMessage error={save.error} />
       {current.length === 0 && !schedule.isPending && (
-        <p className="mb-2 text-sm text-slate-500">No hours set; patients can&apos;t book yet.</p>
+        <p className="mb-2 text-sm text-ink-500">No hours set; patients can&apos;t book yet.</p>
       )}
       <div className="space-y-2">
         {current.map((r, i) => (
@@ -358,7 +358,7 @@ function ScheduleEditor({ doctor, canManage }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-ink-500">
         Columns: day · from · to · slot minutes · patients per slot
       </p>
       {canManage && (
@@ -438,7 +438,7 @@ function TimeOff({ doctor, canManage }) {
             )}
           </li>
         ))}
-        {list.data?.data.length === 0 && <li className="text-slate-500">None planned.</li>}
+        {list.data?.data.length === 0 && <li className="text-ink-500">None planned.</li>}
       </ul>
       {canManage && (
         <form

@@ -131,7 +131,7 @@ export function ImportEmployeesPage() {
       />
       <div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
         <Card title="1. Prepare the file">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-600">
             Use the template, or any sheet whose first row has these column names. Upper/lower case
             and spaces in the headers don&apos;t matter.
           </p>
@@ -139,11 +139,11 @@ export function ImportEmployeesPage() {
             Download template (CSV, opens in Excel)
           </Button>
           <table className="mt-4 w-full text-left text-xs">
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink-100">
               {COLUMNS.map(([c, hint]) => (
                 <tr key={c}>
-                  <td className="py-1.5 pr-3 font-medium text-slate-800">{c}</td>
-                  <td className="py-1.5 text-slate-500">{hint}</td>
+                  <td className="py-1.5 pr-3 font-medium text-ink-800">{c}</td>
+                  <td className="py-1.5 text-ink-500">{hint}</td>
                 </tr>
               ))}
             </tbody>
@@ -151,7 +151,7 @@ export function ImportEmployeesPage() {
         </Card>
         <Card title="2. Upload and check">
           <label className="block text-sm">
-            <span className="font-medium text-slate-700">Excel (.xlsx) or CSV file</span>
+            <span className="font-medium text-ink-700">Excel (.xlsx) or CSV file</span>
             <input
               type="file"
               accept=".xlsx,.csv"
@@ -165,7 +165,7 @@ export function ImportEmployeesPage() {
             </div>
           )}
           {rows && (
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 text-sm text-ink-600">
               {file.name}: <strong>{rows.length}</strong> row(s) found.
             </p>
           )}
@@ -225,7 +225,7 @@ export function ImportEmployeesPage() {
         <Card title="Check results" className="mt-6">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-500 uppercase">
+              <thead className="text-xs text-ink-500 uppercase">
                 <tr>
                   <th className="py-2 pr-3">Row</th>
                   <th className="py-2 pr-3">Name</th>
@@ -233,17 +233,17 @@ export function ImportEmployeesPage() {
                   <th className="py-2">Result</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {result.rows.map((r) => (
                   <tr key={r.line} className="align-top">
-                    <td className="py-2 pr-3 text-slate-500">{r.line}</td>
+                    <td className="py-2 pr-3 text-ink-500">{r.line}</td>
                     <td className="py-2 pr-3">{r.fullName || '—'}</td>
                     <td className="py-2 pr-3">{r.mobile || '—'}</td>
                     <td className="py-2">
                       {r.errors.length === 0 ? (
                         <Badge tone="green">OK</Badge>
                       ) : (
-                        <ul className="list-disc space-y-0.5 pl-4 text-rose-700">
+                        <ul className="list-disc space-y-0.5 pl-4 text-danger-700">
                           {r.errors.map((e) => (
                             <li key={e}>{e}</li>
                           ))}

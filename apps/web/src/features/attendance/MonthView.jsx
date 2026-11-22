@@ -17,7 +17,7 @@ export function MonthPicker({ month, onChange }) {
       >
         ←
       </Button>
-      <span className="min-w-36 text-center text-sm font-medium text-slate-800">
+      <span className="min-w-36 text-center text-sm font-medium text-ink-800">
         {monthLabel(month)}
       </span>
       <Button
@@ -32,10 +32,10 @@ export function MonthPicker({ month, onChange }) {
   );
 }
 
-function Stat({ label, value, tone = 'text-slate-900' }) {
+function Stat({ label, value, tone = 'text-ink-900' }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-4 py-3">
-      <p className="text-xs text-slate-500">{label}</p>
+    <div className="rounded-lg border border-ink-200 bg-surface px-4 py-3">
+      <p className="text-xs text-ink-500">{label}</p>
       <p className={`mt-1 text-xl font-semibold ${tone}`}>{value}</p>
     </div>
   );
@@ -45,13 +45,13 @@ export function MonthSummary({ data }) {
   const s = data.summary;
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
-      <Stat label="Present" value={s.present} tone="text-emerald-700" />
-      <Stat label="Half days" value={s.halfDay} tone="text-amber-700" />
-      <Stat label="Absent" value={s.absent + s.incomplete} tone="text-rose-700" />
+      <Stat label="Present" value={s.present} tone="text-success-700" />
+      <Stat label="Half days" value={s.halfDay} tone="text-warning-700" />
+      <Stat label="Absent" value={s.absent + s.incomplete} tone="text-danger-700" />
       <Stat
         label="Late arrivals"
         value={s.late}
-        tone={s.late ? 'text-amber-700' : 'text-slate-900'}
+        tone={s.late ? 'text-warning-700' : 'text-ink-900'}
       />
       <Stat label="Overtime" value={fmtDuration(s.overtimeMinutes)} />
       <Stat label="Holidays" value={s.holiday} />
@@ -74,7 +74,7 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
         <Card title="Daily log">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="py-2 pr-3">Date</th>
                   <th className="py-2 pr-3">Status</th>
@@ -85,11 +85,11 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                   <th className="py-2 pr-3">OT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {data.days
                   .filter((d) => d.status !== 'not_employed')
                   .map((d) => (
-                    <tr key={d.date} className={d.status === 'upcoming' ? 'text-slate-400' : ''}>
+                    <tr key={d.date} className={d.status === 'upcoming' ? 'text-ink-400' : ''}>
                       <td className="py-1.5 pr-3 whitespace-nowrap">
                         {fmtDate(d.date)}
                         {d.holidayName && <p className="text-xs text-brand-700">{d.holidayName}</p>}
@@ -118,7 +118,7 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                             </span>
                           )}
                           {d.statusSource && d.statusSource !== 'computed' && (
-                            <span className="text-xs text-slate-400" title={d.manualReason ?? ''}>
+                            <span className="text-xs text-ink-400" title={d.manualReason ?? ''}>
                               ({d.statusSource === 'manual' ? 'edited' : 'corrected'})
                             </span>
                           )}
@@ -129,7 +129,11 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                       <td className="py-1.5 pr-3 font-mono text-xs">{d.checkOut ?? '—'}</td>
                       <td className="py-1.5 pr-3">{fmtDuration(d.workedMinutes)}</td>
                       <td className="py-1.5 pr-3">
-                        {d.isLate ? <span className="text-amber-700">{d.lateMinutes}m</span> : '—'}
+                        {d.isLate ? (
+                          <span className="text-warning-700">{d.lateMinutes}m</span>
+                        ) : (
+                          '—'
+                        )}
                       </td>
                       <td className="py-1.5 pr-3">{fmtDuration(d.overtimeMinutes)}</td>
                     </tr>
@@ -142,22 +146,22 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
         <div className="space-y-6">
           <Card title="Late arrivals">
             {penalty && (
-              <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <p className="mb-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-900">
                 {penalty}
               </p>
             )}
-            <p className="mb-2 text-xs text-slate-500">
+            <p className="mb-2 text-xs text-ink-500">
               Grace {data.policy.lateGraceMinutes} min · {data.policy.lateFreePerMonth} free per
               month
             </p>
             {data.lateEntries.length === 0 ? (
-              <p className="text-sm text-slate-500">No late arrivals this month.</p>
+              <p className="text-sm text-ink-500">No late arrivals this month.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-ink-100 text-sm">
                 {data.lateEntries.map((l) => (
                   <li key={l.date} className="flex justify-between py-1.5">
                     <span>{fmtDate(l.date)}</span>
-                    <span className="text-amber-700">
+                    <span className="text-warning-700">
                       {l.checkIn} · {l.lateMinutes} min late
                     </span>
                   </li>
@@ -167,13 +171,13 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
           </Card>
           <Card title="Holidays this month">
             {data.holidays.length === 0 ? (
-              <p className="text-sm text-slate-500">No holidays this month.</p>
+              <p className="text-sm text-ink-500">No holidays this month.</p>
             ) : (
-              <ul className="divide-y divide-slate-100 text-sm">
+              <ul className="divide-y divide-ink-100 text-sm">
                 {data.holidays.map((h) => (
                   <li key={h.date} className="flex justify-between py-1.5">
                     <span>{h.name}</span>
-                    <span className="text-slate-500">{fmtDate(h.date)}</span>
+                    <span className="text-ink-500">{fmtDate(h.date)}</span>
                   </li>
                 ))}
               </ul>

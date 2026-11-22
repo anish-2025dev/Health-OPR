@@ -73,12 +73,12 @@ export function EmployeeLoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <img src="/favicon.svg" alt="" className="h-12 w-12" />
-          <h1 className="text-2xl font-bold text-slate-900">Employee sign-in</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-2xl font-bold text-ink-900">Employee sign-in</h1>
+          <p className="text-sm text-ink-500">
             Use the mobile number registered with your employer
           </p>
         </div>
-        <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="space-y-4 rounded-xl border border-ink-200 bg-surface p-6 shadow-sm">
           {error && <Alert>{error}</Alert>}
           {step === 'mobile' ? (
             <form onSubmit={sendCode} className="space-y-4" noValidate>
@@ -130,14 +130,14 @@ export function EmployeeLoginPage() {
               <div className="flex justify-between text-xs">
                 <button
                   type="button"
-                  className="text-slate-600 hover:underline"
+                  className="text-ink-600 hover:underline"
                   onClick={() => setStep('mobile')}
                 >
                   Change number
                 </button>
                 <button
                   type="button"
-                  className="text-slate-600 hover:underline"
+                  className="text-ink-600 hover:underline"
                   onClick={sendCode}
                   disabled={busy}
                 >
@@ -147,7 +147,7 @@ export function EmployeeLoginPage() {
             </form>
           )}
         </div>
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 text-center text-xs text-ink-500">
           Staff with an email login?{' '}
           <Link to="/login" className="text-brand-700 hover:underline">
             Sign in with email

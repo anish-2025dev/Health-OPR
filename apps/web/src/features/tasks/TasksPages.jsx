@@ -22,7 +22,7 @@ const PRIORITIES = ['low', 'medium', 'high', 'critical'];
 const OPEN = ['pending', 'in_progress', 'on_hold'];
 
 function DeadlineText({ task }) {
-  if (!task.deadline) return <span className="text-slate-400">No deadline</span>;
+  if (!task.deadline) return <span className="text-ink-400">No deadline</span>;
   const d = daysLeft(task.deadline);
   const open = OPEN.includes(task.status);
   let note = '';
@@ -30,7 +30,7 @@ function DeadlineText({ task }) {
   else if (open && d === 0) note = ' · due today';
   else if (open && d > 0 && d <= 3) note = ` · in ${d} day(s)`;
   return (
-    <span className={task.isOverdue ? 'font-medium text-rose-700' : 'text-slate-600'}>
+    <span className={task.isOverdue ? 'font-medium text-danger-700' : 'text-ink-600'}>
       Due {fmtDate(task.deadline)}
       {note}
     </span>
@@ -48,9 +48,9 @@ function StatTiles({ summary }) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
       {tiles.map(([label, value, alert]) => (
-        <div key={label} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <p className="text-xs text-slate-500">{label}</p>
-          <p className={`mt-1 text-2xl font-bold ${alert ? 'text-rose-700' : 'text-slate-900'}`}>
+        <div key={label} className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm">
+          <p className="text-xs text-ink-500">{label}</p>
+          <p className={`mt-1 text-2xl font-bold ${alert ? 'text-danger-700' : 'text-ink-900'}`}>
             {value}
           </p>
         </div>
@@ -79,23 +79,21 @@ function TaskThread({ taskId, commentPath }) {
   const t = detail.data;
   return (
     <div className="space-y-3">
-      {t.description && (
-        <p className="whitespace-pre-line text-sm text-slate-700">{t.description}</p>
-      )}
+      {t.description && <p className="whitespace-pre-line text-sm text-ink-700">{t.description}</p>}
       {t.completionNotes && (
-        <p className="text-sm text-slate-700">
+        <p className="text-sm text-ink-700">
           <span className="font-medium">Completion notes:</span> {t.completionNotes}
         </p>
       )}
       <div>
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Updates</p>
-        {t.comments.length === 0 && <p className="text-sm text-slate-500">No updates yet.</p>}
+        <p className="text-xs font-semibold uppercase tracking-wide text-ink-500">Updates</p>
+        {t.comments.length === 0 && <p className="text-sm text-ink-500">No updates yet.</p>}
         <ul className="mt-1 space-y-1 text-sm">
           {t.comments.map((c) => (
             <li key={c.id}>
               <span className="font-medium">{c.author.name ?? 'Someone'}</span>{' '}
-              <span className="text-xs text-slate-400">{formatDateTime(c.createdAt)}</span>
-              <p className="whitespace-pre-line text-slate-700">{c.body}</p>
+              <span className="text-xs text-ink-400">{formatDateTime(c.createdAt)}</span>
+              <p className="whitespace-pre-line text-ink-700">{c.body}</p>
             </li>
           ))}
         </ul>
@@ -150,11 +148,11 @@ function MyTaskRow({ task }) {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <span className="font-medium text-slate-900">{task.title}</span>
+          <span className="font-medium text-ink-900">{task.title}</span>
           <span className="block text-xs">
             <DeadlineText task={task} />
             {task.assignedBy && (
-              <span className="text-slate-500"> · from {task.assignedBy.fullName}</span>
+              <span className="text-ink-500"> · from {task.assignedBy.fullName}</span>
             )}
           </span>
         </button>
@@ -191,12 +189,12 @@ function MyTaskRow({ task }) {
         </div>
       )}
       {task.status === 'in_review' && (
-        <p className="mt-2 text-xs text-amber-800">
+        <p className="mt-2 text-xs text-warning-800">
           Sent for review. You will be told when it is checked.
         </p>
       )}
       {task.review?.comment && task.status === 'in_progress' && (
-        <p className="mt-2 text-xs text-rose-700">Returned: {task.review.comment}</p>
+        <p className="mt-2 text-xs text-danger-700">Returned: {task.review.comment}</p>
       )}
       {task.status === 'completed' && !task.requiresReview && (
         <div className="mt-2">
@@ -238,7 +236,7 @@ function MyTaskRow({ task }) {
       )}
       <ErrorMessage error={setStatus.error} />
       {open && (
-        <div className="mt-3 rounded-lg bg-slate-50 p-3">
+        <div className="mt-3 rounded-lg bg-ink-50 p-3">
           <TaskThread taskId={task.id} commentPath={`/me/tasks/${task.id}/comments`} />
         </div>
       )}
@@ -302,10 +300,8 @@ export function MyTasksPage() {
             </div>
           }
         >
-          {tasks.data && list.length === 0 && (
-            <p className="text-sm text-slate-500">Nothing here.</p>
-          )}
-          <ul className="divide-y divide-slate-100">
+          {tasks.data && list.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+          <ul className="divide-y divide-ink-100">
             {list.map((t) => (
               <MyTaskRow key={t.id} task={t} />
             ))}
@@ -385,7 +381,7 @@ function CreateTaskForm({ assignees, onDone }) {
           <Field label="Description and instructions" htmlFor="tk-desc">
             <textarea
               id="tk-desc"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
               rows={3}
               value={form.description}
               onChange={set('description')}
@@ -498,8 +494,8 @@ function ManageTaskRow({ task, assignees }) {
           onClick={() => setOpen(!open)}
           aria-expanded={open}
         >
-          <span className="font-medium text-slate-900">{task.title}</span>
-          <span className="block text-xs text-slate-500">
+          <span className="font-medium text-ink-900">{task.title}</span>
+          <span className="block text-xs text-ink-500">
             {task.assignedTo ? task.assignedTo.fullName : 'Unassigned'}
             {task.department && ` · ${task.department.name}`} · <DeadlineText task={task} />
           </span>
@@ -510,9 +506,9 @@ function ManageTaskRow({ task, assignees }) {
         </span>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
+        <div className="mt-3 space-y-3 rounded-lg bg-ink-50 p-3">
           {task.status === 'in_review' && (
-            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+            <div className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm">
               <p>
                 Marked done{task.completionNotes ? `: ${task.completionNotes}` : ''}. Approve it or
                 send it back.
@@ -620,7 +616,7 @@ function ManageTaskRow({ task, assignees }) {
               </div>
             </form>
           ) : (
-            <div className="flex flex-wrap gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap gap-2 text-xs text-ink-500">
               <span>
                 Assigned by {task.assignedBy?.fullName ?? '—'} on {formatDateTime(task.createdAt)}
               </span>
@@ -750,7 +746,7 @@ export function TasksPage() {
                 ))}
               </Select>
             </Field>
-            <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
+            <label className="flex items-end gap-2 pb-2 text-sm text-ink-700">
               <input
                 type="checkbox"
                 checked={Boolean(filters.overdue)}
@@ -763,8 +759,8 @@ export function TasksPage() {
           </div>
           {tasks.isPending && <Spinner />}
           <ErrorMessage error={tasks.error} />
-          {tasks.data?.data.length === 0 && <p className="text-sm text-slate-500">No tasks.</p>}
-          <ul className="divide-y divide-slate-100">
+          {tasks.data?.data.length === 0 && <p className="text-sm text-ink-500">No tasks.</p>}
+          <ul className="divide-y divide-ink-100">
             {tasks.data?.data.map((t) => (
               <ManageTaskRow key={t.id} task={t} assignees={assignees.data ?? []} />
             ))}
@@ -776,7 +772,7 @@ export function TasksPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-slate-500">
+                  <tr className="text-left text-xs text-ink-500">
                     <th className="py-1 pr-3 font-medium">Employee</th>
                     <th className="py-1 pr-3 text-right font-medium">Total</th>
                     <th className="py-1 pr-3 text-right font-medium">Pending</th>
@@ -785,7 +781,7 @@ export function TasksPage() {
                     <th className="py-1 text-right font-medium">Overdue</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-ink-100">
                   {stats.data.workloads.map((w) => (
                     <tr key={w.employeeId ?? 'none'}>
                       <td className="py-1.5 pr-3">{w.employeeName}</td>
@@ -794,7 +790,7 @@ export function TasksPage() {
                       <td className="py-1.5 pr-3 text-right">{w.inProgress}</td>
                       <td className="py-1.5 pr-3 text-right">{w.completed}</td>
                       <td
-                        className={`py-1.5 text-right ${w.overdue ? 'font-medium text-rose-700' : ''}`}
+                        className={`py-1.5 text-right ${w.overdue ? 'font-medium text-danger-700' : ''}`}
                       >
                         {w.overdue}
                       </td>

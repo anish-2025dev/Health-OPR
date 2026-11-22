@@ -8,10 +8,10 @@ import { todayIst } from '@/features/clinic/format';
 /** A headline number. */
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4">
-      <p className="text-xs text-slate-500">{label}</p>
-      <p className="text-2xl font-semibold text-slate-900">{value ?? '—'}</p>
-      {hint && <p className="text-xs text-slate-500">{hint}</p>}
+    <div className="rounded-xl border border-ink-200 bg-surface p-4">
+      <p className="text-xs text-ink-500">{label}</p>
+      <p className="text-2xl font-semibold text-ink-900">{value ?? '—'}</p>
+      {hint && <p className="text-xs text-ink-500">{hint}</p>}
     </div>
   );
 }
@@ -21,7 +21,7 @@ function Stat({ label, value, hint }) {
  * Rows are already a readable table, so no separate legend is needed.
  */
 function BarList({ rows, label, value, format = (v) => v, empty = 'No data for this period.' }) {
-  if (!rows.length) return <p className="text-sm text-slate-500">{empty}</p>;
+  if (!rows.length) return <p className="text-sm text-ink-500">{empty}</p>;
   const max = Math.max(...rows.map(value), 1);
   return (
     <ul className="space-y-2">
@@ -31,14 +31,14 @@ function BarList({ rows, label, value, format = (v) => v, empty = 'No data for t
           className="grid grid-cols-[minmax(7rem,1fr)_3fr_auto] items-center gap-3 text-sm"
           title={`${label(r)}: ${format(value(r))}`}
         >
-          <span className="truncate text-slate-700">{label(r)}</span>
-          <span className="h-3 rounded-r bg-slate-100">
+          <span className="truncate text-ink-700">{label(r)}</span>
+          <span className="h-3 rounded-r bg-ink-100">
             <span
-              className="block h-3 rounded-r bg-brand-600"
+              className="sunset-gradient block h-3 rounded-r"
               style={{ width: `${(value(r) / max) * 100}%`, minWidth: value(r) > 0 ? 4 : 0 }}
             />
           </span>
-          <span className="text-right text-slate-700 tabular-nums">{format(value(r))}</span>
+          <span className="text-right text-ink-700 tabular-nums">{format(value(r))}</span>
         </li>
       ))}
     </ul>
@@ -111,7 +111,7 @@ function Workforce() {
                 empty="No approved leave in this month."
               />
               {d.pendingLeaveRequests > 0 && (
-                <p className="mt-3 text-xs text-slate-500">
+                <p className="mt-3 text-xs text-ink-500">
                   {d.pendingLeaveRequests} leave request(s) waiting for approval.
                 </p>
               )}
@@ -133,7 +133,7 @@ function Workforce() {
               />
             </Card>
           </div>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Figures count attendance days recorded in the app. Days with no record (for example
             someone who never marked attendance) are not counted as absences here.
           </p>
@@ -163,7 +163,7 @@ function Clinic() {
           value={range.from}
           onChange={(e) => e.target.value && setRange({ ...range, from: e.target.value })}
         />
-        <span className="text-sm text-slate-500">to</span>
+        <span className="text-sm text-ink-500">to</span>
         <Input
           aria-label="To"
           type="date"
@@ -232,7 +232,7 @@ function Clinic() {
                 label={(r) => SOURCE_LABEL[r.k] ?? r.k}
                 value={(r) => r.v}
               />
-              <p className="mt-3 text-xs text-slate-500">
+              <p className="mt-3 text-xs text-ink-500">
                 New patients registered:{' '}
                 {Object.entries(d.newPatients)
                   .map(([k, v]) => `${v} at ${k === 'portal' ? 'the patient website' : k}`)

@@ -64,7 +64,7 @@ export function ReceptionPage() {
             <Link
               to={`/queue-display/${doctorId}`}
               target="_blank"
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700"
+              className="rounded-lg border border-ink-300 px-3 py-2 text-sm font-medium text-ink-700"
             >
               Open waiting-room display
             </Link>
@@ -141,10 +141,10 @@ function PatientPicker({ value, onChange, initialPatientId }) {
 
   if (value) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm">
+      <div className="flex items-center justify-between rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-sm">
         <span>
           <span className="font-medium">{value.fullName}</span>{' '}
-          <span className="text-slate-500">{value.patientNumber}</span>
+          <span className="text-ink-500">{value.patientNumber}</span>
         </span>
         <Button size="sm" variant="ghost" onClick={() => onChange(null)}>
           Change
@@ -161,23 +161,23 @@ function PatientPicker({ value, onChange, initialPatientId }) {
         onChange={(e) => setQ(e.target.value)}
       />
       {term.length >= 2 && (
-        <ul className="mt-1 max-h-56 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white text-sm">
+        <ul className="mt-1 max-h-56 divide-y divide-ink-100 overflow-y-auto rounded-lg border border-ink-200 bg-surface text-sm">
           {results.data?.data.map((p) => (
             <li key={p.id}>
               <button
                 type="button"
-                className="w-full px-3 py-2 text-left hover:bg-slate-50"
+                className="w-full px-3 py-2 text-left hover:bg-ink-50"
                 onClick={() => onChange(p)}
               >
-                {p.fullName} <span className="text-xs text-slate-500">{p.patientNumber}</span>
-                <span className="block text-xs text-slate-500">
+                {p.fullName} <span className="text-xs text-ink-500">{p.patientNumber}</span>
+                <span className="block text-xs text-ink-500">
                   {p.contacts.map((c) => c.phone).join(', ')}
                 </span>
               </button>
             </li>
           ))}
           {results.data?.data.length === 0 && (
-            <li className="px-3 py-2 text-slate-500">
+            <li className="px-3 py-2 text-ink-500">
               Not found.{' '}
               <Link className="text-brand-700 underline" to="/patients/new">
                 Register a new patient
@@ -267,10 +267,10 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
           </Alert>
         )}
         <div>
-          <p className="mb-1 text-xs font-medium text-slate-500 uppercase">Appointment slot</p>
+          <p className="mb-1 text-xs font-medium text-ink-500 uppercase">Appointment slot</p>
           {slots.isPending && <Spinner />}
           {slots.data?.slots.length === 0 && slots.data?.timeOff === null && (
-            <p className="text-sm text-slate-500">No consultation hours on this day.</p>
+            <p className="text-sm text-ink-500">No consultation hours on this day.</p>
           )}
           <div className="grid max-h-52 grid-cols-4 gap-1 overflow-y-auto">
             {slots.data?.slots
@@ -283,10 +283,10 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
                   title={`${s.booked}/${s.capacity} booked`}
                   className={`rounded border px-1 py-1 text-xs ${
                     slot?.start === s.start
-                      ? 'border-brand-700 bg-brand-700 text-white'
+                      ? 'border-outline bg-primary text-white'
                       : s.available
-                        ? 'border-slate-300 hover:bg-slate-50'
-                        : 'border-slate-200 bg-slate-100 text-slate-400'
+                        ? 'border-ink-300 hover:bg-ink-50'
+                        : 'border-ink-200 bg-ink-100 text-ink-400'
                   }`}
                 >
                   {s.time}
@@ -294,7 +294,7 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
               ))}
           </div>
           {slot && !slot.available && (
-            <p className="mt-1 text-xs text-amber-700">
+            <p className="mt-1 text-xs text-warning-700">
               This slot is full; booking it will overbook.
             </p>
           )}
@@ -307,8 +307,8 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
           Book appointment
         </Button>
         {isToday && (
-          <div className="space-y-2 border-t border-slate-100 pt-3">
-            <p className="text-xs font-medium text-slate-500 uppercase">Walk-in (now)</p>
+          <div className="space-y-2 border-t border-ink-100 pt-3">
+            <p className="text-xs font-medium text-ink-500 uppercase">Walk-in (now)</p>
             <Select
               aria-label="Priority"
               value={priority}
@@ -395,14 +395,14 @@ function QueueBoard({ doctorId, date }) {
     return (
       <tr
         key={e.id}
-        className={['completed', 'cancelled', 'no_show'].includes(e.status) ? 'text-slate-400' : ''}
+        className={['completed', 'cancelled', 'no_show'].includes(e.status) ? 'text-ink-400' : ''}
       >
         <td className="py-2 pr-3 text-lg font-semibold">{e.token}</td>
         <td className="py-2 pr-3">
           <Link to={`/patients/${e.patient.id}`} className="font-medium text-brand-700">
             {e.patient.fullName}
           </Link>
-          <span className="block text-xs text-slate-500">
+          <span className="block text-xs text-ink-500">
             {e.kind === 'walk_in' ? 'Walk-in' : 'Appointment'}
             {e.priority > 0 && ` · ${PRIORITY[e.priority]}`}
           </span>
@@ -500,18 +500,16 @@ function QueueBoard({ doctorId, date }) {
         <span>Not arrived: {b.counts.booked}</span>
         <span>Done: {b.counts.completed}</span>
         <span>No-show: {b.counts.noShow}</span>
-        <span className="text-slate-500">≈ {b.averageConsultationMinutes} min per patient</span>
+        <span className="text-ink-500">≈ {b.averageConsultationMinutes} min per patient</span>
       </div>
       <ErrorMessage error={act.error || callNext.error || closeDay.error} />
-      {b.entries.length === 0 && (
-        <p className="text-sm text-slate-500">No bookings for this day.</p>
-      )}
+      {b.entries.length === 0 && <p className="text-sm text-ink-500">No bookings for this day.</p>}
       {b.entries.length > 0 && openEntries.length === 0 && (
-        <p className="text-sm text-slate-500">Nobody is waiting.</p>
+        <p className="text-sm text-ink-500">Nobody is waiting.</p>
       )}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
-          <thead className="text-xs text-slate-500 uppercase">
+          <thead className="text-xs text-ink-500 uppercase">
             <tr>
               <th className="py-2 pr-3">Token</th>
               <th className="py-2 pr-3">Patient</th>
@@ -520,17 +518,17 @@ function QueueBoard({ doctorId, date }) {
               <th className="py-2">Actions</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">{openEntries.map(renderRow)}</tbody>
+          <tbody className="divide-y divide-ink-100">{openEntries.map(renderRow)}</tbody>
         </table>
       </div>
       {closedEntries.length > 0 && (
         <details className="mt-4">
-          <summary className="cursor-pointer text-sm text-slate-600">
+          <summary className="cursor-pointer text-sm text-ink-600">
             Done, cancelled and no-shows ({closedEntries.length}): no longer in the queue
           </summary>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <tbody className="divide-y divide-slate-100">{closedEntries.map(renderRow)}</tbody>
+              <tbody className="divide-y divide-ink-100">{closedEntries.map(renderRow)}</tbody>
             </table>
           </div>
         </details>
@@ -552,19 +550,19 @@ export function QueueDisplayPage() {
   const b = board.data;
   const next = b.entries.filter((e) => e.status === 'waiting').slice(0, 6);
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-brand-900 p-8 text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-8 bg-deep p-8 text-white">
       <p className="text-3xl font-semibold">{b.doctor.displayName}</p>
       <div className="text-center">
-        <p className="text-2xl text-brand-50/80">Now serving</p>
+        <p className="text-2xl text-white/80">Now serving</p>
         <p className="text-[10rem] leading-none font-bold">{b.nowServingToken ?? '—'}</p>
       </div>
       <div className="text-center">
-        <p className="text-xl text-brand-50/80">Next</p>
+        <p className="text-xl text-white/80">Next</p>
         <p className="mt-2 flex gap-6 text-5xl font-semibold">
           {next.length ? next.map((e) => <span key={e.id}>{e.token}</span>) : '—'}
         </p>
       </div>
-      <p className="text-sm text-brand-50/70">
+      <p className="text-sm text-white/70">
         Waiting times are approximate. Please stay nearby when your token is close.
       </p>
     </div>
@@ -609,9 +607,9 @@ export function ClinicDashboardPage() {
           ['No-shows', totals.noShow],
           ['Walk-ins', totals.walkIns],
         ].map(([label, n]) => (
-          <div key={label} className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="text-2xl font-semibold text-slate-900">{n}</p>
+          <div key={label} className="rounded-xl border border-ink-200 bg-surface p-4">
+            <p className="text-xs text-ink-500">{label}</p>
+            <p className="text-2xl font-semibold text-ink-900">{n}</p>
           </div>
         ))}
       </div>
@@ -620,7 +618,7 @@ export function ClinicDashboardPage() {
         <ErrorMessage error={summary.error} />
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="text-xs text-slate-500 uppercase">
+            <thead className="text-xs text-ink-500 uppercase">
               <tr>
                 <th className="py-2 pr-3">Doctor</th>
                 <th className="py-2 pr-3">Now serving</th>
@@ -632,7 +630,7 @@ export function ClinicDashboardPage() {
                 <th className="py-2">Avg consult</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink-100">
               {summary.data?.data.map((r) => (
                 <tr key={r.doctor.id}>
                   <td className="py-2 pr-3">
@@ -642,7 +640,7 @@ export function ClinicDashboardPage() {
                     >
                       {r.doctor.displayName}
                     </Link>
-                    <span className="block text-xs text-slate-500">{r.doctor.branchName}</span>
+                    <span className="block text-xs text-ink-500">{r.doctor.branchName}</span>
                   </td>
                   <td className="py-2 pr-3 font-semibold">{r.nowServingToken ?? '—'}</td>
                   <td className="py-2 pr-3">{r.counts.waiting}</td>
@@ -674,22 +672,22 @@ export function TrackPage() {
   });
   const s = status.data;
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-10">
+    <div className="min-h-screen bg-ink-50 px-4 py-10">
       <div className="mx-auto max-w-sm space-y-4">
         {status.isPending && <Spinner />}
         <ErrorMessage error={status.error} />
         {s && (
           <>
             <header className="text-center">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-ink-500">
                 {s.clinic.name} · {s.branch.name}
               </p>
-              <p className="text-base font-medium text-slate-800">{s.doctor.name}</p>
+              <p className="text-base font-medium text-ink-800">{s.doctor.name}</p>
             </header>
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-sm">
-              <p className="text-sm text-slate-500">Your token</p>
+            <div className="rounded-2xl border border-ink-200 bg-surface p-6 text-center shadow-sm">
+              <p className="text-sm text-ink-500">Your token</p>
               <p className="text-7xl font-bold text-brand-700">{s.token}</p>
-              <p className="mt-2 text-sm text-slate-600">
+              <p className="mt-2 text-sm text-ink-600">
                 {new Date(`${s.date}T00:00:00`).toLocaleDateString('en-IN', {
                   weekday: 'short',
                   day: 'numeric',
@@ -703,16 +701,16 @@ export function TrackPage() {
             </div>
             {s.isToday && ['booked', 'waiting', 'called'].includes(s.status) && (
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-white p-3 shadow-sm">
-                  <p className="text-xs text-slate-500">Now serving</p>
+                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                  <p className="text-xs text-ink-500">Now serving</p>
                   <p className="text-2xl font-semibold">{s.nowServingToken ?? '—'}</p>
                 </div>
-                <div className="rounded-xl bg-white p-3 shadow-sm">
-                  <p className="text-xs text-slate-500">Ahead of you</p>
+                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                  <p className="text-xs text-ink-500">Ahead of you</p>
                   <p className="text-2xl font-semibold">{s.ahead}</p>
                 </div>
-                <div className="rounded-xl bg-white p-3 shadow-sm">
-                  <p className="text-xs text-slate-500">Approx. wait</p>
+                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                  <p className="text-xs text-ink-500">Approx. wait</p>
                   <p className="text-lg font-semibold">{waitText(s.estimatedWaitMinutes)}</p>
                 </div>
               </div>
@@ -721,11 +719,11 @@ export function TrackPage() {
               <Alert tone="green">You have been called. Please go to the doctor.</Alert>
             )}
             {!s.isToday && s.status === 'booked' && (
-              <p className="text-center text-sm text-slate-600">
+              <p className="text-center text-sm text-ink-600">
                 Live queue status starts on the day of your visit.
               </p>
             )}
-            <p className="text-center text-xs text-slate-500">
+            <p className="text-center text-xs text-ink-500">
               Waiting times are estimates and can change (emergencies, longer consultations).
               Updated {new Date(s.updatedAt).toLocaleTimeString('en-IN')}.
             </p>

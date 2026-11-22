@@ -34,7 +34,7 @@ function PayrollNav() {
           <Link
             key={l.to}
             to={l.to}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+            className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-50"
           >
             {l.label}
           </Link>
@@ -98,9 +98,9 @@ export function PayrollRunsPage() {
         {runs.isPending && <Spinner />}
         <ErrorMessage error={runs.error} />
         {runs.data?.data.length === 0 && (
-          <p className="text-sm text-slate-500">No payroll runs yet.</p>
+          <p className="text-sm text-ink-500">No payroll runs yet.</p>
         )}
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-ink-100 text-sm">
           {runs.data?.data.map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
               <Link
@@ -110,7 +110,7 @@ export function PayrollRunsPage() {
                 {r.period.label}
                 {r.branchName ? ` · ${r.branchName}` : ''}
               </Link>
-              <span className="flex items-center gap-3 text-slate-600">
+              <span className="flex items-center gap-3 text-ink-600">
                 {r.totals.employees} employees · net {inr(r.totals.net)}
                 <Badge tone={RUN_TONE[r.status]}>{r.status}</Badge>
               </span>
@@ -130,30 +130,30 @@ function ItemLines({ item }) {
   const employer = item.lines.filter((l) => l.kind === 'employer');
   const table = (title, lines) => (
     <div>
-      <p className="mb-1 text-xs font-semibold uppercase text-slate-500">{title}</p>
+      <p className="mb-1 text-xs font-semibold uppercase text-ink-500">{title}</p>
       <ul className="text-sm">
         {lines.map((l, i) => (
           <li key={`${l.code}-${i}`} className="flex justify-between gap-3 py-0.5">
             <span>
               {l.label}
-              {l.detail && <span className="block text-xs text-slate-400">{l.detail}</span>}
+              {l.detail && <span className="block text-xs text-ink-400">{l.detail}</span>}
             </span>
             <span className="font-mono">{inr(l.amount)}</span>
           </li>
         ))}
-        {lines.length === 0 && <li className="text-slate-400">None</li>}
+        {lines.length === 0 && <li className="text-ink-400">None</li>}
       </ul>
     </div>
   );
   return (
-    <div className="grid gap-4 rounded-lg bg-slate-50 p-4 sm:grid-cols-3">
+    <div className="grid gap-4 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
       {table('Earnings', earnings)}
       <div className="space-y-3">
         {table('Deductions', deductions)}
         {employer.length > 0 && table('Employer contributions (not deducted)', employer)}
       </div>
-      <div className="text-sm text-slate-600">
-        <p className="mb-1 text-xs font-semibold uppercase text-slate-500">Attendance used</p>
+      <div className="text-sm text-ink-600">
+        <p className="mb-1 text-xs font-semibold uppercase text-ink-500">Attendance used</p>
         <p>Loss of pay: {item.metrics.lopDays} day(s)</p>
         <p>
           Paid leave: {item.metrics.paidLeaveDays} · unpaid leave: {item.metrics.unpaidLeaveDays}
@@ -328,10 +328,10 @@ export function PayrollRunPage() {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm"
+            className="rounded-xl border border-ink-200 bg-surface px-4 py-3 shadow-sm"
           >
-            <p className="text-xs text-slate-500">{label}</p>
-            <p className="mt-1 text-xl font-bold text-slate-900">{value}</p>
+            <p className="text-xs text-ink-500">{label}</p>
+            <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>
           </div>
         ))}
       </div>
@@ -438,13 +438,13 @@ export function PayrollRunPage() {
 
       {run.adjustments.length > 0 && (
         <Card title="Adjustments" className="mb-6">
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {run.adjustments.map((a) => (
               <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   {a.employeeName} · {a.label} · {a.kind === 'earning' ? '+' : '−'}
                   {inr(a.amount)}
-                  <span className="block text-xs text-slate-500">{a.reason}</span>
+                  <span className="block text-xs text-ink-500">{a.reason}</span>
                 </span>
                 {editable && canManage && (
                   <Button size="sm" variant="ghost" onClick={() => removeAdj.mutate(a.id)}>
@@ -480,10 +480,10 @@ export function PayrollRunPage() {
       )}
 
       <Card title="Employees">
-        {run.items.length === 0 && <p className="text-sm text-slate-500">Not calculated yet.</p>}
+        {run.items.length === 0 && <p className="text-sm text-ink-500">Not calculated yet.</p>}
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
                 {run.status === 'approved' && <th className="py-2 pr-2" />}
                 <th className="py-2 pr-3">Employee</th>
@@ -495,7 +495,7 @@ export function PayrollRunPage() {
                 <th />
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink-100">
               {run.items.map((i) => (
                 <Fragment key={i.id}>
                   <tr>
@@ -523,7 +523,7 @@ export function PayrollRunPage() {
                       >
                         {i.employee.fullName}
                       </button>
-                      <span className="block font-mono text-xs text-slate-500">
+                      <span className="block font-mono text-xs text-ink-500">
                         {i.employee.employeeNumber}
                       </span>
                     </td>
@@ -624,7 +624,7 @@ function StructureForm({ employee, components, current, onDone }) {
           ))}
         </div>
         {percents.length > 0 && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Calculated automatically:{' '}
             {percents
               .map(
@@ -709,7 +709,7 @@ export function SalariesPage() {
         {structures.isPending && <Spinner />}
         <ErrorMessage error={structures.error} />
         <table className="min-w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th className="py-2 pr-3">Employee</th>
               <th className="py-2 pr-3">Fixed earnings / month</th>
@@ -717,12 +717,12 @@ export function SalariesPage() {
               <th />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink-100">
             {structures.data?.data.map((row) => (
               <tr key={row.employee.id}>
                 <td className="py-1.5 pr-3">
                   {row.employee.fullName}{' '}
-                  <span className="font-mono text-xs text-slate-500">
+                  <span className="font-mono text-xs text-ink-500">
                     {row.employee.employeeNumber}
                   </span>
                 </td>
@@ -893,7 +893,7 @@ function ComponentsCard({ components, canManage }) {
       <ErrorMessage error={save.error || toggle.error} />
       {form && (
         <form
-          className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-4"
+          className="mb-4 grid gap-3 rounded-lg border border-ink-200 p-3 sm:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate();
@@ -973,13 +973,13 @@ function ComponentsCard({ components, canManage }) {
           </div>
         </form>
       )}
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-ink-100 text-sm">
         {components.map((c) => (
           <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span className={c.status === 'active' ? '' : 'text-slate-400'}>
+            <span className={c.status === 'active' ? '' : 'text-ink-400'}>
               <span className="font-medium">{c.name}</span>{' '}
               <span className="font-mono text-xs">{c.code}</span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-ink-500">
                 {c.kind} ·{' '}
                 {c.calc === 'fixed'
                   ? 'fixed amount'
@@ -1075,7 +1075,7 @@ function PoliciesCard({ components, canManage }) {
         )
       }
     >
-      <p className="mb-3 text-xs text-slate-500">
+      <p className="mb-3 text-xs text-ink-500">
         Loss of pay for absences and the late penalty from attendance rules are applied
         automatically. Add company rules here, for example a canteen deduction, salary advance
         recovery in instalments, or overtime pay.
@@ -1083,7 +1083,7 @@ function PoliciesCard({ components, canManage }) {
       <ErrorMessage error={q.error || save.error || toggle.error} />
       {form && (
         <form
-          className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-4"
+          className="mb-4 grid gap-3 rounded-lg border border-ink-200 p-3 sm:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate();
@@ -1206,7 +1206,7 @@ function PoliciesCard({ components, canManage }) {
               onChange={set('effectiveFrom')}
             />
           </Field>
-          <p className="sm:col-span-4 text-xs text-slate-500">
+          <p className="sm:col-span-4 text-xs text-ink-500">
             Applies to all employees. Per-employee rules can be added through the API.
           </p>
           <div className="flex gap-2 sm:col-span-4">
@@ -1219,13 +1219,13 @@ function PoliciesCard({ components, canManage }) {
           </div>
         </form>
       )}
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-ink-100 text-sm">
         {q.data?.data.map((p) => (
           <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-            <span className={p.status === 'active' ? '' : 'text-slate-400'}>
+            <span className={p.status === 'active' ? '' : 'text-ink-400'}>
               <span className="font-medium">{p.name}</span>{' '}
               <span className="font-mono text-xs">{p.code}</span> · {p.kind}
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-ink-500">
                 {describe(p)} ·{' '}
                 {p.frequency === 'installments'
                   ? `${p.installments} instalments`
@@ -1240,9 +1240,7 @@ function PoliciesCard({ components, canManage }) {
             )}
           </li>
         ))}
-        {q.data?.data.length === 0 && (
-          <li className="py-2 text-slate-500">No company rules yet.</li>
-        )}
+        {q.data?.data.length === 0 && <li className="py-2 text-ink-500">No company rules yet.</li>}
       </ul>
     </Card>
   );
@@ -1295,8 +1293,8 @@ export function MyPayslipsPage() {
           <Card key={p.id}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <p className="font-semibold text-slate-900">{p.period.label}</p>
-                <p className="text-sm text-slate-600">
+                <p className="font-semibold text-ink-900">{p.period.label}</p>
+                <p className="text-sm text-ink-600">
                   Net pay <span className="font-mono font-semibold">{inr(p.netPay)}</span> · gross{' '}
                   {inr(p.grossEarnings)} · deductions {inr(p.totalDeductions)}
                 </p>

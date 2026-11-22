@@ -83,7 +83,7 @@ export function PatientsPage() {
         {patients.isPending && <Spinner />}
         <ErrorMessage error={patients.error} />
         {patients.data && patients.data.data.length === 0 && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             No patients found. Unregistered people can register at the reception or through the
             clinic QR page.
           </p>
@@ -91,7 +91,7 @@ export function PatientsPage() {
         {patients.data && patients.data.data.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-500 uppercase">
+              <thead className="text-xs text-ink-500 uppercase">
                 <tr>
                   <th className="py-2 pr-4">Patient</th>
                   <th className="py-2 pr-4">Age / gender</th>
@@ -99,25 +99,25 @@ export function PatientsPage() {
                   <th className="py-2 pr-4">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {patients.data.data.map((p) => (
                   <tr key={p.id}>
                     <td className="py-2 pr-4">
                       <Link to={`/patients/${p.id}`} className="font-medium text-brand-700">
                         {p.fullName}
                       </Link>
-                      <p className="text-xs text-slate-500">{p.patientNumber}</p>
+                      <p className="text-xs text-ink-500">{p.patientNumber}</p>
                     </td>
-                    <td className="py-2 pr-4 text-slate-600">
+                    <td className="py-2 pr-4 text-ink-600">
                       {age(p.dateOfBirth) ?? '—'} {p.gender ? `· ${GENDER_LABEL[p.gender]}` : ''}
                     </td>
-                    <td className="py-2 pr-4 text-slate-600">
+                    <td className="py-2 pr-4 text-ink-600">
                       {p.contacts
                         .filter((c) => c.authorizationStatus !== 'revoked')
                         .map((c) => (
                           <span key={c.linkId} className="block">
                             {c.phone}{' '}
-                            <span className="text-xs text-slate-400">
+                            <span className="text-xs text-ink-400">
                               ({RELATIONSHIP_LABEL[c.relationship]})
                             </span>
                           </span>
@@ -283,7 +283,7 @@ export function RegisterPatientPage() {
               <summary className="cursor-pointer text-brand-700">
                 Privacy notice {notice.version} — read with the patient
               </summary>
-              <p className="mt-2 whitespace-pre-wrap text-slate-600">{notice.content}</p>
+              <p className="mt-2 whitespace-pre-wrap text-ink-600">{notice.content}</p>
             </details>
           )}
           <div className="space-y-3 text-sm">
@@ -292,7 +292,7 @@ export function RegisterPatientPage() {
               checked={form.privacyNoticeAcknowledged}
               onChange={set('privacyNoticeAcknowledged')}
             />
-            <p className="pt-2 text-xs font-medium text-slate-500 uppercase">
+            <p className="pt-2 text-xs font-medium text-ink-500 uppercase">
               Patient agrees to receive (each optional)
             </p>
             <Check
@@ -443,7 +443,7 @@ export function PatientDetailPage() {
             {p.status === 'active' && auth.can('appointments.manage') && (
               <Link
                 to={`/reception?patientId=${p.id}`}
-                className="rounded-lg bg-brand-700 px-3 py-2 text-sm font-medium text-white"
+                className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white"
               >
                 Book / walk-in
               </Link>
@@ -470,17 +470,17 @@ export function PatientDetailPage() {
       <div className="mt-4 grid gap-6 lg:grid-cols-2">
         <Card title="Details">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-slate-500">Date of birth</dt>
+            <dt className="text-ink-500">Date of birth</dt>
             <dd>{formatDate(p.dateOfBirth)}</dd>
             {p.email !== undefined && (
               <>
-                <dt className="text-slate-500">Email</dt>
+                <dt className="text-ink-500">Email</dt>
                 <dd>{p.email ?? '—'}</dd>
-                <dt className="text-slate-500">Address</dt>
+                <dt className="text-ink-500">Address</dt>
                 <dd>{p.address ?? '—'}</dd>
               </>
             )}
-            <dt className="text-slate-500">Registered</dt>
+            <dt className="text-ink-500">Registered</dt>
             <dd>
               {formatDate(p.createdAt)} via {p.registrationSource}
               {p.registeredBranch ? ` · ${p.registeredBranch.name}` : ''}
@@ -494,7 +494,7 @@ export function PatientDetailPage() {
               <li key={c.linkId} className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-medium">{c.phone}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-500">
                     {RELATIONSHIP_LABEL[c.relationship]} · added via {c.createdVia}
                     {c.phoneVerified ? ' · phone verified by OTP' : ''}
                   </p>
@@ -530,7 +530,7 @@ export function PatientDetailPage() {
           </ul>
           {canManage && p.status === 'active' && (
             <form
-              className="mt-4 grid gap-2 border-t border-slate-100 pt-4 sm:grid-cols-[1fr_1fr_auto]"
+              className="mt-4 grid gap-2 border-t border-ink-100 pt-4 sm:grid-cols-[1fr_1fr_auto]"
               onSubmit={(e) => {
                 e.preventDefault();
                 call.mutate(
@@ -574,7 +574,7 @@ export function PatientDetailPage() {
                 <span>
                   {CONSENT_LABEL[purpose]}
                   {c.capturedAt && (
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-ink-500">
                       {formatDate(c.capturedAt)} via {c.channel}
                       {c.noticeVersion ? ` · notice ${c.noticeVersion}` : ''}
                     </span>
@@ -607,7 +607,7 @@ export function PatientDetailPage() {
             ))}
           </ul>
           {history.data && history.data.data.length > 0 && (
-            <details className="mt-4 text-xs text-slate-600">
+            <details className="mt-4 text-xs text-ink-600">
               <summary className="cursor-pointer">
                 Consent history ({history.data.data.length})
               </summary>
@@ -630,7 +630,7 @@ export function PatientDetailPage() {
         {auth.can('appointments.read') && <Visits patientId={p.id} />}
         {canManage && (
           <Card title="Privacy request">
-            <p className="mb-3 text-sm text-slate-600">
+            <p className="mb-3 text-sm text-ink-600">
               Record a request from the patient (access, correction, erasure, grievance or
               nomination). An admin handles it under Privacy.
             </p>
@@ -688,13 +688,13 @@ function Visits({ patientId }) {
     <Card title="Visits">
       <ErrorMessage error={visits.error} />
       {visits.isPending && <Spinner />}
-      {visits.data?.data.length === 0 && <p className="text-sm text-slate-500">No visits yet.</p>}
-      <ul className="divide-y divide-slate-100 text-sm">
+      {visits.data?.data.length === 0 && <p className="text-sm text-ink-500">No visits yet.</p>}
+      <ul className="divide-y divide-ink-100 text-sm">
         {visits.data?.data.map((v) => (
           <li key={v.id} className="flex items-center justify-between gap-2 py-2">
             <span>
               {formatDate(v.date)} · {v.doctorName}
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-ink-500">
                 Token {v.token} · {v.kind === 'walk_in' ? 'walk-in' : 'appointment'} ·{' '}
                 {v.branchName}
               </span>

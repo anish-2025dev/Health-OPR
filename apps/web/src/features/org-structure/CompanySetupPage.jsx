@@ -54,10 +54,10 @@ function NamedList({ resource, title, placeholder }) {
       </form>
       <ErrorMessage error={add.error || toggle.error || list.error} />
       {list.isPending && <Spinner />}
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-ink-100">
         {list.data?.data.map((item) => (
           <li key={item.id} className="flex items-center justify-between py-2 text-sm">
-            <span className={item.status === 'active' ? 'text-slate-800' : 'text-slate-400'}>
+            <span className={item.status === 'active' ? 'text-ink-800' : 'text-ink-400'}>
               {item.name}
             </span>
             <span className="flex items-center gap-2">
@@ -68,7 +68,7 @@ function NamedList({ resource, title, placeholder }) {
             </span>
           </li>
         ))}
-        {list.data?.data.length === 0 && <li className="py-2 text-sm text-slate-500">None yet.</li>}
+        {list.data?.data.length === 0 && <li className="py-2 text-sm text-ink-500">None yet.</li>}
       </ul>
     </Card>
   );
@@ -133,18 +133,18 @@ function Shifts() {
         </div>
       </form>
       <ErrorMessage error={add.error || list.error} />
-      <ul className="divide-y divide-slate-100">
+      <ul className="divide-y divide-ink-100">
         {list.data?.data.map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
-            <span className="font-medium text-slate-800">{s.name}</span>
-            <span className="text-slate-600">
+            <span className="font-medium text-ink-800">{s.name}</span>
+            <span className="text-ink-600">
               {s.startTime}–{s.endTime}
               {s.overnight && ' (overnight)'} · break {s.breakMinutes} min · work{' '}
               {fmtMinutes(s.workMinutes)}
             </span>
           </li>
         ))}
-        {list.data?.data.length === 0 && <li className="py-2 text-sm text-slate-500">None yet.</li>}
+        {list.data?.data.length === 0 && <li className="py-2 text-sm text-ink-500">None yet.</li>}
       </ul>
     </Card>
   );

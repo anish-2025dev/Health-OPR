@@ -43,7 +43,7 @@ const isHttpsUrl = (value) => {
 const typeLabel = (c) =>
   c.claimType === 'other' && c.claimTypeLabel ? c.claimTypeLabel : CLAIM_TYPES[c.claimType];
 
-const textarea = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm';
+const textarea = 'w-full rounded-lg border border-ink-300 px-3 py-2 text-sm';
 
 const EMPTY = {
   claimType: 'salary_advance',
@@ -271,7 +271,7 @@ function NewClaimForm({ onDone }) {
 
 function AmountLine({ claim }) {
   return (
-    <span className="block text-xs text-slate-500">
+    <span className="block text-xs text-ink-500">
       Requested {inrPaise(claim.requestedAmount)}
       {claim.approvedAmount && ` · approved ${inrPaise(claim.approvedAmount)}`}
       {claim.status === 'approved' &&
@@ -299,15 +299,15 @@ export function MyClaimsPage() {
           {claims.isPending && <Spinner />}
           <ErrorMessage error={claims.error} />
           {claims.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">No requests yet.</p>
+            <p className="text-sm text-ink-500">No requests yet.</p>
           )}
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {claims.data?.data.map((c) => (
               <li key={c.id} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <span className="min-w-0">
                   <span className="font-medium">{typeLabel(c)}</span> ·{' '}
                   {fmtDate(c.createdAt.slice(0, 10))}
-                  <span className="block text-slate-600">{c.purpose}</span>
+                  <span className="block text-ink-600">{c.purpose}</span>
                   <AmountLine claim={c} />
                   <PaymentLine claim={c} />
                   <ClaimFiles
@@ -316,7 +316,7 @@ export function MyClaimsPage() {
                     canEdit={c.status === 'pending'}
                   />
                   {c.decidedBy && (
-                    <span className="block text-xs text-slate-500">
+                    <span className="block text-xs text-ink-500">
                       {c.status === 'approved' ? 'Approved' : 'Decided'} by {c.decidedBy.fullName}
                       {c.decisionComment && `: ${c.decisionComment}`}
                     </span>
@@ -496,7 +496,7 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
           aria-expanded={open}
         >
           <span className="font-medium">{claim.employee.fullName}</span>{' '}
-          <span className="text-xs text-slate-500">
+          <span className="text-xs text-ink-500">
             {claim.employee.employeeNumber}
             {claim.employee.department && ` · ${claim.employee.department}`}
           </span>
@@ -512,39 +512,39 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
         </span>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
+        <div className="mt-3 space-y-3 rounded-lg bg-ink-50 p-3">
           <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
             <div>
-              <dt className="inline text-slate-500">Submitted: </dt>
+              <dt className="inline text-ink-500">Submitted: </dt>
               <dd className="inline">{formatDateTime(claim.createdAt)}</dd>
             </div>
             {claim.requestedDate && (
               <div>
-                <dt className="inline text-slate-500">Needed by: </dt>
+                <dt className="inline text-ink-500">Needed by: </dt>
                 <dd className="inline">{fmtDate(claim.requestedDate)}</dd>
               </div>
             )}
             {claim.durationMonths && (
               <div>
-                <dt className="inline text-slate-500">Duration: </dt>
+                <dt className="inline text-ink-500">Duration: </dt>
                 <dd className="inline">{claim.durationMonths} month(s)</dd>
               </div>
             )}
             {claim.repaymentNotes && (
               <div>
-                <dt className="inline text-slate-500">Proposed repayment: </dt>
+                <dt className="inline text-ink-500">Proposed repayment: </dt>
                 <dd className="inline">{claim.repaymentNotes}</dd>
               </div>
             )}
             {claim.additionalComments && (
               <div className="sm:col-span-2">
-                <dt className="inline text-slate-500">Comments: </dt>
+                <dt className="inline text-ink-500">Comments: </dt>
                 <dd className="inline">{claim.additionalComments}</dd>
               </div>
             )}
             {claim.supportingDocumentUrl && (
               <div className="sm:col-span-2">
-                <dt className="inline text-slate-500">Document: </dt>
+                <dt className="inline text-ink-500">Document: </dt>
                 <dd className="inline">
                   {/* Only https links are clickable; anything else (older data) is shown as text. */}
                   {!isHttpsUrl(claim.supportingDocumentUrl) ? (
@@ -566,7 +566,7 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
             )}
             {claim.decidedBy && (
               <div className="sm:col-span-2">
-                <dt className="inline text-slate-500">Decided by: </dt>
+                <dt className="inline text-ink-500">Decided by: </dt>
                 <dd className="inline">
                   {claim.decidedBy.fullName} on {formatDateTime(claim.decidedAt)}
                   {claim.decisionComment && ` — ${claim.decisionComment}`}
@@ -583,7 +583,7 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
             />
           )}
           {canManage && claim.status === 'pending' && isLoan && !isHr && (
-            <p className="text-xs text-slate-500">Loans and salary advances are decided by HR.</p>
+            <p className="text-xs text-ink-500">Loans and salary advances are decided by HR.</p>
           )}
           {canManage && owes && <RepayForm claim={claim} />}
         </div>
@@ -599,7 +599,7 @@ function StatsTable({ title, columns, rows }) {
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="text-left text-xs text-slate-500">
+            <tr className="text-left text-xs text-ink-500">
               {columns.map(([label], i) => (
                 <th key={label} className={`py-1 pr-3 font-medium ${i ? 'text-right' : ''}`}>
                   {label}
@@ -607,7 +607,7 @@ function StatsTable({ title, columns, rows }) {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink-100">
             {rows.map((r, idx) => (
               <tr key={idx}>
                 {columns.map(([label, get], i) => (
@@ -668,10 +668,10 @@ export function ClaimsAdminPage() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+                className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm"
               >
-                <p className="text-xs text-slate-500">{label}</p>
-                <p className="mt-1 text-xl font-bold text-slate-900">{value}</p>
+                <p className="text-xs text-ink-500">{label}</p>
+                <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>
               </div>
             ))}
           </div>
@@ -703,8 +703,8 @@ export function ClaimsAdminPage() {
           </div>
           {list.isPending && <Spinner />}
           <ErrorMessage error={list.error} />
-          {list.data?.data.length === 0 && <p className="text-sm text-slate-500">No requests.</p>}
-          <ul className="divide-y divide-slate-100">
+          {list.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
+          <ul className="divide-y divide-ink-100">
             {list.data?.data.map((c) => (
               <ClaimRow
                 key={c.id}

@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
@@ -70,22 +71,25 @@ function Provider({ children }) {
 function Shell({ children }) {
   const p = usePlatform();
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-brand-900 text-white">
+    <div className="min-h-screen bg-ink-50">
+      <header className="sticky top-0 z-20 border-b-2 border-outline bg-deep/95 text-white backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Link to="/platform" className="flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="text-sm font-semibold">HealthOS · Platform console</span>
+            <span className="font-display text-base font-extrabold">
+              HealthOS · Platform console
+            </span>
           </Link>
           {p.status === 'authenticated' && (
             <div className="flex items-center gap-3 text-sm">
-              <Link to="/platform" className="text-brand-50/90 hover:text-white">
+              <Link to="/platform" className="text-white/90 hover:text-white">
                 Hospitals
               </Link>
-              <Link to="/platform/agreements" className="text-brand-50/90 hover:text-white">
+              <Link to="/platform/agreements" className="text-white/90 hover:text-white">
                 Agreements
               </Link>
-              <span className="hidden text-brand-50/80 sm:inline">{p.me.fullName}</span>
+              <span className="hidden text-white/80 sm:inline">{p.me.fullName}</span>
+              <ThemeToggle tone="onDark" />
               <Button size="sm" variant="secondary" onClick={() => p.signOut()}>
                 Sign out
               </Button>
@@ -93,7 +97,7 @@ function Shell({ children }) {
           )}
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <main className="page-enter mx-auto max-w-6xl px-6 py-8">{children}</main>
     </div>
   );
 }
@@ -107,7 +111,7 @@ function SignIn() {
   return (
     <div className="mx-auto max-w-sm">
       <Card title="Platform console sign-in">
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-ink-600">
           For the HealthOS operations team only. Hospital staff sign in on the main login page.
         </p>
         <ErrorMessage error={error} />
@@ -165,7 +169,7 @@ function ChangePassword() {
   return (
     <div className="mx-auto max-w-sm">
       <Card title="Set your own password">
-        <p className="mb-3 text-sm text-slate-600">
+        <p className="mb-3 text-sm text-ink-600">
           Replace the temporary password before continuing (at least 12 characters).
         </p>
         <ErrorMessage error={save.error} />
@@ -230,7 +234,7 @@ function CopyLink({ url, expiresAt }) {
           {copied ? 'Copied' : 'Copy link'}
         </Button>
         <a
-          className="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-700"
+          className="rounded-lg border border-ink-300 bg-surface px-2.5 py-1 text-xs font-medium text-ink-700"
           href={`https://wa.me/?text=${encodeURIComponent(`Your HealthOS account is ready. Set your password here (link works once): ${url}`)}`}
           target="_blank"
           rel="noreferrer"
@@ -371,12 +375,12 @@ function Hospitals() {
         {list.isPending && <Spinner />}
         <ErrorMessage error={list.error} />
         {rows.length === 0 && list.data && (
-          <p className="text-sm text-slate-500">No hospitals yet.</p>
+          <p className="text-sm text-ink-500">No hospitals yet.</p>
         )}
         {rows.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-500 uppercase">
+              <thead className="text-xs text-ink-500 uppercase">
                 <tr>
                   <th className="py-2 pr-4">Hospital</th>
                   <th className="py-2 pr-4">Owner</th>
@@ -388,7 +392,7 @@ function Hospitals() {
                   <th className="py-2">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {rows.map((o) => (
                   <tr key={o.id}>
                     <td className="py-2 pr-4">
@@ -398,14 +402,16 @@ function Hospitals() {
                       >
                         {o.name}
                       </Link>
-                      <span className="block font-mono text-xs text-slate-500">{o.code}</span>
+                      <span className="block font-mono text-xs text-ink-500">{o.code}</span>
                     </td>
                     <td className="py-2 pr-4">
                       {o.owners.map((w) => (
                         <span key={w.id} className="block">
                           {w.fullName}
                           {!w.activated && (
-                            <span className="ml-1 text-xs text-amber-700">(link not used yet)</span>
+                            <span className="ml-1 text-xs text-warning-700">
+                              (link not used yet)
+                            </span>
                           )}
                         </span>
                       ))}
@@ -502,7 +508,7 @@ function Hospital() {
           <dl className="grid grid-cols-2 gap-4">
             {Object.entries(o.counts).map(([k, v]) => (
               <div key={k}>
-                <dt className="text-xs text-slate-500 capitalize">{k}</dt>
+                <dt className="text-xs text-ink-500 capitalize">{k}</dt>
                 <dd className="text-2xl font-semibold">{v}</dd>
               </div>
             ))}
@@ -514,7 +520,7 @@ function Hospital() {
               <li key={w.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
                   <span className="font-medium">{w.fullName}</span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-ink-500">
                     {w.email} ·{' '}
                     {w.activated
                       ? `last sign-in ${fmt(w.lastLoginAt)}`
@@ -532,14 +538,14 @@ function Hospital() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-ink-500">
             A new link also helps an owner who forgot their password. Owners add their own admins
             and staff inside the hospital.
           </p>
         </Card>
         <ProductsCard orgId={id} />
         <Card title="Employee sign-in codes">
-          <p className="text-sm text-slate-700">
+          <p className="text-sm text-ink-700">
             Codes go on WhatsApp from the Suntek number. SMS fallback is{' '}
             <strong>{o.otpSmsFallback ? 'on' : 'off'}</strong>: when on, a code WhatsApp cannot
             deliver is sent by SMS. The owner can change this too.
@@ -560,7 +566,7 @@ function Hospital() {
           </Button>
         </Card>
         <Card title="History" className="lg:col-span-2">
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {o.history.map((h) => (
               <li key={`${h.action}-${h.at}`} className="py-2">
                 {new Date(h.at).toLocaleString('en-IN')} ·{' '}

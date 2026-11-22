@@ -1,3 +1,4 @@
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, Route, Routes, useNavigate, useParams } from 'react-router';
@@ -71,22 +72,27 @@ function PatientAuthProvider({ children }) {
 function Shell({ children }) {
   const auth = usePatientAuth();
   return (
-    <div className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-2xl items-center justify-between px-4 py-3">
-          <Link to="/" className="flex items-center gap-2">
+    <div className="min-h-screen bg-ink-50">
+      <header className="sticky top-0 z-20 border-b-2 border-outline bg-surface/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
+          <Link to="/" className="flex min-h-11 items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="text-sm font-semibold text-brand-900">HealthOS · Patients</span>
+            <span className="font-display text-base font-extrabold text-ink-900">
+              HealthOS · Patients
+            </span>
           </Link>
-          {auth.status === 'authenticated' && (
-            <Button size="sm" variant="ghost" onClick={() => auth.signOut()}>
-              Sign out
-            </Button>
-          )}
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            {auth.status === 'authenticated' && (
+              <Button size="sm" variant="ghost" onClick={() => auth.signOut()}>
+                Sign out
+              </Button>
+            )}
+          </div>
         </div>
       </header>
-      <main className="mx-auto max-w-2xl space-y-4 px-4 py-6">{children}</main>
-      <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-xs text-slate-500">
+      <main className="page-enter mx-auto max-w-2xl space-y-5 px-4 py-6">{children}</main>
+      <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-xs text-ink-500">
         Messages from hospitals never include medical details. Waiting times are estimates.
       </footer>
     </div>
@@ -125,7 +131,7 @@ function SignIn({ title = 'Sign in with your phone number' }) {
   };
   return (
     <Card title={title}>
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-600">
         We&apos;ll send a 6-digit code by SMS. You stay signed in on this device afterwards.
       </p>
       <ErrorMessage error={error} />
@@ -196,25 +202,25 @@ function HomePage() {
         {me.isPending && <Spinner />}
         <ErrorMessage error={me.error} />
         {me.data?.clinics.length === 0 && (
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-ink-600">
             You haven&apos;t added a hospital yet. Scan the QR code at the reception or enter the
             hospital code below.
           </p>
         )}
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-ink-100">
           {me.data?.clinics.map((c) => (
             <li key={c.code}>
               <Link
                 to={`/clinic/${c.code}`}
                 className="flex items-center justify-between py-3 text-sm"
               >
-                <span className="font-medium text-slate-900">{c.name}</span>
+                <span className="font-medium text-ink-900">{c.name}</span>
                 <span className="text-brand-700">Open →</span>
               </Link>
             </li>
           ))}
         </ul>
-        {me.data && <p className="mt-2 text-xs text-slate-500">Signed in as {me.data.phone}</p>}
+        {me.data && <p className="mt-2 text-xs text-ink-500">Signed in as {me.data.phone}</p>}
       </Card>
       {me.data && <PhoneChangeCard currentPhone={me.data.phone} />}
       <Card title="Add a hospital">
@@ -237,7 +243,7 @@ function HomePage() {
             Add
           </Button>
         </form>
-        <p className="mt-2 text-xs text-slate-500">You need the code only once per hospital.</p>
+        <p className="mt-2 text-xs text-ink-500">You need the code only once per hospital.</p>
       </Card>
     </>
   );
@@ -277,8 +283,8 @@ function ClinicPage() {
   return (
     <>
       <div className="text-center">
-        <h1 className="text-xl font-bold text-slate-900">{c.organization.name}</h1>
-        <p className="text-sm text-slate-600">{c.branches.map((b) => b.name).join(' · ')}</p>
+        <h1 className="text-xl font-bold text-ink-900">{c.organization.name}</h1>
+        <p className="text-sm text-ink-600">{c.branches.map((b) => b.name).join(' · ')}</p>
       </div>
       {!c.privacyNotice && (
         <Alert tone="amber">Online services are not open yet. Please ask at the reception.</Alert>
@@ -368,7 +374,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
   if (bookable.length === 0) {
     return (
       <Card title="Book an appointment">
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-ink-600">
           First add your profile (and family members) under Family &amp; privacy.
         </p>
         <Button className="mt-3" onClick={goFamily}>
@@ -391,7 +397,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
           </Select>
         </Field>
         {profiles.some((p) => p.authorizationStatus === 'pending') && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Family members awaiting the hospital&apos;s check can be booked after their next visit.
           </p>
         )}
@@ -410,7 +416,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
           </Select>
         </Field>
         {doctors.data?.data.length === 0 && (
-          <p className="text-sm text-slate-500">Online booking isn&apos;t available right now.</p>
+          <p className="text-sm text-ink-500">Online booking isn&apos;t available right now.</p>
         )}
         <Field label="Date" htmlFor="bdate">
           <Input
@@ -423,7 +429,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
         </Field>
         {slots.isPending && doctor && <Spinner />}
         {slots.data && slots.data.slots.length === 0 && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             {slots.data.open === false
               ? 'This date is not open for booking.'
               : 'No free times on this date.'}
@@ -437,7 +443,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
                 key={s.start}
                 type="button"
                 onClick={() => setSlot(s)}
-                className={`rounded border px-1 py-2 text-xs ${slot?.start === s.start ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white'}`}
+                className={`rounded border px-1 py-2 text-xs ${slot?.start === s.start ? 'border-outline bg-primary text-white' : 'border-ink-300 bg-surface'}`}
               >
                 {timeOf(s.start)}
               </button>
@@ -466,10 +472,8 @@ function Appointments({ base, code }) {
     <Card title="My appointments">
       {list.isPending && <Spinner />}
       <ErrorMessage error={list.error || cancel.error} />
-      {list.data?.data.length === 0 && (
-        <p className="text-sm text-slate-500">No appointments yet.</p>
-      )}
-      <ul className="divide-y divide-slate-100">
+      {list.data?.data.length === 0 && <p className="text-sm text-ink-500">No appointments yet.</p>}
+      <ul className="divide-y divide-ink-100">
         {list.data?.data.map((a) => {
           const [label, tone] = QUEUE_STATUS[a.queueStatus ?? 'booked'];
           const upcoming = ['booked', 'checked_in'].includes(a.status);
@@ -485,10 +489,10 @@ function Appointments({ base, code }) {
                     })}{' '}
                     · {timeOf(a.slotStart)}
                   </p>
-                  <p className="text-slate-600">
+                  <p className="text-ink-600">
                     {a.patient.fullName} · {a.doctor}
                   </p>
-                  {a.token && upcoming && <p className="text-slate-600">Token {a.token}</p>}
+                  {a.token && upcoming && <p className="text-ink-600">Token {a.token}</p>}
                 </div>
                 <Badge tone={tone}>{a.status === 'cancelled' ? 'Cancelled' : label}</Badge>
               </div>
@@ -496,7 +500,7 @@ function Appointments({ base, code }) {
                 <div className="mt-2 flex gap-2">
                   <Link
                     to={`/track/${a.trackingCode}`}
-                    className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white"
+                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
                   >
                     Track live queue
                   </Link>
@@ -591,18 +595,18 @@ function Family({ base, code, clinic, me }) {
       <Card title={`Profiles on ${me.phone}`}>
         <ErrorMessage error={consent.error} />
         {privacy.isSuccess && <Alert tone="green">Your request was sent to the hospital.</Alert>}
-        {patients.length === 0 && <p className="text-sm text-slate-500">No profiles yet.</p>}
-        <ul className="divide-y divide-slate-100">
+        {patients.length === 0 && <p className="text-sm text-ink-500">No profiles yet.</p>}
+        <ul className="divide-y divide-ink-100">
           {patients.map((p) => (
             <li key={p.id} className="py-3 text-sm">
               <div className="flex items-center justify-between gap-2">
                 <span>
                   <span className="font-medium">{p.fullName}</span>{' '}
-                  <span className="text-slate-500">
+                  <span className="text-ink-500">
                     ({p.relationship === 'self' ? 'Me' : RELATIONSHIP_LABEL[p.relationship]})
                   </span>
                   {p.patientNumber && (
-                    <span className="block text-xs text-slate-500">{p.patientNumber}</span>
+                    <span className="block text-xs text-ink-500">{p.patientNumber}</span>
                   )}
                 </span>
                 <Badge tone={p.authorizationStatus === 'authorized' ? 'green' : 'amber'}>
@@ -616,7 +620,7 @@ function Family({ base, code, clinic, me }) {
                     ['smsService', 'sms_service'],
                     ['marketing', 'marketing'],
                   ].map(([key, purpose]) => (
-                    <label key={key} className="flex items-center gap-2 text-xs text-slate-600">
+                    <label key={key} className="flex items-center gap-2 text-xs text-ink-600">
                       <input
                         type="checkbox"
                         checked={p.consents[purpose].status === 'granted'}
@@ -740,11 +744,11 @@ function Family({ base, code, clinic, me }) {
                 </Field>
               )}
             </div>
-            <details className="rounded-lg border border-slate-200 p-3 text-sm">
+            <details className="rounded-lg border border-ink-200 p-3 text-sm">
               <summary className="cursor-pointer font-medium">
                 {clinic.privacyNotice.title} (version {clinic.privacyNotice.version})
               </summary>
-              <p className="mt-2 whitespace-pre-wrap text-slate-600">
+              <p className="mt-2 whitespace-pre-wrap text-ink-600">
                 {clinic.privacyNotice.content}
               </p>
             </details>
@@ -757,7 +761,7 @@ function Family({ base, code, clinic, me }) {
               />
               I have read the privacy notice (required)
             </label>
-            <p className="text-xs font-medium text-slate-500 uppercase">Optional</p>
+            <p className="text-xs font-medium text-ink-500 uppercase">Optional</p>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -774,7 +778,7 @@ function Family({ base, code, clinic, me }) {
               <input type="checkbox" checked={form.marketing} onChange={set('marketing')} />
               Health camps and offers
             </label>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Family members are confirmed by the hospital at the next visit before they can be
               booked online.
             </p>

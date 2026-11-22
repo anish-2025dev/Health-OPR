@@ -1,10 +1,183 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/inter';
 
-@theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-900: #134e4a;
+/*
+ * "Sunset Arcade" theme. Every color in the app comes from the tokens below: change a value here and
+ * it changes everywhere. Light is the default (owner decision 2026-11-22); dark applies when
+ * <html data-theme="dark"> is set by the theme toggle (src/lib/theme.js).
+ *
+ * Roles (class names say what a color MEANS, not what it looks like):
+ *   ink-*      neutrals: page background (50) → body text (900)
+ *   brand-*    violet-orchid: links, active navigation, highlights
+ *   success-*  sun-yellow (always shown with a check icon or a word, never color alone)
+ *   warning-*  coral-orange
+ *   danger-*   red (always with an icon or message)
+ *   info-*     pink
+ *   surface    cards, panels, inputs        deep   fixed dark violet (TV display, console header)
+ *   primary / accent / reward / pop         fixed brand colors, the same in both themes
+ * No green and no blue anywhere.
+ */
+
+:root {
+  color-scheme: light;
+  --t-ink-50: #fff8f1;
+  --t-ink-100: #f7eef6;
+  --t-ink-200: #e9dceb;
+  --t-ink-300: #cdbbd8;
+  --t-ink-400: #74638c;
+  --t-ink-500: #5b4a73;
+  --t-ink-600: #4d3d65;
+  --t-ink-700: #3c2d53;
+  --t-ink-800: #2c1c40;
+  --t-ink-900: #1e0b2e;
+  --t-surface: #ffffff;
+  --t-outline: #1e0b2e;
+
+  --t-brand-50: #f4eafe;
+  --t-brand-100: #e8d5fd;
+  --t-brand-600: #8b2fe0;
+  --t-brand-700: #7220c2;
+  --t-brand-800: #5b199c;
+  --t-brand-900: #4a1385;
+
+  --t-success-50: #fff7d6;
+  --t-success-200: #f2d873;
+  --t-success-500: #ffd23f;
+  --t-success-700: #6b5300;
+  --t-success-900: #473600;
+
+  --t-warning-50: #fff0ec;
+  --t-warning-100: #ffdcd3;
+  --t-warning-200: #ffc2b3;
+  --t-warning-300: #ffa58c;
+  --t-warning-400: #ff8a5b;
+  --t-warning-700: #a3361a;
+  --t-warning-800: #8a2b13;
+  --t-warning-900: #6e210e;
+
+  --t-danger-50: #fdecec;
+  --t-danger-200: #f6b9ba;
+  --t-danger-500: #e5383b;
+  --t-danger-600: #c42a2d;
+  --t-danger-700: #a82326;
+  --t-danger-800: #8a1c1f;
+
+  --t-info-100: #ffe1f4;
+  --t-info-800: #8a1d63;
+
+  --t-shimmer: linear-gradient(90deg, #f4eafe 0%, #ffe1f4 50%, #f4eafe 100%);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --t-ink-50: #14061f;
+  --t-ink-100: #2a1645;
+  --t-ink-200: #3a2459;
+  --t-ink-300: #4e3670;
+  --t-ink-400: #a08cbd;
+  --t-ink-500: #b9a6d6;
+  --t-ink-600: #cbbbe3;
+  --t-ink-700: #dccff0;
+  --t-ink-800: #eadff8;
+  --t-ink-900: #f5ecff;
+  --t-surface: #22103a;
+  --t-outline: rgb(245 236 255 / 0.9);
+
+  --t-brand-50: #2e1450;
+  --t-brand-100: #3d1a6b;
+  --t-brand-600: #b27bff;
+  --t-brand-700: #d2a8ff;
+  --t-brand-800: #e0c2ff;
+  --t-brand-900: #eedcff;
+
+  --t-success-50: #3a2e05;
+  --t-success-200: #6b5512;
+  --t-success-500: #ffd23f;
+  --t-success-700: #ffe07a;
+  --t-success-900: #fff1c4;
+
+  --t-warning-50: #3d160e;
+  --t-warning-100: #52200f;
+  --t-warning-200: #7a3420;
+  --t-warning-300: #a64a2c;
+  --t-warning-400: #ff8a5b;
+  --t-warning-700: #ffb59a;
+  --t-warning-800: #ffc9b5;
+  --t-warning-900: #ffdccf;
+
+  --t-danger-50: #3b0e12;
+  --t-danger-200: #7a2328;
+  --t-danger-500: #ff5a5f;
+  --t-danger-600: #ff7b7f;
+  --t-danger-700: #ff9a9d;
+  --t-danger-800: #ffb8ba;
+
+  --t-info-100: #4a1640;
+  --t-info-800: #ffc2ea;
+
+  --t-shimmer: linear-gradient(90deg, #2e1450 0%, #4a1640 50%, #2e1450 100%);
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --font-display: 'Bricolage Grotesque Variable', 'Space Grotesk', system-ui, sans-serif;
+
+  --color-ink-50: var(--t-ink-50);
+  --color-ink-100: var(--t-ink-100);
+  --color-ink-200: var(--t-ink-200);
+  --color-ink-300: var(--t-ink-300);
+  --color-ink-400: var(--t-ink-400);
+  --color-ink-500: var(--t-ink-500);
+  --color-ink-600: var(--t-ink-600);
+  --color-ink-700: var(--t-ink-700);
+  --color-ink-800: var(--t-ink-800);
+  --color-ink-900: var(--t-ink-900);
+  --color-surface: var(--t-surface);
+  --color-outline: var(--t-outline);
+
+  --color-brand-50: var(--t-brand-50);
+  --color-brand-100: var(--t-brand-100);
+  --color-brand-600: var(--t-brand-600);
+  --color-brand-700: var(--t-brand-700);
+  --color-brand-800: var(--t-brand-800);
+  --color-brand-900: var(--t-brand-900);
+
+  --color-success-50: var(--t-success-50);
+  --color-success-200: var(--t-success-200);
+  --color-success-500: var(--t-success-500);
+  --color-success-700: var(--t-success-700);
+  --color-success-900: var(--t-success-900);
+
+  --color-warning-50: var(--t-warning-50);
+  --color-warning-100: var(--t-warning-100);
+  --color-warning-200: var(--t-warning-200);
+  --color-warning-300: var(--t-warning-300);
+  --color-warning-400: var(--t-warning-400);
+  --color-warning-700: var(--t-warning-700);
+  --color-warning-800: var(--t-warning-800);
+  --color-warning-900: var(--t-warning-900);
+
+  --color-danger-50: var(--t-danger-50);
+  --color-danger-200: var(--t-danger-200);
+  --color-danger-500: var(--t-danger-500);
+  --color-danger-600: var(--t-danger-600);
+  --color-danger-700: var(--t-danger-700);
+  --color-danger-800: var(--t-danger-800);
+
+  --color-info-100: var(--t-info-100);
+  --color-info-800: var(--t-info-800);
+
+  /* Fixed brand colors (same in both themes). Text on accent/reward/pop is always dark ink. */
+  --color-primary: #8b2fe0;
+  --color-primary-hover: #7220c2;
+  --color-accent: #ff5e6c;
+  --color-reward: #ffd23f;
+  --color-pop: #ff9ade;
+  --color-deep: #2a0b4a;
+  --color-on-bright: #1e0b2e;
 }
 
 html,
@@ -14,5 +187,135 @@ body,
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-ink-50 font-sans text-ink-900 antialiased;
+  font-size: 1rem;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* Signature gradient: hero word, progress bars and a few key borders only. */
+.sunset-gradient {
+  background-image: linear-gradient(135deg, #8b2fe0 0%, #ff5e6c 55%, #ffd23f 100%);
+}
+.sunset-text {
+  background-image: linear-gradient(135deg, #8b2fe0 0%, #ff5e6c 55%, #ffd23f 100%);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Neo-brutalist card: thick outline + hard offset shadow; lifts slightly on hover. */
+.card-pop {
+  border: 2px solid var(--t-outline);
+  box-shadow: 6px 6px 0 var(--color-primary);
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+.card-pop:nth-of-type(even) {
+  box-shadow: 6px 6px 0 var(--color-accent);
+}
+
+/* Pressable: buttons sink into their hard shadow when pressed. */
+.press {
+  box-shadow: 3px 3px 0 var(--t-outline);
+  transition:
+    transform 120ms ease-out,
+    box-shadow 120ms ease-out,
+    background-color 120ms ease-out;
+}
+.press:not(:disabled):hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--t-outline);
+}
+.press:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--t-outline);
+}
+
+/* Page content fades up once when a page opens; sections stagger by 60ms. */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.page-enter > * {
+  animation: fade-up 400ms ease-out both;
+}
+.page-enter > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.page-enter > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.page-enter > :nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+
+/* Skeleton / loader shimmer (orchid → pink). */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+.shimmer {
+  background-image: var(--t-shimmer);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+@keyframes shake {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-4px);
+  }
+  75% {
+    transform: translateX(4px);
+  }
+}
+.shake {
+  animation: shake 250ms ease-in-out 1;
+}
+
+/* Reduced motion (system setting) or "Performance mode" (toggle): keep only simple fades. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+}
+:root[data-motion='reduced'] .card-pop.interactive:hover,
+:root[data-motion='reduced'] .press:hover {
+  transform: none;
+}
+/* Only clickable cards lift; cards holding forms and tables stay still while people work in them. */
+@media (hover: hover) {
+  .card-pop.interactive:hover {
+    transform: translate(-2px, -2px);
+    box-shadow: 8px 8px 0 var(--color-primary);
+  }
 }

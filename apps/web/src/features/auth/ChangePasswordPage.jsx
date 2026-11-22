@@ -115,8 +115,8 @@ export function ChangePasswordPage({ forced = false }) {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <h1 className="mb-2 text-xl font-bold text-slate-900">Set your own password</h1>
-        <p className="mb-6 text-sm text-slate-600">
+        <h1 className="mb-2 text-xl font-bold text-ink-900">Set your own password</h1>
+        <p className="mb-6 text-sm text-ink-600">
           You signed in with a temporary password. Choose a new one to continue.
         </p>
         <Card>{form}</Card>
