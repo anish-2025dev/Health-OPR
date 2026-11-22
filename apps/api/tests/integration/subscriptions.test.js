@@ -39,7 +39,7 @@ beforeAll(async () => {
 afterAll(() => db.destroy());
 
 describe('product catalog', () => {
-  it('lists Suntek-Mgt, Suntek-ops and the planned transport placeholder', async () => {
+  it('lists Suntek-HRS, Suntek-OPR and the planned transport placeholder', async () => {
     const res = await platform().get('/products');
     expect(res.status).toBe(200);
     expect(res.body.data.map((p) => [p.code, p.status])).toEqual([

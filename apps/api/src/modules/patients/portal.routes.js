@@ -91,7 +91,7 @@ export function portalRouter({
           trx('contacts').where({ organization_id: org.id, id: m.contact_id }).first(),
         );
         if (!contact) throw forbidden('Join this hospital with its code first');
-        // Read-only when the hospital is not entitled to Suntek-ops (owner decision): viewing works,
+        // Read-only when the hospital is not entitled to Suntek-OPR (owner decision): viewing works,
         // registering, consents, booking and cancelling do not.
         if (req.method !== 'GET') {
           const gate = await withTenant(db, org.id, (trx) =>

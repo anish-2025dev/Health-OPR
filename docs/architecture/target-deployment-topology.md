@@ -43,7 +43,7 @@ To support complete operational independence and horizontal scalability, the mon
 
 ## 3. Render Deployment Specifications (`render.yaml`)
 
-### 3.1 Suntek-Mgt Services
+### 3.1 Suntek-HRS Services
 
 1. **`suntek-mgt-api`:**
    - **Type:** Web Service (`env: node`)
@@ -59,7 +59,7 @@ To support complete operational independence and horizontal scalability, the mon
    - **Publish Directory:** `apps/web/dist`
    - **Routing:** Rewrite `/*` $\to$ `/index.html`
 
-### 3.2 Suntek-ops Services
+### 3.2 Suntek-OPR Services
 
 1. **`suntek-ops-api`:**
    - **Type:** Web Service (`env: node`)

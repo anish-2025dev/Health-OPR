@@ -9,11 +9,11 @@
 
 ## 1. Overview & Integration Philosophy
 
-When an organization subscribes to both **Suntek-Mgt** and **Suntek-ops**, the two products can integrate to synchronize shared operational data while maintaining complete fault tolerance and loose coupling.
+When an organization subscribes to both **Suntek-HRS** and **Suntek-OPR**, the two products can integrate to synchronize shared operational data while maintaining complete fault tolerance and loose coupling.
 
 ### Principles:
 
-1. **Zero Hard Dependencies:** Neither product requires the other to function. If Suntek-Mgt is unavailable, Suntek-ops continues booking appointments, serving the queue, and managing patients without interruption.
+1. **Zero Hard Dependencies:** Neither product requires the other to function. If Suntek-HRS is unavailable, Suntek-OPR continues booking appointments, serving the queue, and managing patients without interruption.
 2. **Asynchronous / Event-Driven Resiliency:** Integration operations are idempotent and tolerant of network retries.
 3. **Explicit Boundary Verification:** Integration requests carry explicit HMAC signatures and idempotency keys.
 
@@ -29,7 +29,7 @@ When an organization subscribes to both **Suntek-Mgt** and **Suntek-ops**, the t
 │   ┌──────────────┐         Contract 1: Employee Sync         ┌───────────┐  │
 │   │              ├──────────────────────────────────────────►│           │  │
 │   │              │         Contract 2: Branch Sync           │           │  │
-│   │  Suntek-Mgt  ├──────────────────────────────────────────►│ Suntek-ops│  │
+│   │  Suntek-HRS  ├──────────────────────────────────────────►│ Suntek-OPR│  │
 │   │    (HRMS)    │                                           │  (Clinic) │  │
 │   │              │     Contract 3: Leave to Time-Off Feed    │           │  │
 │   │              ├──────────────────────────────────────────►│           │  │
@@ -42,7 +42,7 @@ When an organization subscribes to both **Suntek-Mgt** and **Suntek-ops**, the t
 
 ### Contract 1: Clinical Staff Synchronization (`Mgt -> Ops`)
 
-Syncs clinical employees (Doctors, Nurses) from Suntek-Mgt into Suntek-ops doctor/staff records.
+Syncs clinical employees (Doctors, Nurses) from Suntek-HRS into Suntek-OPR doctor/staff records.
 
 - **Endpoint:** `POST /api/v1/integration/sync/doctors`
 - **Headers:**
@@ -102,7 +102,7 @@ Synchronizes organizational branches, physical addresses, and operational zones.
 
 ### Contract 3: Approved Leave to Doctor Time-Off Feed (`Mgt -> Ops`)
 
-When an employee with clinical role has leave approved in Suntek-Mgt, this event automatically creates a `doctor_time_off` block in Suntek-ops to prevent patient booking during the doctor's absence.
+When an employee with clinical role has leave approved in Suntek-HRS, this event automatically creates a `doctor_time_off` block in Suntek-OPR to prevent patient booking during the doctor's absence.
 
 - **Endpoint:** `POST /api/v1/integration/events/leave-approved`
 - **Request Payload:**

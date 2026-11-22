@@ -5,8 +5,8 @@
 **Project:** Existing HealthOS Platform Transition to Suntek Ecosystem  
 **Target Products:**
 
-1. **Suntek-Mgt** — Independent Human Resource Management System (HRMS)
-2. **Suntek-ops** — Independent Hospital Management and Operations System
+1. **Suntek-HRS** — Independent Human Resource Management System (HRMS)
+2. **Suntek-OPR** — Independent Hospital Management and Operations System
 3. **Platform Console** — Operator Control Plane
 
 ---
@@ -44,7 +44,7 @@ The existing HealthOS codebase is structured as a **modular monolith** within an
 
 ## 2. Feature Inventory
 
-### 2.1 Suntek-Mgt (HRMS Functional Scope)
+### 2.1 Suntek-HRS (HRMS Functional Scope)
 
 1. **Organization Structure:** Departments, Designations, Shifts (start/end times, break minutes, overnight handling), Holidays.
 2. **Employee Records:** Auto-generated employee numbers (`EMP-0001`), mobile numbers (unique per organization), branch assignment, reporting hierarchy, employment status (`active`, `on_notice`, `suspended`, `exited`), bulk import via Excel/CSV with loose header matching.
@@ -86,7 +86,7 @@ The existing HealthOS codebase is structured as a **modular monolith** within an
 11. **Workforce Analytics & Owner Dashboard:**
     - Headcount trends, joiners, exits, attendance breakdown, department distribution, loan and payroll summaries.
 
-### 2.2 Suntek-ops (Hospital Management & Operations Scope)
+### 2.2 Suntek-OPR (Hospital Management & Operations Scope)
 
 1. **Hospital Administration & Branches:** Multi-branch clinic profiles, operational timings, geofencing setup.
 2. **Patient Directory & Relationships:**
@@ -200,13 +200,13 @@ The existing HealthOS codebase is structured as a **modular monolith** within an
 
 1. **`doctors.department_id -> departments.id`**:
    - _Current State:_ Foreign key constraint links the `doctors` table (Hospital Ops) to `departments` (HRMS).
-   - _Decoupling Solution:_ In Suntek-ops standalone mode, department references can be resolved via an internal clinical department lookup or an optional integration adapter. The foreign key constraint will be relaxed to allow standalone operation when Suntek-Mgt is not enabled.
+   - _Decoupling Solution:_ In Suntek-OPR standalone mode, department references can be resolved via an internal clinical department lookup or an optional integration adapter. The foreign key constraint will be relaxed to allow standalone operation when Suntek-HRS is not enabled.
 2. **User Identity Linking (`employees.user_id` & `doctors.user_id`)**:
    - Both products link to the shared `users` foundation table.
    - For standalone operation, each product can operate its own authentication provider or consume shared SSO identity when both products are enabled for a tenant.
 3. **Direct Database Queries:**
    - Currently, several analytics queries in `apps/api/src/modules/analytics/index.js` join across attendance, queue entries, and employee tables.
-   - _Decoupling Solution:_ Separate analytics into dedicated endpoints: `/analytics/workforce` (Suntek-Mgt) and `/analytics/clinic` (Suntek-ops), with `/analytics/owner` querying product data independently.
+   - _Decoupling Solution:_ Separate analytics into dedicated endpoints: `/analytics/workforce` (Suntek-HRS) and `/analytics/clinic` (Suntek-OPR), with `/analytics/owner` querying product data independently.
 
 ---
 
@@ -224,14 +224,14 @@ The existing HealthOS codebase is structured as a **modular monolith** within an
 To achieve complete independent operation and scaling:
 
 ```
-[ Suntek-Mgt Ecosystem ]
-  ├── Suntek-Mgt Frontend   (Vite / React static site: HR, Employees, Attendance, Payroll)
-  └── Suntek-Mgt Backend    (Node 22 / Express service: /api/v1/mgt/*)
+[ Suntek-HRS Ecosystem ]
+  ├── Suntek-HRS Frontend   (Vite / React static site: HR, Employees, Attendance, Payroll)
+  └── Suntek-HRS Backend    (Node 22 / Express service: /api/v1/mgt/*)
 
-[ Suntek-ops Ecosystem ]
-  ├── Suntek-ops Admin Web  (Vite / React static site: Reception, Doctors, Patients, Queue)
-  ├── Suntek-ops Patient Web(Vite / React static site: Public Patient Booking Portal)
-  └── Suntek-ops Backend    (Node 22 / Express service: /api/v1/ops/*)
+[ Suntek-OPR Ecosystem ]
+  ├── Suntek-OPR Admin Web  (Vite / React static site: Reception, Doctors, Patients, Queue)
+  ├── Suntek-OPR Patient Web(Vite / React static site: Public Patient Booking Portal)
+  └── Suntek-OPR Backend    (Node 22 / Express service: /api/v1/ops/*)
 
 [ Operator Plane ]
   └── Platform Console Web  (Vite / React static site: Hospital Onboarding & Operator Audit)
@@ -275,7 +275,7 @@ Executing the automated test suites establishes the verified test baseline:
 Following this Phase 0 Audit, the restructuring proceeds in the following controlled, reversible phases:
 
 1. **Phase 1: Architectural Design & Integration Contracts**
-   - Define formal boundary interfaces for Suntek-Mgt, Suntek-ops, and Platform Console.
+   - Define formal boundary interfaces for Suntek-HRS, Suntek-OPR, and Platform Console.
    - Establish service-to-service REST integration contract specifications.
 2. **Phase 2: Logical Product Decoupling & Independent Routers**
    - Create domain router entry points:
@@ -285,9 +285,9 @@ Following this Phase 0 Audit, the restructuring proceeds in the following contro
    - Retain backward-compatible `/api/v1` aggregate root during transition.
 3. **Phase 3: Independent Frontend Surfaces & Build Targets**
    - Introduce clean frontend surface targets in Vite configuration:
-     - `VITE_APP_SURFACE=mgt` $\to$ Suntek-Mgt HRMS portal.
-     - `VITE_APP_SURFACE=ops` $\to$ Suntek-ops Hospital Ops portal.
-     - `VITE_APP_SURFACE=patient` $\to$ Suntek-ops Patient website.
+     - `VITE_APP_SURFACE=mgt` $\to$ Suntek-HRS HRMS portal.
+     - `VITE_APP_SURFACE=ops` $\to$ Suntek-OPR Hospital Ops portal.
+     - `VITE_APP_SURFACE=patient` $\to$ Suntek-OPR Patient website.
      - `VITE_APP_SURFACE=platform` $\to$ Operator Console.
 4. **Phase 4: Database Decoupling & Isolation Strategy**
    - Implement repository-level database access separation.

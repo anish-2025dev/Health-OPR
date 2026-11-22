@@ -160,7 +160,7 @@ const schema = z
         code: 'custom',
         path: ['MGT_FRONTEND_URL'],
         message:
-          'must be the https:// URL of the deployed Suntek-Mgt web app in staging/production',
+          'must be the https:// URL of the deployed Suntek-HRS web app in staging/production',
       });
     }
     if (env.OPS_FRONTEND_URL && !env.OPS_FRONTEND_URL.startsWith('https://')) {
@@ -168,7 +168,7 @@ const schema = z
         code: 'custom',
         path: ['OPS_FRONTEND_URL'],
         message:
-          'must be the https:// URL of the deployed Suntek-ops web app in staging/production',
+          'must be the https:// URL of the deployed Suntek-OPR web app in staging/production',
       });
     }
     if (env.PLATFORM_CONSOLE_URL && !env.PLATFORM_CONSOLE_URL.startsWith('https://')) {

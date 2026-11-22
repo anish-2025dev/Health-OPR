@@ -405,7 +405,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
         if (/slug/.test(err.constraint ?? ''))
           throw new AppError(409, 'CODE_TAKEN', 'This hospital code is already used');
         if (/email/.test(err.constraint ?? ''))
-          throw new AppError(409, 'EMAIL_TAKEN', 'This email already has a HealthOS login');
+          throw new AppError(409, 'EMAIL_TAKEN', 'This email already has a Suntek login');
       }
       throw err;
     }

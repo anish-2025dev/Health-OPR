@@ -12,7 +12,7 @@ const json = (status, body) => ({
 });
 
 const row = (extra) => ({
-  product: { code: 'SUNTEK_MGT', name: 'Suntek-Mgt' },
+  product: { code: 'SUNTEK_MGT', name: 'Suntek-HRS' },
   status: 'pending',
   agreement: {
     id: 'ag-2',

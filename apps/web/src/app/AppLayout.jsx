@@ -99,7 +99,7 @@ export function AppLayout() {
         <div className="flex items-center gap-2 px-5 py-4">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <div className="min-w-0">
-            <p className="font-display text-base font-extrabold text-ink-900">HealthOS</p>
+            <p className="font-display text-base font-extrabold text-ink-900">Suntek</p>
             <p className="truncate text-xs text-ink-500">{me.organization.name}</p>
           </div>
         </div>

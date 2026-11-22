@@ -30,8 +30,8 @@ import { createPlatformDomainRouter } from '../../modules/platform.routes.js';
  * Versioned API surface mounted at /api/v1.
  *
  * Implements decoupled Suntek Ecosystem domain routers:
- * - /api/v1/mgt/*: Suntek-Mgt (HRMS & Workforce Operations)
- * - /api/v1/ops/*: Suntek-ops (Hospital Management & Operations)
+ * - /api/v1/mgt/*: Suntek-HRS (HRMS & Workforce Operations)
+ * - /api/v1/ops/*: Suntek-OPR (Hospital Management & Operations)
  * - /api/v1/platform/*: Platform Console (Operator Control Plane)
  *
  * Also maintains complete backward compatibility by mounting domain routers

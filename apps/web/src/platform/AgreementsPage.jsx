@@ -15,8 +15,8 @@ import {
 import { platformFetch } from './platform-api';
 
 const PRODUCTS = [
-  ['SUNTEK_MGT', 'Suntek-Mgt (HRMS)'],
-  ['SUNTEK_OPS', 'Suntek-ops (hospital)'],
+  ['SUNTEK_MGT', 'Suntek-HRS (HR)'],
+  ['SUNTEK_OPS', 'Suntek-OPR (hospital)'],
 ];
 const TONE = { draft: 'amber', published: 'green', retired: 'slate' };
 const textarea = 'w-full rounded-lg border border-ink-300 px-3 py-2 text-sm font-mono';

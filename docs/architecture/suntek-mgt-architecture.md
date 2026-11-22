@@ -1,6 +1,6 @@
-# Suntek-Mgt — Architecture Specification
+# Suntek-HRS — Architecture Specification
 
-**Product:** Suntek-Mgt (Human Resource Management System)  
+**Product:** Suntek-HRS (Human Resource Management System)  
 **Status:** Approved Architectural Specification (Phase 1)  
 **Date:** 2026-11-21  
 **Target Audience:** Engineering, Product, DevOps, Security
@@ -9,9 +9,9 @@
 
 ## 1. System Mission & Scope
 
-Suntek-Mgt is an independent, enterprise-grade Human Resource Management System (HRMS) and Workforce Operations platform designed specifically for healthcare organizations, clinics, and distributed enterprises.
+Suntek-HRS is an independent, enterprise-grade Human Resource Management System (HRMS) and Workforce Operations platform designed specifically for healthcare organizations, clinics, and distributed enterprises.
 
-It operates as an independent, fully autonomous SaaS product that requires **zero runtime dependency** on hospital operations, patient management, queue tracking, or clinical systems. When deployed alongside Suntek-ops, it integrates seamlessly via well-defined REST contracts.
+It operates as an independent, fully autonomous SaaS product that requires **zero runtime dependency** on hospital operations, patient management, queue tracking, or clinical systems. When deployed alongside Suntek-OPR, it integrates seamlessly via well-defined REST contracts.
 
 ---
 
@@ -83,7 +83,7 @@ It operates as an independent, fully autonomous SaaS product that requires **zer
 
 ## 3. Database Ownership & Schema Architecture
 
-All Suntek-Mgt tables are owned and managed by the Mgt domain. Every tenant table contains `organization_id` with PostgreSQL Row-Level Security (RLS) **enabled and forced**.
+All Suntek-HRS tables are owned and managed by the Mgt domain. Every tenant table contains `organization_id` with PostgreSQL Row-Level Security (RLS) **enabled and forced**.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -140,7 +140,7 @@ All Suntek-Mgt tables are owned and managed by the Mgt domain. Every tenant tabl
 
 ## 4. Identity & Authentication Boundaries
 
-Suntek-Mgt uses two primary authentication entry points:
+Suntek-HRS uses two primary authentication entry points:
 
 1. **Administrative & Managerial Access (`healthos` Audience):**
    - Credentials (email/password) authenticated against `users` and `auth_sessions`.
@@ -156,5 +156,5 @@ Suntek-Mgt uses two primary authentication entry points:
 ## 5. Security & Isolation Controls
 
 1. **Dual-Layer Tenancy:** Every query enforces explicit `organization_id = req.auth.organizationId` SQL filtering combined with execution inside `withTenant(db, req.auth.organizationId, ...)`.
-2. **No Clinical Bleed:** Suntek-Mgt contains **no references** to patients, medical records, clinic appointments, doctor schedules, or queues.
+2. **No Clinical Bleed:** Suntek-HRS contains **no references** to patients, medical records, clinic appointments, doctor schedules, or queues.
 3. **Statutory Integrity:** Statutory rates are effective-dated and immutable once assigned to a finalized pay run.
