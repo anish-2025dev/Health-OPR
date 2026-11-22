@@ -15,8 +15,11 @@ owner's go-live work (§12, §16).
 
 - This is an **existing HealthOS application**, not a new project. Verified features and evidence:
   `docs/audit/FEATURE_INVENTORY.md`.
-- **Branches (2026-11-22):** only `main` and the obsolete `demo` remain on GitHub (all feature
-  branches were merged and deleted).
+- **Branches (2026-11-22):** `main` (the product), the obsolete `demo` (to be deleted) and **`demo2`**:
+  the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
+  blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, nightly
+  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
+  `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
