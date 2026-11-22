@@ -12,9 +12,10 @@ const RENAMES = [
   ['SUNTEK_OPS', 'Suntek-ops', 'Suntek-OPR'],
 ];
 
-async function rename(knex, from, to) {
+/** direction 'forward' applies the new names; 'back' restores the old ones. */
+async function rename(knex, direction) {
   for (const [code, oldName, newName] of RENAMES) {
-    const [a, b] = from === 'old' ? [oldName, newName] : [newName, oldName];
+    const [a, b] = direction === 'forward' ? [oldName, newName] : [newName, oldName];
     await knex('products').where({ code, name: a }).update({ name: b });
     await knex.raw(
       `UPDATE product_agreements
@@ -27,9 +28,9 @@ async function rename(knex, from, to) {
 }
 
 export async function up(knex) {
-  await rename(knex, 'old');
+  await rename(knex, 'forward');
 }
 
 export async function down(knex) {
-  await rename(knex, 'new');
+  await rename(knex, 'back');
 }
