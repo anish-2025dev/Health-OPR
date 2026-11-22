@@ -27,7 +27,7 @@ export function BalanceCards({ balances }) {
         .map((b) => (
           <div
             key={b.type.id}
-            className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm"
+            className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
           >
             <p className="text-sm font-medium text-ink-700">
               {b.type.name} <span className="text-xs text-ink-400">{b.type.code}</span>

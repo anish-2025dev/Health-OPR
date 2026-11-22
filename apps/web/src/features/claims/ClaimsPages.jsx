@@ -668,7 +668,7 @@ export function ClaimsAdminPage() {
             ].map(([label, value]) => (
               <div
                 key={label}
-                className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm"
+                className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
               >
                 <p className="text-xs text-ink-500">{label}</p>
                 <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>

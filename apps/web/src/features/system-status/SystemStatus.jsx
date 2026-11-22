@@ -20,7 +20,7 @@ export function SystemStatus() {
   return (
     <section
       aria-labelledby="system-status-heading"
-      className="rounded-xl border border-ink-200 bg-surface p-5 shadow-sm"
+      className="card-pop rounded-[18px] bg-surface p-5"
     >
       <h2 id="system-status-heading" className="text-sm font-semibold text-ink-700">
         Development environment status
