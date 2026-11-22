@@ -203,9 +203,23 @@ export function canAssignRole(actorRoleKeys, roleKey) {
 
 /** Express middleware: requires an authenticated user holding `permission`. */
 export function requirePermission(permission) {
-  return (req, res, next) => {
+  const guard = (req, res, next) => {
     if (!req.auth) return next(unauthorized());
     if (!req.auth.permissions.has(permission)) return next(forbidden());
     next();
   };
+  // Lets the route-authorization test (S-6) see which permission guards each route.
+  guard.permission = permission;
+  return guard;
+}
+
+/** Express middleware: requires ANY of the given permissions. */
+export function requireAnyPermission(...permissions) {
+  const guard = (req, res, next) => {
+    if (!req.auth) return next(unauthorized());
+    if (!permissions.some((p) => req.auth.permissions.has(p))) return next(forbidden());
+    next();
+  };
+  guard.anyOf = permissions;
+  return guard;
 }

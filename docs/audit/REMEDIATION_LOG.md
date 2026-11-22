@@ -36,17 +36,17 @@ Earlier fixes (2026-11-21, commit `6789bb0`): S-A … S-E are TESTED.
 
 ## 2. Still open
 
-| Finding                                                                                      | Why open                                 | Plan item      |
-| -------------------------------------------------------------------------------------------- | ---------------------------------------- | -------------- |
-| S-6 114 handler-checked routes not individually reviewed                                     | Large review                             | P1 (rolling)   |
-| S-8 job failures swallowed                                                                   | Not critical                             | P6             |
-| S-9 `*.code` redaction hides Postgres error codes                                            | Not critical                             | P6             |
-| S-10 dev-only `minimatch` advisory                                                           | Waiting for ESLint release               | —              |
-| S-11 GPS/device are client-reported                                                          | Documented limitation                    | —              |
-| D-2/D-3 doctors ↔ departments                                                                | Needs a decision on clinical departments | later          |
-| R-2 no staging; R-4 entitlement backfill order; R-5 role mapping; R-8 restore drill unproven | Need owner decisions/access              | §0, P0, P3     |
-| T-4 PostgreSQL 16 locally vs 17 in CI/prod; T-5 no E2E; T-6 no coverage                      | Tooling                                  | P6             |
-| Migrations 14–17 status on Neon                                                              | No database access                       | §0 of the plan |
+| Finding                                                                                      | Why open                                                                                                                                                 | Plan item      |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| S-6 114 handler-checked routes not individually reviewed                                     | TESTED 2026-11-22: runtime route matrix (`route-authorization.test.js`) + real-record negative tests (`handler-checks.test.js`); no route was found open | P1             |
+| S-8 job failures swallowed                                                                   | Not critical                                                                                                                                             | P6             |
+| S-9 `*.code` redaction hides Postgres error codes                                            | Not critical                                                                                                                                             | P6             |
+| S-10 dev-only `minimatch` advisory                                                           | Waiting for ESLint release                                                                                                                               | —              |
+| S-11 GPS/device are client-reported                                                          | Documented limitation                                                                                                                                    | —              |
+| D-2/D-3 doctors ↔ departments                                                                | Needs a decision on clinical departments                                                                                                                 | later          |
+| R-2 no staging; R-4 entitlement backfill order; R-5 role mapping; R-8 restore drill unproven | Need owner decisions/access                                                                                                                              | §0, P0, P3     |
+| T-4 PostgreSQL 16 locally vs 17 in CI/prod; T-5 no E2E; T-6 no coverage                      | Tooling                                                                                                                                                  | P6             |
+| Migrations 14–17 status on Neon                                                              | No database access                                                                                                                                       | §0 of the plan |
 
 ## 3. Test run for these changes (2026-11-22, local PostgreSQL 16, Redis 7, Node 22.23.5)
 

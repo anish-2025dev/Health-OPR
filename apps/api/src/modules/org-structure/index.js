@@ -4,18 +4,16 @@ import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import {
+  PERMISSIONS,
+  requireAnyPermission,
+  requirePermission,
+} from '../staff-access/permissions.js';
 
 const P = PERMISSIONS;
 const UNIQUE_VIOLATION = '23505';
 
 /** Read access for lookup lists (departments, designations, shifts) used by employee forms. */
-const requireAnyPermission =
-  (...perms) =>
-  (req, res, next) => {
-    if (perms.some((p) => req.auth.permissions.has(p))) return next();
-    next(new AppError(403, 'FORBIDDEN', 'You do not have permission to do this'));
-  };
 const canReadStructure = requireAnyPermission(P.EMPLOYEES_READ, P.ORG_STRUCTURE_MANAGE);
 
 /**
