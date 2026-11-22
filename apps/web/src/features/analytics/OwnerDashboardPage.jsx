@@ -37,6 +37,41 @@ function Section({ title, link, children }) {
   );
 }
 
+/** A plain table with numbers right-aligned (works on phones by scrolling sideways). */
+function Table({ caption, columns, rows }) {
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-sm">
+        <caption className="sr-only">{caption}</caption>
+        <thead>
+          <tr className="text-left text-xs text-slate-500">
+            {columns.map(([label], i) => (
+              <th
+                key={label}
+                scope="col"
+                className={`py-1 pr-3 font-medium ${i ? 'text-right' : ''}`}
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">
+          {rows.map((r, idx) => (
+            <tr key={idx}>
+              {columns.map(([label, get], i) => (
+                <td key={label} className={`py-1.5 pr-3 ${i ? 'text-right tabular-nums' : ''}`}>
+                  {get(r)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /** Organization-wide view for the owner (SRS §11), from GET /analytics/owner. */
 export function OwnerDashboardPage() {
   const auth = useAuth();
@@ -188,7 +223,42 @@ export function OwnerDashboardPage() {
             <p className="mt-2 text-xs text-slate-500">
               Amounts include approved payroll runs only.
             </p>
+            {d.payrollAnalytics.byDepartment?.length > 0 && (
+              <div className="mt-4">
+                <h3 className="mb-1 text-sm font-medium text-slate-700">By department</h3>
+                <Table
+                  caption="Payroll by department"
+                  columns={[
+                    ['Department', (r) => r.department],
+                    ['Employees', (r) => r.employees],
+                    ['Gross', (r) => inrPaise(r.grossPaise)],
+                    ['Net', (r) => inrPaise(r.netPaise)],
+                  ]}
+                  rows={d.payrollAnalytics.byDepartment}
+                />
+              </div>
+            )}
           </Section>
+
+          {d.trends?.length > 0 && (
+            <Section title="Last six months">
+              <Table
+                caption="Monthly trends"
+                columns={[
+                  ['Month', (r) => monthLabel(r.month)],
+                  ['Headcount', (r) => r.headcount],
+                  ['Joined', (r) => r.joined],
+                  ['Left', (r) => r.exited],
+                  ['Days present', (r) => r.presentDays],
+                  ['Late days', (r) => r.lateDays],
+                  ['Leave days', (r) => r.leaveDays],
+                  ['Tasks done', (r) => r.tasksCompleted],
+                  ['Net pay', (r) => inrPaise(r.netPayPaise)],
+                ]}
+                rows={d.trends}
+              />
+            </Section>
+          )}
 
           {auth.can('audit.read') && (
             <p className="text-sm text-slate-600">
