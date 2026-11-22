@@ -7,7 +7,7 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
-**Last updated 2026-11-22** after PRs #2–#17 were merged into `main` (commit `42a7002`): status,
+**Last updated 2026-11-22** after PRs #2–#19 were merged into `main` (commit `42a7002`): status,
 §13 (not built) and §16 (Suntek status and remaining work) were checked against the code.
 
 ### Existing application status (verified current state vs history)
@@ -20,8 +20,8 @@ whenever a feature, decision, setting or deployment fact changes.
   is never merged into it, and its data is not migrated. After completion the owner runs the project
   locally, then deploys `main` on **Azure or Oracle Cloud** (whichever is cheaper) with a **new
   database**; no data from the current Render or Neon databases is carried over.
-- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#17): P0, P2, P3a–P3d,
-  P4, P5 (a+b), P6 and P8 are **TESTED** (see §16 for what remains).
+- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#19): P0, P2, P3a–P3d,
+  P4, P5 (a+b), P6, P7a and P8 are **TESTED** (see §16 for what remains).
 - **No staging environment exists.** Nothing on the Suntek branches has been staged or
   production-validated.
 - Latest measured tests (2026-11-22, `main` at `42a7002`; CI uses PostgreSQL 17 + Redis 7): lint/format
@@ -167,7 +167,7 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 27  | patient_phone_change          | patient OTPs get `purpose` (`login` / `phone_change`) and `account_id`, so a phone-change code is bound to the account and the exact new number and can never sign in                                                                                                  |
 | 28  | claim_attachments             | metadata of claim evidence files kept in object storage (type, size, SHA-256, name, retention `delete_after`/`deleted_at`); tenant RLS; files are never in the database                                                                                                |
 
-**Deployment status of migrations:** 1–27 are on `main`; 28 is on the P7a branch. The old `demo` branch has 1–13 only and is
+**Deployment status of migrations:** 1–28 are on `main`. The old `demo` branch has 1–13 only and is
 not updated. The final deployment starts from a **new, empty database** and runs every migration once,
 so the state of the current Render/Neon databases does not matter (the old Neon check, Q-16, is closed).
 
@@ -504,7 +504,7 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - Medical history / clinical notes (pilot decision).
 - Cross-hospital history sharing (future, consent-based; ADR 0009).
 - Overtime approval workflow.
-- Employee documents and any file upload (needs the storage/retention decisions Q-4/Q-5).
+- Employee documents (by owner decision only claim evidence is uploaded; P7a).
 - WebSocket push (polling is used).
 - Platform UI to create other platform admins (CLI only).
 - Staff-user invite links inside a hospital (owners still create users with temporary passwords).
@@ -513,7 +513,6 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - SRS items still open after the workforce screens (2026-11-21):
   - temporary shift changes are approved but not applied to the attendance schedule;
   - task deadline notifications and reminders, and a task review step;
-  - task and claim file attachments (needs file storage, Q-4/Q-5);
   - leave approver chosen per leave type by role (TL / manager / HR / owner) and "request more
     information"; today it is 1 level (manager) or 2 (manager then HR);
   - notification priority, team/department broadcast and delivery status;
@@ -617,11 +616,11 @@ Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
 
 ### Remaining work (2026-11-22)
 
-| Phase                  | What is left                                                                                                                                                                                                                               | Waiting on                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| P1 release readiness   | S-6: every handler-checked route has a named check and a negative test; restore drill on the new database                                                                                                                                  | nothing (S-6); new database (drill)                                                            |
-| P7 HRMS gaps           | leave approver per type + "request more information"; task review and deadline reminders; team/department messages with priority and delivery state; approved temporary shifts applied to attendance; owner dashboard trends; file uploads | uploads: Q-4/Q-5 (storage, retention); scope questions Q-11 (department manager), Q-12 (teams) |
-| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                                 | owner approval and provider choice                                                             |
+| Phase                  | What is left                                                                                                                                                                                                                                                           | Waiting on                                    |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| P1 release readiness   | S-6: every handler-checked route has a named check and a negative test; restore drill on the new database                                                                                                                                                              | nothing (S-6); new database (drill)           |
+| P7 HRMS gaps           | claim evidence uploads done (P7a). Still: leave approver per type + "request more information"; task review and deadline reminders; team/department messages with priority and delivery state; approved temporary shifts applied to attendance; owner dashboard trends | Q-11 (department manager scope), Q-12 (teams) |
+| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                                                             | owner approval and provider choice            |
 
 Also open: Q-2 (who accepts agreements; default any owner), Q-3 (final agreement text from Suntek),
 a Meta-approved WhatsApp authentication template (P4 go-live), the MSG91 expiry-warning template.
