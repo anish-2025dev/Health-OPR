@@ -328,7 +328,7 @@ export function PayrollRunPage() {
         ].map(([label, value]) => (
           <div
             key={label}
-            className="rounded-xl border border-ink-200 bg-surface px-4 py-3 shadow-sm"
+            className="rounded-2xl border-2 border-outline bg-surface px-4 py-3 shadow-[3px_3px_0_var(--t-outline)]"
           >
             <p className="text-xs text-ink-500">{label}</p>
             <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>

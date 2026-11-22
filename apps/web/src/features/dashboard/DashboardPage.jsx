@@ -104,7 +104,7 @@ export function DashboardPage() {
         description={`${me.organization.name} · ${me.roles.map((r) => r.label).join(', ')}`}
       />
       <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section className="rounded-xl border border-ink-200 bg-surface p-5 shadow-sm">
+        <section className="card-pop rounded-[18px] bg-surface p-5">
           <h2 className="text-sm font-semibold text-ink-800">Go to</h2>
           {shortcuts.length === 0 && (
             <p className="mt-3 text-sm text-ink-500">Use the menu to open your sections.</p>

@@ -32,7 +32,9 @@ function KpiCard({ label, value, tone }) {
     brand: 'border-brand-600/30 text-brand-700',
   };
   return (
-    <div className={`rounded-xl border bg-surface px-4 py-3 shadow-sm ${tones[tone]}`}>
+    <div
+      className={`rounded-2xl border-2 bg-surface px-4 py-3 shadow-[3px_3px_0_var(--t-outline)] ${tones[tone]}`}
+    >
       <p className="text-xs text-ink-500">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
     </div>

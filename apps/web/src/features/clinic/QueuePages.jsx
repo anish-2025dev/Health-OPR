@@ -607,7 +607,10 @@ export function ClinicDashboardPage() {
           ['No-shows', totals.noShow],
           ['Walk-ins', totals.walkIns],
         ].map(([label, n]) => (
-          <div key={label} className="rounded-xl border border-ink-200 bg-surface p-4">
+          <div
+            key={label}
+            className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
+          >
             <p className="text-xs text-ink-500">{label}</p>
             <p className="text-2xl font-semibold text-ink-900">{n}</p>
           </div>
@@ -684,7 +687,7 @@ export function TrackPage() {
               </p>
               <p className="text-base font-medium text-ink-800">{s.doctor.name}</p>
             </header>
-            <div className="rounded-2xl border border-ink-200 bg-surface p-6 text-center shadow-sm">
+            <div className="card-pop rounded-[18px] bg-surface p-6 text-center">
               <p className="text-sm text-ink-500">Your token</p>
               <p className="text-7xl font-bold text-brand-700">{s.token}</p>
               <p className="mt-2 text-sm text-ink-600">
@@ -701,15 +704,15 @@ export function TrackPage() {
             </div>
             {s.isToday && ['booked', 'waiting', 'called'].includes(s.status) && (
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Now serving</p>
                   <p className="text-2xl font-semibold">{s.nowServingToken ?? '—'}</p>
                 </div>
-                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Ahead of you</p>
                   <p className="text-2xl font-semibold">{s.ahead}</p>
                 </div>
-                <div className="rounded-xl bg-surface p-3 shadow-sm">
+                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Approx. wait</p>
                   <p className="text-lg font-semibold">{waitText(s.estimatedWaitMinutes)}</p>
                 </div>
