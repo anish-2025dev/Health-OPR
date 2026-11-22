@@ -7,8 +7,8 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
-**Last corrected 2026-11-22** on branch `ccr-db9bce37-2qpnkc`: Suntek status (§16), migrations (§5),
-roles (§7) and deployment (§12) were checked against the code and Git history and corrected.
+**Last updated 2026-11-22** after PRs #2–#17 were merged into `main` (commit `42a7002`): status,
+§13 (not built) and §16 (Suntek status and remaining work) were checked against the code.
 
 ### Existing application status (verified current state vs history)
 
@@ -20,11 +20,13 @@ roles (§7) and deployment (§12) were checked against the code and Git history 
   is never merged into it, and its data is not migrated. After completion the owner runs the project
   locally, then deploys `main` on **Azure or Oracle Cloud** (whichever is cheaper) with a **new
   database**; no data from the current Render or Neon databases is carried over.
-- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#11).
+- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#17): P0, P2, P3a–P3d,
+  P4, P5 (a+b), P6 and P8 are **TESTED** (see §16 for what remains).
 - **No staging environment exists.** Nothing on the Suntek branches has been staged or
   production-validated.
-- Latest measured tests (2026-11-22, local PostgreSQL 16 + Redis 7, branch `ccr-db9bce37-2qpnkc`):
-  lint/format clean; API unit 169/169; web 32/32; builds 6/6; API integration 231/231.
+- Latest measured tests (2026-11-22, `main` at `42a7002`; CI uses PostgreSQL 17 + Redis 7): lint/format
+  clean; API unit 187/187; web 49/49; builds pass; API integration 312/312 (coverage 81% of lines);
+  browser E2E 4/4; npm audit and Semgrep clean.
 - Open findings and their status: `docs/audit/REMEDIATION_LOG.md`. Plan: `docs/IMPLEMENTATION_PLAN.md`.
 - Business rules that must not change without owner approval: §3 and `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`.
 
@@ -500,7 +502,7 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - Medical history / clinical notes (pilot decision).
 - Cross-hospital history sharing (future, consent-based; ADR 0009).
 - Overtime approval workflow.
-- Employee documents (needs file storage).
+- Employee documents and any file upload (needs the storage/retention decisions Q-4/Q-5).
 - WebSocket push (polling is used).
 - Platform UI to create other platform admins (CLI only).
 - Staff-user invite links inside a hospital (owners still create users with temporary passwords).
@@ -508,23 +510,23 @@ Operations guide: `docs/operations/runbook.md`. Deployment guide: `docs/deployme
 - Automatic monthly accrual job (accrual is computed at read time).
 - SRS items still open after the workforce screens (2026-11-21):
   - temporary shift changes are approved but not applied to the attendance schedule;
-  - task deadline notifications and reminders; task and claim file attachments (needs file storage);
+  - task deadline notifications and reminders, and a task review step;
+  - task and claim file attachments (needs file storage, Q-4/Q-5);
   - leave approver chosen per leave type by role (TL / manager / HR / owner) and "request more
     information"; today it is 1 level (manager) or 2 (manager then HR);
   - notification priority, team/department broadcast and delivery status;
-  - OTP over WhatsApp for employee sign-in and attendance (SMS today);
   - owner dashboard trends (monthly series, department-wise payroll).
+- Built since: WhatsApp employee sign-in codes (P4, needs a Meta-approved template to go live), loans
+  and advances with Finance payout and payroll deductions (P5), patient phone change (P8).
 
 **Known limits:**
 
-- The single-device rule is enforced only when the client sends a device ID (the web app always
-  does); the API still accepts a sign-in without one. Clearing the browser's storage counts as a new
-  device and needs an HR reset.
-- `team_leader` and `department_manager` roles hold org-wide `tasks.*` and `shift_requests.*`, so they
-  see every task and shift request in their branches, not only their team's.
-- Owners and admins hold `claims.manage` (all permissions), so they can approve financial requests too.
-- Task, claim, shift and profile tables use single-column foreign keys; tenant ownership of referenced
-  rows is checked in the services.
+- Device registration is information only (owner decision): a second device may sign in; at most two
+  employee sessions are active (a third ends the oldest).
+- `team_leader` has no org-wide permissions (team rights come from "reports to").
+  `department_manager` still holds org-wide `tasks.*` and `shift_requests.*` (Q-11 open).
+- Owners and admins hold every permission, but loans and salary advances are decided by the HR role
+  only (owners see the analytics). Owners can also record loan payouts (they hold `claims.disburse`).
 
 - A mid-month salary revision uses the period-end structure (a warning is shown).
 - TDS is a manual monthly amount.
@@ -590,18 +592,34 @@ Suntek work has been deployed anywhere. Statuses below use the levels required b
 end to end against requirements, including negative/security cases) → **STAGED** (running in a
 staging environment) → **PRODUCTION-VALIDATED**.
 
-| Work                                                                                                                 | IMPLEMENTED                   | TESTED                                                           | VERIFIED                                                                                             | STAGED | PRODUCTION-VALIDATED |
-| -------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------- |
-| Product router factories, `PRODUCT_MODE` (`mgt`/`ops`/`platform`/`all`)                                              | yes                           | yes (`decoupling-routers`, `deployment-blueprint`)               | partial: analytics boundary fixed 2026-11-22; Ops still imports HR date helpers (DEPENDENCY_MAP D-1) | no     | no                   |
-| Separate web shells and builds (`build:mgt/ops/patient/platform`)                                                    | yes                           | builds pass; CI builds them plus the staff app (from 2026-11-22) | no                                                                                                   | no     | no                   |
-| Migration 17 (doctor department FK)                                                                                  | yes                           | yes                                                              | **defect found** (nulls `organization_id`); fixed by 18                                              | no     | no                   |
-| Error tagging, correlation IDs, logging                                                                              | yes                           | yes (`error-handling.test.js`)                                   | partly (S-8, S-9 open)                                                                               | no     | no                   |
-| Domain CI matrix                                                                                                     | yes                           | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
-| RLS across migrations                                                                                                | yes                           | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
-| Render blueprint for split services                                                                                  | yes (`render.decoupled.yaml`) | blueprint tests                                                  | not approved for use                                                                                 | no     | no                   |
-| Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)                                       | yes                           | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
-| Phase 0 audit (`docs/audit/*`)                                                                                       | yes                           | —                                                                | owner review pending                                                                                 | —      | —                    |
-| Products, subscriptions, entitlements, agreements, patient phone change, Finance step, 2-session limit, WhatsApp OTP | **no**                        | —                                                                | —                                                                                                    | —      | —                    |
+| Work                                                                                  | IMPLEMENTED                   | TESTED                                                           | VERIFIED                                                                                             | STAGED | PRODUCTION-VALIDATED |
+| ------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------- |
+| Product router factories, `PRODUCT_MODE` (`mgt`/`ops`/`platform`/`all`)               | yes                           | yes (`decoupling-routers`, `deployment-blueprint`)               | partial: analytics boundary fixed 2026-11-22; Ops still imports HR date helpers (DEPENDENCY_MAP D-1) | no     | no                   |
+| Separate web shells and builds (`build:mgt/ops/patient/platform`)                     | yes                           | builds pass; CI builds them plus the staff app (from 2026-11-22) | no                                                                                                   | no     | no                   |
+| Migration 17 (doctor department FK)                                                   | yes                           | yes                                                              | **defect found** (nulls `organization_id`); fixed by 18                                              | no     | no                   |
+| Error tagging, correlation IDs, logging                                               | yes                           | yes (`error-handling.test.js`)                                   | partly (S-8, S-9 open)                                                                               | no     | no                   |
+| Domain CI matrix                                                                      | yes                           | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
+| RLS across migrations                                                                 | yes                           | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
+| Render blueprint for split services                                                   | yes (`render.decoupled.yaml`) | blueprint tests                                                  | not approved for use                                                                                 | no     | no                   |
+| Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)        | yes                           | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
+| Phase 0 audit (`docs/audit/*`)                                                        | yes                           | —                                                                | owner review pending                                                                                 | —      | —                    |
+| P2: two-session limit, second device allowed                                          | yes                           | yes                                                              | partly                                                                                               | no     | no                   |
+| P3: products, subscriptions, agreements, read-only enforcement, 3-day expiry warnings | yes                           | yes                                                              | partly                                                                                               | no     | no                   |
+| P4: WhatsApp employee sign-in codes (one Suntek number, SMS fallback switch)          | yes                           | yes                                                              | needs Meta template to go live                                                                       | no     | no                   |
+| P5: loans/advances (owner switches, HR limits, Finance payout, payroll deductions)    | yes                           | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
+| P6: E2E journeys, coverage floors, npm audit + Semgrep, job-failure alerts            | yes                           | yes (in CI)                                                      | —                                                                                                    | —      | —                    |
+| P8: patient phone change verified by a code                                           | yes                           | yes (17 security cases)                                          | partly                                                                                               | no     | no                   |
 
 Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
 `docs/IMPLEMENTATION_PLAN.md`.
+
+### Remaining work (2026-11-22)
+
+| Phase                  | What is left                                                                                                                                                                                                                               | Waiting on                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| P1 release readiness   | S-6: every handler-checked route has a named check and a negative test; restore drill on the new database                                                                                                                                  | nothing (S-6); new database (drill)                                                            |
+| P7 HRMS gaps           | leave approver per type + "request more information"; task review and deadline reminders; team/department messages with priority and delivery state; approved temporary shifts applied to attendance; owner dashboard trends; file uploads | uploads: Q-4/Q-5 (storage, retention); scope questions Q-11 (department manager), Q-12 (teams) |
+| P10 production release | local production-like run; deploy `main` on Azure or Oracle Cloud with a new database; shut down Render, delete `demo`; post-deploy checks                                                                                                 | owner approval and provider choice                                                             |
+
+Also open: Q-2 (who accepts agreements; default any owner), Q-3 (final agreement text from Suntek),
+a Meta-approved WhatsApp authentication template (P4 go-live), the MSG91 expiry-warning template.
