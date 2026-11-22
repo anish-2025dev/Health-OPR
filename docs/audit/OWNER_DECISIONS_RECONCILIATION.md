@@ -85,3 +85,32 @@ repayments are deducted in payroll automatically) and are built in P5.
 **2026-11-21:** `demo` is obsolete and will be deleted once `main` is complete; treat it as
 non-existent. The final deployment uses a new database, so Q-16 (Neon check) is **closed** and the
 "do not merge `main` into `demo`" warning above no longer matters.
+
+**2026-11-22 — uploads (Q-4/Q-5, partly answered):**
+
+| Question         | Answer                                                                                                                                  | Effect                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What is uploaded | Only **claim / loan evidence** as files. Tasks and leave keep **text data only** (no files) to save space                               | Uploads built for claims (insurance, loan, advance, other) only                                                                                                                        |
+| Where            | The **cheapest** option, **not PostgreSQL**                                                                                             | S3-compatible object storage through an adapter (`integrations/storage`); provider chosen at deployment (e.g. Oracle Object Storage free tier, Cloudflare R2 free tier, or Azure Blob) |
+| Limits           | Images + PDF, small: photos compressed in the browser to about 1 MB, PDFs up to 5 MB, at most 3 files per request, content type checked | As stated                                                                                                                                                                              |
+| Retention        | Loan documents are kept **until the loan is fully repaid**; "payroll and taxes" for **90 days**, then deleted automatically             | Loan/advance evidence deleted after full repayment. The 90-day rule for payroll/tax records is **on hold pending clarification** (see below)                                           |
+
+Open: (a) does "payroll and taxes 90 days" mean uploaded documents only, or payroll/payslip records
+themselves? Finalized payroll is immutable today and Indian record-keeping law may require longer
+retention, so nothing is deleted until the owner confirms with the payroll adviser. (b) Retention for
+insurance/other claim evidence (proposed: 90 days after the decision). (c) Any grace period after full
+repayment before loan documents are deleted (proposed: none).
+
+**2026-11-22 — uploads, follow-up answers:**
+
+- The 90-day rule applies to **uploaded documents only**. Insurance/other claim evidence: deleted
+  **90 days after the decision**. Loan/advance evidence: deleted **after full repayment plus a short
+  dispute window** (30–60 days; 60 proposed).
+- Payroll records: the owner would like a shorter retention, then compressed analytics only, with a
+  reminder and download option before detailed payroll is deleted. Engineering assessment: a payslip
+  row is about 1.9 KB (measured, including its calculation snapshot), so 1,000 employees for a year is
+  about 23 MB and payslip PDFs are generated on demand (not stored). Deleting detailed payroll saves
+  almost no space but may conflict with record-keeping law and blocks re-issuing payslips or answering
+  PF/ESI/tax queries. **Proposed:** keep detailed payroll until the payroll adviser confirms a period;
+  then build an owner setting for that period with a 30-day reminder, a download (payslips + registers)
+  and summary-only analytics afterwards. No period is set until then.
