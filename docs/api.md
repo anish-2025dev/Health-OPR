@@ -247,3 +247,11 @@ before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEM
 recorded as `no_channel`). One warning per subscription and expiry date; failures retried on later
 runs (max 5); cancelled if the subscription was renewed first. Owners/admins also see an in-app
 notice (`expiresSoon` in `/auth/me`). The platform console's subscription view lists the warnings.
+
+**P7b (2026-11-22):** department managers (Q-11) see and manage tasks and shift requests only for
+employees of their own department (the department of the employee record linked to their login) and
+their own reports; `GET /auth/me` returns `departmentScope`. Messages: `priority` (`normal` |
+`important`; important unread first in `/me/messages`), department managers may message their own
+department (`audience.type = 'department'`) or people in it, `GET /messages/options` returns `people`,
+and `GET /messages/sent/:id/recipients` shows per-person read time and SMS state (the sender, or
+`employees.manage`; others `404`). A team (Q-12) is everyone reporting to the same manager/team leader.

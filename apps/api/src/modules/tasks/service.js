@@ -15,9 +15,15 @@ export function taskAccess(auth, task) {
   const employeeId = auth.employee?.id ?? null;
   const isAssignee = Boolean(employeeId) && task.assigned_to_employee_id === employeeId;
   const leadsAssignee = Boolean(employeeId) && task.reporting_manager_id === employeeId;
+  // Q-11: a department manager manages tasks of people in their own department.
+  const inOwnDepartment =
+    Boolean(auth.departmentScope) && task.assignee_department_id === auth.departmentScope;
   const isCreator = Boolean(auth.userId) && task.created_by_user_id === auth.userId;
   const canManage =
-    (auth.permissions.has(PERMISSIONS.TASKS_MANAGE) && inBranch) || leadsAssignee || isCreator;
+    (auth.permissions.has(PERMISSIONS.TASKS_MANAGE) && inBranch) ||
+    leadsAssignee ||
+    isCreator ||
+    (inOwnDepartment && inBranch);
   const canView =
     canManage || isAssignee || (auth.permissions.has(PERMISSIONS.TASKS_READ) && inBranch);
   return { canView, canManage, isAssignee };
@@ -38,7 +44,7 @@ export async function getVisibleTask(trx, auth, taskId) {
 export async function assertCanAssign(trx, auth, employeeId) {
   const emp = await trx('employees')
     .where({ organization_id: auth.organizationId, id: employeeId })
-    .first('id', 'branch_id', 'reporting_manager_id', 'employment_status');
+    .first('id', 'branch_id', 'department_id', 'reporting_manager_id', 'employment_status');
   if (!emp) throw notFound('Assigned employee not found');
   if (['exited', 'suspended'].includes(emp.employment_status)) {
     throw conflict('EMPLOYEE_INACTIVE', 'Tasks can only be assigned to current employees');
@@ -46,6 +52,7 @@ export async function assertCanAssign(trx, auth, employeeId) {
   const inBranch = auth.branchIds === null || auth.branchIds.includes(emp.branch_id);
   if (auth.permissions.has(PERMISSIONS.TASKS_MANAGE) && inBranch) return emp;
   if (auth.employee?.id && emp.reporting_manager_id === auth.employee.id) return emp;
+  if (auth.departmentScope && emp.department_id === auth.departmentScope && inBranch) return emp;
   throw forbidden('You can only assign tasks to your team members');
 }
 
@@ -95,6 +102,7 @@ export function baseTaskQuery(trx, orgId) {
     .select(
       't.*',
       'e.full_name as assigned_to_name',
+      'e.department_id as assignee_department_id',
       'e.employee_number as assigned_to_number',
       'e.reporting_manager_id',
       'u.full_name as assigned_by_name',

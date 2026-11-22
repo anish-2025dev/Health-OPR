@@ -82,7 +82,8 @@ export function tasksRouter({ db }) {
   router.get('/', async (req, res) => {
     const hasOrgAccess = req.auth.permissions.has(P.TASKS_READ);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasOrgAccess && !isManager) throw forbidden();
+    const department = req.auth.departmentScope;
+    if (!hasOrgAccess && !isManager && !department) throw forbidden();
 
     const q = validate(listQuerySchema, req.query);
     const orgId = req.auth.organizationId;
@@ -92,12 +93,13 @@ export function tasksRouter({ db }) {
       let query = baseTaskQuery(trx, orgId);
 
       // Scoping: If manager without org-wide TASKS_READ, restrict to their team
-      if (!hasOrgAccess && isManager) {
-        query = query.where((b) =>
-          b
-            .where('e.reporting_manager_id', req.auth.employee.id)
-            .orWhere('t.created_by_user_id', req.auth.userId),
-        );
+      if (!hasOrgAccess) {
+        // Own reports, tasks they created and (department managers) their own department.
+        query = query.where((b) => {
+          b.where('t.created_by_user_id', req.auth.userId);
+          if (req.auth.employee) b.orWhere('e.reporting_manager_id', req.auth.employee.id);
+          if (department) b.orWhere('e.department_id', department);
+        });
       }
 
       if (req.auth.branchIds !== null) {
@@ -152,7 +154,8 @@ export function tasksRouter({ db }) {
   router.get('/analytics', async (req, res) => {
     const hasOrgAccess = req.auth.permissions.has(P.TASKS_READ);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasOrgAccess && !isManager) throw forbidden();
+    const department = req.auth.departmentScope;
+    if (!hasOrgAccess && !isManager && !department) throw forbidden();
 
     const orgId = req.auth.organizationId;
     const today = new Date().toISOString().slice(0, 10);
@@ -160,12 +163,13 @@ export function tasksRouter({ db }) {
     const stats = await withTenant(db, orgId, async (trx) => {
       let query = baseTaskQuery(trx, orgId);
       // Same scope as the task list, so the numbers match what the caller can open.
-      if (!hasOrgAccess && isManager) {
-        query = query.where((b) =>
-          b
-            .where('e.reporting_manager_id', req.auth.employee.id)
-            .orWhere('t.created_by_user_id', req.auth.userId),
-        );
+      if (!hasOrgAccess) {
+        // Own reports, tasks they created and (department managers) their own department.
+        query = query.where((b) => {
+          b.where('t.created_by_user_id', req.auth.userId);
+          if (req.auth.employee) b.orWhere('e.reporting_manager_id', req.auth.employee.id);
+          if (department) b.orWhere('e.department_id', department);
+        });
       }
       if (req.auth.branchIds !== null) {
         query = query.where((b) =>
@@ -186,7 +190,9 @@ export function tasksRouter({ db }) {
   router.post('/', async (req, res) => {
     const hasPerm = req.auth.permissions.has(P.TASKS_MANAGE);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasPerm && !isManager) throw forbidden('You do not have permission to assign tasks');
+    if (!hasPerm && !isManager && !req.auth.departmentScope) {
+      throw forbidden('You do not have permission to assign tasks');
+    }
 
     const body = validate(createTaskSchema, req.body);
     const orgId = req.auth.organizationId;
@@ -227,7 +233,7 @@ export function tasksRouter({ db }) {
     if (!isUuid(req.params.id)) throw notFound();
     const hasPerm = req.auth.permissions.has(P.TASKS_MANAGE);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasPerm && !isManager) throw forbidden();
+    if (!hasPerm && !isManager && !req.auth.departmentScope) throw forbidden();
 
     const body = validate(updateTaskSchema, req.body);
     const orgId = req.auth.organizationId;
@@ -250,7 +256,7 @@ export function tasksRouter({ db }) {
     if (!isUuid(req.params.id)) throw notFound();
     const hasPerm = req.auth.permissions.has(P.TASKS_MANAGE);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasPerm && !isManager) throw forbidden();
+    if (!hasPerm && !isManager && !req.auth.departmentScope) throw forbidden();
 
     const orgId = req.auth.organizationId;
     await withTenant(db, orgId, async (trx) => {

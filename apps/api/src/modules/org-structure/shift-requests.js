@@ -90,6 +90,7 @@ function baseQuery(trx, orgId) {
       'e.employee_number',
       'e.branch_id',
       'e.reporting_manager_id',
+      'e.department_id as employee_department_id',
       'd.name as department_name',
       's1.name as current_shift_name',
       's2.name as requested_shift_name',
@@ -108,7 +109,8 @@ export function shiftRequestsRouter({ db }) {
   router.get('/', async (req, res) => {
     const hasOrgAccess = req.auth.permissions.has(P.SHIFT_REQUESTS_READ);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasOrgAccess && !isManager) throw forbidden();
+    const department = req.auth.departmentScope;
+    if (!hasOrgAccess && !isManager && !department) throw forbidden();
 
     const q = validate(
       z.object({
@@ -124,8 +126,12 @@ export function shiftRequestsRouter({ db }) {
     const result = await withTenant(db, orgId, async (trx) => {
       let query = baseQuery(trx, orgId);
 
-      if (!hasOrgAccess && isManager) {
-        query = query.where('e.reporting_manager_id', req.auth.employee.id);
+      if (!hasOrgAccess) {
+        // Own reports and (department managers, Q-11) their own department.
+        query = query.where((b) => {
+          if (req.auth.employee) b.where('e.reporting_manager_id', req.auth.employee.id);
+          if (department) b.orWhere('e.department_id', department);
+        });
       }
       if (req.auth.branchIds !== null) {
         query = query.whereIn('e.branch_id', req.auth.branchIds);
@@ -153,7 +159,8 @@ export function shiftRequestsRouter({ db }) {
     if (!isUuid(req.params.id)) throw notFound();
     const hasOrgAccess = req.auth.permissions.has(P.SHIFT_REQUESTS_MANAGE);
     const isManager = Boolean(req.auth.employee?.isManager);
-    if (!hasOrgAccess && !isManager) throw forbidden();
+    const department = req.auth.departmentScope;
+    if (!hasOrgAccess && !isManager && !department) throw forbidden();
 
     const body = validate(decideShiftChangeSchema, req.body);
     const orgId = req.auth.organizationId;
@@ -167,8 +174,11 @@ export function shiftRequestsRouter({ db }) {
       const r = await baseQuery(trx, orgId).where('r.id', req.params.id).first();
       if (!r) throw notFound('Shift change request not found');
 
-      if (!hasOrgAccess && isManager && r.reporting_manager_id !== req.auth.employee.id) {
-        throw forbidden('You can only decide shift requests for your direct reports');
+      const ownReport =
+        Boolean(req.auth.employee) && r.reporting_manager_id === req.auth.employee.id;
+      const ownDepartment = Boolean(department) && r.employee_department_id === department;
+      if (!hasOrgAccess && !ownReport && !ownDepartment) {
+        throw forbidden('You can only decide shift requests for your team or department');
       }
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(r.branch_id)) {
         throw forbidden();

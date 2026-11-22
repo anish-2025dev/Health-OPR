@@ -124,16 +124,13 @@ export const ROLES = Object.freeze({
     ],
   },
   // Department managers see and approve their direct reports through the employee reporting line.
+  // Owner decision 2026-11-22 (Q-11): department managers see tasks and shift requests of their OWN
+  // department (the department of the employee record linked to their login) and their own reports,
+  // not the whole branch. That scope is `auth.departmentScope`, applied in the task and shift-request
+  // services; the role itself holds no org-wide task or shift-request permission.
   department_manager: {
     label: 'Department manager',
-    permissions: [
-      P.BRANCHES_READ,
-      P.HOLIDAYS_READ,
-      P.TASKS_READ,
-      P.TASKS_MANAGE,
-      P.SHIFT_REQUESTS_READ,
-      P.SHIFT_REQUESTS_MANAGE,
-    ],
+    permissions: [P.BRANCHES_READ, P.HOLIDAYS_READ],
   },
   // Team Leader role (SRS §2). Owner decision 2026-11-22: team leaders see ONLY their own team.
   // They hold no organization-wide task or shift permissions; their tasks, shift requests,

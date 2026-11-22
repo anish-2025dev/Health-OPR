@@ -58,6 +58,7 @@ export function presentMe(auth) {
     permissions: [...auth.permissions].sort(),
     branchIds: auth.branchIds,
     employee: auth.employee,
+    departmentScope: auth.departmentScope ?? null,
   };
 }
 
