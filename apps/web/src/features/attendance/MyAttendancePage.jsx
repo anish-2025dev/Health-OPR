@@ -115,12 +115,12 @@ function MyRequests() {
   return (
     <Card title="My correction requests">
       <ErrorMessage error={cancel.error} />
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-ink-100 text-sm">
         {requests.data.data.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span>
               <span className="font-medium">{fmtDate(r.date)}</span>
-              <span className="text-slate-500">
+              <span className="text-ink-500">
                 {' '}
                 ·{' '}
                 {[r.checkIn && `in ${r.checkIn}`, r.checkOut && `out ${r.checkOut}`, r.status]
@@ -129,7 +129,7 @@ function MyRequests() {
                 · {r.reason}
               </span>
               {r.decisionComment && (
-                <span className="block text-xs text-slate-500">Reply: {r.decisionComment}</span>
+                <span className="block text-xs text-ink-500">Reply: {r.decisionComment}</span>
               )}
             </span>
             <span className="flex items-center gap-2">
@@ -168,7 +168,7 @@ export function MyAttendancePage() {
           <RequestCorrectionForm day={correcting} onDone={() => setCorrecting(null)} />
         )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-slate-900">Monthly record</h2>
+          <h2 className="text-lg font-semibold text-ink-900">Monthly record</h2>
           <MonthPicker month={month} onChange={setMonth} />
         </div>
         {data.isPending && <Spinner />}

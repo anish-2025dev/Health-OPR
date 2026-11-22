@@ -104,20 +104,20 @@ export function DashboardPage() {
         description={`${me.organization.name} · ${me.roles.map((r) => r.label).join(', ')}`}
       />
       <div className="grid gap-6 md:grid-cols-[2fr_1fr]">
-        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="text-sm font-semibold text-slate-800">Go to</h2>
+        <section className="rounded-xl border border-ink-200 bg-surface p-5 shadow-sm">
+          <h2 className="text-sm font-semibold text-ink-800">Go to</h2>
           {shortcuts.length === 0 && (
-            <p className="mt-3 text-sm text-slate-500">Use the menu to open your sections.</p>
+            <p className="mt-3 text-sm text-ink-500">Use the menu to open your sections.</p>
           )}
           <ul className="mt-3 grid gap-2 sm:grid-cols-2">
             {shortcuts.map((s) => (
               <li key={s.label}>
                 <Link
                   to={s.to}
-                  className="block rounded-lg border border-slate-200 px-3 py-2 hover:border-brand-600 hover:bg-brand-50"
+                  className="block rounded-lg border border-ink-200 px-3 py-2 hover:border-brand-600 hover:bg-brand-50"
                 >
-                  <span className="text-sm font-medium text-slate-800">{s.label}</span>
-                  <span className="block text-xs text-slate-500">{s.hint}</span>
+                  <span className="text-sm font-medium text-ink-800">{s.label}</span>
+                  <span className="block text-xs text-ink-500">{s.hint}</span>
                 </Link>
               </li>
             ))}

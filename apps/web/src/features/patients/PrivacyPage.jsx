@@ -78,15 +78,15 @@ function PendingLinks() {
   });
   return (
     <Card title="Family members registered on the QR page">
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-600">
         A verified phone number does not prove someone may act for another person. Confirm the
         relationship (for example at the next visit) before authorizing. Pending patients cannot be
         booked through WhatsApp.
       </p>
       <ErrorMessage error={links.error || authorize.error} />
       {links.isPending && <Spinner />}
-      {links.data?.data.length === 0 && <p className="text-sm text-slate-500">Nothing pending.</p>}
-      <ul className="divide-y divide-slate-100">
+      {links.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing pending.</p>}
+      <ul className="divide-y divide-ink-100">
         {links.data?.data.map((l) => (
           <li
             key={l.linkId}
@@ -134,7 +134,7 @@ function Duplicates() {
       <Link to={`/patients/${p.id}`} className="font-medium text-brand-700">
         {p.fullName}
       </Link>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-500">
         {p.patientNumber} · born {formatDate(p.dateOfBirth)} · {p.status}
       </p>
     </div>
@@ -155,22 +155,20 @@ function Duplicates() {
         </Select>
       }
     >
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-600">
         Records are never merged automatically. Merging keeps one record and marks the other as
         merged (nothing is deleted).
       </p>
       <ErrorMessage error={flags.error || decide.error} />
       {flags.isPending && <Spinner />}
-      {flags.data?.data.length === 0 && (
-        <p className="text-sm text-slate-500">Nothing to review.</p>
-      )}
-      <ul className="divide-y divide-slate-100">
+      {flags.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing to review.</p>}
+      <ul className="divide-y divide-ink-100">
         {flags.data?.data.map((f) => (
           <li key={f.id} className="grid gap-3 py-3 text-sm md:grid-cols-[1fr_1fr_auto]">
             {side(f.patient)}
             {side(f.candidate)}
             <div className="flex flex-wrap items-start gap-2">
-              <span className="text-xs text-slate-500">
+              <span className="text-xs text-ink-500">
                 score {f.score} · {f.reasons.join(', ').replace(/_/g, ' ')}
               </span>
               {f.status === 'open' && (
@@ -210,14 +208,14 @@ function Requests() {
   };
   return (
     <Card title="Data principal requests">
-      <p className="mb-3 text-sm text-slate-600">
+      <p className="mb-3 text-sm text-ink-600">
         Requests from patients about their data. Response timelines depend on the applicable law;
         follow your legal adviser&apos;s guidance.
       </p>
       <ErrorMessage error={requests.error || update.error} />
       {requests.isPending && <Spinner />}
-      {requests.data?.data.length === 0 && <p className="text-sm text-slate-500">No requests.</p>}
-      <ul className="divide-y divide-slate-100">
+      {requests.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
+      <ul className="divide-y divide-ink-100">
         {requests.data?.data.map((r) => (
           <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-3 text-sm">
             <div>
@@ -228,8 +226,8 @@ function Requests() {
                 </Link>{' '}
                 · {formatDate(r.createdAt)} via {r.channel}
               </p>
-              <p className="text-slate-600">{r.details}</p>
-              {r.resolution && <p className="text-xs text-slate-500">Outcome: {r.resolution}</p>}
+              <p className="text-ink-600">{r.details}</p>
+              {r.resolution && <p className="text-xs text-ink-500">Outcome: {r.resolution}</p>}
             </div>
             <div className="flex items-center gap-2">
               <Badge
@@ -291,11 +289,11 @@ function Notices() {
         <ErrorMessage error={notices.error || act.error} />
         {notices.isPending && <Spinner />}
         {notices.data?.data.length === 0 && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             No notices yet. Patients can&apos;t be registered until one is published.
           </p>
         )}
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-ink-100">
           {notices.data?.data.map((n) => (
             <li key={n.id} className="py-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -325,7 +323,7 @@ function Notices() {
                   )}
                 </span>
               </div>
-              <details className="mt-1 text-slate-600">
+              <details className="mt-1 text-ink-600">
                 <summary className="cursor-pointer text-xs">Show text</summary>
                 <p className="mt-1 whitespace-pre-wrap">{n.content}</p>
               </details>
@@ -369,7 +367,7 @@ function Notices() {
               required
               minLength={20}
               rows={8}
-              className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              className="block w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
             />
@@ -401,7 +399,7 @@ function ClinicQr() {
           <img
             src={img}
             alt={`QR code for ${url}`}
-            className="h-56 w-56 rounded border border-slate-200"
+            className="h-56 w-56 rounded border border-ink-200"
           />
         )}
         <div className="space-y-2 text-sm">
@@ -411,7 +409,7 @@ function ClinicQr() {
             appointments. Patients who type the hospital code instead use:{' '}
             <strong>{me.organization.slug}</strong>
           </p>
-          <p className="font-mono text-xs break-all text-slate-600">{url}</p>
+          <p className="font-mono text-xs break-all text-ink-600">{url}</p>
           <div className="flex gap-2">
             <Button
               size="sm"
@@ -424,7 +422,7 @@ function ClinicQr() {
               <a
                 href={img}
                 download="clinic-qr.png"
-                className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700"
+                className="rounded-lg border border-ink-300 px-2.5 py-1 text-xs font-medium text-ink-700"
               >
                 Download QR image
               </a>

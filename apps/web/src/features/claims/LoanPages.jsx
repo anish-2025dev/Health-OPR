@@ -38,7 +38,7 @@ export function PaymentLine({ claim }) {
   const p = claim.payment;
   if (!p) return null;
   return (
-    <span className="block text-xs text-slate-600">
+    <span className="block text-xs text-ink-600">
       {p.status === 'paid'
         ? `Paid on ${fmtDate(p.paidOn)}${p.reference ? ` (ref. ${p.reference})` : ''}`
         : p.status === 'scheduled'
@@ -142,7 +142,7 @@ export function LoanSettingsCard() {
           disabled={!canChange}
           onChange={(v) => setForm({ ...current, advances: v })}
         />
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-ink-500">
           HR approves requests up to these amounts; nobody can approve more. Changes apply to new
           approvals only: loans already approved keep their terms.
           {!canChange && ' Only an organization owner can change these settings.'}
@@ -168,7 +168,7 @@ function PayoutForm({ row }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['claims', 'payouts'] }),
   });
   return (
-    <div className="mt-3 grid gap-3 rounded-lg bg-slate-50 p-3 sm:grid-cols-4">
+    <div className="mt-3 grid gap-3 rounded-lg bg-ink-50 p-3 sm:grid-cols-4">
       <Field label="Expected payment date" htmlFor={`exp-${row.id}`}>
         <Input
           id={`exp-${row.id}`}
@@ -250,19 +250,19 @@ export function LoanPayoutsPage() {
         </div>
         {list.isPending && <Spinner />}
         <ErrorMessage error={list.error} />
-        {list.data?.data.length === 0 && <p className="text-sm text-slate-500">Nothing here.</p>}
-        <ul className="divide-y divide-slate-100 text-sm">
+        {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+        <ul className="divide-y divide-ink-100 text-sm">
           {list.data?.data.map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <span>
                   <span className="font-medium">{r.employee.fullName}</span>{' '}
-                  <span className="text-xs text-slate-500">{r.employee.employeeNumber}</span>
+                  <span className="text-xs text-ink-500">{r.employee.employeeNumber}</span>
                   <span className="block">
                     {TYPE_LABEL[r.claimType]} · {inrPaise(r.approvedAmount)} ·{' '}
                     {inrPaise(r.instalmentAmount)} a month for {r.approvedMonths} month(s)
                   </span>
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-ink-500">
                     Approved by {r.approvedBy} on {fmtDate(String(r.approvedAt).slice(0, 10))}
                     {r.expectedPaymentDate && ` · expected ${fmtDate(r.expectedPaymentDate)}`}
                     {r.paidOn &&

@@ -21,11 +21,11 @@ export function InvitePage() {
   const mismatch = confirm.length > 0 && confirm !== password;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
-      <div className="w-full max-w-sm space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4">
+      <div className="w-full max-w-sm space-y-4 rounded-xl border border-ink-200 bg-surface p-6 shadow-sm">
         <div className="text-center">
           <img src="/favicon.svg" alt="" className="mx-auto h-10 w-10" />
-          <h1 className="mt-2 text-xl font-bold text-slate-900">Set your password</h1>
+          <h1 className="mt-2 text-xl font-bold text-ink-900">Set your password</h1>
         </div>
         {!token && <Alert>This link is incomplete. Ask for a new link.</Alert>}
         {info.isPending && token && <Spinner />}
@@ -59,7 +59,7 @@ export function InvitePage() {
               }
             }}
           >
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ink-600">
               Welcome to <strong>{info.data.organizationName}</strong> on HealthOS,{' '}
               {info.data.fullName}. You will sign in with <strong>{info.data.email}</strong>.
             </p>

@@ -56,7 +56,7 @@ function shiftRequestSummary(r) {
 function DecisionLine({ r }) {
   if (!r.decidedBy) return null;
   return (
-    <span className="block text-xs text-slate-500">
+    <span className="block text-xs text-ink-500">
       {r.status === 'approved' ? 'Approved' : 'Rejected'} by {r.decidedBy.fullName}{' '}
       {formatDateTime(r.decidedAt)}
       {r.decisionComment && `: ${r.decisionComment}`}
@@ -145,7 +145,7 @@ function ShiftRequestForm({ currentShiftId, onDone }) {
         </Field>
       )}
       {!isSwap && shifts.length === 0 && (
-        <p className="text-sm text-amber-700 sm:col-span-4">
+        <p className="text-sm text-warning-700 sm:col-span-4">
           No other shift is set up yet. Ask HR, or request a swap with a colleague.
         </p>
       )}
@@ -219,7 +219,7 @@ function ProfileRequestForm({ onDone }) {
         submit.mutate();
       }}
     >
-      <p className="text-sm text-slate-600 sm:col-span-2">
+      <p className="text-sm text-ink-600 sm:col-span-2">
         Fill in only what should change. HR checks every request before anything is updated.
       </p>
       {Object.entries(PROFILE_FIELDS).map(([key, f]) => (
@@ -260,10 +260,10 @@ function ProfileRequestForm({ onDone }) {
 
 function ChangesList({ changes }) {
   return (
-    <ul className="text-xs text-slate-600">
+    <ul className="text-xs text-ink-600">
       {Object.entries(changes ?? {}).map(([k, v]) => (
         <li key={k}>
-          <span className="text-slate-500">{PROFILE_FIELDS[k]?.label ?? k}:</span> {String(v)}
+          <span className="text-ink-500">{PROFILE_FIELDS[k]?.label ?? k}:</span> {String(v)}
         </li>
       ))}
     </ul>
@@ -298,15 +298,15 @@ export function MyRequestsPage() {
             <ErrorMessage error={current.error} />
             {current.data && (
               <div className="space-y-1 text-sm">
-                <p className="text-lg font-semibold text-slate-900">
+                <p className="text-lg font-semibold text-ink-900">
                   {shift
                     ? `${shift.name} · ${hhmm(shift.startTime)}–${hhmm(shift.endTime)}`
                     : 'No shift assigned'}
                 </p>
                 {shift?.breakMinutes > 0 && (
-                  <p className="text-slate-600">Break: {shift.breakMinutes} minutes</p>
+                  <p className="text-ink-600">Break: {shift.breakMinutes} minutes</p>
                 )}
-                <p className="text-slate-600">
+                <p className="text-ink-600">
                   Weekly off:{' '}
                   {current.data.weeklyOffDays?.length
                     ? current.data.weeklyOffDays.map((d) => DAYS[d]).join(', ')
@@ -324,17 +324,17 @@ export function MyRequestsPage() {
                   <p className="font-medium">
                     {device.data.registeredDevice.deviceLabel ?? 'Device'}
                   </p>
-                  <p className="text-slate-600">
+                  <p className="text-ink-600">
                     Registered {formatDateTime(device.data.registeredDevice.registeredAt)} · last
                     used {formatDateTime(device.data.registeredDevice.lastSeenAt)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-ink-500">
                     This is the device you last signed in with. You can be signed in on at most two
                     devices; signing in on a third signs out the oldest.
                   </p>
                 </div>
               ) : (
-                <p className="text-sm text-slate-500">
+                <p className="text-sm text-ink-500">
                   No device registered yet. The device you next sign in with becomes your registered
                   device.
                 </p>
@@ -353,21 +353,21 @@ export function MyRequestsPage() {
           }
         >
           {form === 'shift' && (
-            <div className="mb-4 rounded-lg bg-slate-50 p-3">
+            <div className="mb-4 rounded-lg bg-ink-50 p-3">
               <ShiftRequestForm currentShiftId={shift?.id} onDone={() => setForm(null)} />
             </div>
           )}
           <ErrorMessage error={shiftRequests.error} />
           {shiftRequests.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">No shift requests yet.</p>
+            <p className="text-sm text-ink-500">No shift requests yet.</p>
           )}
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {shiftRequests.data?.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
                 <span>
                   <span className="font-medium">{SHIFT_REQUEST_TYPES[r.requestType]}</span> ·{' '}
                   {shiftRequestSummary(r)}
-                  <span className="block text-xs text-slate-500">{r.reason}</span>
+                  <span className="block text-xs text-ink-500">{r.reason}</span>
                   <DecisionLine r={r} />
                 </span>
                 <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
@@ -387,20 +387,20 @@ export function MyRequestsPage() {
           }
         >
           {form === 'profile' && (
-            <div className="mb-4 rounded-lg bg-slate-50 p-3">
+            <div className="mb-4 rounded-lg bg-ink-50 p-3">
               <ProfileRequestForm onDone={() => setForm(null)} />
             </div>
           )}
           <ErrorMessage error={profileRequests.error} />
           {profileRequests.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">No profile requests yet.</p>
+            <p className="text-sm text-ink-500">No profile requests yet.</p>
           )}
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {profileRequests.data?.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
                 <span>
                   <ChangesList changes={r.changes} />
-                  <span className="block text-xs text-slate-500">{r.reason}</span>
+                  <span className="block text-xs text-ink-500">{r.reason}</span>
                   <DecisionLine r={r} />
                 </span>
                 <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
@@ -481,21 +481,21 @@ function ShiftRequestsQueue({ canDecide }) {
       <StatusFilter id="sq-status" value={status} onChange={setStatus} />
       {list.isPending && <Spinner />}
       <ErrorMessage error={list.error} />
-      {list.data?.data.length === 0 && <p className="text-sm text-slate-500">Nothing here.</p>}
-      <ul className="divide-y divide-slate-100 text-sm">
+      {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+      <ul className="divide-y divide-ink-100 text-sm">
         {list.data?.data.map((r) => (
           <li key={r.id} className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <span>
                 <span className="font-medium">{r.employee.fullName}</span>{' '}
-                <span className="text-xs text-slate-500">
+                <span className="text-xs text-ink-500">
                   {r.employee.employeeNumber}
                   {r.employee.department && ` · ${r.employee.department}`}
                 </span>
                 <span className="block">
                   {SHIFT_REQUEST_TYPES[r.requestType]} · {shiftRequestSummary(r)}
                 </span>
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-ink-500">
                   {r.reason} · sent {formatDateTime(r.createdAt)}
                 </span>
                 <DecisionLine r={r} />
@@ -526,20 +526,20 @@ function ProfileRequestsQueue({ canDecide }) {
       <StatusFilter id="pq-status" value={status} onChange={setStatus} />
       {list.isPending && <Spinner />}
       <ErrorMessage error={list.error} />
-      {list.data?.data.length === 0 && <p className="text-sm text-slate-500">Nothing here.</p>}
-      <ul className="divide-y divide-slate-100 text-sm">
+      {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+      <ul className="divide-y divide-ink-100 text-sm">
         {list.data?.data.map((r) => (
           <li key={r.id} className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
               <span>
                 <span className="font-medium">{r.employee.fullName}</span>{' '}
-                <span className="text-xs text-slate-500">{r.employee.employeeNumber}</span>
+                <span className="text-xs text-ink-500">{r.employee.employeeNumber}</span>
                 <ChangesList changes={r.changes} />
-                <span className="block text-xs text-slate-500">
+                <span className="block text-xs text-ink-500">
                   {r.reason} · sent {formatDateTime(r.createdAt)}
                 </span>
                 {r.changes?.other && r.status === 'pending' && (
-                  <span className="block text-xs text-amber-700">
+                  <span className="block text-xs text-warning-700">
                     &ldquo;Anything else&rdquo; is not applied automatically: update the employee
                     record by hand.
                   </span>
@@ -601,7 +601,7 @@ export function EmployeeDeviceCard({ employeeId, canReset }) {
       {device.isPending && <Spinner />}
       <ErrorMessage error={device.error || reset.error} />
       {device.data && !d && (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-ink-500">
           No device registered. The next device the employee signs in with is registered.
         </p>
       )}
@@ -609,7 +609,7 @@ export function EmployeeDeviceCard({ employeeId, canReset }) {
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <span>
             <span className="font-medium">{d.deviceLabel ?? 'Device'}</span>
-            <span className="block text-xs text-slate-500">
+            <span className="block text-xs text-ink-500">
               Registered {formatDateTime(d.registeredAt)} · last used {formatDateTime(d.lastSeenAt)}
             </span>
           </span>

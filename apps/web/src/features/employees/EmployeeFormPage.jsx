@@ -208,7 +208,7 @@ export function EmployeeFormPage() {
                 {STATUS_LABEL[e.employmentStatus]}
               </Badge>
             )}
-            <Link to="/employees" className="text-sm text-slate-600 hover:text-slate-900">
+            <Link to="/employees" className="text-sm text-ink-600 hover:text-ink-900">
               ← All employees
             </Link>
           </div>
@@ -327,10 +327,10 @@ export function EmployeeFormPage() {
                 </Select>
               </Field>
               <div className="sm:col-span-2">
-                <p className="mb-1 text-sm font-medium text-slate-700">Weekly off days</p>
+                <p className="mb-1 text-sm font-medium text-ink-700">Weekly off days</p>
                 <div className="flex flex-wrap gap-3">
                   {DAYS.map((day, i) => (
-                    <label key={day} className="flex items-center gap-1.5 text-sm text-slate-700">
+                    <label key={day} className="flex items-center gap-1.5 text-sm text-ink-700">
                       <input type="checkbox" value={String(i)} {...register('weeklyOffDays')} />
                       {day}
                     </label>

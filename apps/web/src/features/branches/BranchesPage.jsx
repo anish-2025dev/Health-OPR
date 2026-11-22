@@ -126,7 +126,7 @@ function GeofenceForm({ branch, onDone }) {
 
   return (
     <Card title={`Attendance location: ${branch.name}`} className="mb-6">
-      <p className="mb-4 text-sm text-slate-600">
+      <p className="mb-4 text-sm text-ink-600">
         Attendance is accepted only when the employee&apos;s phone is within this radius of the
         branch. Stand inside the clinic and use your current location for the most accurate point.
       </p>
@@ -172,7 +172,7 @@ function GeofenceForm({ branch, onDone }) {
           </Alert>
         )}
         {Number(radius) < 30 && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-ink-500">
             Tip: phone GPS inside buildings is often accurate to only 15–50 m. Test check-in with a
             few phones before go-live, and increase the radius if genuine staff are rejected.
           </p>
@@ -231,7 +231,7 @@ export function BranchesPage() {
         {branches.data && (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="py-2 pr-4">Name</th>
                   <th className="py-2 pr-4">Code</th>
@@ -241,12 +241,12 @@ export function BranchesPage() {
                   {canManage && <th className="py-2" />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {branches.data.data.map((b) => (
                   <tr key={b.id}>
-                    <td className="py-2 pr-4 font-medium text-slate-800">{b.name}</td>
+                    <td className="py-2 pr-4 font-medium text-ink-800">{b.name}</td>
                     <td className="py-2 pr-4 font-mono text-xs">{b.code}</td>
-                    <td className="py-2 pr-4 text-slate-600">{b.address || '—'}</td>
+                    <td className="py-2 pr-4 text-ink-600">{b.address || '—'}</td>
                     <td className="py-2 pr-4">
                       {b.location ? (
                         <Badge tone="green">Set · {b.geofenceRadiusM} m radius</Badge>

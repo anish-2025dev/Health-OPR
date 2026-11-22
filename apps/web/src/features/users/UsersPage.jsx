@@ -42,7 +42,7 @@ function TemporaryPassword({ who, password, onClose }) {
         sign-in.
       </p>
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <code className="rounded bg-white px-2 py-1 font-mono text-base text-slate-900">
+        <code className="rounded bg-surface px-2 py-1 font-mono text-base text-ink-900">
           {password}
         </code>
         <Button
@@ -202,7 +202,7 @@ export function UsersPage() {
         {users.data && (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="py-2 pr-4">Name</th>
                   <th className="py-2 pr-4">Roles</th>
@@ -211,14 +211,14 @@ export function UsersPage() {
                   {canManage && <th className="py-2" />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {users.data.data.map((u) => {
                   const isSelf = u.id === auth.me.user.id;
                   return (
                     <tr key={u.id}>
                       <td className="py-2 pr-4">
-                        <p className="font-medium text-slate-800">{u.fullName}</p>
-                        <p className="text-xs text-slate-500">{u.email}</p>
+                        <p className="font-medium text-ink-800">{u.fullName}</p>
+                        <p className="text-xs text-ink-500">{u.email}</p>
                       </td>
                       <td className="py-2 pr-4">
                         <div className="flex flex-wrap gap-1">
@@ -236,7 +236,7 @@ export function UsersPage() {
                           {u.mustChangePassword && <Badge tone="amber">temp password</Badge>}
                         </div>
                       </td>
-                      <td className="py-2 pr-4 text-slate-600">
+                      <td className="py-2 pr-4 text-ink-600">
                         {formatDateTime(u.lastLoginAt, auth.me.organization.timezone)}
                       </td>
                       {canManage && (

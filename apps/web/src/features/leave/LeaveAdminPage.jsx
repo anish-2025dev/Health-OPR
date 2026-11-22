@@ -72,27 +72,27 @@ function Requests() {
     >
       {q.isPending && <Spinner />}
       <ErrorMessage error={q.error || decide.error} />
-      {q.data?.data.length === 0 && <p className="text-sm text-slate-500">No requests.</p>}
-      <ul className="divide-y divide-slate-100 text-sm">
+      {q.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
+      <ul className="divide-y divide-ink-100 text-sm">
         {q.data?.data.map((r) => (
           <li key={r.id} className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-medium text-slate-800">
+                <p className="font-medium text-ink-800">
                   {r.employee.fullName}{' '}
-                  <span className="font-mono text-xs text-slate-500">
+                  <span className="font-mono text-xs text-ink-500">
                     {r.employee.employeeNumber}
                   </span>
                 </p>
-                <p className="text-slate-600">
+                <p className="text-ink-600">
                   {r.leaveType.name} · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
                   day(s)
                   {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
                 </p>
-                <p className="text-slate-500">“{r.reason}”</p>
+                <p className="text-ink-500">“{r.reason}”</p>
                 {r.info && (
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ink-600">
                     Asked: {r.info.question}
                     {r.info.waitingForEmployee ? (
                       <Badge tone="amber">waiting for the employee</Badge>
@@ -102,7 +102,7 @@ function Requests() {
                   </p>
                 )}
                 {r.approvalLevels === 2 && (
-                  <p className="text-xs text-slate-400">
+                  <p className="text-xs text-ink-400">
                     Two-level approval
                     {r.level1By ? ` · manager approved (${r.level1By})` : ' · waiting for manager'}
                   </p>
@@ -190,15 +190,15 @@ function Calendar() {
     <Card title="Leave calendar" actions={<MonthPicker month={month} onChange={setMonth} />}>
       <ErrorMessage error={q.error} />
       {q.data?.data.length === 0 && (
-        <p className="text-sm text-slate-500">Nobody is on leave this month.</p>
+        <p className="text-sm text-ink-500">Nobody is on leave this month.</p>
       )}
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-ink-100 text-sm">
         {q.data?.data.map((r) => (
           <li key={r.id} className="flex flex-wrap justify-between gap-2 py-2">
             <span>
               <span className="font-medium">{r.employee.fullName}</span> · {r.leaveType.name}
             </span>
-            <span className="flex items-center gap-2 text-slate-600">
+            <span className="flex items-center gap-2 text-ink-600">
               {fmtDate(r.startDate)}
               {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`}
               <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
@@ -276,13 +276,13 @@ function Balances({ canManage, types }) {
       {q.isPending && <Spinner />}
       <ErrorMessage error={q.error || adjust.error || carry.error || downloadError} />
       {carry.data && (
-        <p className="mb-3 text-sm text-emerald-700">
+        <p className="mb-3 text-sm text-success-700">
           Carried forward: {carry.data.entries} balance(s).
         </p>
       )}
       {adjusting && (
         <form
-          className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-4"
+          className="mb-4 grid gap-3 rounded-lg border border-ink-200 p-3 sm:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             adjust.mutate();
@@ -335,7 +335,7 @@ function Balances({ canManage, types }) {
       {q.data && (
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
                 <th className="py-2 pr-3">Employee</th>
                 {activeTypes.map((t) => (
@@ -346,12 +346,12 @@ function Balances({ canManage, types }) {
                 {canManage && <th />}
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink-100">
               {q.data.data.map(({ employee, balances }) => (
                 <tr key={employee.id}>
                   <td className="py-1.5 pr-3">
                     {employee.fullName}{' '}
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-ink-500">
                       {employee.employeeNumber}
                     </span>
                   </td>
@@ -449,7 +449,7 @@ function Types({ types, canManage }) {
       <ErrorMessage error={save.error || toggle.error} />
       {form && (
         <form
-          className="mb-4 grid gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-4"
+          className="mb-4 grid gap-3 rounded-lg border border-ink-200 p-3 sm:grid-cols-4"
           onSubmit={(e) => {
             e.preventDefault();
             save.mutate();
@@ -546,14 +546,14 @@ function Types({ types, canManage }) {
           </div>
         </form>
       )}
-      <ul className="divide-y divide-slate-100 text-sm">
+      <ul className="divide-y divide-ink-100 text-sm">
         {types.map((t) => (
           <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span>
-              <span className={`font-medium ${t.status === 'active' ? '' : 'text-slate-400'}`}>
+              <span className={`font-medium ${t.status === 'active' ? '' : 'text-ink-400'}`}>
                 {t.name} ({t.code})
               </span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-ink-500">
                 {t.isPaid ? 'Paid' : 'Unpaid'} · {t.annualQuota} days/year ·{' '}
                 {t.accrual === 'monthly'
                   ? 'monthly'
@@ -594,7 +594,7 @@ function Types({ types, canManage }) {
           </li>
         ))}
         {types.length === 0 && (
-          <li className="py-2 text-slate-500">
+          <li className="py-2 text-ink-500">
             No leave types yet. Add Casual, Sick, Earned and Loss of Pay leave to start.
           </li>
         )}

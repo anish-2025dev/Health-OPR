@@ -201,7 +201,7 @@ export function MessagesPage() {
                   required
                   maxLength={4000}
                   rows={5}
-                  className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  className="block w-full rounded-lg border border-ink-300 px-3 py-2 text-sm"
                   value={form.body}
                   onChange={set('body')}
                 />
@@ -228,16 +228,16 @@ export function MessagesPage() {
           {sent.isPending && <Spinner />}
           <ErrorMessage error={sent.error} />
           {sent.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">Nothing sent yet.</p>
+            <p className="text-sm text-ink-500">Nothing sent yet.</p>
           )}
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {sent.data?.data.map((m) => (
               <li key={m.id} className="py-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium">{m.title}</span>
                   <Badge tone={CATEGORY[m.category][1]}>{CATEGORY[m.category][0]}</Badge>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   {m.priority === 'important' && <Badge tone="red">Important</Badge>}{' '}
                   {when(m.createdAt)} · {m.sender} → {m.audience} · read by {m.read}/{m.recipients}
                   {m.smsAlert ? ' · SMS alert' : ''}
@@ -272,7 +272,7 @@ export function ReadBy({ messageId }) {
           {list.data.data.map((r) => (
             <li key={r.employee.id} className="flex justify-between gap-2">
               <span>{r.employee.fullName}</span>
-              <span className={r.readAt ? 'text-emerald-700' : 'text-slate-500'}>
+              <span className={r.readAt ? 'text-success-700' : 'text-ink-500'}>
                 {r.readAt ? `read ${when(r.readAt)}` : 'not read yet'}
                 {r.smsStatus === 'failed' ? ' · SMS failed' : ''}
               </span>
@@ -313,10 +313,8 @@ export function MyMessagesPage() {
       <Card>
         {inbox.isPending && <Spinner />}
         <ErrorMessage error={inbox.error} />
-        {inbox.data?.data.length === 0 && (
-          <p className="text-sm text-slate-500">No messages yet.</p>
-        )}
-        <ul className="divide-y divide-slate-100">
+        {inbox.data?.data.length === 0 && <p className="text-sm text-ink-500">No messages yet.</p>}
+        <ul className="divide-y divide-ink-100">
           {inbox.data?.data.map((m) => (
             <li key={m.id}>
               <button
@@ -329,7 +327,7 @@ export function MyMessagesPage() {
               >
                 <div className="flex items-center justify-between gap-2">
                   <span
-                    className={`text-sm ${m.readAt ? 'text-slate-700' : 'font-semibold text-slate-900'}`}
+                    className={`text-sm ${m.readAt ? 'text-ink-700' : 'font-semibold text-ink-900'}`}
                   >
                     {!m.readAt && (
                       <span className="mr-2 inline-block h-2 w-2 rounded-full bg-brand-600" />
@@ -341,11 +339,11 @@ export function MyMessagesPage() {
                     <Badge tone={CATEGORY[m.category][1]}>{CATEGORY[m.category][0]}</Badge>
                   </span>
                 </div>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ink-500">
                   {m.sender} · {when(m.createdAt)}
                 </p>
                 {open === m.id && (
-                  <p className="mt-2 whitespace-pre-wrap text-sm text-slate-700">{m.body}</p>
+                  <p className="mt-2 whitespace-pre-wrap text-sm text-ink-700">{m.body}</p>
                 )}
               </button>
             </li>

@@ -4,7 +4,7 @@ export function DemoCode({ code }) {
   return (
     <div
       role="status"
-      className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+      className="rounded-lg border border-warning-300 bg-warning-50 px-4 py-3 text-sm text-warning-900"
     >
       Demo mode, so no SMS is sent. Your code is{' '}
       <span className="font-mono text-base font-bold tracking-widest">{code}</span>

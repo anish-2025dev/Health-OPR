@@ -27,13 +27,13 @@ export function BalanceCards({ balances }) {
         .map((b) => (
           <div
             key={b.type.id}
-            className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"
+            className="rounded-xl border border-ink-200 bg-surface p-4 shadow-sm"
           >
-            <p className="text-sm font-medium text-slate-700">
-              {b.type.name} <span className="text-xs text-slate-400">{b.type.code}</span>
+            <p className="text-sm font-medium text-ink-700">
+              {b.type.name} <span className="text-xs text-ink-400">{b.type.code}</span>
             </p>
             <p className="mt-1 text-2xl font-bold text-brand-700">{fmtDays(b.available)}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               available · {fmtDays(b.accrued + b.adjusted)} total · {fmtDays(b.used)} used
               {b.pending ? ` · ${fmtDays(b.pending)} pending` : ''}
             </p>
@@ -144,7 +144,7 @@ function ApplyForm({ types, onDone }) {
             onChange={set('endDate')}
           />
         </Field>
-        <div className="flex flex-col justify-end gap-1 text-sm text-slate-700">
+        <div className="flex flex-col justify-end gap-1 text-sm text-ink-700">
           {(!type || type.allowHalfDay) && (
             <>
               <label className="flex items-center gap-2">
@@ -172,7 +172,7 @@ function ApplyForm({ types, onDone }) {
         </div>
         <div className="sm:col-span-4 space-y-2">
           {type && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               {type.approvalLevels === 2
                 ? 'Approved by your manager, then HR.'
                 : 'Approved by your manager.'}
@@ -217,7 +217,7 @@ function InfoAnswer({ request: r }) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me', 'leave'] }),
   });
   return (
-    <span className="mt-1 block rounded-lg bg-amber-50 p-2 text-xs text-slate-700">
+    <span className="mt-1 block rounded-lg bg-warning-50 p-2 text-xs text-ink-700">
       Question: {r.info.question}
       {r.info.answer ? (
         <span className="block">Your answer: {r.info.answer}</span>
@@ -285,16 +285,16 @@ export function MyLeavePage() {
         <Card title="My requests">
           <ErrorMessage error={requests.error || cancel.error} />
           {requests.data?.data.length === 0 && (
-            <p className="text-sm text-slate-500">No leave requests yet.</p>
+            <p className="text-sm text-ink-500">No leave requests yet.</p>
           )}
-          <ul className="divide-y divide-slate-100 text-sm">
+          <ul className="divide-y divide-ink-100 text-sm">
             {requests.data?.data.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
                   <span className="font-medium">{r.leaveType.name}</span> · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
                   day(s)
-                  <span className="block text-xs text-slate-500">
+                  <span className="block text-xs text-ink-500">
                     {r.reason}
                     {r.status === 'pending' &&
                       r.approvalLevels === 2 &&

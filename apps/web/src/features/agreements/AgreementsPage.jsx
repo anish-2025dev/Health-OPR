@@ -26,7 +26,7 @@ function AgreementCard({ row, canAccept }) {
   return (
     <Card title={row.product.name} actions={<Badge tone={s.tone}>{s.label}</Badge>}>
       {!row.agreement ? (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-ink-500">
           Suntek has not published an agreement for this product.
         </p>
       ) : (
@@ -40,11 +40,11 @@ function AgreementCard({ row, canAccept }) {
               read and accept the new version.
             </Alert>
           )}
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-ink-200 bg-ink-50 p-3 text-xs">
             {row.agreement.body}
           </pre>
           {row.acceptance && (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-ink-500">
               Accepted by {row.acceptance.acceptedBy} on {when(row.acceptance.acceptedAt)}
             </p>
           )}
@@ -65,7 +65,7 @@ function AgreementCard({ row, canAccept }) {
                 </Button>
               </div>
             ) : (
-              <p className="text-xs text-slate-500">Only an organization owner can accept.</p>
+              <p className="text-xs text-ink-500">Only an organization owner can accept.</p>
             ))}
         </div>
       )}

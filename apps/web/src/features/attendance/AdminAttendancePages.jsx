@@ -25,15 +25,15 @@ const localToday = () => {
 
 function KpiCard({ label, value, tone }) {
   const tones = {
-    slate: 'border-slate-200 text-slate-900',
-    green: 'border-emerald-200 text-emerald-700',
-    red: 'border-rose-200 text-rose-700',
-    amber: 'border-amber-200 text-amber-700',
+    slate: 'border-ink-200 text-ink-900',
+    green: 'border-success-200 text-success-700',
+    red: 'border-danger-200 text-danger-700',
+    amber: 'border-warning-200 text-warning-700',
     brand: 'border-brand-600/30 text-brand-700',
   };
   return (
-    <div className={`rounded-xl border bg-white px-4 py-3 shadow-sm ${tones[tone]}`}>
-      <p className="text-xs text-slate-500">{label}</p>
+    <div className={`rounded-xl border bg-surface px-4 py-3 shadow-sm ${tones[tone]}`}>
+      <p className="text-xs text-ink-500">{label}</p>
       <p className="mt-1 text-2xl font-bold">{value}</p>
     </div>
   );
@@ -58,7 +58,7 @@ function AttendanceNav() {
         <Link
           key={l.to}
           to={l.to}
-          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50"
+          className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-50"
         >
           {l.label}
         </Link>
@@ -90,7 +90,7 @@ function ExportButton() {
       >
         Export CSV
       </Button>
-      {error && <span className="text-xs text-rose-600">{error.message}</span>}
+      {error && <span className="text-xs text-danger-600">{error.message}</span>}
     </div>
   );
 }
@@ -135,10 +135,10 @@ export function AttendanceDashboardPage() {
           <div className="grid gap-6 lg:grid-cols-[3fr_2fr]">
             <Card title="Late arrivals">
               {q.data.lateToday.length === 0 ? (
-                <p className="text-sm text-slate-500">No late arrivals.</p>
+                <p className="text-sm text-ink-500">No late arrivals.</p>
               ) : (
                 <table className="min-w-full text-sm">
-                  <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                     <tr>
                       <th className="py-2 pr-3">Employee</th>
                       <th className="py-2 pr-3">Department</th>
@@ -147,7 +147,7 @@ export function AttendanceDashboardPage() {
                       <th className="py-2 pr-3">Manager</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-ink-100">
                     {q.data.lateToday.map((l) => (
                       <tr key={l.employee.id}>
                         <td className="py-1.5 pr-3">
@@ -165,7 +165,7 @@ export function AttendanceDashboardPage() {
                             {l.lateMinutes} min · {l.category}
                           </Badge>
                         </td>
-                        <td className="py-1.5 pr-3 text-slate-600">
+                        <td className="py-1.5 pr-3 text-ink-600">
                           {l.employee.managerName ?? '—'}
                         </td>
                       </tr>
@@ -181,13 +181,13 @@ export function AttendanceDashboardPage() {
                     <li key={d.department}>
                       <div className="flex justify-between">
                         <span>{d.department}</span>
-                        <span className="text-slate-500">
+                        <span className="text-ink-500">
                           {d.checkedIn}/{d.total}
                         </span>
                       </div>
-                      <div className="mt-1 h-2 rounded-full bg-slate-100">
+                      <div className="mt-1 h-2 rounded-full bg-ink-100">
                         <div
-                          className="h-2 rounded-full bg-emerald-500"
+                          className="sunset-gradient h-2 rounded-full"
                           style={{ width: `${d.total ? (d.checkedIn / d.total) * 100 : 0}%` }}
                         />
                       </div>
@@ -197,13 +197,13 @@ export function AttendanceDashboardPage() {
               </Card>
               <Card title="Holidays this month">
                 {q.data.holidays.length === 0 ? (
-                  <p className="text-sm text-slate-500">None.</p>
+                  <p className="text-sm text-ink-500">None.</p>
                 ) : (
                   <ul className="text-sm">
                     {q.data.holidays.map((h) => (
                       <li key={`${h.date}-${h.name}`} className="flex justify-between py-1">
                         <span>{h.name}</span>
-                        <span className="text-slate-500">{fmtDate(h.date)}</span>
+                        <span className="text-ink-500">{fmtDate(h.date)}</span>
                       </li>
                     ))}
                   </ul>
@@ -356,7 +356,7 @@ export function AttendanceRegisterPage() {
         {q.data && (
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
                 <tr>
                   <th className="py-2 pr-3">Employee</th>
                   <th className="py-2 pr-3">Department</th>
@@ -369,7 +369,7 @@ export function AttendanceRegisterPage() {
                   {canEdit && <th className="py-2" />}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-ink-100">
                 {q.data.data.map(({ employee, day }) => (
                   <tr key={employee.id}>
                     <td className="py-1.5 pr-3">
@@ -379,7 +379,7 @@ export function AttendanceRegisterPage() {
                       >
                         {employee.fullName}
                       </Link>
-                      <p className="font-mono text-xs text-slate-500">{employee.employeeNumber}</p>
+                      <p className="font-mono text-xs text-ink-500">{employee.employeeNumber}</p>
                     </td>
                     <td className="py-1.5 pr-3">{employee.department?.name ?? '—'}</td>
                     <td className="py-1.5 pr-3">
@@ -390,7 +390,7 @@ export function AttendanceRegisterPage() {
                     <td className="py-1.5 pr-3">{fmtDuration(day.workedMinutes)}</td>
                     <td className="py-1.5 pr-3">
                       {day.isLate ? (
-                        <span className="text-amber-700">{day.lateMinutes}m</span>
+                        <span className="text-warning-700">{day.lateMinutes}m</span>
                       ) : (
                         '—'
                       )}
@@ -413,7 +413,7 @@ export function AttendanceRegisterPage() {
                 ))}
                 {q.data.data.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-6 text-center text-slate-500">
+                    <td colSpan={9} className="py-6 text-center text-ink-500">
                       No employees for this filter.
                     </td>
                   </tr>
@@ -514,7 +514,7 @@ export function RegularizationsPage() {
               role="tab"
               aria-selected={tab === s}
               onClick={() => setTab(s)}
-              className={`rounded-lg px-3 py-1.5 text-sm capitalize ${tab === s ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 border border-slate-200'}`}
+              className={`rounded-lg px-3 py-1.5 text-sm capitalize ${tab === s ? 'bg-primary text-white' : 'bg-surface text-ink-700 border border-ink-200'}`}
             >
               {s}
               {s !== 'all' && counts[s] ? ` (${counts[s]})` : ''}
@@ -532,21 +532,19 @@ export function RegularizationsPage() {
       <ErrorMessage error={q.error || decide.error} />
       <Card>
         {q.isPending && <Spinner />}
-        {rows.length === 0 && !q.isPending && (
-          <p className="text-sm text-slate-500">No requests.</p>
-        )}
-        <ul className="divide-y divide-slate-100">
+        {rows.length === 0 && !q.isPending && <p className="text-sm text-ink-500">No requests.</p>}
+        <ul className="divide-y divide-ink-100">
           {rows.map((r) => (
             <li key={r.id} className="py-3 text-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="font-medium text-slate-800">
+                  <p className="font-medium text-ink-800">
                     {r.employee.fullName}{' '}
-                    <span className="font-mono text-xs text-slate-500">
+                    <span className="font-mono text-xs text-ink-500">
                       {r.employee.employeeNumber}
                     </span>
                   </p>
-                  <p className="text-slate-600">
+                  <p className="text-ink-600">
                     {fmtDate(r.date)} ·{' '}
                     {[
                       r.checkIn && `in ${r.checkIn}`,
@@ -556,9 +554,9 @@ export function RegularizationsPage() {
                       .filter(Boolean)
                       .join(', ')}
                   </p>
-                  <p className="text-slate-500">“{r.reason}”</p>
+                  <p className="text-ink-500">“{r.reason}”</p>
                   {r.decidedBy && (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-ink-400">
                       {r.state} by {r.decidedBy}
                       {r.decisionComment ? `: ${r.decisionComment}` : ''}
                     </p>
@@ -640,7 +638,7 @@ export function TeamAttendancePage() {
         <ErrorMessage error={q.error} />
         {q.data && (
           <table className="min-w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+            <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
               <tr>
                 <th className="py-2 pr-3">Employee</th>
                 <th className="py-2 pr-3">Present</th>
@@ -650,7 +648,7 @@ export function TeamAttendancePage() {
                 <th className="py-2 pr-3">Overtime</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-ink-100">
               {q.data.data.map(({ employee, summary }) => (
                 <tr key={employee.id}>
                   <td className="py-1.5 pr-3">
@@ -670,7 +668,7 @@ export function TeamAttendancePage() {
               ))}
               {q.data.data.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="py-6 text-center text-slate-500">
+                  <td colSpan={6} className="py-6 text-center text-ink-500">
                     Nobody reports to you.
                   </td>
                 </tr>
@@ -849,7 +847,7 @@ function PolicyForm({ policy, canEdit }) {
               </Field>
             )}
           </div>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-ink-500">
             Penalties are shown on attendance now and will be applied as deductions when payroll is
             added.
           </p>

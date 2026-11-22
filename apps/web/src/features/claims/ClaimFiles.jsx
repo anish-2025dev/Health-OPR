@@ -9,7 +9,7 @@ export function FilePicker({ files, onChange }) {
   const [problem, setProblem] = useState(null);
   return (
     <div className="space-y-2">
-      <label className="block text-sm font-medium text-slate-700" htmlFor="cl-files">
+      <label className="block text-sm font-medium text-ink-700" htmlFor="cl-files">
         Bills or letters (optional)
       </label>
       <input
@@ -28,17 +28,17 @@ export function FilePicker({ files, onChange }) {
           onChange([...files, ...chosen].slice(0, MAX_FILES));
         }}
       />
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-ink-500">
         Up to {MAX_FILES} files. Photos are made smaller before sending; PDFs up to 5 MB. Files are
         deleted automatically some time after HR decides (loans: after full repayment).
       </p>
-      {problem && <p className="text-xs text-rose-700">{problem}</p>}
+      {problem && <p className="text-xs text-danger-700">{problem}</p>}
       {files.length > 0 && (
         <ul className="space-y-1 text-sm">
           {files.map((f, i) => (
             <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2">
               <span className="truncate">
-                {f.name} <span className="text-xs text-slate-500">({formatSize(f.size)})</span>
+                {f.name} <span className="text-xs text-ink-500">({formatSize(f.size)})</span>
               </span>
               <Button
                 size="sm"
@@ -84,7 +84,7 @@ export function ClaimFiles({ claim, base, canEdit = false }) {
           {files.map((a) => (
             <li
               key={a.id}
-              className="flex items-center gap-1 rounded border border-slate-200 px-2 py-1"
+              className="flex items-center gap-1 rounded border border-ink-200 px-2 py-1"
             >
               <button
                 type="button"
@@ -93,12 +93,12 @@ export function ClaimFiles({ claim, base, canEdit = false }) {
               >
                 {a.fileName}
               </button>
-              <span className="text-slate-500">({formatSize(a.sizeBytes)})</span>
+              <span className="text-ink-500">({formatSize(a.sizeBytes)})</span>
               {canEdit && (
                 <button
                   type="button"
                   aria-label={`Remove ${a.fileName}`}
-                  className="text-rose-700"
+                  className="text-danger-700"
                   disabled={busy}
                   onClick={() =>
                     run(async () => {

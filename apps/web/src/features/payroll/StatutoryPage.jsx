@@ -339,7 +339,7 @@ function RuleForm({ onDone }) {
         <div className="sm:col-span-4 space-y-2">
           <ErrorMessage error={save.error} />
           {save.error?.details && (
-            <ul className="ml-4 list-disc text-xs text-rose-700">
+            <ul className="ml-4 list-disc text-xs text-danger-700">
               {save.error.details.map((d, i) => (
                 <li key={i}>
                   {d.field}: {d.message}
@@ -399,23 +399,23 @@ function Rules() {
         {q.isPending && <Spinner />}
         <ErrorMessage error={q.error || act.error} />
         {q.data?.data.length === 0 && (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-500">
             No statutory rules yet. Payroll runs without statutory deductions until rules are
             approved.
           </p>
         )}
-        <ul className="divide-y divide-slate-100 text-sm">
+        <ul className="divide-y divide-ink-100 text-sm">
           {q.data?.data.map((r) => (
             <li key={r.id} className="py-3">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <p className="font-medium text-slate-800">
+                  <p className="font-medium text-ink-800">
                     {TYPE_LABEL[r.ruleType]}
                     {r.jurisdiction !== 'IN' && ` · ${r.jurisdiction}`}{' '}
                     <Badge tone={STATUS_TONE[r.approvalStatus]}>{r.approvalStatus}</Badge>
                   </p>
-                  <p className="text-slate-600">{describe(r)}</p>
-                  <p className="text-xs text-slate-400">
+                  <p className="text-ink-600">{describe(r)}</p>
+                  <p className="text-xs text-ink-400">
                     From {r.effectiveFrom}
                     {r.effectiveTo ? ` to ${r.effectiveTo}` : ''} · source: {r.sourceReference}
                     {r.approvedBy ? ` · approved by ${r.approvedBy}` : ''}
@@ -502,7 +502,7 @@ function EnrolmentRow({ row, canManage }) {
     <tr>
       <td className="py-1.5 pr-3">
         {row.employee.fullName}{' '}
-        <span className="font-mono text-xs text-slate-500">{row.employee.employeeNumber}</span>
+        <span className="font-mono text-xs text-ink-500">{row.employee.employeeNumber}</span>
       </td>
       {['pfApplicable', 'esiApplicable', 'lwfApplicable'].map((k) => (
         <td key={k} className="py-1.5 pr-3">
@@ -541,7 +541,7 @@ function EnrolmentRow({ row, canManage }) {
             Save
           </Button>
         )}
-        {save.error && <span className="text-xs text-rose-600">{save.error.message}</span>}
+        {save.error && <span className="text-xs text-danger-600">{save.error.message}</span>}
       </td>
     </tr>
   );
@@ -555,7 +555,7 @@ function Enrolment() {
   });
   return (
     <Card title="Employee enrolment">
-      <p className="mb-3 text-xs text-slate-500">
+      <p className="mb-3 text-xs text-ink-500">
         Tick what applies to each employee. Professional tax and LWF use the employee’s state code.
         TDS is the monthly amount payroll calculates from the employee’s tax declaration (income-tax
         computation is not automated in the pilot).
@@ -563,7 +563,7 @@ function Enrolment() {
       <ErrorMessage error={q.error} />
       <div className="overflow-x-auto">
         <table className="min-w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th className="py-2 pr-3">Employee</th>
               <th className="py-2 pr-3">PF</th>
@@ -574,7 +574,7 @@ function Enrolment() {
               <th />
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink-100">
             {q.data?.data.map((row) => (
               <EnrolmentRow
                 key={row.employee.id}
@@ -598,12 +598,12 @@ function Gratuity() {
   return (
     <Card title="Gratuity liability (estimate)">
       {!q.data.rule ? (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-ink-500">
           Add and approve a gratuity tracking rule to see estimates.
         </p>
       ) : (
         <table className="min-w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-slate-500">
+          <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
             <tr>
               <th className="py-2 pr-3">Employee</th>
               <th className="py-2 pr-3">Joined</th>
@@ -612,7 +612,7 @@ function Gratuity() {
               <th className="py-2 pr-3 text-right">Estimated liability</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-ink-100">
             {q.data.data.map((r) => (
               <tr key={r.employee.id}>
                 <td className="py-1.5 pr-3">{r.employee.fullName}</td>

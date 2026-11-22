@@ -19,7 +19,7 @@ const PRODUCTS = [
   ['SUNTEK_OPS', 'Suntek-ops (hospital)'],
 ];
 const TONE = { draft: 'amber', published: 'green', retired: 'slate' };
-const textarea = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm font-mono';
+const textarea = 'w-full rounded-lg border border-ink-300 px-3 py-2 text-sm font-mono';
 
 function DraftForm({ product, draft, onDone }) {
   const qc = useQueryClient();
@@ -144,10 +144,10 @@ export function AgreementsPage() {
               <DraftForm product={product} draft={a} onDone={() => setEditing(null)} />
             ) : (
               <>
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-xs">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-ink-50 p-3 text-xs">
                   {a.body}
                 </pre>
-                <p className="mt-2 text-xs text-slate-500">
+                <p className="mt-2 text-xs text-ink-500">
                   {a.publishedAt
                     ? `Published ${new Date(a.publishedAt).toLocaleString('en-IN')}`
                     : 'Draft'}

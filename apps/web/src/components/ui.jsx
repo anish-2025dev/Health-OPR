@@ -1,21 +1,25 @@
-/* Small set of shared UI primitives (Tailwind). Replace with shadcn/ui components as the app grows. */
+/* Shared UI primitives in the "Sunset Arcade" theme. Colors come only from the tokens in styles/index.css. */
+import { useEffect, useState } from 'react';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
+const focusRing = 'focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward';
+
 export function Button({ variant = 'primary', size = 'md', className, ...props }) {
   const variants = {
-    primary: 'bg-brand-700 text-white hover:bg-brand-900 disabled:bg-slate-300',
-    secondary:
-      'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 disabled:text-slate-400',
-    danger: 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50',
-    ghost: 'text-slate-600 hover:bg-slate-100',
+    primary: 'press bg-primary text-white hover:bg-primary-hover',
+    cta: 'press bg-accent text-on-bright',
+    secondary: 'press bg-surface text-ink-800 hover:bg-ink-100',
+    danger: 'press bg-surface text-danger-700 hover:bg-danger-50',
+    ghost: 'border-transparent text-ink-600 hover:bg-ink-100',
   };
-  const sizes = { sm: 'px-2.5 py-1 text-xs', md: 'px-4 py-2 text-sm' };
+  const sizes = { sm: 'min-h-9 px-3 py-1 text-xs', md: 'min-h-11 px-5 py-2 text-sm' };
   return (
     <button
       type="button"
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-lg font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed',
+        'inline-flex items-center justify-center gap-2 rounded-[14px] border-2 border-outline font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+        focusRing,
         variants[variant],
         sizes[size],
         className,
@@ -25,16 +29,51 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
   );
 }
 
+const AlertIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="h-4 w-4 shrink-0"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v6M12 16.5v.5" />
+  </svg>
+);
+
+const CheckIcon = () => (
+  <svg
+    viewBox="0 0 24 24"
+    className="h-3.5 w-3.5 shrink-0"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
+  </svg>
+);
+
 export function Field({ label, error, hint, htmlFor, children }) {
   return (
-    <div className="space-y-1">
-      <label htmlFor={htmlFor} className="block text-sm font-medium text-slate-700">
+    <div className="space-y-1.5">
+      <label htmlFor={htmlFor} className="block text-sm font-semibold text-ink-700">
         {label}
       </label>
       {children}
-      {hint && !error && <p className="text-xs text-slate-500">{hint}</p>}
+      {hint && !error && <p className="text-xs text-ink-500">{hint}</p>}
       {error && (
-        <p role="alert" className="text-xs text-rose-600">
+        <p
+          role="alert"
+          className="shake flex items-center gap-1 text-xs font-medium text-danger-700"
+        >
+          <AlertIcon />
           {error}
         </p>
       )}
@@ -43,7 +82,7 @@ export function Field({ label, error, hint, htmlFor, children }) {
 }
 
 const inputClass =
-  'block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-600 focus:outline-none focus:ring-1 focus:ring-brand-600';
+  'block w-full min-h-11 rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-[3px] focus:ring-reward aria-[invalid=true]:border-danger-600';
 
 /** A width passed in `className` (e.g. "w-44") replaces the default full width. */
 const fieldClass = (className) =>
@@ -59,10 +98,10 @@ export const Select = ({ className, ...props }) => (
 
 export function Card({ title, actions, children, className }) {
   return (
-    <section className={cx('rounded-xl border border-slate-200 bg-white shadow-sm', className)}>
+    <section className={cx('card-pop rounded-[18px] bg-surface', className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3">
-          {title && <h2 className="text-sm font-semibold text-slate-800">{title}</h2>}
+        <header className="flex items-center justify-between gap-3 border-b-2 border-ink-200 px-5 py-3">
+          {title && <h2 className="font-display text-base font-bold text-ink-900">{title}</h2>}
           {actions}
         </header>
       )}
@@ -73,14 +112,21 @@ export function Card({ title, actions, children, className }) {
 
 export function Badge({ tone = 'slate', children }) {
   const tones = {
-    slate: 'bg-slate-100 text-slate-700',
-    green: 'bg-emerald-50 text-emerald-700',
-    red: 'bg-rose-50 text-rose-700',
-    amber: 'bg-amber-50 text-amber-800',
+    slate: 'bg-ink-100 text-ink-700',
+    green: 'bg-success-50 text-success-700',
+    red: 'bg-danger-50 text-danger-700',
+    amber: 'bg-warning-50 text-warning-800',
     brand: 'bg-brand-50 text-brand-700',
   };
   return (
-    <span className={cx('inline-flex rounded-full px-2 py-0.5 text-xs font-medium', tones[tone])}>
+    <span
+      className={cx(
+        'inline-flex items-center gap-1 rounded-full border-2 border-current/25 px-2 py-0.5 text-xs font-semibold',
+        tones[tone] ?? tones.slate,
+      )}
+    >
+      {tone === 'green' && <CheckIcon />}
+      {tone === 'red' && <AlertIcon />}
       {children}
     </span>
   );
@@ -88,16 +134,21 @@ export function Badge({ tone = 'slate', children }) {
 
 export function Alert({ tone = 'red', children }) {
   const tones = {
-    red: 'border-rose-200 bg-rose-50 text-rose-800',
-    amber: 'border-amber-200 bg-amber-50 text-amber-900',
-    green: 'border-emerald-200 bg-emerald-50 text-emerald-900',
+    red: 'border-danger-600 bg-danger-50 text-danger-800',
+    amber: 'border-warning-400 bg-warning-50 text-warning-900',
+    green: 'border-success-500 bg-success-50 text-success-900',
   };
   return (
     <div
       role={tone === 'red' ? 'alert' : 'status'}
-      className={cx('rounded-lg border px-4 py-3 text-sm', tones[tone])}
+      className={cx(
+        'flex items-start gap-2 rounded-xl border-2 px-4 py-3 text-sm',
+        tone === 'red' && 'shake',
+        tones[tone],
+      )}
     >
-      {children}
+      <span className="mt-0.5">{tone === 'green' ? <CheckIcon /> : <AlertIcon />}</span>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
@@ -106,19 +157,49 @@ export function PageHeader({ title, description, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">{title}</h1>
-        {description && <p className="mt-1 text-sm text-slate-600">{description}</p>}
+        <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink-900">
+          {title}
+        </h1>
+        {description && <p className="mt-1 text-sm text-ink-600">{description}</p>}
       </div>
       {actions}
     </div>
   );
 }
 
-export function Spinner({ label = 'Loading…' }) {
+/** Placeholder block shown while content loads (shimmer, orchid to pink). */
+export function Skeleton({ className }) {
   return (
-    <div role="status" className="flex items-center gap-2 text-sm text-slate-500">
-      <span className="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-brand-600" />
-      {label}
+    <span
+      aria-hidden="true"
+      className={cx('shimmer block rounded-lg', className ?? 'h-4 w-full')}
+    />
+  );
+}
+
+/**
+ * Loading state: a small branded loader with skeleton lines; after 3 seconds it adds a message so
+ * a slow wait never looks frozen.
+ */
+export function Spinner({ label = 'Loading…' }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), 3000);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <div role="status" className="space-y-2 text-sm text-ink-500">
+      <div className="flex items-center gap-2">
+        <span aria-hidden="true" className="sunset-gradient h-3 w-3 animate-pulse rounded-full" />
+        {label}
+      </div>
+      <Skeleton className="h-3 w-3/4 max-w-sm" />
+      <Skeleton className="h-3 w-1/2 max-w-xs" />
+      {slow && (
+        <p className="text-xs">
+          Still working on it. This can take a few seconds on a slow connection.
+        </p>
+      )}
     </div>
   );
 }

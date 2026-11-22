@@ -11,9 +11,9 @@ function Tiles({ items }) {
   return (
     <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {items.map(([label, value, tone]) => (
-        <div key={label} className="rounded-lg bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">{label}</dt>
-          <dd className={`mt-1 text-xl font-bold ${tone ?? 'text-slate-900'}`}>{value}</dd>
+        <div key={label} className="rounded-lg bg-ink-50 p-3">
+          <dt className="text-xs text-ink-500">{label}</dt>
+          <dd className={`mt-1 text-xl font-bold ${tone ?? 'text-ink-900'}`}>{value}</dd>
         </div>
       ))}
     </dl>
@@ -44,7 +44,7 @@ function Table({ caption, columns, rows }) {
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="text-left text-xs text-slate-500">
+          <tr className="text-left text-xs text-ink-500">
             {columns.map(([label], i) => (
               <th
                 key={label}
@@ -56,7 +56,7 @@ function Table({ caption, columns, rows }) {
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-ink-100">
           {rows.map((r, idx) => (
             <tr key={idx}>
               {columns.map(([label, get], i) => (
@@ -81,7 +81,7 @@ export function OwnerDashboardPage() {
     queryFn: () => apiFetch(`/analytics/owner?month=${month}`),
   });
   const d = data.data;
-  const red = (n) => (n > 0 ? 'text-rose-700' : undefined);
+  const red = (n) => (n > 0 ? 'text-danger-700' : undefined);
 
   return (
     <>
@@ -121,7 +121,7 @@ export function OwnerDashboardPage() {
                 {Object.entries(d.employeeStats.departmentDistribution)
                   .sort((a, b) => b[1] - a[1])
                   .map(([dept, count]) => (
-                    <li key={dept} className="flex justify-between border-b border-slate-100 py-1">
+                    <li key={dept} className="flex justify-between border-b border-ink-100 py-1">
                       <span>{dept}</span>
                       <span className="font-medium">{count}</span>
                     </li>
@@ -180,7 +180,7 @@ export function OwnerDashboardPage() {
                   ['Loans outstanding', inrPaise(d.financialAnalytics.totalOutstandingLoanAmount)],
                 ]}
               />
-              <p className="mt-2 text-xs text-slate-500">
+              <p className="mt-2 text-xs text-ink-500">
                 Total approved in loans: {inrPaise(d.financialAnalytics.totalApprovedLoanAmount)}
               </p>
               {d.financialAnalytics.loans && (
@@ -190,15 +190,15 @@ export function OwnerDashboardPage() {
                     ['Salary advances', d.financialAnalytics.advances],
                   ].map(([label, l]) => (
                     <div key={label} className="col-span-2 sm:col-span-1">
-                      <dt className="font-medium text-slate-700">{label}</dt>
-                      <dd className="text-slate-600">
+                      <dt className="font-medium text-ink-700">{label}</dt>
+                      <dd className="text-ink-600">
                         {l.awaitingPayout} waiting for payment ({inrPaise(l.awaitingPayoutAmount)})
                         · paid out {inrPaise(l.paidOutAmount)} · still owed{' '}
                         {inrPaise(l.outstandingAmount)}
                       </dd>
                     </div>
                   ))}
-                  <div className="col-span-2 text-slate-600">
+                  <div className="col-span-2 text-ink-600">
                     Recovered this month:{' '}
                     {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
                     {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
@@ -220,12 +220,10 @@ export function OwnerDashboardPage() {
                 ],
               ]}
             />
-            <p className="mt-2 text-xs text-slate-500">
-              Amounts include approved payroll runs only.
-            </p>
+            <p className="mt-2 text-xs text-ink-500">Amounts include approved payroll runs only.</p>
             {d.payrollAnalytics.byDepartment?.length > 0 && (
               <div className="mt-4">
-                <h3 className="mb-1 text-sm font-medium text-slate-700">By department</h3>
+                <h3 className="mb-1 text-sm font-medium text-ink-700">By department</h3>
                 <Table
                   caption="Payroll by department"
                   columns={[
@@ -261,7 +259,7 @@ export function OwnerDashboardPage() {
           )}
 
           {auth.can('audit.read') && (
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-ink-600">
               Who approved or changed what:{' '}
               <Link to="/audit" className="text-brand-700 hover:underline">
                 open the audit log

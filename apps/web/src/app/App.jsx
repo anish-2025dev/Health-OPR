@@ -67,8 +67,8 @@ function RequirePermission({ permission, allow, children }) {
   if (allow ? allow(auth) : auth.can(permission)) return children;
   return (
     <div className="max-w-md">
-      <h1 className="text-xl font-bold text-slate-900">No access</h1>
-      <p className="mt-2 text-sm text-slate-600">
+      <h1 className="text-xl font-bold text-ink-900">No access</h1>
+      <p className="mt-2 text-sm text-ink-600">
         Your role doesn&apos;t include this section. Ask your organization admin if you need access.
       </p>
     </div>

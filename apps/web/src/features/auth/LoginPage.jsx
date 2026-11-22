@@ -39,13 +39,13 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <img src="/favicon.svg" alt="" className="h-12 w-12" />
-          <h1 className="text-2xl font-bold text-slate-900">Sign in to HealthOS</h1>
-          <p className="text-sm text-slate-500">Staff and administrator access</p>
+          <h1 className="text-2xl font-bold text-ink-900">Sign in to HealthOS</h1>
+          <p className="text-sm text-ink-500">Staff and administrator access</p>
         </div>
         <form
           onSubmit={handleSubmit(onSubmit)}
           noValidate
-          className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+          className="space-y-4 rounded-xl border border-ink-200 bg-surface p-6 shadow-sm"
         >
           {error && <Alert>{error}</Alert>}
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
@@ -63,7 +63,7 @@ export function LoginPage() {
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
         </form>
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 text-center text-xs text-ink-500">
           Forgot your password? Ask your organization admin to reset it.
         </p>
         <p className="mt-2 text-center text-sm">

@@ -114,7 +114,7 @@ export function HolidaysPage() {
                 ))}
               </Select>
             </Field>
-            <label className="flex items-end gap-2 pb-2 text-sm text-slate-700">
+            <label className="flex items-end gap-2 pb-2 text-sm text-ink-700">
               <input
                 type="checkbox"
                 checked={form.isOptional}
@@ -139,15 +139,15 @@ export function HolidaysPage() {
       <Card>
         {holidays.isPending && <Spinner />}
         <ErrorMessage error={holidays.error || remove.error} />
-        <ul className="divide-y divide-slate-100">
+        <ul className="divide-y divide-ink-100">
           {holidays.data?.data.map((h) => (
             <li
               key={h.id}
               className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
             >
               <span className="flex items-center gap-3">
-                <span className="w-28 font-mono text-xs text-slate-500">{formatDay(h.date)}</span>
-                <span className="font-medium text-slate-800">{h.name}</span>
+                <span className="w-28 font-mono text-xs text-ink-500">{formatDay(h.date)}</span>
+                <span className="font-medium text-ink-800">{h.name}</span>
                 {h.isOptional && <Badge tone="amber">optional</Badge>}
                 <Badge>{h.branchName ?? 'All branches'}</Badge>
               </span>
@@ -159,7 +159,7 @@ export function HolidaysPage() {
             </li>
           ))}
           {holidays.data?.data.length === 0 && (
-            <li className="py-2 text-sm text-slate-500">No holidays added for {year}.</li>
+            <li className="py-2 text-sm text-ink-500">No holidays added for {year}.</li>
           )}
         </ul>
       </Card>

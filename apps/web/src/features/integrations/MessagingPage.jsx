@@ -27,7 +27,7 @@ export function SignInCodesCard({ info }) {
   return (
     <Card title="Employee sign-in codes">
       <ErrorMessage error={toggle.error} />
-      <p className="text-sm text-slate-700">
+      <p className="text-sm text-ink-700">
         Employees get their sign-in and attendance codes on WhatsApp from Suntek&apos;s number.{' '}
         {info.whatsappReady
           ? 'WhatsApp codes are switched on.'
@@ -48,7 +48,7 @@ export function SignInCodesCard({ info }) {
           </Button>
         )}
       </div>
-      <p className="mt-2 text-xs text-slate-500">
+      <p className="mt-2 text-xs text-ink-500">
         When SMS fallback is on, a code that cannot be delivered on WhatsApp is sent by SMS instead.
         {info.canChange ? '' : ' Only an organization owner can change this.'}
       </p>
@@ -159,7 +159,7 @@ export function MessagingPage() {
           )}
         </Card>
         <Card title="How it works for patients">
-          <ul className="list-disc space-y-2 pl-5 text-sm text-slate-600">
+          <ul className="list-disc space-y-2 pl-5 text-sm text-ink-600">
             <li>
               Only patients already registered on that phone number can book. Others are sent the
               registration link. WhatsApp never creates a patient record.
@@ -182,16 +182,16 @@ export function MessagingPage() {
       <Card title="Recent appointment confirmations" className="mt-6">
         {log.isPending && <Spinner />}
         <ErrorMessage error={log.error} />
-        {log.data?.data.length === 0 && <p className="text-sm text-slate-500">Nothing sent yet.</p>}
-        <ul className="divide-y divide-slate-100 text-sm">
+        {log.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing sent yet.</p>}
+        <ul className="divide-y divide-ink-100 text-sm">
           {log.data?.data.map((n) => (
             <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <span>
                 {new Date(n.createdAt).toLocaleString('en-IN')} · {n.patient?.fullName ?? '—'}
-                {n.reason && <span className="block text-xs text-slate-500">{n.reason}</span>}
+                {n.reason && <span className="block text-xs text-ink-500">{n.reason}</span>}
               </span>
               <span className="flex items-center gap-2">
-                <span className="text-xs text-slate-500">{n.channel}</span>
+                <span className="text-xs text-ink-500">{n.channel}</span>
                 <Badge tone={STATUS_TONE[n.status]}>{n.status}</Badge>
               </span>
             </li>
