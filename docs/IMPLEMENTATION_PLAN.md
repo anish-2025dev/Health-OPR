@@ -163,6 +163,13 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7e approved temporary shifts applied to attendance — TESTED** (branch `suntek/p7e-temporary-shifts`,
+no migration, stacked on P7d). Tests: `temporary-shifts.test.js` (5).
+
+**P7d task review + deadline reminders — TESTED** (branch `suntek/p7d-task-review`, migration 31,
+stacked on P7c): optional review step (in_review → approve/return), idempotent day-before and overdue
+reminders. Tests: `task-review.test.js` (7), web `TaskReview.test.jsx` (2).
+
 **P7c leave approver per type + "request more information" — TESTED** (branch
 `suntek/p7c-leave-approvers`, migration 30, stacked on P7b): approver per leave type (manager/TL, manager
 then HR, HR only, owner only; existing types unchanged, R-10), ask/answer flow. Also fixed: PATCH of a

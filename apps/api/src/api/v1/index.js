@@ -20,6 +20,7 @@ import { createWhatsAppProcessor } from '../../modules/whatsapp/routes.js';
 import { createOtpService } from '../../modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
 import { runAttachmentRetention } from '../../modules/retention/claim-files.js';
+import { runTaskReminders } from '../../modules/reminders/task-deadlines.js';
 import { createEmployeeLogin } from '../../modules/authentication/employee-login.js';
 import { createMgtRouter } from '../../modules/mgt.routes.js';
 import { createOpsRouter } from '../../modules/ops.routes.js';
@@ -90,6 +91,13 @@ export function apiV1Router({
     startIntervalJob({
       name: 'claim_attachment_retention',
       run: () => runAttachmentRetention({ db, storage: fileStorage, logger }),
+      logger,
+      intervalMs: 60 * 60_000,
+    });
+    // Task deadline reminders: the day before and when overdue (idempotent).
+    startIntervalJob({
+      name: 'task_deadline_reminders',
+      run: () => runTaskReminders({ db, logger }),
       logger,
       intervalMs: 60 * 60_000,
     });

@@ -186,11 +186,19 @@ function MyTaskRow({ task }) {
             </Button>
           )}
           <Button size="sm" onClick={() => setCompleting(!completing)}>
-            Mark completed
+            {task.requiresReview ? 'Send for review' : 'Mark completed'}
           </Button>
         </div>
       )}
-      {task.status === 'completed' && (
+      {task.status === 'in_review' && (
+        <p className="mt-2 text-xs text-amber-800">
+          Sent for review. You will be told when it is checked.
+        </p>
+      )}
+      {task.review?.comment && task.status === 'in_progress' && (
+        <p className="mt-2 text-xs text-rose-700">Returned: {task.review.comment}</p>
+      )}
+      {task.status === 'completed' && !task.requiresReview && (
         <div className="mt-2">
           <Button
             size="sm"
@@ -335,6 +343,7 @@ const EMPTY_TASK = {
   priority: 'medium',
   startDate: '',
   deadline: '',
+  requiresReview: false,
 };
 
 function CreateTaskForm({ assignees, onDone }) {
@@ -348,6 +357,7 @@ function CreateTaskForm({ assignees, onDone }) {
       if (form.assignedToEmployeeId) body.assignedToEmployeeId = form.assignedToEmployeeId;
       if (form.startDate) body.startDate = form.startDate;
       if (form.deadline) body.deadline = form.deadline;
+      if (form.requiresReview) body.requiresReview = true;
       return apiFetch('/tasks', { method: 'POST', body });
     },
     onSuccess: () => {
@@ -419,6 +429,14 @@ function CreateTaskForm({ assignees, onDone }) {
           />
         </Field>
         <div className="space-y-2 sm:col-span-4">
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.requiresReview}
+              onChange={(e) => setForm({ ...form, requiresReview: e.target.checked })}
+            />
+            Needs my review when done
+          </label>
           {badDates && <Alert tone="amber">The deadline is before the start date.</Alert>}
           <ErrorMessage error={create.error} />
           <div className="flex gap-2">
@@ -462,6 +480,14 @@ function ManageTaskRow({ task, assignees }) {
     mutationFn: () => apiFetch(`/tasks/${task.id}`, { method: 'DELETE' }),
     onSuccess: refresh,
   });
+  const [returnNote, setReturnNote] = useState('');
+  const review = useMutation({
+    mutationFn: (body) => apiFetch(`/tasks/${task.id}/review`, { method: 'POST', body }),
+    onSuccess: () => {
+      setReturnNote('');
+      refresh();
+    },
+  });
 
   return (
     <li className="py-3">
@@ -485,6 +511,39 @@ function ManageTaskRow({ task, assignees }) {
       </div>
       {open && (
         <div className="mt-3 space-y-3 rounded-lg bg-slate-50 p-3">
+          {task.status === 'in_review' && (
+            <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
+              <p>
+                Marked done{task.completionNotes ? `: ${task.completionNotes}` : ''}. Approve it or
+                send it back.
+              </p>
+              <div className="flex flex-wrap items-end gap-2">
+                <Button
+                  size="sm"
+                  disabled={review.isPending}
+                  onClick={() => review.mutate({ decision: 'approve' })}
+                >
+                  Approve
+                </Button>
+                <Input
+                  aria-label="What still needs doing"
+                  placeholder="What still needs doing"
+                  value={returnNote}
+                  onChange={(e) => setReturnNote(e.target.value)}
+                  className="max-w-xs"
+                />
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={review.isPending || returnNote.trim().length < 3}
+                  onClick={() => review.mutate({ decision: 'return', comment: returnNote.trim() })}
+                >
+                  Send back
+                </Button>
+              </div>
+              <ErrorMessage error={review.error} />
+            </div>
+          )}
           {edit ? (
             <form
               className="grid gap-3 sm:grid-cols-4"

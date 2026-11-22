@@ -74,6 +74,10 @@ const HANDLER_CHECKED = {
   'GET /api/v1/tasks/:id': { check: 'taskAccess: scope, assigner, assignee or manager', open: [] },
   'PATCH /api/v1/tasks/:id': { check: 'taskAccess manage', open: [] },
   'DELETE /api/v1/tasks/:id': { check: 'taskAccess manage', open: [] },
+  'POST /api/v1/tasks/:id/review': {
+    check: 'taskAccess manage (assigner, manager, own department or tasks.manage); never own task',
+    open: [],
+  },
   'POST /api/v1/tasks/:id/comments': { check: 'taskAccess view', open: [] },
   'GET /api/v1/shift-requests': {
     check: 'shift_requests.read, own reports, or own department (Q-11)',

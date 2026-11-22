@@ -263,3 +263,16 @@ important in-app message) keeps the request pending; approval answers `409 WAITI
 `POST /me/leave/requests/:id/answer { answer }` (own request, once per question). Requests include
 `approver` and `info { question, answer, waitingForEmployee }`. Leave-type and privacy-notice edits
 change only the fields sent (a PATCH no longer resets other fields to defaults).
+
+**P7d (2026-11-22) task review and reminders:** tasks take `requiresReview`; with it, the assignee's
+`completed` becomes `in_review` (`409 TASK_IN_REVIEW` / `TASK_APPROVED` for further assignee changes).
+`POST /tasks/:id/review { decision: 'approve' | 'return', comment }` (the assigner, the assignee's
+manager, own-department manager or `tasks.manage`; never one's own task; a return needs a comment) sends
+the assignee an in-app message. An hourly job sends in-app reminders the day before a deadline
+(assignee) and once overdue (assignee + reporting manager), once per task, kind and deadline
+(`task_reminders`). Tasks in review are not counted as overdue.
+
+**P7e (2026-11-22) temporary shifts:** an approved `temporary` shift request applies to attendance on
+its dates (`effectiveFrom`..`effectiveTo`; no end date = that one day; the latest decision wins). Late
+and overtime use that shift, `/me/attendance/today` returns it with `temporary: true`, and approving
+recalculates days already recorded in the window (payroll-locked days are not changed).

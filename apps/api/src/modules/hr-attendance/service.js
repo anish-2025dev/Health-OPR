@@ -108,6 +108,38 @@ const policySnapshot = (p) => ({
   overtimeAfterMinutes: p.overtime_after_minutes,
 });
 
+/**
+ * The shift in force for `emp` on `date` (P7): an approved TEMPORARY shift change covering that date
+ * (effective_from..effective_to; no end date = that one day; the latest decision wins), otherwise the
+ * employee's normal shift. Permanent changes and swaps already update the employee's shift.
+ */
+export async function effectiveShift(trx, organizationId, emp, date) {
+  const temp = await trx('shift_change_requests as r')
+    .join('shifts as s', 's.id', 'r.requested_shift_id')
+    .where({
+      'r.organization_id': organizationId,
+      'r.employee_id': emp.id,
+      'r.request_type': 'temporary',
+      'r.status': 'approved',
+    })
+    .where('r.effective_from', '<=', date)
+    .where((w) =>
+      w
+        .where('r.effective_to', '>=', date)
+        .orWhere((x) => x.whereNull('r.effective_to').where('r.effective_from', date)),
+    )
+    .orderBy('r.decided_at', 'desc')
+    .first('s.name', 's.start_time', 's.end_time', 's.break_minutes');
+  if (!temp) return emp.shift;
+  return {
+    name: temp.name,
+    start: String(temp.start_time).slice(0, 5),
+    end: String(temp.end_time).slice(0, 5),
+    breakMinutes: temp.break_minutes,
+    temporary: true,
+  };
+}
+
 async function holidaysFor(trx, organizationId, branchId, from, to) {
   return trx('holidays')
     .where({ organization_id: organizationId, is_optional: false })
@@ -132,6 +164,7 @@ export async function recomputeDay(trx, { organizationId, emp, workDate, policy,
     throw new AppError(409, 'DAY_LOCKED', 'This day is locked because payroll has been finalized');
   }
   await assertNotPayrollLocked(trx, organizationId, emp.id, workDate);
+  const shift = await effectiveShift(trx, organizationId, emp, workDate);
 
   const punches = await trx('attendance_punches')
     .where({ organization_id: organizationId, employee_id: emp.id, work_date: workDate })
@@ -152,7 +185,7 @@ export async function recomputeDay(trx, { organizationId, emp, workDate, policy,
   const snapshot = policySnapshot(policy);
   const computed = computeDay({
     policy: snapshot,
-    shift: emp.shift,
+    shift,
     workDate,
     firstIn,
     lastOut,
@@ -185,9 +218,9 @@ export async function recomputeDay(trx, { organizationId, emp, workDate, policy,
     work_date: workDate,
     first_in: firstIn,
     last_out: lastOut,
-    shift_start: emp.shift?.start ?? null,
-    shift_end: emp.shift?.end ?? null,
-    break_minutes: emp.shift?.breakMinutes ?? 0,
+    shift_start: shift?.start ?? null,
+    shift_end: shift?.end ?? null,
+    break_minutes: shift?.breakMinutes ?? 0,
     worked_minutes: computed.workedMinutes,
     late_minutes: computed.lateMinutes,
     is_late: computed.isLate,
@@ -217,7 +250,10 @@ export async function recomputeDay(trx, { organizationId, emp, workDate, policy,
  *   within the last 14 hours receives the check-out.
  */
 async function resolvePunchSlot(trx, organizationId, emp, at) {
-  const workDate = workDateFor(at, emp.branch.timeZone, emp.shift);
+  // The shift of the local calendar day decides overnight handling (temporary changes included).
+  const localDate = localParts(at, emp.branch.timeZone).date;
+  const shiftToday = await effectiveShift(trx, organizationId, emp, localDate);
+  const workDate = workDateFor(at, emp.branch.timeZone, shiftToday);
   const current = await trx('attendance_days')
     .where({ organization_id: organizationId, employee_id: emp.id, work_date: workDate })
     .whereNotNull('first_in')
