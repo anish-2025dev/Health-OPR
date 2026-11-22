@@ -1,6 +1,7 @@
 import { isOverdue } from './calc.js';
 import { notFound, forbidden, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
+import { createEmployeeMessage } from '../messages/index.js';
 import { PERMISSIONS } from '../staff-access/permissions.js';
 
 /**
@@ -68,6 +69,8 @@ export function presentTask(t, asOfDate = new Date().toISOString().slice(0, 10))
     isOverdue: isOverdue(t, asOfDate),
     completedAt: t.completed_at,
     completionNotes: t.completion_notes,
+    requiresReview: Boolean(t.requires_review),
+    review: t.reviewed_at ? { comment: t.review_comment, reviewedAt: t.reviewed_at } : null,
     assignedTo: t.assigned_to_employee_id
       ? {
           id: t.assigned_to_employee_id,
@@ -187,6 +190,7 @@ export async function createTask(trx, orgId, data, actor) {
       status: 'pending',
       start_date: data.startDate || null,
       deadline: data.deadline || null,
+      requires_review: Boolean(data.requiresReview),
     })
     .returning('*');
 
@@ -216,6 +220,7 @@ export async function updateTask(trx, orgId, taskId, updates, actor) {
   if (updates.priority !== undefined) patch.priority = updates.priority;
   if (updates.startDate !== undefined) patch.start_date = updates.startDate;
   if (updates.deadline !== undefined) patch.deadline = updates.deadline;
+  if (updates.requiresReview !== undefined) patch.requires_review = updates.requiresReview;
   if (updates.status !== undefined) {
     patch.status = updates.status;
     if (updates.status === 'completed' && current.status !== 'completed') {
@@ -262,6 +267,21 @@ export async function updateTaskStatus(trx, orgId, taskId, status, notes, actor)
   if (current.status === 'cancelled') {
     throw conflict('TASK_CANCELLED', 'This task was cancelled and can no longer be updated');
   }
+  // The assignee cannot move a task that is waiting for review or already approved.
+  if (
+    actor.employeeId &&
+    ['in_review', 'completed'].includes(current.status) &&
+    current.requires_review
+  ) {
+    throw conflict(
+      current.status === 'in_review' ? 'TASK_IN_REVIEW' : 'TASK_APPROVED',
+      current.status === 'in_review'
+        ? 'This task is waiting for review'
+        : 'This task was approved and is closed',
+    );
+  }
+  // With a review step, the assignee's "done" means "please review".
+  if (status === 'completed' && current.requires_review && actor.employeeId) status = 'in_review';
 
   const patch = {
     status,
@@ -289,6 +309,52 @@ export async function updateTaskStatus(trx, orgId, taskId, status, notes, actor)
   });
 
   return getTaskById(trx, orgId, taskId);
+}
+
+/** Approves (completed) or returns (in_progress) a task waiting for review. */
+export async function reviewTask(trx, orgId, task, body, actor) {
+  await trx('tasks').where({ organization_id: orgId, id: task.id }).forUpdate().first('id');
+  const current = await getTaskById(trx, orgId, task.id);
+  if (current.status !== 'in_review') {
+    throw conflict('NOT_IN_REVIEW', 'This task is not waiting for review');
+  }
+  if (actor.employeeId && current.assigned_to_employee_id === actor.employeeId) {
+    throw forbidden('You cannot review your own task');
+  }
+  const approve = body.decision === 'approve';
+  await trx('tasks')
+    .where({ organization_id: orgId, id: task.id })
+    .update({
+      status: approve ? 'completed' : 'in_progress',
+      completed_at: approve ? trx.fn.now() : null,
+      review_comment: body.comment ?? null,
+      reviewed_by_user_id: actor.userId,
+      reviewed_at: trx.fn.now(),
+      updated_at: trx.fn.now(),
+    });
+  if (current.assigned_to_employee_id) {
+    await createEmployeeMessage(trx, orgId, {
+      senderUserId: actor.userId,
+      senderLabel: 'Tasks',
+      category: 'general',
+      title: approve ? `Task approved: ${current.title}` : `Task returned: ${current.title}`,
+      body: approve
+        ? body.comment || 'Your task was reviewed and approved.'
+        : `${body.comment}\n\nOpen My tasks to continue.`,
+      audienceType: 'system',
+      audienceLabel: 'Task review',
+      employeeIds: [current.assigned_to_employee_id],
+      priority: approve ? 'normal' : 'important',
+    });
+  }
+  await recordAudit(trx, {
+    organizationId: orgId,
+    actorUserId: actor.userId,
+    action: approve ? 'task.review_approved' : 'task.review_returned',
+    entityType: 'task',
+    entityId: task.id,
+  });
+  return getTaskById(trx, orgId, task.id);
 }
 
 export async function addTaskComment(trx, orgId, taskId, body, actor) {

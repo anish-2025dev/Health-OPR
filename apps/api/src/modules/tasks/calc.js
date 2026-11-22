@@ -8,7 +8,8 @@
  */
 export function isOverdue(task, asOfDate) {
   if (!task.deadline) return false;
-  if (task.status === 'completed' || task.status === 'cancelled') return false;
+  // A task waiting for review is no longer late on the assignee's side.
+  if (['completed', 'cancelled', 'in_review'].includes(task.status)) return false;
   return String(task.deadline).slice(0, 10) < asOfDate;
 }
 
@@ -22,6 +23,7 @@ export function summarizeTasks(tasks, asOfDate = new Date().toISOString().slice(
     inProgress: 0,
     onHold: 0,
     completed: 0,
+    inReview: 0,
     cancelled: 0,
     overdue: 0,
     byPriority: {
@@ -36,6 +38,7 @@ export function summarizeTasks(tasks, asOfDate = new Date().toISOString().slice(
     if (t.status === 'pending') summary.pending += 1;
     else if (t.status === 'in_progress') summary.inProgress += 1;
     else if (t.status === 'on_hold') summary.onHold += 1;
+    else if (t.status === 'in_review') summary.inReview += 1;
     else if (t.status === 'completed') summary.completed += 1;
     else if (t.status === 'cancelled') summary.cancelled += 1;
 
