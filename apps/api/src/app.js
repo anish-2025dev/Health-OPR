@@ -16,7 +16,7 @@ import { errorHandler, notFoundHandler, requestId } from './core/middleware.js';
  *   rateLimitStore?: { increment(key: string, windowSec: number): Promise<number> },
  * }} deps
  */
-export function createApp({ config, logger, checks, db, rateLimitStore, sms, whatsapp }) {
+export function createApp({ config, logger, checks, db, rateLimitStore, sms, whatsapp, storage }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -76,7 +76,7 @@ export function createApp({ config, logger, checks, db, rateLimitStore, sms, wha
 
   app.use(
     '/api/v1',
-    apiV1Router({ app, config, checks, db, rateLimitStore, sms, whatsapp, logger }),
+    apiV1Router({ app, config, checks, db, rateLimitStore, sms, whatsapp, storage, logger }),
   );
 
   app.use(notFoundHandler);

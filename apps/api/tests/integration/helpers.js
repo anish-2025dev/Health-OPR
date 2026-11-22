@@ -1,3 +1,4 @@
+import { createMemoryStorage } from '../../src/integrations/storage/index.js';
 import { randomUUID } from 'node:crypto';
 import knex from 'knex';
 import request from 'supertest';
@@ -30,6 +31,7 @@ export function setupTestApp(overrides = {}) {
   const sms = createMemorySms();
   const whatsapp = createMemoryWhatsApp();
   const rateLimitStore = createMemoryStore();
+  const storage = createMemoryStorage();
   const app = createApp({
     config,
     logger: createLogger(config),
@@ -37,9 +39,10 @@ export function setupTestApp(overrides = {}) {
     sms,
     whatsapp,
     rateLimitStore,
+    storage,
     checks: { postgres: () => db.raw('select 1') },
   });
-  return { app, db, config, sms, whatsapp, rateLimitStore };
+  return { app, db, config, sms, whatsapp, rateLimitStore, storage };
 }
 
 const suffix = () => randomUUID().slice(0, 8);

@@ -18,6 +18,8 @@ import { createWhatsAppSender } from '../../integrations/whatsapp/index.js';
 import { createNotifier } from '../../modules/notifications/index.js';
 import { createWhatsAppProcessor } from '../../modules/whatsapp/routes.js';
 import { createOtpService } from '../../modules/otp/index.js';
+import { createStorage } from '../../integrations/storage/index.js';
+import { runAttachmentRetention } from '../../modules/retention/claim-files.js';
 import { createEmployeeLogin } from '../../modules/authentication/employee-login.js';
 import { createMgtRouter } from '../../modules/mgt.routes.js';
 import { createOpsRouter } from '../../modules/ops.routes.js';
@@ -35,7 +37,17 @@ import { createPlatformDomainRouter } from '../../modules/platform.routes.js';
  * at root /api/v1/* so existing mobile clients, web applications, and tests
  * experience zero disruption.
  */
-export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, whatsapp, logger }) {
+export function apiV1Router({
+  app,
+  config,
+  checks,
+  db,
+  rateLimitStore,
+  sms,
+  whatsapp,
+  storage,
+  logger,
+}) {
   const router = Router();
   router.use('/health', healthRouter({ checks }));
 
@@ -47,6 +59,7 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
   const smsSender = sms ?? createSmsSender(config, { logger });
   const limiterStore = rateLimitStore ?? createMemoryStore();
   const whatsappSender = whatsapp ?? createWhatsAppSender(config);
+  const fileStorage = storage ?? createStorage(config);
   const otp = createOtpService({ db, config, sms: smsSender, whatsapp: whatsappSender, logger });
   const notifier = createNotifier({ db, config, whatsapp: whatsappSender, sms: smsSender, logger });
   const whatsappProcessor = createWhatsAppProcessor({
@@ -72,6 +85,13 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
       run: () => runExpiryWarnings({ db, sms: smsSender, logger }),
       logger,
       intervalMs: 15 * 60_000,
+    });
+    // Claim evidence files past their retention date (owner decisions 2026-11-22).
+    startIntervalJob({
+      name: 'claim_attachment_retention',
+      run: () => runAttachmentRetention({ db, storage: fileStorage, logger }),
+      logger,
+      intervalMs: 60 * 60_000,
     });
   }
   const employeeLogin = createEmployeeLogin({ db, otp, authService });
@@ -99,7 +119,15 @@ export function apiV1Router({ app, config, checks, db, rateLimitStore, sms, what
   const productMode = config.PRODUCT_MODE || 'all';
 
   if (productMode === 'all' || productMode === 'mgt') {
-    const mgtRouter = createMgtRouter({ db, config, authenticate, smsSender, otp, logger });
+    const mgtRouter = createMgtRouter({
+      db,
+      config,
+      authenticate,
+      smsSender,
+      otp,
+      logger,
+      storage: fileStorage,
+    });
     router.use('/mgt', mgtRouter);
     router.use(mgtRouter);
   }

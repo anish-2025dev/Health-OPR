@@ -118,6 +118,20 @@ const schema = z
       .regex(/^(\d{5,30})?$/)
       .default(''),
     WHATSAPP_OTP_TEMPLATE: z.string().default(''),
+    // File storage for claim evidence (owner decision 2026-11-22: cheapest object storage, never the
+    // database). 's3' = any S3-compatible service (Oracle Object Storage, Cloudflare R2, AWS S3);
+    // 'local' = development only. Empty = uploads switched off.
+    STORAGE_PROVIDER: z.enum(['s3', 'local', '']).default(''),
+    S3_ENDPOINT: z.string().default(''),
+    S3_REGION: z.string().default('auto'),
+    S3_BUCKET: z.string().default(''),
+    S3_ACCESS_KEY_ID: z.string().default(''),
+    S3_SECRET_ACCESS_KEY: z.string().default(''),
+    S3_FORCE_PATH_STYLE: z
+      .enum(['true', 'false', ''])
+      .default('')
+      .transform((v) => v === 'true'),
+    LOCAL_STORAGE_DIR: z.string().default('.uploads'),
   })
   .superRefine((env, ctx) => {
     const deployed = env.APP_ENV === 'staging' || env.APP_ENV === 'production';

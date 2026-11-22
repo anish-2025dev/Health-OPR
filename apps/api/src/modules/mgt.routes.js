@@ -33,7 +33,7 @@ import { branchesRouter } from './branches/index.js';
  * - Internal employee messaging and broadcast notifications
  * - Workforce & owner analytics
  */
-export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger }) {
+export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger, storage }) {
   const router = Router();
   // Every signed-in route of this product checks the organization's subscription and agreement:
   // without them the product is read-only (Suntek Part 2 §7–8, owner decision 2026-11-22).
@@ -47,7 +47,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
 
   router.use('/hr/employees', authenticate, employeesRouter({ db }));
   router.use('/hr/employees', authenticate, hrDeviceRouter({ db }));
-  router.use('/hr/claims', authenticate, claimsRouter({ db }));
+  router.use('/hr/claims', authenticate, claimsRouter({ db, storage }));
   router.use('/hr/profile-requests', authenticate, hrProfileRequestsRouter({ db }));
 
   router.use('/tasks', authenticate, tasksRouter({ db }));
@@ -59,7 +59,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/me/payslips', authenticate, selfPayslipRouter({ db }));
   router.use('/me/messages', authenticate, selfMessagesRouter({ db }));
   router.use('/me/tasks', authenticate, selfTasksRouter({ db }));
-  router.use('/me/claims', authenticate, selfClaimsRouter({ db }));
+  router.use('/me/claims', authenticate, selfClaimsRouter({ db, storage }));
   router.use('/me/device', authenticate, selfDeviceRouter({ db }));
   router.use('/me/profile-requests', authenticate, selfProfileRequestsRouter({ db }));
   router.use('/me/shift-requests', authenticate, selfShiftRequestsRouter({ db }));
