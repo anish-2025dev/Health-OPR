@@ -80,7 +80,7 @@ services:
       # destination with the real address of healthos-demo2-api if Render added a suffix.
       - type: rewrite
         source: /api/*
-        destination: https://healthos-demo2-api.onrender.com/api/*
+        destination: https://healthos-demo2-api-iqs4.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
@@ -129,7 +129,7 @@ services:
     routes:
       - type: rewrite
         source: /api/*
-        destination: https://healthos-demo2-api.onrender.com/api/*
+        destination: https://healthos-demo2-api-iqs4.onrender.com/api/*
       - type: rewrite
         source: /*
         destination: /index.html
