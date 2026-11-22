@@ -19,6 +19,8 @@ import {
 import { fmtDate } from '@/features/attendance/format';
 import { REQUEST_TONE } from '@/features/leave/format';
 import { LoanSettingsCard, PaymentLine } from './LoanPages';
+import { ClaimFiles, FilePicker } from './ClaimFiles';
+import { uploadAll } from '@/lib/files';
 
 const CLAIM_TYPES = {
   insurance: 'Insurance',
@@ -68,6 +70,8 @@ function NewClaimForm({ onDone }) {
       (k !== 'salary_advance' || options.data?.advancesEnabled),
   );
   const [chosen, setForm] = useState(EMPTY);
+  const [files, setFiles] = useState([]);
+  const [uploadFailed, setUploadFailed] = useState([]);
   const form = available.includes(chosen.claimType)
     ? chosen
     : {
@@ -81,7 +85,7 @@ function NewClaimForm({ onDone }) {
   const repayable = REPAYABLE.includes(form.claimType);
 
   const submit = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
       const body = {
         claimType: form.claimType,
         purpose: form.purpose.trim(),
@@ -100,11 +104,14 @@ function NewClaimForm({ onDone }) {
       if (form.additionalComments.trim()) {
         body.additionalComments = form.additionalComments.trim();
       }
-      return apiFetch('/me/claims', { method: 'POST', body });
+      const claim = await apiFetch('/me/claims', { method: 'POST', body });
+      return { claim, failed: files.length ? await uploadAll(claim.id, files) : [] };
     },
-    onSuccess: () => {
+    onSuccess: ({ failed }) => {
       queryClient.invalidateQueries({ queryKey: ['me', 'claims'] });
-      onDone();
+      // The request exists even if a file failed; the employee can add it from the request.
+      if (failed.length) setUploadFailed(failed);
+      else onDone();
     },
   });
 
@@ -228,13 +235,26 @@ function NewClaimForm({ onDone }) {
             />
           </Field>
         </div>
+        <div className="sm:col-span-3">
+          <FilePicker files={files} onChange={setFiles} />
+        </div>
         <div className="space-y-2 sm:col-span-3">
           <ErrorMessage error={submit.error} />
+          {uploadFailed.length > 0 && (
+            <Alert tone="amber">
+              Your request was sent, but {uploadFailed.join(', ')} could not be uploaded. Add it
+              again from the request below.
+            </Alert>
+          )}
           <div className="flex gap-2">
             <Button
               type="submit"
               disabled={
-                submit.isPending || form.purpose.trim().length < 3 || paise === null || badMonths
+                submit.isPending ||
+                uploadFailed.length > 0 ||
+                form.purpose.trim().length < 3 ||
+                paise === null ||
+                badMonths
               }
             >
               Send request
@@ -290,6 +310,11 @@ export function MyClaimsPage() {
                   <span className="block text-slate-600">{c.purpose}</span>
                   <AmountLine claim={c} />
                   <PaymentLine claim={c} />
+                  <ClaimFiles
+                    claim={c}
+                    base={`/me/claims/${c.id}`}
+                    canEdit={c.status === 'pending'}
+                  />
                   {c.decidedBy && (
                     <span className="block text-xs text-slate-500">
                       {c.status === 'approved' ? 'Approved' : 'Decided'} by {c.decidedBy.fullName}
@@ -549,6 +574,7 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
               </div>
             )}
           </dl>
+          <ClaimFiles claim={claim} base={`/hr/claims/${claim.id}`} />
           {canManage && claim.status === 'pending' && (!isLoan || isHr) && (
             <DecideForm
               claim={claim}

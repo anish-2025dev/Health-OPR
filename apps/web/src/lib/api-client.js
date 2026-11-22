@@ -94,6 +94,40 @@ export async function apiDownload(path, filename, { retry = true } = {}) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+/** Uploads one file as the raw request body (claim evidence). Returns the JSON response. */
+export async function apiUpload(path, file, fileName, { retry = true } = {}) {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      Accept: 'application/json',
+      ...CSRF_HEADERS,
+      'Content-Type': 'application/octet-stream',
+      // Header values must be plain ASCII; the server cleans the name again.
+      'X-File-Name':
+        String(fileName)
+          .replace(/[^\x20-\x7E]/g, '')
+          .slice(0, 120) || 'document',
+      ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+    },
+    body: file,
+  });
+  if (res.status === 401 && retry && (await refreshAccessToken())) {
+    return apiUpload(path, file, fileName, { retry: false });
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok) {
+    const err = json?.error ?? {};
+    throw new ApiError(
+      res.status,
+      err.code ?? 'HTTP_ERROR',
+      err.message ?? 'Upload failed',
+      err.requestId,
+    );
+  }
+  return json;
+}
+
 /**
  * Fetch wrapper for the HealthOS API. Adds the access token, retries once after refreshing on 401,
  * and turns the backend error envelope { error: { code, message, requestId } } into an ApiError.

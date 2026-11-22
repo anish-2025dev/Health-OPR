@@ -163,6 +163,12 @@ E2E for the critical journeys (T-5), coverage report (T-6), `npm audit` + Semgre
 
 ## P7 — HRMS SRS gaps (one at a time)
 
+**P7a claim evidence uploads — TESTED** (branch `suntek/p7a-claim-uploads`, migration 28): S3-compatible
+storage adapter (local for development, memory for tests); upload/list/download/remove with type from
+magic bytes, size and count limits, IDOR and tenant checks, audited HR views; retention job (90 days
+after decision; loans 60 days after repayment). Tests: `claim-attachments.test.js` (12),
+`claim-files.test.js` (5), web `ClaimFiles.test.jsx` (4), E2E upload + HR download.
+
 Leave approver per type by role + "request more information" (R-10 keeps today's behaviour as the
 default), task review workflow and deadline reminders, team/department message targeting + priority +
 delivery state, applying approved temporary shifts to attendance, loan deductions into payroll (only

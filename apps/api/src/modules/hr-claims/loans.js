@@ -1,5 +1,6 @@
 import { AppError, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
+import { scheduleOnRepaid } from './attachments.js';
 
 /**
  * Loans and salary advances (owner decisions 2026-11-21, OD-8).
@@ -161,6 +162,7 @@ async function applyRepayment(trx, orgId, claimId, amount) {
     repayment_complete: complete,
     updated_at: trx.fn.now(),
   });
+  if (complete) await scheduleOnRepaid(trx, orgId, claimId);
   return { claim, repaid, complete };
 }
 

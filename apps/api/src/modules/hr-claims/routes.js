@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
@@ -15,6 +15,25 @@ import {
 import { calculateClaimStats } from './calc.js';
 import { LOAN_TYPES, getLoanSettings, presentLoanSettings, recordPayout } from './loans.js';
 import { recordAudit, auditContext } from '../audit/index.js';
+import {
+  MAX_PDF_BYTES,
+  addAttachment,
+  attachmentsFor,
+  getAttachment,
+  removeAttachment,
+  sendAttachment,
+} from './attachments.js';
+
+// Files arrive as the raw request body (one file per request); the type is checked from its bytes.
+const rawFile = express.raw({ type: () => true, limit: MAX_PDF_BYTES });
+const withFiles = async (trx, orgId, rows) => {
+  const map = await attachmentsFor(
+    trx,
+    orgId,
+    rows.map((r) => r.id),
+  );
+  return rows.map((r) => ({ ...presentClaim(r), attachments: map[r.id] ?? [] }));
+};
 
 const P = PERMISSIONS;
 
@@ -103,7 +122,7 @@ const listQuerySchema = z.object({
   offset: z.coerce.number().int().min(0).default(0),
 });
 
-export function claimsRouter({ db }) {
+export function claimsRouter({ db, storage }) {
   const router = Router();
 
   // Loan and advance options: everyone who works with claims can read them; only the owner changes them.
@@ -239,7 +258,7 @@ export function claimsRouter({ db }) {
 
       return {
         total,
-        data: rows.map(presentClaim),
+        data: await withFiles(trx, orgId, rows),
       };
     });
 
@@ -272,10 +291,32 @@ export function claimsRouter({ db }) {
       if (req.auth.branchIds !== null && !req.auth.branchIds.includes(c.branch_id)) {
         throw forbidden();
       }
-      return c;
+      return (await withFiles(trx, orgId, [c]))[0];
     });
 
-    res.json(presentClaim(claim));
+    res.json(claim);
+  });
+
+  // HR (or the owner/admin auditing) opens an evidence file of a request in their scope.
+  router.get('/:id/attachments/:attId', requirePermission(P.CLAIMS_READ), async (req, res) => {
+    if (!isUuid(req.params.id) || !isUuid(req.params.attId)) throw notFound();
+    const orgId = req.auth.organizationId;
+    const attachment = await withTenant(db, orgId, async (trx) => {
+      const c = await getClaimById(trx, orgId, req.params.id);
+      if (req.auth.branchIds !== null && !req.auth.branchIds.includes(c.branch_id)) {
+        throw forbidden();
+      }
+      const a = await getAttachment(trx, orgId, c.id, req.params.attId);
+      await recordAudit(trx, {
+        ...auditContext(req),
+        action: 'claim.attachment_viewed',
+        entityType: 'employee_claim',
+        entityId: c.id,
+        metadata: { attachmentId: a.id },
+      });
+      return a;
+    });
+    await sendAttachment(res, { storage, attachment });
   });
 
   // HR approve / reject claim
@@ -320,7 +361,7 @@ export function claimsRouter({ db }) {
 /**
  * Self-service financial requests for normal employees (§9.1, §9.2).
  */
-export function selfClaimsRouter({ db }) {
+export function selfClaimsRouter({ db, storage }) {
   const router = Router();
 
   const requireEmployee = (req) => {
@@ -344,11 +385,15 @@ export function selfClaimsRouter({ db }) {
     const me = requireEmployee(req);
     const orgId = req.auth.organizationId;
 
-    const rows = await withTenant(db, orgId, (trx) =>
-      baseClaimQuery(trx, orgId).where('c.employee_id', me).orderBy('c.created_at', 'desc'),
+    const data = await withTenant(db, orgId, async (trx) =>
+      withFiles(
+        trx,
+        orgId,
+        await baseClaimQuery(trx, orgId).where('c.employee_id', me).orderBy('c.created_at', 'desc'),
+      ),
     );
 
-    res.json({ data: rows.map(presentClaim) });
+    res.json({ data });
   });
 
   // Employee submit financial request
@@ -371,10 +416,67 @@ export function selfClaimsRouter({ db }) {
     const claim = await withTenant(db, orgId, async (trx) => {
       const c = await getClaimById(trx, orgId, req.params.id);
       if (c.employee_id !== me) throw forbidden('You can only view your own claims');
-      return c;
+      return (await withFiles(trx, orgId, [c]))[0];
     });
 
-    res.json(presentClaim(claim));
+    res.json(claim);
+  });
+
+  const ownClaim = async (trx, orgId, me, id) => {
+    if (!isUuid(id)) throw notFound();
+    const c = await getClaimById(trx, orgId, id);
+    // Someone else's request looks like it does not exist.
+    if (c.employee_id !== me) throw notFound('Claim request not found');
+    return c;
+  };
+
+  // Employee adds a bill or letter to their own pending request (one file per call, at most 3).
+  router.post('/:id/attachments', rawFile, async (req, res) => {
+    const me = requireEmployee(req);
+    const orgId = req.auth.organizationId;
+    const body = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+    const attachment = await withTenant(db, orgId, async (trx) =>
+      addAttachment(trx, {
+        storage,
+        orgId,
+        claim: await ownClaim(trx, orgId, me, req.params.id),
+        auth: req.auth,
+        body,
+        fileName: req.get('x-file-name'),
+        ip: req.ip ?? null,
+        requestId: req.id,
+      }),
+    );
+    res.status(201).json(attachment);
+  });
+
+  router.get('/:id/attachments/:attId', async (req, res) => {
+    const me = requireEmployee(req);
+    const orgId = req.auth.organizationId;
+    if (!isUuid(req.params.attId)) throw notFound();
+    const attachment = await withTenant(db, orgId, async (trx) => {
+      const c = await ownClaim(trx, orgId, me, req.params.id);
+      return getAttachment(trx, orgId, c.id, req.params.attId);
+    });
+    await sendAttachment(res, { storage, attachment });
+  });
+
+  router.delete('/:id/attachments/:attId', async (req, res) => {
+    const me = requireEmployee(req);
+    const orgId = req.auth.organizationId;
+    if (!isUuid(req.params.attId)) throw notFound();
+    await withTenant(db, orgId, async (trx) =>
+      removeAttachment(trx, {
+        storage,
+        orgId,
+        claim: await ownClaim(trx, orgId, me, req.params.id),
+        attachmentId: req.params.attId,
+        auth: req.auth,
+        ip: req.ip ?? null,
+        requestId: req.id,
+      }),
+    );
+    res.status(204).end();
   });
 
   return router;

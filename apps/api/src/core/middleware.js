@@ -32,14 +32,24 @@ export function resolveProductDomain(req, err) {
 export function errorHandler(err, req, res, next) {
   const isAppError = err instanceof AppError;
   const isBadJson = err?.type === 'entity.parse.failed';
-  const status = isAppError ? err.status : isBadJson ? 400 : 500;
-  const code = isAppError ? err.code : isBadJson ? 'INVALID_JSON' : 'INTERNAL_ERROR';
+  // Body parser limit (JSON bodies and file uploads): a client error, not a server fault.
+  const isTooLarge = err?.type === 'entity.too.large';
+  const status = isAppError ? err.status : isBadJson ? 400 : isTooLarge ? 413 : 500;
+  const code = isAppError
+    ? err.code
+    : isBadJson
+      ? 'INVALID_JSON'
+      : isTooLarge
+        ? 'PAYLOAD_TOO_LARGE'
+        : 'INTERNAL_ERROR';
   // Never leak internal error messages or stack traces to clients.
   const message = isAppError
     ? err.message
     : isBadJson
       ? 'Request body is not valid JSON'
-      : 'An unexpected error occurred';
+      : isTooLarge
+        ? 'The request is too large'
+        : 'An unexpected error occurred';
 
   const product = resolveProductDomain(req, err);
 

@@ -1,6 +1,7 @@
 import { notFound, AppError, conflict } from '../../core/errors.js';
 import { recordAudit } from '../audit/index.js';
 import { assertRequestAllowed, isLoanType, loanApproval } from './loans.js';
+import { scheduleOnDecision, scheduleOnRepaid } from './attachments.js';
 
 export function presentClaim(c) {
   const approved = c.approved_amount ? BigInt(c.approved_amount) : 0n;
@@ -166,6 +167,7 @@ export async function decideClaim(trx, orgId, claimId, decision, auth) {
   }
 
   await trx('employee_claims').where({ organization_id: orgId, id: claimId }).update(patch);
+  await scheduleOnDecision(trx, orgId, claim, decision.status);
 
   await recordAudit(trx, {
     organizationId: orgId,
@@ -233,6 +235,7 @@ export async function recordRepayment(trx, orgId, claimId, amountPaise, actorUse
     source: 'manual',
     recorded_by_user_id: actorUserId,
   });
+  if (isComplete) await scheduleOnRepaid(trx, orgId, claimId);
 
   await recordAudit(trx, {
     organizationId: orgId,

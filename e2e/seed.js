@@ -4,6 +4,7 @@
  * creates one fictional hospital through the real API (in-process), so every validation applies.
  * Run by `npm run e2e` before Playwright starts the servers.
  */
+import { rm } from 'node:fs/promises';
 import knex from 'knex';
 import Redis from 'ioredis';
 import request from 'supertest';
@@ -32,6 +33,9 @@ const migrator = knex({
 });
 await migrator.migrate.latest();
 await migrator.destroy();
+
+// Files uploaded by earlier runs.
+await rm(new URL('./.uploads', import.meta.url), { recursive: true, force: true });
 
 // Fresh rate-limit counters for this run.
 const redis = new Redis(E2E.redisUrl);

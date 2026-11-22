@@ -32,4 +32,6 @@ export const apiEnv = {
   DEMO_HOSPITAL_CODE: E2E.org,
   PATIENT_SITE_URL: 'http://localhost:5174',
   LOG_LEVEL: 'warn',
+  STORAGE_PROVIDER: 'local',
+  LOCAL_STORAGE_DIR: 'e2e/.uploads',
 };
