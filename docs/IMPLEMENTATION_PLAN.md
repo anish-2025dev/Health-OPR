@@ -220,3 +220,10 @@ expiry warnings (idempotent job). Rollback: a configuration switch returns to lo
 
 Owner approval; local production-like run; deploy `main` on Azure or Oracle Cloud (cheaper one) with a
 new database; shut down the temporary Render deployment and delete `demo`; post-deploy checks; mark items PRODUCTION-VALIDATED only after real-use verification.
+
+**Status 2026-11-22:** hosting chosen by the owner: Oracle Cloud Always Free VM, PostgreSQL on the
+same server. Deployment kit in `deploy/oracle` (Compose stack, Caddy HTTPS, verified TLS to the
+database, nightly encrypted backups, monthly restore drill) rehearsed locally and in CI
+(`deploy-kit`). Remaining steps are the owner's: create the VM and DNS, follow
+`docs/deployment/oracle-cloud.md`, run the first restore drill on the server (R-8), then shut down
+Render and delete `demo`.

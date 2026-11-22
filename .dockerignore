@@ -1,0 +1,18 @@
+# Keep images small and free of secrets and local data.
+.git
+**/node_modules
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+deploy/oracle/secrets
+**/coverage
+**/dist
+**/dist-*
+**/.uploads
+e2e/report
+**/test-results
+*.dump
+*.sql.gz
+dump.rdb

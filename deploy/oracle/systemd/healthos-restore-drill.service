@@ -1,0 +1,8 @@
+[Unit]
+Description=HealthOS restore drill (restores the latest backup into a scratch database)
+Requires=docker.service
+After=docker.service healthos-backup.service
+
+[Service]
+Type=oneshot
+ExecStart=@DEPLOY_DIR@/scripts/restore-drill.sh

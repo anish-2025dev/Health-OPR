@@ -1,0 +1,196 @@
+# Production stack for ONE server (Oracle Cloud Always Free VM). See docs/deployment/oracle-cloud.md.
+#
+#   web      Caddy: HTTPS certificates, the staff app, the patient website, and /api -> api
+#   api      Express API (the only service that talks to the database at runtime)
+#   migrate  one-shot: applies migrations, then the optional BOOTSTRAP_* first login; api waits for it
+#   db       PostgreSQL 17, reachable only inside this Docker network, TLS required
+#   redis    rate limits and short-lived state, reachable only inside this Docker network
+#
+# Only `web` publishes ports (80/443). Run every command from this folder:
+#   docker compose up -d --build
+name: healthos
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+x-api-env: &api-env
+  APP_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in .env (run scripts/init-env.sh)}
+  ENTITLEMENT_MODE: ${ENTITLEMENT_MODE:-enforce}
+  FRONTEND_URL: https://${APP_DOMAIN:?Set APP_DOMAIN in .env}
+  PATIENT_SITE_URL: https://${PATIENT_DOMAIN:?Set PATIENT_DOMAIN in .env}
+  ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-15}
+  REFRESH_TOKEN_EXPIRE_DAYS: ${REFRESH_TOKEN_EXPIRE_DAYS:-14}
+  PATIENT_SESSION_DAYS: ${PATIENT_SESSION_DAYS:-30}
+  # The database runs on this server; the connection is still TLS with the certificate verified
+  # against the private CA made by scripts/make-db-certs.sh (host name `db` is in the certificate).
+  DATABASE_URL: postgres://${POSTGRES_APP_USER:-healthos_app}:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@db:5432/${POSTGRES_DB:-healthos}?sslmode=verify-full&sslrootcert=/run/db-certs/ca.crt
+  REDIS_URL: redis://redis:6379/0
+  SMS_PROVIDER: ${SMS_PROVIDER:-msg91}
+  MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+  MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
+  MSG91_OTP_TEMPLATE_ID: ${MSG91_OTP_TEMPLATE_ID:-}
+  MSG91_OTP_VARIABLE: ${MSG91_OTP_VARIABLE:-otp}
+  MSG91_APPOINTMENT_TEMPLATE_ID: ${MSG91_APPOINTMENT_TEMPLATE_ID:-}
+  MSG91_APPOINTMENT_VARIABLES: ${MSG91_APPOINTMENT_VARIABLES:-token,date,time,link}
+  MSG91_MESSAGE_ALERT_TEMPLATE_ID: ${MSG91_MESSAGE_ALERT_TEMPLATE_ID:-}
+  MSG91_MESSAGE_ALERT_VARIABLES: ${MSG91_MESSAGE_ALERT_VARIABLES:-org,link}
+  MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID: ${MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID:-}
+  MSG91_SUBSCRIPTION_EXPIRY_VARIABLES: ${MSG91_SUBSCRIPTION_EXPIRY_VARIABLES:-org,product,date}
+  WHATSAPP_PROVIDER: ${WHATSAPP_PROVIDER:-}
+  WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+  WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+  WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+  WHATSAPP_GRAPH_API_VERSION: ${WHATSAPP_GRAPH_API_VERSION:-}
+  WHATSAPP_APPOINTMENT_TEMPLATE: ${WHATSAPP_APPOINTMENT_TEMPLATE:-}
+  WHATSAPP_TEMPLATE_LANGUAGE: ${WHATSAPP_TEMPLATE_LANGUAGE:-en}
+  WHATSAPP_OTP_PHONE_NUMBER_ID: ${WHATSAPP_OTP_PHONE_NUMBER_ID:-}
+  WHATSAPP_OTP_TEMPLATE: ${WHATSAPP_OTP_TEMPLATE:-}
+  STORAGE_PROVIDER: ${STORAGE_PROVIDER:-}
+  S3_ENDPOINT: ${S3_ENDPOINT:-}
+  S3_REGION: ${S3_REGION:-auto}
+  S3_BUCKET: ${S3_BUCKET:-}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Superuser for administration and backups only. The API never connects as it.
+      POSTGRES_USER: ${POSTGRES_USER:-healthos_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-healthos}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-healthos_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/server.crt
+      - -c
+      - ssl_key_file=/certs/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - password_encryption=scram-sha-256
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./secrets/db-certs/server.crt:/certs/server.crt:ro
+      - ./secrets/db-certs/server.key:/certs/server.key:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ['redis-server', '--appendonly', 'yes', '--save', '']
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  migrate:
+    image: healthos-api:latest
+    build:
+      context: ../..
+      dockerfile: apps/api/Dockerfile
+    restart: 'no'
+    logging: *logging
+    working_dir: /repo/apps/api
+    command:
+      [
+        'sh',
+        '-c',
+        'node /repo/node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:latest && node scripts/bootstrap.js',
+      ]
+    environment:
+      <<: *api-env
+      BOOTSTRAP_PLATFORM_ADMIN_EMAIL: ${BOOTSTRAP_PLATFORM_ADMIN_EMAIL:-}
+      BOOTSTRAP_PLATFORM_ADMIN_PASSWORD: ${BOOTSTRAP_PLATFORM_ADMIN_PASSWORD:-}
+    volumes:
+      - ./secrets/db-certs/ca.crt:/run/db-certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  api:
+    image: healthos-api:latest
+    restart: unless-stopped
+    logging: *logging
+    environment: *api-env
+    volumes:
+      - ./secrets/db-certs/ca.crt:/run/db-certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [backend]
+
+  web:
+    image: healthos-web:latest
+    build:
+      context: ../..
+      dockerfile: deploy/oracle/web.Dockerfile
+      args:
+        VITE_PATIENT_SITE_URL: https://${PATIENT_DOMAIN}
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Set APP_DOMAIN in .env}
+      PATIENT_DOMAIN: ${PATIENT_DOMAIN:?Set PATIENT_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  db_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

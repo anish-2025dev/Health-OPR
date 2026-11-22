@@ -27,6 +27,30 @@ not logged.
 
 ## Backups and restore
 
+### Oracle VM (final deployment)
+
+Backups run nightly at 02:15 IST (`healthos-backup.timer`) and the restore drill runs on the 1st of
+each month (`healthos-restore-drill.timer`); both are set up in `docs/deployment/oracle-cloud.md` §7.
+
+- **Monthly:** `sudo tail -n 3 /var/backups/healthos/restore-drill.log` must show
+  `restore drill PASSED` for this month. A `FAILED` line, or none, is an incident: run
+  `sudo /opt/healthos/deploy/oracle/scripts/restore-drill.sh` by hand and read its output.
+- **Twice a year:** restore from the encrypted **off-server** copy (guide §7), which also proves the
+  `age` private key still works.
+- Record each drill (date, backup file, tables, rows, result) in your ops log (R-8).
+
+**Real restore on the VM** (owner approval; the live database is replaced):
+
+1. `cd /opt/healthos/deploy/oracle && docker compose stop web api` (users see the site as down).
+2. Pick the backup from just before the problem and run the drill on it first
+   (`sudo scripts/restore-drill.sh /path/file.dump`).
+3. Restore into the live database:
+   `docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists --exit-on-error' < /path/file.dump`
+4. `docker compose up -d --wait`, then check `health/ready` and sign in.
+5. Record what happened, and tell affected hospitals if data was lost (see incidents below).
+
+### Render + Neon (temporary deployment)
+
 Neon keeps a continuous history of the database (point-in-time restore). The length of history depends
 on the plan's **history retention** setting, so set it to at least 7 days for the pilot.
 

@@ -39,3 +39,7 @@ e2e/.uploads/
 
 # Local Redis snapshot (written by redis-server started in the repo folder)
 dump.rdb
+
+# Oracle VM deployment: generated database certificates and backups stay on the server
+deploy/oracle/secrets/
+deploy/oracle/backups/
