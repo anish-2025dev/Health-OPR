@@ -78,7 +78,7 @@ P10 Production release (owner approval)
 | Neon migration check (§0)                                                    | Output for both databases recorded in this file                                                         | —                            | owner/access |
 | Free-tier staging (`staging` branch, Render free services, Neon free branch) | Staging runs this branch; health/readiness green; one migration runner                                  | smoke test; browser journeys | Q-15         |
 | Restore drill evidence (R-8)                                                 | A dated Neon point-in-time restore to a branch with row counts recorded in `docs/operations/runbook.md` | —                            | owner        |
-| Endpoint authorization review (S-6)                                          | Each of the 114 handler-checked routes has a named check and a negative test                            | integration                  | —            |
+| Endpoint authorization review (S-6) — **TESTED 2026-11-22**                  | Each of the 114 handler-checked routes has a named check and a negative test                            | integration                  | —            |
 
 ## P2 — Sessions and decoupling cleanup
 
