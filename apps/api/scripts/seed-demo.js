@@ -30,6 +30,8 @@ import {
 } from '../src/modules/authentication/passwords.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localDate } from '../src/modules/clinic/calc.js';
+import { DEMO_SEED_COMPLETED } from '../src/demo/daily-reset.js';
+import { seedMore } from './demo-seed-more.js';
 
 const { values } = parseArgs({
   options: {
@@ -83,6 +85,28 @@ const org = created.organization.id;
 await withSystem(db, (trx) =>
   trx('users').where({ id: created.owner.id }).update({ must_change_password: false }),
 );
+// ---- platform-console logins for the operator's team (not part of any hospital). Created FIRST, so
+// a later failure in this script can never leave the demo without them (that showed as a 401 on
+// /platform when the seed stopped part-way).
+const platformEmail = `platform@${domain}`;
+const platformEmail2 = `platform2@${domain}`;
+await withSystem(db, async (trx) => {
+  for (const [email, name] of [
+    [platformEmail, 'Demo Platform Admin'],
+    [platformEmail2, 'Demo Platform Admin Two'],
+  ]) {
+    await trx('platform_admins')
+      .insert({ email, full_name: name, password_hash: passwordHash, must_change_password: false })
+      .onConflict(trx.raw('(lower(email))'))
+      .merge([
+        'password_hash',
+        'must_change_password',
+        'status',
+        'failed_login_count',
+        'locked_until',
+      ]);
+  }
+});
 // The demo organization uses both products (a real organization gets them from a platform admin).
 await withSystem(db, async (trx) => {
   const products = await trx('products').whereIn('code', ['SUNTEK_MGT', 'SUNTEK_OPS']).select('id');
@@ -145,6 +169,8 @@ try {
     ['reception2', 'Demo Receptionist Two', 'receptionist'],
     ['doctor', 'Dr. Kavya Demo', 'doctor'],
     ['doctor2', 'Dr. Arjun Demo', 'doctor'],
+    ['doctor3', 'Dr. Meera Demo', 'doctor'],
+    ['doctor4', 'Dr. Rahul Demo', 'doctor'],
     ['nurse', 'Nisha Demo', 'nurse'],
     ['nurse2', 'Pooja Demo', 'nurse'],
     ['hr', 'Demo HR Manager', 'hr_manager'],
@@ -153,6 +179,12 @@ try {
     ['payroll2', 'Demo Payroll Manager Two', 'payroll_manager'],
     ['manager', 'Meena Demo', 'department_manager'],
     ['manager2', 'Vikram Demo', 'department_manager'],
+    // Team leaders see only the people who report to them (Suresh: lab, Farhan: pharmacy).
+    ['teamlead', 'Suresh Demo', 'team_leader'],
+    ['teamlead2', 'Farhan Demo', 'team_leader'],
+    // Finance records payouts of approved claims and salary advances.
+    ['finance', 'Demo Finance Officer', 'finance_manager'],
+    ['finance2', 'Demo Finance Officer Two', 'finance_manager'],
   ]) {
     const [u] = await withTenant(db, org, (trx) =>
       trx('users')
@@ -177,10 +209,17 @@ try {
 
   // ---- organisation structure
   const dept = {};
-  for (const name of ['Clinical', 'Nursing', 'Front Office'])
+  for (const name of ['Clinical', 'Nursing', 'Front Office', 'Pharmacy', 'Laboratory'])
     dept[name] = (await call('POST', '/departments', { name })).id;
   const desig = {};
-  for (const name of ['Doctor', 'Staff Nurse', 'Receptionist', 'Manager'])
+  for (const name of [
+    'Doctor',
+    'Staff Nurse',
+    'Receptionist',
+    'Manager',
+    'Pharmacist',
+    'Lab Technician',
+  ])
     desig[name] = (await call('POST', '/designations', { name })).id;
   const shift = await call('POST', '/shifts', {
     name: 'General 9–6',
@@ -189,7 +228,15 @@ try {
     breakMinutes: 60,
   });
   const today = localDate('Asia/Kolkata');
-  await call('POST', '/holidays', { date: addDays(today, 10), name: 'Demo festival holiday' });
+  const holiday = addDays(today, 10);
+  await call('POST', '/holidays', { date: holiday, name: 'Demo festival holiday' });
+  // The first working day on or after `date` (demo employees have Sunday off), so leave requests
+  // never fall entirely on week-offs or the holiday, whatever day the seed runs.
+  const workday = (date) => {
+    let d = date;
+    while (dayOfWeek(d) === 0 || d === holiday) d = addDays(d, 1);
+    return d;
+  };
 
   // ---- employees (fictional; mobiles in the +91 90000 00xxx range)
   // [name, mobile, designation, department, reports to, staff login key or null]
@@ -207,6 +254,10 @@ try {
     ['Imran Demo', '9000000104', 'Receptionist', 'Front Office', 'Meena Demo', null],
     ['Leela Demo', '9000000106', 'Receptionist', 'Front Office', 'Meena Demo', null],
     ['Kiran Demo', '9000000107', 'Receptionist', 'Front Office', 'Meena Demo', null],
+    ['Farhan Demo', '9000000113', 'Pharmacist', 'Pharmacy', 'Meena Demo', 'teamlead2'],
+    ['Anita Demo', '9000000114', 'Pharmacist', 'Pharmacy', 'Farhan Demo', null],
+    ['Suresh Demo', '9000000115', 'Lab Technician', 'Laboratory', 'Vikram Demo', 'teamlead'],
+    ['Rekha Demo', '9000000116', 'Lab Technician', 'Laboratory', 'Suresh Demo', null],
   ];
   const emp = {};
   for (const [name, mobile, d, dp, manager, login] of people) {
@@ -275,6 +326,20 @@ try {
     userId: staff.doctor2,
     consultationMinutes: 12,
   });
+  const doctorC = await call('POST', '/doctors', {
+    displayName: 'Dr. Meera Demo',
+    specialization: 'Gynaecology',
+    branchId,
+    userId: staff.doctor3,
+    consultationMinutes: 15,
+  });
+  const doctorD = await call('POST', '/doctors', {
+    displayName: 'Dr. Rahul Demo',
+    specialization: 'Orthopaedics',
+    branchId,
+    userId: staff.doctor4,
+    consultationMinutes: 15,
+  });
   const week = [1, 2, 3, 4, 5, 6];
   await call('PUT', `/doctors/${doctorA.id}/schedule`, {
     sessions: week.flatMap((d) => [
@@ -292,6 +357,26 @@ try {
     })),
   });
 
+  // Dr. Meera: mornings Mon/Wed/Fri. Dr. Rahul: evenings Tue/Thu/Sat (different schedules to show).
+  await call('PUT', `/doctors/${doctorC.id}/schedule`, {
+    sessions: [1, 3, 5].map((d) => ({
+      dayOfWeek: d,
+      startTime: '09:30',
+      endTime: '13:30',
+      slotMinutes: 15,
+      patientsPerSlot: 1,
+    })),
+  });
+  await call('PUT', `/doctors/${doctorD.id}/schedule`, {
+    sessions: [2, 4, 6].map((d) => ({
+      dayOfWeek: d,
+      startTime: '16:00',
+      endTime: '20:00',
+      slotMinutes: 20,
+      patientsPerSlot: 1,
+    })),
+  });
+
   // ---- privacy notice (placeholder)
   const notice = await call('POST', '/privacy/notices', {
     version: 'DEMO-1',
@@ -303,7 +388,14 @@ try {
 
   // ---- patients (one family sharing a phone, plus others)
   const patients = {};
-  const register = async (fullName, dateOfBirth, phone, relationship = 'self', gender = null) => {
+  const register = async (
+    fullName,
+    dateOfBirth,
+    phone,
+    relationship = 'self',
+    gender = null,
+    consents = { whatsappService: true, smsService: true, marketing: false },
+  ) => {
     const p = await call('POST', '/patients', {
       fullName,
       dateOfBirth,
@@ -312,7 +404,7 @@ try {
       relationship,
       branchId,
       privacyNoticeAcknowledged: true,
-      consents: { whatsappService: true, smsService: true, marketing: false },
+      consents,
       confirmNotDuplicate: true,
     });
     patients[fullName] = p.id;
@@ -326,6 +418,17 @@ try {
   await register('Priya Demo', '1983-06-21', '9000000202', 'spouse', 'female');
   await register('Neha Demo', '1993-08-19', '9000000205', 'self', 'female');
   await register('Arun Demo', '1971-12-02', '9000000206', 'self', 'male');
+  // More patients: every age group, a third family, and different message consents.
+  const smsOnly = { whatsappService: false, smsService: true, marketing: false };
+  const noMessages = { whatsappService: false, smsService: false, marketing: false };
+  const allConsents = { whatsappService: true, smsService: true, marketing: true };
+  await register('Zoya Demo', '2023-03-15', '9000000207', 'self', 'female', smsOnly);
+  await register('Manoj Demo', '1985-10-09', '9000000208', 'self', 'male', allConsents);
+  await register('Sunita Demo', '1987-01-30', '9000000208', 'spouse', 'female', allConsents);
+  await register('Aarav Demo', '2012-06-18', '9000000208', 'child', 'male', allConsents);
+  await register('Harish Demo', '1945-04-25', '9000000210', 'self', 'male', noMessages);
+  await register('Meenal Demo', '2001-09-12', '9000000211', 'self', 'female', smsOnly);
+  await register('Tanvi Demo', '1998-12-05', '9000000212', 'self', 'female');
   // Lata was added "online" by her daughter: she waits for the hospital's check (Patient privacy).
   await withTenant(db, org, (trx) =>
     trx('contact_patient_links')
@@ -363,8 +466,11 @@ try {
       if (dayOfWeek(date) === 0) continue;
       let token = 0;
       for (const [i, pid] of ids.entries()) {
-        for (const doctor of [doctorA, doctorB]) {
+        for (const doctor of [doctorA, doctorB, doctorC, doctorD]) {
           if ((back + i) % 3 === 0 && doctor === doctorB) continue;
+          // Dr. Meera and Dr. Rahul see fewer patients (part-time schedules).
+          if (doctor === doctorC && (back + i) % 4 !== 0) continue;
+          if (doctor === doctorD && (back + i) % 5 !== 0) continue;
           token += 1;
           const noShow = (back + i) % 7 === 0;
           const arrive =
@@ -397,15 +503,17 @@ try {
         })
         .onConflict(['organization_id', 'doctor_id', 'queue_date'])
         .merge();
-      await trx('queue_counters')
-        .insert({
-          organization_id: org,
-          doctor_id: doctorB.id,
-          queue_date: date,
-          last_token: token,
-        })
-        .onConflict(['organization_id', 'doctor_id', 'queue_date'])
-        .merge();
+      for (const doctor of [doctorB, doctorC, doctorD]) {
+        await trx('queue_counters')
+          .insert({
+            organization_id: org,
+            doctor_id: doctor.id,
+            queue_date: date,
+            last_token: token,
+          })
+          .onConflict(['organization_id', 'doctor_id', 'queue_date'])
+          .merge();
+      }
     }
   });
 
@@ -515,7 +623,12 @@ try {
   await call('POST', `/payroll/runs/${run.id}/approve`, { confirm: true });
 
   // ---- leave requests (employees sign in with their code; Vikram approves one)
+  const employeeSessions = new Map(); // one sign-in per mobile: codes have a 30 s cooldown
   const employeeToken = async (mobile) => {
+    if (!employeeSessions.has(mobile)) employeeSessions.set(mobile, await signInEmployee(mobile));
+    return employeeSessions.get(mobile);
+  };
+  const signInEmployee = async (mobile) => {
     const r = await call('POST', '/auth/employee/request-otp', { company: slug, mobile });
     const code = r.demoCode ?? memorySms.lastCodeFor(`+91${mobile}`);
     return (await call('POST', '/auth/employee/verify-otp', { company: slug, mobile, code }))
@@ -533,12 +646,31 @@ try {
   const types = (await call('GET', '/leave/types')).data;
   const cl = types.find((t) => t.code === 'CL');
   const sl = types.find((t) => t.code === 'SL');
+  // Near the end of the year, upcoming leave falls in January, when casual leave has not accrued
+  // yet. Like a real HR team, load next year's opening balances so those requests are possible.
+  const thisYear = Number(today.slice(0, 4));
+  if (Number(addDays(today, 40).slice(0, 4)) > thisYear) {
+    for (const [name] of people) {
+      for (const [type, days] of [
+        [cl, 4],
+        [sl, 2],
+      ])
+        await call('POST', '/leave/adjustments', {
+          employeeId: emp[name].id,
+          leaveTypeId: type.id,
+          year: thisYear + 1,
+          days,
+          kind: 'opening',
+          reason: 'Opening balance for next year (loaded in advance)',
+        });
+    }
+  }
   const ravi = await employeeToken('9000000102');
   const leave = await asUser(ravi, () =>
     call('POST', '/me/leave/requests', {
       leaveTypeId: cl.id,
-      startDate: addDays(today, 7),
-      endDate: addDays(today, 8),
+      startDate: workday(addDays(today, 7)),
+      endDate: workday(addDays(workday(addDays(today, 7)), 1)),
       reason: 'Family function',
     }),
   );
@@ -546,8 +678,8 @@ try {
   await asUser(sara, () =>
     call('POST', '/me/leave/requests', {
       leaveTypeId: sl.id,
-      startDate: addDays(today, 2),
-      endDate: addDays(today, 2),
+      startDate: workday(addDays(today, 2)),
+      endDate: workday(addDays(today, 2)),
       reason: 'Doctor appointment',
     }),
   );
@@ -575,25 +707,37 @@ try {
     }),
   );
 
-  // ---- a platform-console login for the operator's team (not part of any hospital)
-  const platformEmail = `platform@${domain}`;
-  const platformEmail2 = `platform2@${domain}`;
-  await withSystem(db, async (trx) => {
-    for (const [email, name] of [
-      [platformEmail, 'Demo Platform Admin'],
-      [platformEmail2, 'Demo Platform Admin Two'],
-    ]) {
-      await trx('platform_admins')
-        .insert({
-          email,
-          full_name: name,
-          password_hash: passwordHash,
-          must_change_password: false,
-        })
-        .onConflict(trx.raw('(lower(email))'))
-        .ignore();
-    }
+  // ---- everything else: today's queue, more appointments, tasks, claims, requests, payroll in
+  // progress, privacy requests and more hospitals in the platform console (scripts/demo-seed-more.js)
+  const summary = await seedMore({
+    call,
+    asUser,
+    employeeToken,
+    login: async (key) =>
+      (await call('POST', '/auth/login', { email: `${key}@${domain}`, password })).accessToken,
+    db,
+    org,
+    slug,
+    domain,
+    platformEmail,
+    password,
+    branchId,
+    today,
+    holiday,
+    workday,
+    prev,
+    emp,
+    staff,
+    patients,
+    doctors: { A: doctorA, B: doctorB, C: doctorC, D: doctorD },
+    leaveTypes: { CL: cl, SL: sl },
+    shift,
   });
+
+  // The demo is complete: the nightly reset (src/demo/daily-reset.js) re-seeds when this is missing.
+  await withSystem(db, (trx) =>
+    trx('platform_audit_logs').insert({ action: DEMO_SEED_COMPLETED, metadata: { slug } }),
+  );
 
   const web = config.FRONTEND_URL.replace(/\/$/, '');
   const patientSite = config.PATIENT_SITE_URL.replace(/\/$/, '');
@@ -609,23 +753,34 @@ STAFF (email + password)       ${web}/login
   Clinic managers      clinic@${domain}  clinic2@${domain}
   Receptionists        reception@${domain}  reception2@${domain}
   Doctors              doctor@${domain} (Dr. Kavya)  doctor2@${domain} (Dr. Arjun)
+                       doctor3@${domain} (Dr. Meera)  doctor4@${domain} (Dr. Rahul)
   Nurses               nurse@${domain} (Nisha)  nurse2@${domain} (Pooja)
   HR managers          hr@${domain}  hr2@${domain}
   Payroll managers     payroll@${domain}  payroll2@${domain}
-  Department managers  manager@${domain} (Meena: Imran, Leela, Kiran)
-                       manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja)
+  Team leaders         teamlead@${domain} (Suresh: Rekha)  teamlead2@${domain} (Farhan: Anita)
+  Finance              finance@${domain}  finance2@${domain}
+  Department managers  manager@${domain} (Meena: Imran, Leela, Kiran, Farhan)
+                       manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja, Suresh)
 
 EMPLOYEES (company code + mobile + code)   ${web}/employee-login   company code: ${slug}
   9000000102 Ravi · 9000000103 Sara · 9000000108 Divya · 9000000104 Imran · 9000000106 Leela · 9000000107 Kiran
+  9000000113 Farhan · 9000000114 Anita · 9000000115 Suresh · 9000000116 Rekha
 
 PATIENTS (mobile + code)       ${patientSite}   hospital code: ${slug}
   9000000201 Asha, her son Kabir, her mother Lata (awaiting hospital check)
   9000000202 Rohit and his wife Priya · 9000000203 Fatima · 9000000204 Gopal · 9000000205 Neha · 9000000206 Arun
+  9000000208 Manoj, his wife Sunita and son Aarav · 9000000207 Zoya · 9000000210 Harish · 9000000211 Meenal · 9000000212 Tanvi
 
 SIGN-IN CODES: locally printed in the API terminal; on the demo deployment (SMS_DEMO_CODES=true)
 shown on screen for these demo numbers; otherwise sent by MSG91.
 Everything here is fictional demo data.
 `);
+  console.log('SEED SUMMARY (records in the demo hospital; platform tables: all)');
+  for (const [table, n] of Object.entries(summary.counts))
+    console.log(`  ${table.padEnd(28)} ${String(n).padStart(6)}`);
+  for (const w of summary.warnings) console.warn(`[seed] WARNING: section skipped: ${w}`);
+  for (const b of summary.belowMinimum) console.warn(`[seed] WARNING: below demo minimum: ${b}`);
+  if (summary.warnings.length || summary.belowMinimum.length) process.exitCode = 2;
 } finally {
   server.close();
   await db.destroy();

@@ -95,7 +95,7 @@ export function analyticsRouter({
   authenticate = null,
 }) {
   const router = Router();
-  // Each product mounts only its own figures: Suntek-Mgt `workforce` + `owner`, Suntek-ops `clinic`.
+  // Each product mounts only its own figures: Suntek-HRS `workforce` + `owner`, Suntek-OPR `clinic`.
   // A route that is not mounted answers 404, so an Ops-only deployment exposes no HR or payroll data.
   // `authenticate` runs per mounted section, so an unmounted section is a plain 404 (not a 401).
   const route = (name) => (sections.includes(name) ? router : Router());

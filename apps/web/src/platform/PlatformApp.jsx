@@ -76,9 +76,7 @@ function Shell({ children }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
           <Link to="/platform" className="flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-base font-extrabold">
-              HealthOS · Platform console
-            </span>
+            <span className="font-display text-base font-extrabold">Suntek · Platform console</span>
           </Link>
           {p.status === 'authenticated' && (
             <div className="flex items-center gap-3 text-sm">
@@ -112,7 +110,7 @@ function SignIn() {
     <div className="mx-auto max-w-sm">
       <Card title="Platform console sign-in">
         <p className="mb-3 text-sm text-ink-600">
-          For the HealthOS operations team only. Hospital staff sign in on the main login page.
+          For the Suntek operations team only. Hospital staff sign in on the main login page.
         </p>
         <ErrorMessage error={error} />
         <form
@@ -235,7 +233,7 @@ function CopyLink({ url, expiresAt }) {
         </Button>
         <a
           className="rounded-lg border border-ink-300 bg-surface px-2.5 py-1 text-xs font-medium text-ink-700"
-          href={`https://wa.me/?text=${encodeURIComponent(`Your HealthOS account is ready. Set your password here (link works once): ${url}`)}`}
+          href={`https://wa.me/?text=${encodeURIComponent(`Your Suntek account is ready. Set your password here (link works once): ${url}`)}`}
           target="_blank"
           rel="noreferrer"
         >
@@ -483,7 +481,7 @@ function Hospital() {
       </Link>
       <PageHeader
         title={o.name}
-        description={`Hospital code: ${o.code} · on HealthOS since ${fmt(o.createdAt)}`}
+        description={`Hospital code: ${o.code} · on Suntek since ${fmt(o.createdAt)}`}
         actions={
           <div className="flex items-center gap-2">
             <Badge tone={STATUS_TONE[o.status]}>{o.status}</Badge>

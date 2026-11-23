@@ -77,7 +77,7 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     branchIds: null,
   };
 
-  it('renders Suntek-Mgt surface with workforce navigation and no clinical links', async () => {
+  it('renders Suntek-HRS surface with workforce navigation and no clinical links', async () => {
     mockApi({
       'POST /auth/refresh': json(200, { accessToken: 'tok_hr' }),
       'GET /auth/me': json(200, HR_USER),
@@ -93,10 +93,10 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
       </MemoryRouter>,
     );
 
-    // Verify Suntek-Mgt Branding
-    expect(await screen.findByText('Suntek-Mgt')).toBeInTheDocument();
+    // Verify Suntek-HRS Branding
+    expect(await screen.findByText('Suntek-HRS')).toBeInTheDocument();
     expect(screen.getByText('HRMS')).toBeInTheDocument();
-    expect(screen.getByText('Suntek-Mgt · Workforce Operations')).toBeInTheDocument();
+    expect(screen.getByText('Suntek-HRS · Workforce Operations')).toBeInTheDocument();
 
     // Verify Workforce navigation items are present
     expect(screen.getByRole('link', { name: 'Employees' })).toBeInTheDocument();
@@ -110,7 +110,7 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     expect(screen.queryByRole('link', { name: 'Clinic today' })).not.toBeInTheDocument();
   });
 
-  it('renders Suntek-ops surface with clinical navigation and no workforce links', async () => {
+  it('renders Suntek-OPR surface with clinical navigation and no workforce links', async () => {
     mockApi({
       'POST /auth/refresh': json(200, { accessToken: 'tok_doc' }),
       'GET /auth/me': json(200, CLINICAL_USER),
@@ -127,10 +127,10 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
       </MemoryRouter>,
     );
 
-    // Verify Suntek-ops Branding
-    expect(await screen.findByText('Suntek-ops')).toBeInTheDocument();
+    // Verify Suntek-OPR Branding
+    expect(await screen.findByText('Suntek-OPR')).toBeInTheDocument();
     expect(screen.getByText('Clinic')).toBeInTheDocument();
-    expect(screen.getByText('Suntek-ops · Hospital Operations')).toBeInTheDocument();
+    expect(screen.getByText('Suntek-OPR · Hospital Operations')).toBeInTheDocument();
 
     // Verify Clinical navigation items are present
     expect(screen.getByRole('link', { name: 'Patients' })).toBeInTheDocument();

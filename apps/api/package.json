@@ -18,6 +18,7 @@
     "db:make": "knex --knexfile knexfile.js migrate:make",
     "org:create": "node scripts/create-organization.js",
     "seed:demo": "node scripts/seed-demo.js",
+    "demo:check-pages": "node scripts/demo-check-pages.js",
     "platform:admin": "node scripts/create-platform-admin.js",
     "bootstrap": "node scripts/bootstrap.js",
     "test:coverage": "vitest run --coverage",

@@ -35,14 +35,14 @@ describe('platform console: products and subscriptions', () => {
       if ((init.method ?? 'GET') === 'GET') {
         return json(200, {
           data: [
-            entitlement(product('SUNTEK_MGT', 'Suntek-Mgt'), {
+            entitlement(product('SUNTEK_MGT', 'Suntek-HRS'), {
               status: 'active',
               effectiveStatus: 'active',
               hasAccess: true,
               version: 3,
               allowedStatuses: ['active', 'grace_period', 'suspended', 'cancelled', 'none'],
             }),
-            entitlement(product('SUNTEK_OPS', 'Suntek-ops')),
+            entitlement(product('SUNTEK_OPS', 'Suntek-OPR')),
             entitlement(product('SUNTEK_TRANSPORT', 'Suntek-transport', 'planned')),
           ],
           history: [],
@@ -58,7 +58,7 @@ describe('platform console: products and subscriptions', () => {
         <ProductsCard orgId="org-1" />
       </QueryClientProvider>,
     );
-    const mgt = (await screen.findByText('Suntek-Mgt')).closest('li');
+    const mgt = (await screen.findByText('Suntek-HRS')).closest('li');
     expect(within(mgt).getByText('Active')).toBeInTheDocument();
     const transport = screen.getByText('Suntek-transport').closest('li');
     expect(within(transport).queryByRole('button', { name: 'Change' })).toBeNull();

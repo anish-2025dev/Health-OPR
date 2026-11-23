@@ -60,7 +60,7 @@ export function InvitePage() {
             }}
           >
             <p className="text-sm text-ink-600">
-              Welcome to <strong>{info.data.organizationName}</strong> on HealthOS,{' '}
+              Welcome to <strong>{info.data.organizationName}</strong> on Suntek,{' '}
               {info.data.fullName}. You will sign in with <strong>{info.data.email}</strong>.
             </p>
             <ErrorMessage error={error} />

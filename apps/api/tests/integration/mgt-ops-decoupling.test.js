@@ -49,7 +49,7 @@ afterAll(async () => {
 });
 
 describe('Suntek Ecosystem — Domain Decoupling & Router Verification (Phase 2)', () => {
-  describe('Suntek-Mgt Domain Routing', () => {
+  describe('Suntek-HRS Domain Routing', () => {
     it('accesses departments via /api/v1/mgt/departments and legacy /api/v1/departments', async () => {
       // 1. Post department via /api/v1/mgt/departments
       const createRes = await hrApi.post('/mgt/departments', {
@@ -86,7 +86,7 @@ describe('Suntek Ecosystem — Domain Decoupling & Router Verification (Phase 2)
     });
   });
 
-  describe('Suntek-ops Domain Routing', () => {
+  describe('Suntek-OPR Domain Routing', () => {
     it('accesses patients via /api/v1/ops/patients and legacy /api/v1/patients', async () => {
       // 1. Create patient via /api/v1/ops/patients
       const createRes = await clinicApi.post('/ops/patients', {

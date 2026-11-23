@@ -110,6 +110,13 @@ const schema = z
       .default('')
       .transform((v) => v === 'true'),
     DEMO_DATABASE_NAME: z.string().trim().default(''),
+    // DEMO2 ONLY: one Render service serves the API, the staff app (/) and the patient site
+    // (/patient/). Its own address (RENDER_EXTERNAL_URL) becomes FRONTEND_URL, so no service
+    // address has to be typed in or hardcoded (see withDemoSingleService below).
+    DEMO_SERVE_WEB: z
+      .enum(['true', 'false', ''])
+      .default('')
+      .transform((v) => v === 'true'),
     // WhatsApp Business Platform (Meta Cloud API). 'console' prints messages in development.
     // Each hospital's WhatsApp phone number ID is registered in the app (Settings → WhatsApp).
     WHATSAPP_PROVIDER: z.enum(['meta', 'console', '']).default(''),
@@ -175,7 +182,7 @@ const schema = z
         code: 'custom',
         path: ['MGT_FRONTEND_URL'],
         message:
-          'must be the https:// URL of the deployed Suntek-Mgt web app in staging/production',
+          'must be the https:// URL of the deployed Suntek-HRS web app in staging/production',
       });
     }
     if (env.OPS_FRONTEND_URL && !env.OPS_FRONTEND_URL.startsWith('https://')) {
@@ -183,7 +190,7 @@ const schema = z
         code: 'custom',
         path: ['OPS_FRONTEND_URL'],
         message:
-          'must be the https:// URL of the deployed Suntek-ops web app in staging/production',
+          'must be the https:// URL of the deployed Suntek-OPR web app in staging/production',
       });
     }
     if (env.PLATFORM_CONSOLE_URL && !env.PLATFORM_CONSOLE_URL.startsWith('https://')) {
@@ -213,8 +220,19 @@ const schema = z
     };
   });
 
+/**
+ * DEMO2 ONLY: with DEMO_SERVE_WEB=true the websites live on this service, so their addresses are
+ * this service's own address (Render sets RENDER_EXTERNAL_URL; FRONTEND_URL is the fallback).
+ */
+export function withDemoSingleService(source) {
+  if (source.DEMO_SERVE_WEB !== 'true') return source;
+  const own = (source.RENDER_EXTERNAL_URL || source.FRONTEND_URL || '').replace(/\/$/, '');
+  if (!own) return source;
+  return { ...source, FRONTEND_URL: own, PATIENT_SITE_URL: `${own}/patient` };
+}
+
 export function loadConfig(source = process.env) {
-  const parsed = schema.safeParse(source);
+  const parsed = schema.safeParse(withDemoSingleService(source));
   if (!parsed.success) {
     // Report which variables are wrong, never their values (they may be secrets).
     const details = parsed.error.issues

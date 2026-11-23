@@ -35,12 +35,12 @@ function importsOf(dir) {
 }
 
 describe('product boundaries', () => {
-  it('Suntek-ops modules import no Suntek-Mgt module', () => {
+  it('Suntek-OPR modules import no Suntek-HRS module', () => {
     const bad = OPS.flatMap(importsOf).filter((i) => MGT.includes(i.target));
     expect(bad).toEqual([]);
   });
 
-  it('Suntek-Mgt modules import no Suntek-ops module', () => {
+  it('Suntek-HRS modules import no Suntek-OPR module', () => {
     const bad = MGT.flatMap(importsOf).filter((i) => OPS.includes(i.target));
     expect(bad).toEqual([]);
   });

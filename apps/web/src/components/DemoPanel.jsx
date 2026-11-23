@@ -13,6 +13,8 @@ const STAFF = [
   ['HR manager', 'hr'],
   ['Payroll manager', 'payroll'],
   ['Department manager', 'manager'],
+  ['Team leader', 'teamlead'],
+  ['Finance', 'finance'],
 ];
 
 /** One-click email fill for each demo role on the staff sign-in page. */
@@ -43,6 +45,13 @@ export function DemoLogins({ onPick }) {
       <p className="mt-3 text-xs text-ink-600">
         Employees: company code <strong>{DEMO_CODE}</strong>, mobile 90000 00102. Patients: patient
         site, mobile 90000 00201. Sign-in codes appear on screen; no SMS is sent.
+      </p>
+      <p className="mt-2 text-xs text-ink-600">
+        Platform console (Suntek team, not a hospital login):{' '}
+        <a href="/platform" className="font-semibold text-brand-900 underline">
+          open /platform
+        </a>{' '}
+        and sign in as <strong>platform@{DEMO_CODE}.test</strong>.
       </p>
     </section>
   );
