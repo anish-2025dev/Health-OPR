@@ -13,6 +13,8 @@ const STAFF = [
   ['HR manager', 'hr'],
   ['Payroll manager', 'payroll'],
   ['Department manager', 'manager'],
+  ['Team leader', 'teamlead'],
+  ['Finance', 'finance'],
 ];
 
 /** One-click email fill for each demo role on the staff sign-in page. */

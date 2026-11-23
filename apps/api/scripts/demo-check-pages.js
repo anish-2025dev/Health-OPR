@@ -1,0 +1,273 @@
+#!/usr/bin/env node
+/**
+ * DEMO2 ONLY: proves that every demo page has something to show. Signs in as each role (with
+ * DEMO_PASSWORD, employees with an on-screen code) and calls the same API the web page calls, then
+ * checks a minimum number of records. Exits non-zero if any page would be empty.
+ *
+ *   npm run demo:check-pages --workspace apps/api -- --slug demo2
+ *
+ * Read-only: it only signs in and reads (sign-ins create sessions, nothing else).
+ */
+import { parseArgs } from 'node:util';
+import { loadConfig } from '../src/config/env.js';
+import { createApp } from '../src/app.js';
+import { createLogger } from '../src/core/logger.js';
+import { createDb } from '../src/core/db.js';
+import { createMemoryStore } from '../src/core/rate-limit.js';
+import { createMemorySms } from '../src/integrations/sms/index.js';
+import { createMemoryWhatsApp } from '../src/integrations/whatsapp/index.js';
+import { localDate } from '../src/modules/clinic/calc.js';
+
+const { values } = parseArgs({ options: { slug: { type: 'string', default: 'demo2' } } });
+const slug = values.slug;
+const domain = `${slug}.test`;
+const password = process.env.DEMO_PASSWORD;
+if (!password) {
+  console.error('Set DEMO_PASSWORD (the password of the demo logins).');
+  process.exit(1);
+}
+
+const config = loadConfig();
+const db = createDb(config);
+const sms = createMemorySms();
+const app = createApp({
+  config,
+  logger: createLogger({ ...config, LOG_LEVEL: 'silent' }),
+  db,
+  sms,
+  whatsapp: createMemoryWhatsApp(),
+  rateLimitStore: createMemoryStore(),
+  checks: {},
+});
+const server = await new Promise((resolve) => {
+  const s = app.listen(0, '127.0.0.1', () => resolve(s));
+});
+const BASE = `http://127.0.0.1:${server.address().port}/api/v1`;
+
+async function call(token, method, path, body) {
+  const res = await fetch(`${BASE}${path}`, {
+    method,
+    headers: {
+      'content-type': 'application/json',
+      'x-requested-with': 'healthos-web',
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = res.status === 204 ? null : await res.json().catch(() => null);
+  if (!res.ok) throw new Error(`${res.status} ${data?.error?.code ?? ''}`);
+  return data;
+}
+const staff = async (key) =>
+  (await call(null, 'POST', '/auth/login', { email: `${key}@${domain}`, password })).accessToken;
+// Employees who are also team leaders sign in with their staff email instead of the mobile.
+const STAFF_LOGIN = { 9000000115: 'teamlead', 9000000113: 'teamlead2' };
+const employee = async (mobile) => {
+  if (STAFF_LOGIN[mobile]) return staff(STAFF_LOGIN[mobile]);
+  const ask = () => call(null, 'POST', '/auth/employee/request-otp', { company: slug, mobile });
+  // Right after seeding, the number may still be in its 30-second code cooldown: wait once.
+  const r = await ask().catch(async (err) => {
+    if (!err.message.startsWith('429')) throw err;
+    await new Promise((done) => setTimeout(done, 31_000));
+    return ask();
+  });
+  const code = r.demoCode ?? sms.lastCodeFor(`+91${mobile}`);
+  return (await call(null, 'POST', '/auth/employee/verify-otp', { company: slug, mobile, code }))
+    .accessToken;
+};
+
+/** Number of records in a list response, whatever its shape. */
+function count(body) {
+  if (Array.isArray(body)) return body.length;
+  for (const k of [
+    'data',
+    'entries',
+    'items',
+    'rows',
+    'employees',
+    'doctors',
+    'days',
+    'requests',
+  ]) {
+    if (Array.isArray(body?.[k])) return body[k].length;
+  }
+  return body && Object.keys(body).length ? 1 : 0;
+}
+
+const today = localDate('Asia/Kolkata');
+const month = today.slice(0, 7);
+const [y, m] = month.split('-').map(Number);
+const prevMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
+const from = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000)
+  .toISOString()
+  .slice(0, 10);
+
+const results = [];
+async function page(role, token, label, path, min = 1, measure = count) {
+  try {
+    const n = measure(await call(token, 'GET', path));
+    results.push({ role, label, n, min, ok: n >= min });
+  } catch (err) {
+    results.push({ role, label, n: 0, min, ok: false, error: err.message });
+  }
+}
+
+try {
+  // ---------------------------------------------------------------- platform console
+  const platform = (
+    await call(null, 'POST', '/platform/auth/login', { email: `platform@${domain}`, password })
+  ).accessToken;
+  await page('platform', platform, 'Hospitals', '/platform/organizations', 5);
+  await page('platform', platform, 'Platform audit log', '/platform/audit', 5);
+
+  // ---------------------------------------------------------------- reception and queue
+  const reception = await staff('reception');
+  const doctors = (await call(reception, 'GET', '/doctors')).data ?? [];
+  await page('reception', reception, 'Doctors', '/doctors', 4);
+  await page('reception', reception, 'Patients', '/patients?limit=100', 15);
+  await page('reception', reception, 'Family members awaiting check', '/patients/links/pending');
+  await page('reception', reception, 'Queue summary today', '/queue/summary');
+  for (const d of doctors) {
+    await page(
+      'reception',
+      reception,
+      `Queue today: ${d.displayName}`,
+      `/queue?doctorId=${d.id}&date=${today}`,
+      2,
+    );
+  }
+  await page(
+    'reception',
+    reception,
+    'Appointments (2 weeks ahead)',
+    `/appointments?from=${today}`,
+    8,
+  );
+
+  // ---------------------------------------------------------------- doctor
+  const doctor = await staff('doctor');
+  const kavya = doctors.find((d) => d.displayName?.includes('Kavya'));
+  if (kavya)
+    await page('doctor', doctor, 'My queue', `/queue?doctorId=${kavya.id}&date=${today}`, 3);
+
+  // ---------------------------------------------------------------- clinic manager
+  const clinic = await staff('clinic');
+  await page('clinic', clinic, 'Privacy requests', '/privacy/requests', 3);
+  await page('clinic', clinic, 'Duplicate review', '/privacy/duplicates?status=open');
+  await page('clinic', clinic, 'Privacy notices', '/privacy/notices');
+  await page('clinic', clinic, 'Clinic analytics', `/analytics/clinic?from=${from}&to=${today}`);
+  for (const d of doctors.slice(0, 2))
+    await page('clinic', clinic, `Hours: ${d.displayName}`, `/doctors/${d.id}/schedule`);
+
+  // ---------------------------------------------------------------- HR
+  const hr = await staff('hr');
+  await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);
+  for (const status of ['pending', 'approved', 'rejected'])
+    await page('hr', hr, `Leave: ${status}`, `/leave/requests?status=${status}`);
+  await page('hr', hr, 'Leave balances', '/leave/balances');
+  await page('hr', hr, 'Leave calendar', `/leave/calendar?month=${month}`);
+  for (const status of ['pending', 'approved', 'rejected'])
+    await page(
+      'hr',
+      hr,
+      `Attendance corrections: ${status}`,
+      `/attendance/regularizations?status=${status}`,
+    );
+  await page('hr', hr, 'Attendance today', `/attendance/dashboard?date=${today}`);
+  for (const type of ['salary_advance', 'loan', 'insurance', 'other'])
+    await page('hr', hr, `Claims: ${type}`, `/hr/claims?claimType=${type}`);
+  for (const status of ['pending', 'approved', 'rejected'])
+    await page('hr', hr, `Claims: ${status}`, `/hr/claims?status=${status}`);
+
+  for (const status of ['pending', 'approved', 'rejected']) {
+    await page(
+      'hr',
+      hr,
+      `Profile requests: ${status}`,
+      `/hr/profile-requests?status=${status}&limit=200`,
+    );
+    await page('hr', hr, `Shift requests: ${status}`, `/shift-requests?status=${status}&limit=200`);
+  }
+  await page('hr', hr, 'Tasks', '/tasks', 8);
+  await page('hr', hr, 'Shifts', '/shifts', 3);
+  await page('hr', hr, 'Holidays', `/holidays?year=${today.slice(0, 4)}`);
+  await page('hr', hr, 'Messages sent', '/messages/sent', 3);
+  await page('hr', hr, 'Workforce analytics', `/analytics/workforce?month=${prevMonth}`);
+
+  // ---------------------------------------------------------------- payroll
+  const payroll = await staff('payroll');
+  await page('payroll', payroll, 'Payroll runs', '/payroll/runs', 2);
+  await page('payroll', payroll, 'Salary structures', '/payroll/structures', 15);
+  await page('payroll', payroll, 'Salary components', '/payroll/components', 3);
+  await page('payroll', payroll, 'Payroll policies', '/payroll/policies', 2);
+
+  // ---------------------------------------------------------------- finance
+  const finance = await staff('finance');
+  await page('finance', finance, 'Payouts to make', '/hr/claims/payouts?status=open');
+  await page('finance', finance, 'Payouts paid', '/hr/claims/payouts?status=paid', 2);
+
+  // ---------------------------------------------------------------- team leader
+  const lead = await staff('teamlead');
+  await page('team leader', lead, 'Team leave', '/leave/requests?status=all');
+  await page('team leader', lead, 'Team attendance', `/attendance/team?month=${month}`);
+  await page('team leader', lead, 'Team corrections', '/attendance/regularizations?status=all');
+  await page('team leader', lead, 'Team tasks', '/tasks');
+
+  // ---------------------------------------------------------------- department manager
+  const manager = await staff('manager2');
+  await page('manager', manager, 'My team attendance', `/attendance/team?month=${month}`);
+  await page('manager', manager, 'Team leave to approve', '/leave/requests?status=pending');
+  await page(
+    'manager',
+    manager,
+    'Team corrections to approve',
+    '/attendance/regularizations?status=pending',
+  );
+  await page('manager', manager, 'Team shift requests', '/shift-requests?status=pending&limit=200');
+
+  // ---------------------------------------------------------------- owner
+  const owner = await staff('owner');
+  await page('owner', owner, 'Owner dashboard', `/analytics/owner?month=${month}`);
+  await page('owner', owner, 'Audit log', '/audit-logs', 10);
+  await page('owner', owner, 'Users', '/users', 18);
+
+  // ---------------------------------------------------------------- employees (mobile sign-in)
+  for (const [name, mobile] of [
+    ['Ravi', '9000000102'],
+    ['Sara', '9000000103'],
+    ['Divya', '9000000108'],
+    ['Imran', '9000000104'],
+    ['Leela', '9000000106'],
+    ['Kiran', '9000000107'],
+    ['Farhan', '9000000113'],
+    ['Anita', '9000000114'],
+    ['Suresh', '9000000115'],
+    ['Rekha', '9000000116'],
+  ]) {
+    const t = await employee(mobile);
+    await page(name, t, 'My leave', '/me/leave/requests');
+    await page(name, t, 'My leave balances', '/me/leave/balances');
+    await page(name, t, 'My attendance', `/me/attendance?month=${prevMonth}`);
+    await page(name, t, 'My corrections', '/me/attendance/regularizations');
+    await page(name, t, 'My claims and advances', '/me/claims');
+    await page(name, t, 'My tasks', '/me/tasks');
+    await page(name, t, 'My payslips', '/me/payslips');
+    await page(name, t, 'My messages', '/me/messages');
+    await page(name, t, 'My shift requests', '/me/shift-requests');
+    await page(name, t, 'My profile requests', '/me/profile-requests');
+  }
+} finally {
+  server.close();
+  await db.destroy();
+}
+
+const width = Math.max(...results.map((r) => `${r.role} · ${r.label}`.length));
+for (const r of results) {
+  const name = `${r.role} · ${r.label}`.padEnd(width);
+  console.log(
+    `${r.ok ? 'ok  ' : 'EMPTY'} ${name} ${String(r.n).padStart(4)} (min ${r.min})${r.error ? `  ${r.error}` : ''}`,
+  );
+}
+const empty = results.filter((r) => !r.ok);
+console.log(`\n${results.length - empty.length}/${results.length} pages have enough data`);
+if (empty.length) process.exitCode = 1;

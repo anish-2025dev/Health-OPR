@@ -179,6 +179,12 @@ try {
     ['payroll2', 'Demo Payroll Manager Two', 'payroll_manager'],
     ['manager', 'Meena Demo', 'department_manager'],
     ['manager2', 'Vikram Demo', 'department_manager'],
+    // Team leaders see only the people who report to them (Suresh: lab, Farhan: pharmacy).
+    ['teamlead', 'Suresh Demo', 'team_leader'],
+    ['teamlead2', 'Farhan Demo', 'team_leader'],
+    // Finance records payouts of approved claims and salary advances.
+    ['finance', 'Demo Finance Officer', 'finance_manager'],
+    ['finance2', 'Demo Finance Officer Two', 'finance_manager'],
   ]) {
     const [u] = await withTenant(db, org, (trx) =>
       trx('users')
@@ -248,10 +254,10 @@ try {
     ['Imran Demo', '9000000104', 'Receptionist', 'Front Office', 'Meena Demo', null],
     ['Leela Demo', '9000000106', 'Receptionist', 'Front Office', 'Meena Demo', null],
     ['Kiran Demo', '9000000107', 'Receptionist', 'Front Office', 'Meena Demo', null],
-    ['Farhan Demo', '9000000113', 'Pharmacist', 'Pharmacy', 'Meena Demo', null],
-    ['Anita Demo', '9000000114', 'Pharmacist', 'Pharmacy', 'Meena Demo', null],
-    ['Suresh Demo', '9000000115', 'Lab Technician', 'Laboratory', 'Vikram Demo', null],
-    ['Rekha Demo', '9000000116', 'Lab Technician', 'Laboratory', 'Vikram Demo', null],
+    ['Farhan Demo', '9000000113', 'Pharmacist', 'Pharmacy', 'Meena Demo', 'teamlead2'],
+    ['Anita Demo', '9000000114', 'Pharmacist', 'Pharmacy', 'Farhan Demo', null],
+    ['Suresh Demo', '9000000115', 'Lab Technician', 'Laboratory', 'Vikram Demo', 'teamlead'],
+    ['Rekha Demo', '9000000116', 'Lab Technician', 'Laboratory', 'Suresh Demo', null],
   ];
   const emp = {};
   for (const [name, mobile, d, dp, manager, login] of people) {
@@ -640,6 +646,25 @@ try {
   const types = (await call('GET', '/leave/types')).data;
   const cl = types.find((t) => t.code === 'CL');
   const sl = types.find((t) => t.code === 'SL');
+  // Near the end of the year, upcoming leave falls in January, when casual leave has not accrued
+  // yet. Like a real HR team, load next year's opening balances so those requests are possible.
+  const thisYear = Number(today.slice(0, 4));
+  if (Number(addDays(today, 40).slice(0, 4)) > thisYear) {
+    for (const [name] of people) {
+      for (const [type, days] of [
+        [cl, 4],
+        [sl, 2],
+      ])
+        await call('POST', '/leave/adjustments', {
+          employeeId: emp[name].id,
+          leaveTypeId: type.id,
+          year: thisYear + 1,
+          days,
+          kind: 'opening',
+          reason: 'Opening balance for next year (loaded in advance)',
+        });
+    }
+  }
   const ravi = await employeeToken('9000000102');
   const leave = await asUser(ravi, () =>
     call('POST', '/me/leave/requests', {
@@ -732,8 +757,10 @@ STAFF (email + password)       ${web}/login
   Nurses               nurse@${domain} (Nisha)  nurse2@${domain} (Pooja)
   HR managers          hr@${domain}  hr2@${domain}
   Payroll managers     payroll@${domain}  payroll2@${domain}
-  Department managers  manager@${domain} (Meena: Imran, Leela, Kiran)
-                       manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja)
+  Team leaders         teamlead@${domain} (Suresh: Rekha)  teamlead2@${domain} (Farhan: Anita)
+  Finance              finance@${domain}  finance2@${domain}
+  Department managers  manager@${domain} (Meena: Imran, Leela, Kiran, Farhan)
+                       manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja, Suresh)
 
 EMPLOYEES (company code + mobile + code)   ${web}/employee-login   company code: ${slug}
   9000000102 Ravi · 9000000103 Sara · 9000000108 Divya · 9000000104 Imran · 9000000106 Leela · 9000000107 Kiran
