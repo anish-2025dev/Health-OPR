@@ -141,6 +141,48 @@ jobs:
           done
           echo "API did not become ready" && exit 1
 
+  # DEMO2 ONLY: the demo seed runs on Render at deploy time and every night, never in the other jobs.
+  # Run it on an empty database "on" every day of the week (a seed that failed on Fridays caused the
+  # platform-console 401), with no Redis and no SMS/WhatsApp keys, exactly like the Render demo.
+  # The seed exits non-zero when a scenario fails or a module is below its demo minimum.
+  demo-seed:
+    name: Demo seed (every weekday, no API keys)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Start PostgreSQL with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres
+
+      - run: npm ci
+
+      - name: Seed a fresh demo database for each day of the week
+        working-directory: apps/api
+        env:
+          REDIS_URL: ''
+          SMS_PROVIDER: console
+          WHATSAPP_PROVIDER: console
+          DEMO_PASSWORD: ci-only-demo-password
+        run: |
+          base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
+          for d in 0 1 2 3 4 5 6; do
+            psql "$base" -qc "CREATE DATABASE demo_seed_$d"
+            export DATABASE_URL="${base%/*}/demo_seed_$d"
+            npx knex --knexfile knexfile.js migrate:latest > /dev/null
+            echo "::group::seed, clock +$d days"
+            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-demo.js --slug demo2
+            echo "::endgroup::"
+          done
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

@@ -95,6 +95,13 @@ returning 401 while hospital logins work. (Until 2026-11-23 the seed failed ever
 request landed on a Sunday, the seed stopped before the platform logins were created, and the reset
 did not retry.)
 
+**What gets loaded:** `apps/api/scripts/seed-demo.js` (the demo hospital, its people and history)
+and `apps/api/scripts/demo-seed-more.js` (every other scenario, more hospitals, and a count per
+module with demo minimums). Run it locally on an empty database with
+`npm run seed:demo -- --slug demo2`. It is idempotent per hospital code: it refuses to run when the
+code already exists, so running it twice never duplicates data. CI job `demo-seed` runs it for every
+day of the week with no Redis and no SMS/WhatsApp keys.
+
 To switch the reset off, set `DEMO_RESET_DAILY` to `false` on the API.
 
 ## Keeping the demo up to date with `main`
