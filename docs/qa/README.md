@@ -1,15 +1,17 @@
 # QA testing pipeline
 
 The automated testing pipeline for Suntek-HRS / Suntek-OPR (HealthOS). It is built on branch **`qa`**,
-phase by phase, and merged into `main` only when the owner decides it is complete.
+phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merged on 2026-11-23
+(owner request); later phases follow the same path.
 
 ## Branch rules
 
-| Branch  | Role                                         | QA work                                                        |
-| ------- | -------------------------------------------- | -------------------------------------------------------------- |
-| `main`  | The product (final deployment: Oracle VM)    | Not changed until the owner approves merging `qa`              |
-| `demo2` | Client demo, deployed on Render              | **Never touched**                                              |
-| `qa`    | QA testing area, created from `main` 60e924b | All pipeline work; takes new `main` work with `git merge main` |
+| Branch           | Role                                                                   | QA work                                                              |
+| ---------------- | ---------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `main`           | The product (final deployment: Oracle VM)                              | Receives `qa` through a reviewed pull request when the owner decides |
+| `demo2`          | Client demo, deployed on Render                                        | **Never touched**                                                    |
+| `qa`             | QA testing area, created from `main` 60e924b                           | All pipeline work; takes new `main` work with `git merge main`       |
+| `main-before-qa` | Backup: `main` exactly as it was before the first QA merge (`60e924b`) | Never changed; can be restored as `main` if ever needed              |
 
 ## Owner decisions (2026-11-23)
 

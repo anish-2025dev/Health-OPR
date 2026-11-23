@@ -21,8 +21,10 @@ owner's go-live work (§12, §16).
   03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
   `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
 - **Branch `qa` (owner request 2026-11-23):** the QA testing area. Created from `main` (`60e924b`); the
-  automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`). It is merged
-  into `main` only when the owner decides the pipeline is complete. `demo2` is never touched by QA work.
+  automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`) and merged
+  into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
+  only, no application code). **`main-before-qa`** keeps `main` exactly as it was before that merge
+  (`60e924b`), to restore if ever needed. `demo2` is never touched by QA work.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
