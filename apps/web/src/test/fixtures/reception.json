@@ -1,0 +1,960 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/reception",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /doctors": {
+      "data": [
+        {
+          "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "displayName": "Dr. Asha Doctor",
+          "specialization": "General physician",
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": null,
+          "userId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "consultationMinutes": 10,
+          "bookingWindowDays": 14,
+          "onlineBookingEnabled": true,
+          "status": "active"
+        }
+      ]
+    },
+    "GET /queue": {
+      "doctor": {
+        "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+        "displayName": "Dr. Asha Doctor",
+        "branchName": "Main"
+      },
+      "date": "2026-11-23",
+      "isToday": true,
+      "nowServingToken": null,
+      "averageConsultationMinutes": 10,
+      "counts": {
+        "booked": 0,
+        "waiting": 1,
+        "called": 0,
+        "inConsultation": 0,
+        "completed": 1,
+        "noShow": 0,
+        "cancelled": 0
+      },
+      "entries": [
+        {
+          "id": "efd441ae-9d98-493a-a794-c06f4122a210",
+          "token": 2,
+          "kind": "walk_in",
+          "status": "waiting",
+          "priority": 0,
+          "priorityReason": null,
+          "patient": {
+            "id": "e3b01e4d-ebbf-427b-b903-6dfbeaefda83",
+            "fullName": "Sita Devi",
+            "patientNumber": "P-000003"
+          },
+          "doctorId": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "date": "2026-11-23",
+          "slotStart": null,
+          "appointmentId": null,
+          "trackingCode": "vf0OH6daiZP4iFjW",
+          "checkedInAt": "2026-11-23T17:01:59.549Z",
+          "calledAt": null,
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "id": "4c4680e7-a3d0-4028-92fe-c8d8cbb671db",
+          "token": 1,
+          "kind": "walk_in",
+          "status": "completed",
+          "priority": 0,
+          "priorityReason": null,
+          "patient": {
+            "id": "b6f9f77f-fcb4-4b3c-a14e-951c2f05649f",
+            "fullName": "Ravi Kumar",
+            "patientNumber": "P-000001"
+          },
+          "doctorId": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "date": "2026-11-23",
+          "slotStart": null,
+          "appointmentId": null,
+          "trackingCode": "18-QKKMzyt3_NHn9",
+          "checkedInAt": "2026-11-23T17:01:59.351Z",
+          "calledAt": "2026-11-23T17:02:01.652Z",
+          "startedAt": "2026-11-23T17:02:01.733Z",
+          "completedAt": "2026-11-23T17:02:01.768Z"
+        }
+      ]
+    },
+    "GET /doctors/869f6a11-eefa-4b8d-91dc-9f494bacaeed/slots": {
+      "date": "2026-11-23",
+      "timeOff": null,
+      "slots": [
+        {
+          "start": "2026-11-22T18:30:00.000Z",
+          "end": "2026-11-22T18:45:00.000Z",
+          "time": "00:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T18:45:00.000Z",
+          "end": "2026-11-22T19:00:00.000Z",
+          "time": "00:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T19:00:00.000Z",
+          "end": "2026-11-22T19:15:00.000Z",
+          "time": "00:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T19:15:00.000Z",
+          "end": "2026-11-22T19:30:00.000Z",
+          "time": "00:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T19:30:00.000Z",
+          "end": "2026-11-22T19:45:00.000Z",
+          "time": "01:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T19:45:00.000Z",
+          "end": "2026-11-22T20:00:00.000Z",
+          "time": "01:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T20:00:00.000Z",
+          "end": "2026-11-22T20:15:00.000Z",
+          "time": "01:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T20:15:00.000Z",
+          "end": "2026-11-22T20:30:00.000Z",
+          "time": "01:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T20:30:00.000Z",
+          "end": "2026-11-22T20:45:00.000Z",
+          "time": "02:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T20:45:00.000Z",
+          "end": "2026-11-22T21:00:00.000Z",
+          "time": "02:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T21:00:00.000Z",
+          "end": "2026-11-22T21:15:00.000Z",
+          "time": "02:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T21:15:00.000Z",
+          "end": "2026-11-22T21:30:00.000Z",
+          "time": "02:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T21:30:00.000Z",
+          "end": "2026-11-22T21:45:00.000Z",
+          "time": "03:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T21:45:00.000Z",
+          "end": "2026-11-22T22:00:00.000Z",
+          "time": "03:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T22:00:00.000Z",
+          "end": "2026-11-22T22:15:00.000Z",
+          "time": "03:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T22:15:00.000Z",
+          "end": "2026-11-22T22:30:00.000Z",
+          "time": "03:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T22:30:00.000Z",
+          "end": "2026-11-22T22:45:00.000Z",
+          "time": "04:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T22:45:00.000Z",
+          "end": "2026-11-22T23:00:00.000Z",
+          "time": "04:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T23:00:00.000Z",
+          "end": "2026-11-22T23:15:00.000Z",
+          "time": "04:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T23:15:00.000Z",
+          "end": "2026-11-22T23:30:00.000Z",
+          "time": "04:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T23:30:00.000Z",
+          "end": "2026-11-22T23:45:00.000Z",
+          "time": "05:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-22T23:45:00.000Z",
+          "end": "2026-11-23T00:00:00.000Z",
+          "time": "05:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T00:00:00.000Z",
+          "end": "2026-11-23T00:15:00.000Z",
+          "time": "05:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T00:15:00.000Z",
+          "end": "2026-11-23T00:30:00.000Z",
+          "time": "05:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T00:30:00.000Z",
+          "end": "2026-11-23T00:45:00.000Z",
+          "time": "06:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T00:45:00.000Z",
+          "end": "2026-11-23T01:00:00.000Z",
+          "time": "06:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T01:00:00.000Z",
+          "end": "2026-11-23T01:15:00.000Z",
+          "time": "06:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T01:15:00.000Z",
+          "end": "2026-11-23T01:30:00.000Z",
+          "time": "06:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T01:30:00.000Z",
+          "end": "2026-11-23T01:45:00.000Z",
+          "time": "07:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T01:45:00.000Z",
+          "end": "2026-11-23T02:00:00.000Z",
+          "time": "07:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T02:00:00.000Z",
+          "end": "2026-11-23T02:15:00.000Z",
+          "time": "07:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T02:15:00.000Z",
+          "end": "2026-11-23T02:30:00.000Z",
+          "time": "07:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T02:30:00.000Z",
+          "end": "2026-11-23T02:45:00.000Z",
+          "time": "08:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T02:45:00.000Z",
+          "end": "2026-11-23T03:00:00.000Z",
+          "time": "08:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T03:00:00.000Z",
+          "end": "2026-11-23T03:15:00.000Z",
+          "time": "08:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T03:15:00.000Z",
+          "end": "2026-11-23T03:30:00.000Z",
+          "time": "08:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T03:30:00.000Z",
+          "end": "2026-11-23T03:45:00.000Z",
+          "time": "09:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T03:45:00.000Z",
+          "end": "2026-11-23T04:00:00.000Z",
+          "time": "09:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T04:00:00.000Z",
+          "end": "2026-11-23T04:15:00.000Z",
+          "time": "09:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T04:15:00.000Z",
+          "end": "2026-11-23T04:30:00.000Z",
+          "time": "09:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T04:30:00.000Z",
+          "end": "2026-11-23T04:45:00.000Z",
+          "time": "10:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T04:45:00.000Z",
+          "end": "2026-11-23T05:00:00.000Z",
+          "time": "10:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T05:00:00.000Z",
+          "end": "2026-11-23T05:15:00.000Z",
+          "time": "10:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T05:15:00.000Z",
+          "end": "2026-11-23T05:30:00.000Z",
+          "time": "10:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T05:30:00.000Z",
+          "end": "2026-11-23T05:45:00.000Z",
+          "time": "11:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T05:45:00.000Z",
+          "end": "2026-11-23T06:00:00.000Z",
+          "time": "11:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T06:00:00.000Z",
+          "end": "2026-11-23T06:15:00.000Z",
+          "time": "11:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T06:15:00.000Z",
+          "end": "2026-11-23T06:30:00.000Z",
+          "time": "11:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T06:30:00.000Z",
+          "end": "2026-11-23T06:45:00.000Z",
+          "time": "12:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T06:45:00.000Z",
+          "end": "2026-11-23T07:00:00.000Z",
+          "time": "12:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T07:00:00.000Z",
+          "end": "2026-11-23T07:15:00.000Z",
+          "time": "12:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T07:15:00.000Z",
+          "end": "2026-11-23T07:30:00.000Z",
+          "time": "12:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T07:30:00.000Z",
+          "end": "2026-11-23T07:45:00.000Z",
+          "time": "13:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T07:45:00.000Z",
+          "end": "2026-11-23T08:00:00.000Z",
+          "time": "13:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T08:00:00.000Z",
+          "end": "2026-11-23T08:15:00.000Z",
+          "time": "13:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T08:15:00.000Z",
+          "end": "2026-11-23T08:30:00.000Z",
+          "time": "13:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T08:30:00.000Z",
+          "end": "2026-11-23T08:45:00.000Z",
+          "time": "14:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T08:45:00.000Z",
+          "end": "2026-11-23T09:00:00.000Z",
+          "time": "14:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T09:00:00.000Z",
+          "end": "2026-11-23T09:15:00.000Z",
+          "time": "14:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T09:15:00.000Z",
+          "end": "2026-11-23T09:30:00.000Z",
+          "time": "14:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T09:30:00.000Z",
+          "end": "2026-11-23T09:45:00.000Z",
+          "time": "15:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T09:45:00.000Z",
+          "end": "2026-11-23T10:00:00.000Z",
+          "time": "15:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T10:00:00.000Z",
+          "end": "2026-11-23T10:15:00.000Z",
+          "time": "15:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T10:15:00.000Z",
+          "end": "2026-11-23T10:30:00.000Z",
+          "time": "15:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T10:30:00.000Z",
+          "end": "2026-11-23T10:45:00.000Z",
+          "time": "16:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T10:45:00.000Z",
+          "end": "2026-11-23T11:00:00.000Z",
+          "time": "16:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T11:00:00.000Z",
+          "end": "2026-11-23T11:15:00.000Z",
+          "time": "16:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T11:15:00.000Z",
+          "end": "2026-11-23T11:30:00.000Z",
+          "time": "16:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T11:30:00.000Z",
+          "end": "2026-11-23T11:45:00.000Z",
+          "time": "17:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T11:45:00.000Z",
+          "end": "2026-11-23T12:00:00.000Z",
+          "time": "17:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T12:00:00.000Z",
+          "end": "2026-11-23T12:15:00.000Z",
+          "time": "17:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T12:15:00.000Z",
+          "end": "2026-11-23T12:30:00.000Z",
+          "time": "17:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T12:30:00.000Z",
+          "end": "2026-11-23T12:45:00.000Z",
+          "time": "18:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T12:45:00.000Z",
+          "end": "2026-11-23T13:00:00.000Z",
+          "time": "18:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T13:00:00.000Z",
+          "end": "2026-11-23T13:15:00.000Z",
+          "time": "18:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T13:15:00.000Z",
+          "end": "2026-11-23T13:30:00.000Z",
+          "time": "18:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T13:30:00.000Z",
+          "end": "2026-11-23T13:45:00.000Z",
+          "time": "19:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T13:45:00.000Z",
+          "end": "2026-11-23T14:00:00.000Z",
+          "time": "19:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T14:00:00.000Z",
+          "end": "2026-11-23T14:15:00.000Z",
+          "time": "19:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T14:15:00.000Z",
+          "end": "2026-11-23T14:30:00.000Z",
+          "time": "19:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T14:30:00.000Z",
+          "end": "2026-11-23T14:45:00.000Z",
+          "time": "20:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T14:45:00.000Z",
+          "end": "2026-11-23T15:00:00.000Z",
+          "time": "20:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T15:00:00.000Z",
+          "end": "2026-11-23T15:15:00.000Z",
+          "time": "20:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T15:15:00.000Z",
+          "end": "2026-11-23T15:30:00.000Z",
+          "time": "20:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T15:30:00.000Z",
+          "end": "2026-11-23T15:45:00.000Z",
+          "time": "21:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T15:45:00.000Z",
+          "end": "2026-11-23T16:00:00.000Z",
+          "time": "21:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T16:00:00.000Z",
+          "end": "2026-11-23T16:15:00.000Z",
+          "time": "21:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T16:15:00.000Z",
+          "end": "2026-11-23T16:30:00.000Z",
+          "time": "21:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T16:30:00.000Z",
+          "end": "2026-11-23T16:45:00.000Z",
+          "time": "22:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T16:45:00.000Z",
+          "end": "2026-11-23T17:00:00.000Z",
+          "time": "22:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T17:00:00.000Z",
+          "end": "2026-11-23T17:15:00.000Z",
+          "time": "22:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T17:15:00.000Z",
+          "end": "2026-11-23T17:30:00.000Z",
+          "time": "22:45",
+          "capacity": 3,
+          "booked": 0,
+          "available": false
+        },
+        {
+          "start": "2026-11-23T17:30:00.000Z",
+          "end": "2026-11-23T17:45:00.000Z",
+          "time": "23:00",
+          "capacity": 3,
+          "booked": 0,
+          "available": true
+        },
+        {
+          "start": "2026-11-23T17:45:00.000Z",
+          "end": "2026-11-23T18:00:00.000Z",
+          "time": "23:15",
+          "capacity": 3,
+          "booked": 0,
+          "available": true
+        },
+        {
+          "start": "2026-11-23T18:00:00.000Z",
+          "end": "2026-11-23T18:15:00.000Z",
+          "time": "23:30",
+          "capacity": 3,
+          "booked": 0,
+          "available": true
+        }
+      ]
+    }
+  }
+}

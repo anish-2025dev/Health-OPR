@@ -1,0 +1,154 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/payroll",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /payroll/runs": {
+      "data": [
+        {
+          "id": "de5cc505-1223-40ab-9649-6ac83bd0ec7d",
+          "period": {
+            "start": "2026-10-01",
+            "end": "2026-10-31",
+            "label": "October 2026"
+          },
+          "branchId": null,
+          "branchName": null,
+          "status": "approved",
+          "warnings": [
+            {
+              "code": "NO_SALARY_STRUCTURE",
+              "message": "Example Manager has no salary structure for this period",
+              "employeeId": "1b9bede2-46e0-478c-a8cd-278d8e5d9380"
+            },
+            {
+              "code": "NO_SALARY_STRUCTURE",
+              "message": "Example Nurse has no salary structure for this period",
+              "employeeId": "5d1a5eb8-8ed5-4bb0-afdc-f17165b7ed17"
+            },
+            {
+              "code": "NO_SALARY_STRUCTURE",
+              "message": "Kiran Kumar has no salary structure for this period",
+              "employeeId": "c347e1b8-a203-438d-a83d-3040f0089d29"
+            }
+          ],
+          "engineVersion": "payroll-engine/1",
+          "calculatedAt": "2026-11-23T17:02:56.475Z",
+          "calculatedBy": "Pavan Payroll",
+          "approvedAt": "2026-11-23T17:02:59.299Z",
+          "approvedBy": "Olivia Owner",
+          "notes": null,
+          "totals": {
+            "employees": 2,
+            "gross": "48000.00",
+            "deductions": "41806.45",
+            "net": "6193.55"
+          },
+          "createdAt": "2026-11-23T17:02:56.377Z"
+        }
+      ]
+    }
+  }
+}

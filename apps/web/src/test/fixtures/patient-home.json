@@ -1,0 +1,16 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/",
+  "routes": {
+    "GET /patient/me": {
+      "phone": "+91 ••••••0201",
+      "clinics": [
+        {
+          "code": "e2e-clinic",
+          "name": "E2E Clinic",
+          "joinedAt": "2026-11-23T17:02:42.449Z"
+        }
+      ]
+    }
+  }
+}

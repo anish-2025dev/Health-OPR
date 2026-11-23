@@ -28,18 +28,18 @@ phase by phase, and merged into `main` only when the owner decides it is complet
 
 ## Phases
 
-| Phase | Scope                                                                                                      | Status   |
-| ----- | ---------------------------------------------------------------------------------------------------------- | -------- |
-| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document             | **done** |
-| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page     | **done** |
-| Q2    | Web component tests: raise web coverage (about 40% lines) to an agreed target                              | planned  |
-| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube  | planned  |
-| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests | planned  |
-| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability | planned  |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                              | planned  |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                    | planned  |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                    | planned  |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job               | planned  |
+| Phase | Scope                                                                                                          | Status   |
+| ----- | -------------------------------------------------------------------------------------------------------------- | -------- |
+| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                 | **done** |
+| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page         | **done** |
+| Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API | **done** |
+| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube      | planned  |
+| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests     | planned  |
+| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability     | planned  |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                  | planned  |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                        | planned  |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                        | planned  |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                   | planned  |
 
 ## Test layers today
 
@@ -128,11 +128,37 @@ fail the journey, except known issues listed in `KNOWN_ISSUES` in `e2e/support/f
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
 | `color-contrast` (serious): about 130 elements (varies with data) below the WCAG AA 4.5:1 ratio on the dashboard, patient clinic page, patient profile, payroll run and platform hospitals pages (Sunset Arcade theme colours) | Reported to the owner; a product fix, not done on `qa` |
 
+## Web screen tests (Q2)
+
+Screens are rendered through the real router, auth and API clients; only `fetch` is replaced
+(`apps/web/src/test/harness.jsx`). The responses come from fixtures **recorded from the real API**
+with the fictional E2E data (`apps/web/src/test/recorder`, 51 screens), so tests use real response
+shapes. Each test then checks what the screen sends back: request bodies, idempotency keys,
+confirmations and reasons required before risky actions, and API error messages.
+
+| File                                           | Covers                                                                                                                                                                                     |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `features/payroll/PayrollScreens.test.jsx`     | run creation, calculate, adjustments, delete, approve with confirmation, locked approved run, payments, salaries, set-up                                                                   |
+| `features/payroll/StatutoryScreens.test.jsx`   | rule drafts (arbitrary test values, never real rates), state slabs, approve/delete/end, employee settings                                                                                  |
+| `features/requests/WorkforceScreens.test.jsx`  | shift/profile decisions, employee shift request, correction approve/reject, attendance rules, geofenced check-in                                                                           |
+| `features/auth/InviteAndImport.test.jsx`       | invite link (valid, expired), bulk upload check → import, errors, empty file                                                                                                               |
+| `patient/PatientSite.test.jsx`                 | patient sign-in (code, wrong code), join hospital, booking, cancel with confirmation, family member, consent, privacy request                                                              |
+| `features/patients/PrivacyScreens.test.jsx`    | family link authorization, duplicate decisions with reasons, privacy requests, notices, matching settings                                                                                  |
+| `features/clinic/ClinicScreens.test.jsx`       | booking with idempotency key, priority walk-in, queue actions with reasons, close day, doctor's limited view, tracking without names, duplicates on registration, patient profile, doctors |
+| `platform/PlatformConsole.test.jsx`            | console sign-in error, onboarding with code suggestion, suspend with reason, sign-in link, SMS fallback, subscriptions, agreements                                                         |
+| `features/org-structure/AdminScreens.test.jsx` | branches and geofence, users (reset password shown once, disable, form validation), holidays, structure, WhatsApp number, analytics                                                        |
+| `test/RecordedScreens.test.jsx`                | every recorded screen renders with real API data and shows no error                                                                                                                        |
+
+Coverage floors (`apps/web/vite.config.js`): lines 78, statements 76, functions 70, branches 66
+(measured 2026-11-23: 82.1 / 80.6 / 74.9 / 70.6). CI fails below them.
+
 ## Rules for new tests
 
 - A new unit test file must be added to exactly one of `test:mgt`, `test:ops` or `test:platform` in its
   workspace's `package.json`; `npm run qa:check-tests` fails otherwise.
 - Fictional data only. No real patient or employee data in tests, fixtures, reports or screenshots.
 - Every new module still needs a cross-tenant test in `apps/api/tests/integration` (AGENTS.md).
+- New screen tests use `src/test/harness.jsx` and recorded fixtures; record new screens with the
+  recorder rather than writing large mock responses by hand.
 - New browser journeys go in `e2e/tests`, use the helpers in `e2e/support/fixtures.js`, call
   `a11y('page name')` on each new page, and must not depend on the time of day.

@@ -1,0 +1,164 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/reception",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+        "email": "doctor@e2e.test",
+        "fullName": "Dr. Asha Doctor",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "doctor",
+          "branchId": null,
+          "label": "Doctor"
+        }
+      ],
+      "permissions": [
+        "appointments.read",
+        "branches.read",
+        "holidays.read",
+        "patients.read",
+        "queue.manage"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /doctors": {
+      "data": [
+        {
+          "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "displayName": "Dr. Asha Doctor",
+          "specialization": "General physician",
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": null,
+          "userId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "consultationMinutes": 10,
+          "bookingWindowDays": 14,
+          "onlineBookingEnabled": true,
+          "status": "active"
+        }
+      ]
+    },
+    "GET /queue": {
+      "doctor": {
+        "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+        "displayName": "Dr. Asha Doctor",
+        "branchName": "Main"
+      },
+      "date": "2026-11-23",
+      "isToday": true,
+      "nowServingToken": null,
+      "averageConsultationMinutes": 10,
+      "counts": {
+        "booked": 0,
+        "waiting": 1,
+        "called": 0,
+        "inConsultation": 0,
+        "completed": 1,
+        "noShow": 0,
+        "cancelled": 0
+      },
+      "entries": [
+        {
+          "id": "efd441ae-9d98-493a-a794-c06f4122a210",
+          "token": 2,
+          "kind": "walk_in",
+          "status": "waiting",
+          "priority": 0,
+          "priorityReason": null,
+          "patient": {
+            "id": "e3b01e4d-ebbf-427b-b903-6dfbeaefda83",
+            "fullName": "Sita Devi",
+            "patientNumber": "P-000003"
+          },
+          "doctorId": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "date": "2026-11-23",
+          "slotStart": null,
+          "appointmentId": null,
+          "trackingCode": "vf0OH6daiZP4iFjW",
+          "checkedInAt": "2026-11-23T17:01:59.549Z",
+          "calledAt": null,
+          "startedAt": null,
+          "completedAt": null
+        },
+        {
+          "id": "4c4680e7-a3d0-4028-92fe-c8d8cbb671db",
+          "token": 1,
+          "kind": "walk_in",
+          "status": "completed",
+          "priority": 0,
+          "priorityReason": null,
+          "patient": {
+            "id": "b6f9f77f-fcb4-4b3c-a14e-951c2f05649f",
+            "fullName": "Ravi Kumar",
+            "patientNumber": "P-000001"
+          },
+          "doctorId": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "date": "2026-11-23",
+          "slotStart": null,
+          "appointmentId": null,
+          "trackingCode": "18-QKKMzyt3_NHn9",
+          "checkedInAt": "2026-11-23T17:01:59.351Z",
+          "calledAt": "2026-11-23T17:02:01.652Z",
+          "startedAt": "2026-11-23T17:02:01.733Z",
+          "completedAt": "2026-11-23T17:02:01.768Z"
+        }
+      ]
+    }
+  }
+}

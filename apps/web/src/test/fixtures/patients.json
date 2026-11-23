@@ -1,0 +1,255 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/patients",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /patients": {
+      "data": [
+        {
+          "id": "bcd46a29-cd6b-423e-8f4d-3a403177e04f",
+          "patientNumber": "P-000005",
+          "fullName": "Anu Patient",
+          "dateOfBirth": "2016-06-01",
+          "gender": null,
+          "email": null,
+          "address": null,
+          "status": "active",
+          "mergedIntoPatientId": null,
+          "registrationSource": "portal",
+          "registeredBranch": null,
+          "contacts": [
+            {
+              "linkId": "5974c4eb-017e-499d-a9e9-19ffff50ff77",
+              "contactId": "ed78edee-accb-4025-ad75-ce28328b2aa6",
+              "phone": "+919000000201",
+              "phoneVerified": true,
+              "relationship": "child",
+              "authorizationStatus": "authorized",
+              "createdVia": "portal"
+            }
+          ],
+          "createdAt": "2026-11-23T17:02:46.717Z",
+          "updatedAt": "2026-11-23T17:02:46.717Z"
+        },
+        {
+          "id": "8f194136-4620-4de1-be16-a0c2c2f321f5",
+          "patientNumber": "P-000004",
+          "fullName": "Priya Patient",
+          "dateOfBirth": "1992-04-12",
+          "gender": null,
+          "email": null,
+          "address": null,
+          "status": "active",
+          "mergedIntoPatientId": null,
+          "registrationSource": "portal",
+          "registeredBranch": null,
+          "contacts": [
+            {
+              "linkId": "cc83d788-e8c1-4af3-89a3-f6b5208febfa",
+              "contactId": "ed78edee-accb-4025-ad75-ce28328b2aa6",
+              "phone": "+919000000201",
+              "phoneVerified": true,
+              "relationship": "self",
+              "authorizationStatus": "authorized",
+              "createdVia": "portal"
+            }
+          ],
+          "createdAt": "2026-11-23T17:02:43.212Z",
+          "updatedAt": "2026-11-23T17:02:43.212Z"
+        },
+        {
+          "id": "b6f9f77f-fcb4-4b3c-a14e-951c2f05649f",
+          "patientNumber": "P-000001",
+          "fullName": "Ravi Kumar",
+          "dateOfBirth": "1990-08-15",
+          "gender": null,
+          "email": null,
+          "address": null,
+          "status": "active",
+          "mergedIntoPatientId": null,
+          "registrationSource": "reception",
+          "registeredBranch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "contacts": [
+            {
+              "linkId": "2f46b018-b2da-4a75-8ba7-240d272d73da",
+              "contactId": "38e77567-599e-45ae-aa2d-c48e1bda53cc",
+              "phone": "+919000000401",
+              "phoneVerified": false,
+              "relationship": "self",
+              "authorizationStatus": "authorized",
+              "createdVia": "reception"
+            }
+          ],
+          "createdAt": "2026-11-23T17:01:53.630Z",
+          "updatedAt": "2026-11-23T17:01:53.630Z"
+        },
+        {
+          "id": "e3b01e4d-ebbf-427b-b903-6dfbeaefda83",
+          "patientNumber": "P-000003",
+          "fullName": "Sita Devi",
+          "dateOfBirth": "1978-01-20",
+          "gender": null,
+          "email": null,
+          "address": null,
+          "status": "active",
+          "mergedIntoPatientId": null,
+          "registrationSource": "reception",
+          "registeredBranch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "contacts": [
+            {
+              "linkId": "bb785a2a-89bc-4cec-9337-03df55e047d7",
+              "contactId": "903d17a0-c3f3-4736-ba63-90c8e3f9e34a",
+              "phone": "+919000000403",
+              "phoneVerified": false,
+              "relationship": "self",
+              "authorizationStatus": "authorized",
+              "createdVia": "reception"
+            }
+          ],
+          "createdAt": "2026-11-23T17:01:56.368Z",
+          "updatedAt": "2026-11-23T17:01:56.368Z"
+        },
+        {
+          "id": "a77d79b1-9823-4948-a959-9bb17cd7413a",
+          "patientNumber": "P-000002",
+          "fullName": "kumar RAVI",
+          "dateOfBirth": "1990-08-15",
+          "gender": null,
+          "email": null,
+          "address": null,
+          "status": "active",
+          "mergedIntoPatientId": null,
+          "registrationSource": "reception",
+          "registeredBranch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "contacts": [
+            {
+              "linkId": "4085db0d-db9c-44d9-8e4c-f0fd3a60b6c2",
+              "contactId": "be4bea02-a5e1-483f-a599-f9f6fb630017",
+              "phone": "+919000000402",
+              "phoneVerified": false,
+              "relationship": "self",
+              "authorizationStatus": "authorized",
+              "createdVia": "reception"
+            }
+          ],
+          "createdAt": "2026-11-23T17:01:55.286Z",
+          "updatedAt": "2026-11-23T17:01:55.286Z"
+        }
+      ],
+      "total": 5,
+      "limit": 50,
+      "offset": 0
+    }
+  }
+}

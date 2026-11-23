@@ -208,8 +208,9 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                      |
 | `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                               |
 | `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
-| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`)                                            |
+| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                     |
 | `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
+| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)  |
 | `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
 | `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
 | `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |

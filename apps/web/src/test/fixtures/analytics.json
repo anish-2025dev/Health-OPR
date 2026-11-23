@@ -1,0 +1,187 @@
+{
+  "recordedAt": "2026-11-23T17:28:25.354Z",
+  "path": "/analytics",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /analytics/clinic": {
+      "from": "2026-11-01",
+      "to": "2026-11-23",
+      "totals": {
+        "bookings": 2,
+        "seen": 1,
+        "noShows": 0,
+        "cancelled": 0,
+        "walkIns": 2,
+        "noShowRate": 0,
+        "averageWaitMinutes": 0,
+        "averageConsultationMinutes": 0
+      },
+      "daily": [
+        {
+          "date": "2026-11-23",
+          "seen": 1,
+          "noShows": 0
+        }
+      ],
+      "bySource": {
+        "walk_in": 2
+      },
+      "byDoctor": [
+        {
+          "doctor": "Dr. Asha Doctor",
+          "seen": 1,
+          "noShows": 0,
+          "averageConsultationMinutes": 0
+        }
+      ],
+      "arrivalsByHour": [
+        {
+          "hour": 22,
+          "arrivals": 2
+        }
+      ],
+      "newPatients": {
+        "portal": 2,
+        "reception": 3
+      }
+    },
+    "GET /analytics/workforce": {
+      "month": "2026-11",
+      "headcount": {
+        "active": 5
+      },
+      "joiners": 0,
+      "exits": 0,
+      "attendance": {
+        "present": 0,
+        "halfDay": 0,
+        "reducedHours": 0,
+        "absent": 0,
+        "incomplete": 0,
+        "late": 1,
+        "overtimeHours": 0,
+        "workedHours": 0
+      },
+      "byDepartment": [
+        {
+          "department": "Front Office",
+          "presentDays": 0,
+          "late": 1,
+          "overtimeHours": 0
+        }
+      ],
+      "mostLate": [
+        {
+          "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "fullName": "Esha Employee",
+          "employeeNumber": "EMP-0002",
+          "late": 1
+        }
+      ],
+      "leaveByType": [],
+      "pendingLeaveRequests": 0
+    }
+  }
+}
