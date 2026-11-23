@@ -251,25 +251,18 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
   const migratingBuilds = (content) =>
     content.split('\n').filter((l) => /^\s*buildCommand:.*db:migrate/.test(l)).length;
 
-  it('render.yaml (branch demo2) deploys only the free client demo, with keyless providers', () => {
+  it('render.yaml deploys the pilot only: one API, no extra paid product services', () => {
     const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
 
-    for (const name of ['api', 'web', 'patient']) {
-      expect(content).toContain(`name: healthos-demo2-${name}`);
-    }
-    // Free plan only, built from the demo2 branch, never the pilot service names.
-    expect(content).not.toMatch(/plan: (starter|standard|pro)/);
-    expect(content).not.toMatch(/name: healthos-(api|web|patient|redis)$/m);
-    expect(content.match(/branch: demo2/g)).toHaveLength(3);
-    // No SMS/WhatsApp keys: codes on screen, messages only logged.
-    expect(content).toMatch(/key: SMS_PROVIDER\n\s+value: console/);
-    expect(content).toMatch(/key: WHATSAPP_PROVIDER\n\s+value: console/);
-    expect(content).not.toMatch(/MSG91_AUTH_KEY|WHATSAPP_ACCESS_TOKEN/);
-    // Nightly reset is guarded by the database name, which the owner must enter.
-    expect(content).toMatch(/key: DEMO_DATABASE_NAME\n\s+sync: false/);
+    expect(content).toContain('name: healthos-api');
+    expect(content).toContain('name: healthos-web');
+    expect(content).toContain('name: healthos-patient');
+    expect(content).toContain('name: healthos-redis');
+
+    // Owner decision (2026-11-22): no duplicate application deployments or new paid services
+    // without approval. Split product services live only in render.decoupled.yaml.
     expect(content).not.toMatch(/name: suntek-/);
-    // No Key Value service: one less free resource the Blueprint has to create.
-    expect(content).not.toMatch(/type: keyvalue/);
+    // Exactly one service runs migrations against the database.
     expect(migratingBuilds(content)).toBe(1);
   });
 

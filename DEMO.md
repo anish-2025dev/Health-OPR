@@ -1,59 +1,56 @@
-# HealthOS client demo (demo2): logins and a guided tour
+# HealthOS demo: logins and a guided tour
 
-The **client demo** runs on Render's free plan from the **`demo2` branch** (never merged into `main`),
-with its **own database** and only **fictional** people. It needs **no SMS or WhatsApp account**: every
-sign-in code appears **on the screen**, and messages are only written to the server log. The whole demo
-**resets every night at 03:00 IST** to fresh fictional data with recent dates, so anything a client
-changes is gone the next day. Real hospitals' data is never involved.
-
-Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
+The **demo** runs on Render's free plan from the `demo` branch, with its **own database** and only
+**fictional** people. The pilot (branch `main`) never contains this data. How to set the demo up from
+zero: [docs/deployment/demo-setup.md](docs/deployment/demo-setup.md).
 
 ## Addresses
 
-Live demo (Render added the suffix `-iqs4` because the plain names were taken by another account):
+Render assigns the addresses. Write yours here after the first deploy:
 
-| Website              | Address                                          |
-| -------------------- | ------------------------------------------------ |
-| Staff & employee app | https://healthos-demo2-web-iqs4.onrender.com     |
-| Patient website      | https://healthos-demo2-patient-iqs4.onrender.com |
-| Platform console     | staff app address + `/platform`                  |
+| Website              | Address                                                        |
+| -------------------- | -------------------------------------------------------------- |
+| Staff & employee app | `https://healthos-demo-web.onrender.com` (check in Render)     |
+| Patient website      | `https://healthos-demo-patient.onrender.com` (check in Render) |
+| Platform console     | staff app address + `/platform`                                |
 
 The free server **sleeps after about 15 minutes without visitors**. The first page after that can take
-about a minute to load (longer right after 03:00 IST, while it reloads the demo data). Open it a few
-minutes before showing someone.
+about a minute to load; after that it is fast. Open it a few minutes before showing someone.
 
 ## Password and hospital code
 
-- **Password for every email login below:** the `DEMO_PASSWORD` you set in Render. Give it to the
-  people you are presenting to; it opens only this demo.
-- **Hospital code** (employees and patients type it, or it comes with the QR link): `demo2`
-- The staff sign-in page has a **Demo logins** box: pick a role to fill in its email.
+- **Password for every email login below:** `HealthOS-Demo-2026`
+- **Hospital code** (employees and patients type it, or it comes with the QR link): `demo-hospital`
+- **SMS codes:** the demo shows the 6-digit code **on the screen** for the demo numbers below. No SMS is
+  sent.
+
+This password only opens the demo. Never use it for the pilot or any real hospital.
 
 ## Logins (2 of every type)
 
 ### Platform console (the HealthOS team): `<staff app>/platform`
 
-| Email                  | What to try                                                              |
-| ---------------------- | ------------------------------------------------------------------------ |
-| `platform@demo2.test`  | See all hospitals, onboard a new hospital, get the owner's one-time link |
-| `platform2@demo2.test` | Same, as a second team member                                            |
+| Email                          | What to try                                                              |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `platform@demo-hospital.test`  | See all hospitals, onboard a new hospital, get the owner's one-time link |
+| `platform2@demo-hospital.test` | Same, as a second team member                                            |
 
 ### Hospital staff: `<staff app>/login`
 
-| Role               | Emails                                                                                                             | What to try                                                              |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| Owner / admin      | `owner@demo2.test`, `admin@demo2.test`                                                                             | Everything: analytics, payroll approval, users & roles, audit log        |
-| Clinic manager     | `clinic@demo2.test`, `clinic2@demo2.test`                                                                          | Clinic today, doctors, patient privacy, analytics                        |
-| Receptionist       | `reception@demo2.test`, `reception2@demo2.test`                                                                    | Register a patient, book, add a walk-in, call next, waiting-room display |
-| Doctor             | `doctor@demo2.test` (Dr. Kavya), `doctor2@demo2.test` (Dr. Arjun)                                                  | "My queue": call, start, done. Also their own attendance and payslips    |
-| Nurse              | `nurse@demo2.test` (Nisha), `nurse2@demo2.test` (Pooja)                                                            | Queue and patient lookup, own attendance                                 |
-| HR manager         | `hr@demo2.test`, `hr2@demo2.test`                                                                                  | Employees (and Excel upload), attendance, leave, messages                |
-| Payroll manager    | `payroll@demo2.test`, `payroll2@demo2.test`                                                                        | Salaries, last month's approved payroll, payslip PDFs                    |
-| Department manager | `manager@demo2.test` (Meena: Imran, Leela, Kiran), `manager2@demo2.test` (Vikram: Ravi, Sara, Divya, Nisha, Pooja) | My team, approve leave and corrections, message the team                 |
+| Role               | Emails                                                                                                                             | What to try                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Owner / admin      | `owner@demo-hospital.test`, `admin@demo-hospital.test`                                                                             | Everything: analytics, payroll approval, users & roles, audit log        |
+| Clinic manager     | `clinic@demo-hospital.test`, `clinic2@demo-hospital.test`                                                                          | Clinic today, doctors, patient privacy, analytics                        |
+| Receptionist       | `reception@demo-hospital.test`, `reception2@demo-hospital.test`                                                                    | Register a patient, book, add a walk-in, call next, waiting-room display |
+| Doctor             | `doctor@demo-hospital.test` (Dr. Kavya), `doctor2@demo-hospital.test` (Dr. Arjun)                                                  | "My queue": call, start, done. Also their own attendance and payslips    |
+| Nurse              | `nurse@demo-hospital.test` (Nisha), `nurse2@demo-hospital.test` (Pooja)                                                            | Queue and patient lookup, own attendance                                 |
+| HR manager         | `hr@demo-hospital.test`, `hr2@demo-hospital.test`                                                                                  | Employees (and Excel upload), attendance, leave, messages                |
+| Payroll manager    | `payroll@demo-hospital.test`, `payroll2@demo-hospital.test`                                                                        | Salaries, last month's approved payroll, payslip PDFs                    |
+| Department manager | `manager@demo-hospital.test` (Meena: Imran, Leela, Kiran), `manager2@demo-hospital.test` (Vikram: Ravi, Sara, Divya, Nisha, Pooja) | My team, approve leave and corrections, message the team                 |
 
 ### Employees: `<staff app>/employee-login`
 
-Company code `demo2`, then the mobile number. The code appears on screen.
+Company code `demo-hospital`, then the mobile number. The code appears on screen.
 
 | Mobile     | Name  | Team                 |
 | ---------- | ----- | -------------------- |
@@ -71,7 +68,7 @@ are (or raise the radius), then check in as an employee.
 ### Patients: `<patient website>`
 
 Sign in with the mobile number (the code appears on screen). When asked, the hospital code is
-`demo2`.
+`demo-hospital`.
 
 | Mobile     | People on that number                                                          |
 | ---------- | ------------------------------------------------------------------------------ |
@@ -84,11 +81,10 @@ Sign in with the mobile number (the code appears on screen). When asked, the hos
 
 ### Registering new people during the demo
 
-Because the demo has no SMS account, the code appears on screen for **any** mobile number, so a client
-can register themselves as a patient or be added as an employee with their own number and sign in
-straight away. Everything is deleted at the nightly reset.
-
-The platform console can onboard a new hospital too; the owner's one-time link is shown on screen.
+The demo sends no SMS, so codes appear on screen **only for demo numbers**: 10 digits starting with
+`9000000`, for example `9000000300`, `9000000301`. When a receptionist registers a new patient (or HR adds
+an employee) for someone to sign in as, use such a number. A real mobile number is saved, but that person
+can't sign in on the demo ("This is a demo, so no SMS is sent").
 
 ## What's already in the demo
 
@@ -104,20 +100,20 @@ The platform console can onboard a new hospital too; the owner's one-time link i
 
 1. **Patient** (on a phone): open the patient website, sign in with `9000000201`, book Kabir with a
    doctor, then tap **Track live queue**.
-2. **Reception** (`reception@demo2.test`): open **Reception & queue**, find the booking, add a walk-in,
-   mark an arrival, **Call next**. Open the waiting-room display in another tab.
-3. **Doctor** (`doctor@demo2.test`): **My queue**: start and finish a consultation. The patient's
-   tracking page updates.
+2. **Reception** (`reception@…`): open **Reception & queue**, find the booking, add a walk-in, mark an
+   arrival, **Call next**. Open the waiting-room display in another tab.
+3. **Doctor** (`doctor@…`): **My queue**: start and finish a consultation. The patient's tracking page
+   updates.
 4. **Employee** (on a phone): employee sign-in with `9000000102`; check in (see the location note
    above).
-5. **Manager** (`manager2@demo2.test`): **Leave**: approve Sara's request. **Send messages** to the team.
+5. **Manager** (`manager2@…`): **Leave**: approve Sara's request. **Send messages** to the team.
 6. **Payroll / owner**: **Payroll**: open last month's approved run and download a payslip PDF.
-7. **Owner**: **Owner dashboard**, **Analytics** and the **Audit log**; switch the light/dark theme.
-8. **Platform console** (`platform@demo2.test`): onboard a new hospital and see the one-time owner link.
+7. **Owner**: **Analytics** (clinic and workforce) and the **Audit log**.
+8. **Platform console** (`platform@…`): onboard a new hospital and see the one-time owner link.
 
-## What the demo cannot show
+## Starting the demo data again
 
-- **WhatsApp** booking and registration (they need a Meta business account); WhatsApp messages are only
-  logged.
-- Real **SMS** delivery (codes are shown on screen instead).
-- Claim files are kept on the demo server's temporary disk and disappear on restart.
+The demo hospital is created once. To get a fresh copy, change `DEMO_HOSPITAL_CODE` on the demo API in
+Render (for example to `demo-hospital-2`) and redeploy. A new demo hospital is created with the same
+logins under the new code (for example `owner@demo-hospital-2.test`). The old one stays until you
+suspend it in the platform console.

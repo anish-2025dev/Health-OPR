@@ -1,10 +1,5 @@
 # HealthOS: complete project context
 
-> **You are on the `demo2` branch: the client demo** (owner request 2026-11-22). It is `main` plus a few
-> demo-only changes (free Render blueprint, codes on screen for any number, no SMS/WhatsApp keys,
-> nightly reset to fresh fictional data, demo logins box). It is **never merged into `main`**; bring
-> `main` in with `git merge main`. Guide: `docs/deployment/demo2-setup.md`, logins: `DEMO.md`.
-
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
 (not from memory), on 2026-11-13, at commit `38efeda`.
