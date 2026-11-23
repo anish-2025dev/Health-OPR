@@ -1,0 +1,104 @@
+# Setting up the client demo (branch `demo2`)
+
+The client demo is a separate copy of HealthOS for showing every feature to prospective clients. It
+runs on **free plans**, uses its **own database**, contains only **fictional** data, needs **no SMS or
+WhatsApp account**, and **resets itself every night at 03:00 IST**. The branch `demo2` is never merged
+into `main`; real hospitals never use it. Logins and a guided tour: [DEMO.md](../../DEMO.md).
+
+What runs where:
+
+| Part                                 | Service                         | Plan |
+| ------------------------------------ | ------------------------------- | ---- |
+| API                                  | Render `healthos-demo2-api`     | Free |
+| Staff/employee app, platform console | Render `healthos-demo2-web`     | Free |
+| Patient website                      | Render `healthos-demo2-patient` | Free |
+| Database                             | Neon project of its own         | Free |
+
+Check Render's and Neon's current free-plan limits when you set this up; they change. Nothing here
+needs a paid plan.
+
+## 1. Database (Neon, about 5 minutes)
+
+1. In Neon, create a **new project** just for the demo (for example `healthos-demo2`), region
+   **AWS Asia Pacific (Singapore)**. Never reuse the database of a real deployment.
+2. Open the **SQL Editor** and run (choose your own long random password):
+
+   ```sql
+   CREATE DATABASE healthos_demo;
+   CREATE ROLE healthos_app WITH LOGIN PASSWORD 'replace-with-a-long-random-password' NOBYPASSRLS;
+   ALTER DATABASE healthos_demo OWNER TO healthos_app;
+   ```
+
+   Then switch the SQL Editor to the `healthos_demo` database and run:
+
+   ```sql
+   ALTER SCHEMA public OWNER TO healthos_app;
+   ```
+
+   The API refuses to run as a superuser or a role that bypasses row-level security, and the nightly
+   reset needs `healthos_app` to own the `public` schema.
+
+3. Click **Connect**, choose role `healthos_app` and database `healthos_demo`, and copy **two**
+   connection strings: the **pooled** one (host contains `-pooler`) and the **direct** one. Both must
+   end with `?sslmode=require`.
+
+## 2. Render (about 10 minutes)
+
+1. Render → **New → Blueprint**, pick this repository and the branch **`demo2`**. Render reads
+   `render.yaml` from that branch and proposes the three services above (no Key Value: Render allows only one free Key Value per account, so the demo keeps its rate limits in memory).
+2. Fill in the variables Render asks for:
+
+   | Variable                                                    | Value                                                                     |
+   | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+   | `DATABASE_URL`                                              | Neon **pooled** connection string                                         |
+   | `DATABASE_MIGRATION_URL`                                    | Neon **direct** connection string                                         |
+   | `DEMO_DATABASE_NAME`                                        | `healthos_demo` (must match the database name exactly)                    |
+   | `DEMO_PASSWORD`                                             | The password for every demo login, 12+ characters. You give it to clients |
+   | `FRONTEND_URL`, `PATIENT_SITE_URL`, `VITE_PATIENT_SITE_URL` | Leave for now; set in step 4                                              |
+
+3. Click **Apply**. The first deploy installs, creates the tables and loads the demo hospital `demo2`.
+4. When the services exist, copy their addresses from Render and set:
+   - on `healthos-demo2-api`: `FRONTEND_URL` = the web address, `PATIENT_SITE_URL` = the patient
+     address (both `https://…`);
+   - on `healthos-demo2-web`: `VITE_PATIENT_SITE_URL` = the patient address.
+
+   **Render adds a suffix when a name is taken** (this demo got `-iqs4`, e.g.
+   `healthos-demo2-api-iqs4.onrender.com`). Use the addresses Render shows, never the plain names.
+   If Render gave the API an address other than `https://healthos-demo2-api.onrender.com`, change the
+   two `/api/*` rewrite destinations in `render.yaml` on the `demo2` branch to the real address.
+   Then redeploy the web and patient sites.
+
+5. Open the staff address and sign in as `owner@demo2.test` with your `DEMO_PASSWORD`. Write the
+   addresses into `DEMO.md` on the `demo2` branch.
+
+Every push to `demo2` deploys automatically after GitHub CI passes.
+
+## How the nightly reset works
+
+`apps/api/src/demo/daily-reset.js` runs when the API starts and every 15 minutes while it is awake.
+If the demo data was created before the last 03:00 IST, it deletes everything in the demo database,
+re-creates the tables and loads fresh fictional data (about 10 seconds). The free server sleeps when
+idle, so the reset usually happens when the first visitor of the day wakes it up.
+
+It **refuses** (and logs `demo reset REFUSED`) unless all of these hold, so it can never delete real
+data:
+
+- `DEMO_RESET_DAILY=true` and `DEMO_HOSPITAL_CODE` is set;
+- `DEMO_DATABASE_NAME` equals the name of the connected database;
+- the database is empty, or holds the demo hospital plus only hospitals created after it.
+
+To switch the reset off, set `DEMO_RESET_DAILY` to `false` on the API.
+
+## Keeping the demo up to date with `main`
+
+The demo shows what is on `main` plus the demo-only changes. To bring new features in:
+
+```bash
+git checkout demo2
+git merge main          # never the other way round
+git push origin demo2
+```
+
+The demo-only changes are small and live in: `render.yaml`, `DEMO.md`, this guide,
+`apps/api/src/demo/`, the `DEMO_*` settings in `apps/api/src/config/env.js` and `core/demo.js`,
+`apps/web/src/lib/demo.js`, `apps/web/src/components/DemoPanel.jsx` and the CI trigger for `demo2`.

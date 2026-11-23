@@ -13,7 +13,7 @@ import { recordAudit } from '../audit/index.js';
 import { hashToken, newRefreshToken } from '../authentication/tokens.js';
 import { requireCsrfHeader } from '../authentication/middleware.js';
 import { upsertContact } from '../patients/service.js';
-import { demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
+import { allCodesOnScreen, demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
 import { registerPhoneChangeRoutes } from './phone-change.js';
 
 /**
@@ -190,7 +190,8 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
         ip: req.ip ?? null,
       });
       // Demo deployment: the demo hospital's fictional numbers get the code on screen, not by SMS.
-      if (demoCodesEnabled(config) && isDemoNumber(phone)) return code;
+      if (demoCodesEnabled(config) && (isDemoNumber(phone) || allCodesOnScreen(config)))
+        return code;
       try {
         await sms.sendOtp({ to: phone, code, purpose: 'patient_login' });
       } catch (err) {

@@ -1,0 +1,146 @@
+/**
+ * DEMO2 ONLY (branch `demo2`, never merged into main): every night at 03:00 IST the demo database is
+ * wiped and seeded again with fresh fictional data, so each client sees a clean demo with recent dates.
+ *
+ * Because this deletes a whole database, it refuses to run unless ALL of these hold:
+ *  - DEMO_RESET_DAILY=true and DEMO_HOSPITAL_CODE is set;
+ *  - DEMO_DATABASE_NAME equals the name of the connected database;
+ *  - the database is either empty, or holds the demo hospital and only organizations created after
+ *    it (i.e. by visitors during today's demo). Any older organization means real data: refuse.
+ *
+ * Render's free plan sleeps when idle, so the check runs at startup (before the API takes requests)
+ * and every 15 minutes while awake. Several instances are serialized with an advisory lock.
+ */
+import { spawn } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import knex from 'knex';
+import knexConfig from '../../knexfile.js';
+import { withSystem } from '../core/db.js';
+
+const RESET_HOUR_IST = 3;
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const LOCK_KEY = 72_031_103; // any constant; only this job uses it
+const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../scripts');
+
+/** The most recent 03:00 IST at or before `now` (a Date). */
+export function lastResetBoundary(now = new Date()) {
+  const ist = new Date(now.getTime() + IST_OFFSET_MS);
+  const boundary = Date.UTC(
+    ist.getUTCFullYear(),
+    ist.getUTCMonth(),
+    ist.getUTCDate(),
+    RESET_HOUR_IST,
+  );
+  const atOrBefore = boundary <= ist.getTime() ? boundary : boundary - 24 * 60 * 60 * 1000;
+  return new Date(atOrBefore - IST_OFFSET_MS);
+}
+
+/**
+ * Decides what to do with the database. Pure, so the safety rules are unit-tested.
+ * @returns {{ action: 'seed' | 'reset' | 'none' | 'refuse', reason: string }}
+ */
+export function decide({ config, databaseName, organizations, now = new Date() }) {
+  if (!config.DEMO_RESET_DAILY) return { action: 'none', reason: 'DEMO_RESET_DAILY is off' };
+  if (!config.DEMO_HOSPITAL_CODE)
+    return { action: 'refuse', reason: 'DEMO_HOSPITAL_CODE is not set' };
+  if (!config.DEMO_DATABASE_NAME || config.DEMO_DATABASE_NAME !== databaseName) {
+    return { action: 'refuse', reason: 'DEMO_DATABASE_NAME does not match the connected database' };
+  }
+  if (organizations.length === 0) return { action: 'seed', reason: 'empty database' };
+
+  const demo = organizations.find((o) => o.slug === config.DEMO_HOSPITAL_CODE);
+  if (!demo) {
+    return { action: 'refuse', reason: 'organizations exist but the demo hospital does not' };
+  }
+  const demoCreated = new Date(demo.created_at).getTime();
+  const older = organizations.filter(
+    (o) => o !== demo && new Date(o.created_at).getTime() < demoCreated,
+  );
+  if (older.length > 0) {
+    return { action: 'refuse', reason: 'organizations older than the demo hospital exist' };
+  }
+  if (demoCreated >= lastResetBoundary(now).getTime()) {
+    return { action: 'none', reason: 'already reset since the last 03:00 IST' };
+  }
+  return { action: 'reset', reason: 'last reset was before 03:00 IST today' };
+}
+
+function runScript(name, env, logger) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [path.join(scriptsDir, name)], {
+      env,
+      stdio: ['ignore', 'ignore', 'inherit'],
+    });
+    child.on('error', reject);
+    child.on('exit', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`${name} exited with ${code}`));
+    });
+  }).catch((err) => {
+    logger.error({ err: err.message }, 'demo reset: seeding failed');
+    throw err;
+  });
+}
+
+export async function runDemoReset({ db, config, logger, now = new Date() }) {
+  if (!config.DEMO_RESET_DAILY) return 'none';
+  return db
+    .transaction(async (trx) => {
+      // Transaction-level lock: released automatically, even if a step fails.
+      const { rows } = await trx.raw('SELECT pg_try_advisory_xact_lock(?) AS ok', [LOCK_KEY]);
+      if (!rows[0].ok) return 'busy';
+      const { rows: dbRows } = await trx.raw('SELECT current_database() AS name');
+      const hasOrgTable = (
+        await trx.raw("SELECT to_regclass('public.organizations') IS NOT NULL AS ok")
+      ).rows[0].ok;
+      const organizations = hasOrgTable
+        ? await withSystem(trx, (t) => t('organizations').select('slug', 'created_at'))
+        : [];
+      const { action, reason } = decide({
+        config,
+        databaseName: dbRows[0].name,
+        organizations,
+        now,
+      });
+      if (action === 'refuse') {
+        logger.error({ reason }, 'demo reset REFUSED: this does not look like the demo database');
+        return action;
+      }
+      if (action === 'none') return action;
+
+      logger.warn({ reason, action }, 'demo reset: recreating the demo database');
+      if (action === 'reset') {
+        await trx.raw('DROP SCHEMA public CASCADE');
+        await trx.raw('CREATE SCHEMA public');
+      }
+      return action;
+    })
+    .then(async (action) => {
+      if (action !== 'seed' && action !== 'reset') return action;
+      // Same connection rules as `npm run db:migrate` (direct URL when DATABASE_MIGRATION_URL is set).
+      const migrator = knex(knexConfig);
+      try {
+        await migrator.migrate.latest();
+      } finally {
+        await migrator.destroy();
+      }
+      // bootstrap.js creates the platform login (BOOTSTRAP_*) and the demo hospital (DEMO_*).
+      await runScript('bootstrap.js', process.env, logger);
+      logger.warn('demo reset: done, fresh fictional data loaded');
+      return action;
+    });
+}
+
+/** Startup check plus a check every 15 minutes while the server is awake. */
+export async function startDemoResets({ db, config, logger }) {
+  if (!config.DEMO_RESET_DAILY) return () => {};
+  const check = () =>
+    runDemoReset({ db, config, logger }).catch((err) =>
+      logger.error({ err: err.message }, 'demo reset failed'),
+    );
+  await check();
+  const timer = setInterval(check, 15 * 60 * 1000);
+  timer.unref();
+  return () => clearInterval(timer);
+}

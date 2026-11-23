@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest';
+import { decide, lastResetBoundary } from '../src/demo/daily-reset.js';
+import { allCodesOnScreen, demoCodeAllowed } from '../src/core/demo.js';
+
+const config = {
+  DEMO_RESET_DAILY: true,
+  DEMO_HOSPITAL_CODE: 'demo2',
+  DEMO_DATABASE_NAME: 'healthos_demo',
+};
+const now = new Date('2026-11-22T10:00:00Z'); // 15:30 IST, after today's 03:00 IST (21:30Z on the 21st)
+const org = (slug, createdAt) => ({ slug, created_at: createdAt });
+
+describe('demo2 nightly reset: when it runs', () => {
+  it('finds the last 03:00 IST', () => {
+    expect(lastResetBoundary(now).toISOString()).toBe('2026-11-21T21:30:00.000Z');
+    // 02:00 IST: still yesterday's boundary
+    expect(lastResetBoundary(new Date('2026-11-21T20:30:00Z')).toISOString()).toBe(
+      '2026-11-20T21:30:00.000Z',
+    );
+  });
+
+  it('seeds an empty database', () => {
+    expect(decide({ config, databaseName: 'healthos_demo', organizations: [], now }).action).toBe(
+      'seed',
+    );
+  });
+
+  it('resets once a day, after 03:00 IST', () => {
+    const stale = [org('demo2', '2026-11-21T08:00:00Z'), org('visitor', '2026-11-21T09:00:00Z')];
+    expect(
+      decide({ config, databaseName: 'healthos_demo', organizations: stale, now }).action,
+    ).toBe('reset');
+    const fresh = [org('demo2', '2026-11-21T22:00:00Z')];
+    expect(
+      decide({ config, databaseName: 'healthos_demo', organizations: fresh, now }).action,
+    ).toBe('none');
+  });
+
+  it('does nothing when switched off', () => {
+    expect(
+      decide({
+        config: { ...config, DEMO_RESET_DAILY: false },
+        databaseName: 'healthos_demo',
+        organizations: [],
+        now,
+      }).action,
+    ).toBe('none');
+  });
+});
+
+describe('demo2 nightly reset: safety (never wipes real data)', () => {
+  it('refuses when the database name does not match', () => {
+    expect(decide({ config, databaseName: 'healthos', organizations: [], now }).action).toBe(
+      'refuse',
+    );
+    expect(
+      decide({
+        config: { ...config, DEMO_DATABASE_NAME: '' },
+        databaseName: 'healthos_demo',
+        organizations: [],
+        now,
+      }).action,
+    ).toBe('refuse');
+  });
+
+  it('refuses a database with organizations but no demo hospital', () => {
+    const real = [org('city-hospital', '2026-01-01T00:00:00Z')];
+    expect(decide({ config, databaseName: 'healthos_demo', organizations: real, now }).action).toBe(
+      'refuse',
+    );
+  });
+
+  it('refuses when any organization is older than the demo hospital', () => {
+    const mixed = [
+      org('city-hospital', '2026-01-01T00:00:00Z'),
+      org('demo2', '2026-11-20T00:00:00Z'),
+    ];
+    expect(
+      decide({ config, databaseName: 'healthos_demo', organizations: mixed, now }).action,
+    ).toBe('refuse');
+  });
+
+  it('refuses without a demo hospital code', () => {
+    expect(
+      decide({
+        config: { ...config, DEMO_HOSPITAL_CODE: '' },
+        databaseName: 'healthos_demo',
+        organizations: [],
+        now,
+      }).action,
+    ).toBe('refuse');
+  });
+});
+
+describe('demo2 sign-in codes on screen', () => {
+  const base = { SMS_DEMO_CODES: true, DEMO_HOSPITAL_CODE: 'demo2', DEMO_ALL_CODES: true };
+
+  it('shows every code only with the console SMS provider', () => {
+    expect(allCodesOnScreen({ ...base, SMS_PROVIDER: 'console' })).toBe(true);
+    expect(
+      demoCodeAllowed({ ...base, SMS_PROVIDER: 'console' }, 'visitor-org', '+919876543210'),
+    ).toBe(true);
+    expect(allCodesOnScreen({ ...base, SMS_PROVIDER: 'msg91' })).toBe(false);
+    expect(
+      demoCodeAllowed({ ...base, SMS_PROVIDER: 'msg91' }, 'visitor-org', '+919876543210'),
+    ).toBe(false);
+  });
+
+  it('keeps the old rule when DEMO_ALL_CODES is off', () => {
+    const cfg = { ...base, DEMO_ALL_CODES: false, SMS_PROVIDER: 'console' };
+    expect(demoCodeAllowed(cfg, 'demo2', '+919000000102')).toBe(true);
+    expect(demoCodeAllowed(cfg, 'demo2', '+919876543210')).toBe(false);
+  });
+});
