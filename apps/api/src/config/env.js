@@ -59,9 +59,7 @@ const schema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.string().default('postgres://healthos@localhost:5432/healthos'),
-    // DEMO2 branch: unset or empty = no Redis (one demo server, rate limits in memory). Local
-    // development sets it in .env (see .env.example).
-    REDIS_URL: z.string().default(''),
+    REDIS_URL: z.string().default('redis://localhost:6379/0'),
     // SMS for employee OTPs: 'msg91' in deployed environments, 'console' for local development.
     SMS_PROVIDER: z.enum(['msg91', 'console', '']).default(''),
     MSG91_AUTH_KEY: z.string().default(''),
@@ -97,19 +95,6 @@ const schema = z
       .default('')
       .transform((v) => v === 'true'),
     DEMO_HOSPITAL_CODE: z.string().trim().toLowerCase().default(''),
-    // DEMO2 DEPLOYMENT ONLY (branch demo2, never main). Show every sign-in code on screen, for any
-    // number, when no real SMS provider is configured (SMS_PROVIDER=console).
-    DEMO_ALL_CODES: z
-      .enum(['true', 'false', ''])
-      .default('')
-      .transform((v) => v === 'true'),
-    // DEMO2 ONLY: wipe the demo database and seed fresh fictional data every night (03:00 IST).
-    // DEMO_DATABASE_NAME must equal the connected database's name, as a second safety check.
-    DEMO_RESET_DAILY: z
-      .enum(['true', 'false', ''])
-      .default('')
-      .transform((v) => v === 'true'),
-    DEMO_DATABASE_NAME: z.string().trim().default(''),
     // WhatsApp Business Platform (Meta Cloud API). 'console' prints messages in development.
     // Each hospital's WhatsApp phone number ID is registered in the app (Settings → WhatsApp).
     WHATSAPP_PROVIDER: z.enum(['meta', 'console', '']).default(''),

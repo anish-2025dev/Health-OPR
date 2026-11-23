@@ -1,6 +1,5 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { ThemeToggle } from '@/components/ThemeToggle';
-import { DEMO_MODE } from '@/lib/demo';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
@@ -132,9 +131,7 @@ export function AppLayout() {
       <div className="min-w-0">
         <header className="z-20 flex flex-wrap items-center justify-end gap-3 border-b-2 border-outline bg-surface/80 px-6 py-3 backdrop-blur-md md:sticky md:top-0">
           <span className="hidden rounded-full bg-warning-100 px-2.5 py-0.5 text-xs font-medium text-warning-800 sm:inline">
-            {DEMO_MODE
-              ? 'Demo · fictional data · resets nightly'
-              : 'Pilot build · synthetic data only'}
+            Pilot build · synthetic data only
           </span>
           <div className="text-right">
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>

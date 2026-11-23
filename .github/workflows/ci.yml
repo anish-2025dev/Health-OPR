@@ -2,8 +2,7 @@ name: CI
 
 on:
   push:
-    # demo2: the client demo branch (Render deploys it only after these checks pass)
-    branches: [main, demo2]
+    branches: [main]
   pull_request:
 
 permissions:
