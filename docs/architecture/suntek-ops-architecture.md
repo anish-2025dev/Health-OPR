@@ -1,6 +1,6 @@
-# Suntek-ops — Architecture Specification
+# Suntek-OPR — Architecture Specification
 
-**Product:** Suntek-ops (Hospital Management and Operations System)  
+**Product:** Suntek-OPR (Hospital Management and Operations System)  
 **Status:** Approved Architectural Specification (Phase 1)  
 **Date:** 2026-11-21  
 **Target Audience:** Engineering, Product, DevOps, Security
@@ -9,7 +9,7 @@
 
 ## 1. System Mission & Scope
 
-Suntek-ops is an independent, high-throughput Hospital Management and Operations platform designed to handle patient registration, privacy consent lifecycle, doctor scheduling, transactional appointment booking, real-time outpatient queue management, and patient communication.
+Suntek-OPR is an independent, high-throughput Hospital Management and Operations platform designed to handle patient registration, privacy consent lifecycle, doctor scheduling, transactional appointment booking, real-time outpatient queue management, and patient communication.
 
 It operates as an independent, fully autonomous SaaS product that requires **zero runtime dependency** on workforce attendance, leave approvals, employee payroll, or HR management.
 
@@ -78,7 +78,7 @@ It operates as an independent, fully autonomous SaaS product that requires **zer
 
 ## 3. Database Ownership & Schema Architecture
 
-All Suntek-ops tables are owned and managed by the Ops domain. Every tenant table contains `organization_id` with PostgreSQL Row-Level Security (RLS) **enabled and forced**.
+All Suntek-OPR tables are owned and managed by the Ops domain. Every tenant table contains `organization_id` with PostgreSQL Row-Level Security (RLS) **enabled and forced**.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -128,22 +128,22 @@ All Suntek-ops tables are owned and managed by the Ops domain. Every tenant tabl
 
 ### 4.1 Resolving `doctors.department_id` Dependency
 
-- **Current State:** `doctors.department_id` holds a foreign key to `departments.id` (owned by Suntek-Mgt).
+- **Current State:** `doctors.department_id` holds a foreign key to `departments.id` (owned by Suntek-HRS).
 - **Decoupling Solution:**
   1. Make `doctors.department_id` nullable and remove hard database-level foreign key constraint to `departments`.
-  2. For standalone Suntek-ops deployments, `department_id` is optional or mapped to an internal clinical department lookup.
-  3. When integrated with Suntek-Mgt, the department ID is populated via the sync integration adapter.
+  2. For standalone Suntek-OPR deployments, `department_id` is optional or mapped to an internal clinical department lookup.
+  3. When integrated with Suntek-HRS, the department ID is populated via the sync integration adapter.
 
 ### 4.2 Resolving User Identity (`doctors.user_id`)
 
-- Doctor profiles in Suntek-ops reference `users.id` for staff authentication.
-- For standalone Suntek-ops, doctors are created directly via the clinical administration interface with clinical roles (`doctor`), completely decoupled from HRMS employee records.
+- Doctor profiles in Suntek-OPR reference `users.id` for staff authentication.
+- For standalone Suntek-OPR, doctors are created directly via the clinical administration interface with clinical roles (`doctor`), completely decoupled from HRMS employee records.
 
 ---
 
 ## 5. Identity & Authentication Boundaries
 
-Suntek-ops operates with three distinct authentication audiences:
+Suntek-OPR operates with three distinct authentication audiences:
 
 1. **Clinic Staff (`healthos` Audience):**
    - Access token + `hos_refresh` cookie.

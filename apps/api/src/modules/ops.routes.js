@@ -15,7 +15,7 @@ import { analyticsRouter } from './analytics/index.js';
 import { branchesRouter } from './branches/index.js';
 
 /**
- * Suntek-ops (Hospital Management & Operations) Domain Router.
+ * Suntek-OPR (Hospital Management & Operations) Domain Router.
  *
  * Encapsulates all Hospital Operations modules:
  * - Patient master directory, family links, and duplicate detection/merge

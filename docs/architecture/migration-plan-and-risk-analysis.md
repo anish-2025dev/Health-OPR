@@ -9,7 +9,7 @@
 
 ## 1. Migration Overview
 
-The transformation of the monolithic HealthOS codebase into Suntek-Mgt and Suntek-ops follows a strict, non-destructive, phased migration sequence.
+The transformation of the monolithic HealthOS codebase into Suntek-HRS and Suntek-OPR follows a strict, non-destructive, phased migration sequence.
 
 At every phase:
 
@@ -50,8 +50,8 @@ At every phase:
 
 - **Phase 3: Independent Frontend Surfaces & Build Targets**
   - Create dedicated portal shells in `apps/web/src/`:
-    - `MgtApp.jsx`: Suntek-Mgt portal (Navigation containing only HRMS pages: Dashboard, Employees, Attendance, Leave, Shift Changes, Tasks, Claims, Payroll, Messages, Company Setup, Workforce/Owner Analytics).
-    - `OpsApp.jsx`: Suntek-ops portal (Navigation containing only Clinic pages: Reception & Queue, Appointments, Doctors, Patients, Patient Privacy, WhatsApp & SMS, Clinic Analytics).
+    - `MgtApp.jsx`: Suntek-HRS portal (Navigation containing only HRMS pages: Dashboard, Employees, Attendance, Leave, Shift Changes, Tasks, Claims, Payroll, Messages, Company Setup, Workforce/Owner Analytics).
+    - `OpsApp.jsx`: Suntek-OPR portal (Navigation containing only Clinic pages: Reception & Queue, Appointments, Doctors, Patients, Patient Privacy, WhatsApp & SMS, Clinic Analytics).
   - Update `Root.jsx` to select shells via `VITE_APP_SURFACE` (`mgt`, `ops`, `patient`, `platform`, `staff`).
   - Add build scripts in `package.json`: `build:mgt`, `build:ops`, `build:patient`, `build:platform`.
 

@@ -129,7 +129,7 @@ export async function apiUpload(path, file, fileName, { retry = true } = {}) {
 }
 
 /**
- * Fetch wrapper for the HealthOS API. Adds the access token, retries once after refreshing on 401,
+ * Fetch wrapper for the Suntek API. Adds the access token, retries once after refreshing on 401,
  * and turns the backend error envelope { error: { code, message, requestId } } into an ApiError.
  */
 export async function apiFetch(path, options = {}) {

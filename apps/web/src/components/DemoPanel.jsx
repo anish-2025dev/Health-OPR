@@ -44,6 +44,13 @@ export function DemoLogins({ onPick }) {
         Employees: company code <strong>{DEMO_CODE}</strong>, mobile 90000 00102. Patients: patient
         site, mobile 90000 00201. Sign-in codes appear on screen; no SMS is sent.
       </p>
+      <p className="mt-2 text-xs text-ink-600">
+        Platform console (Suntek team, not a hospital login):{' '}
+        <a href="/platform" className="font-semibold text-brand-900 underline">
+          open /platform
+        </a>{' '}
+        and sign in as <strong>platform@{DEMO_CODE}.test</strong>.
+      </p>
     </section>
   );
 }

@@ -41,7 +41,7 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 flex flex-col items-center gap-3 text-center">
           <img src="/favicon.svg" alt="" className="h-12 w-12" />
-          <h1 className="text-2xl font-bold text-ink-900">Sign in to HealthOS</h1>
+          <h1 className="text-2xl font-bold text-ink-900">Sign in to Suntek</h1>
           <p className="text-sm text-ink-500">Staff and administrator access</p>
         </div>
         <form

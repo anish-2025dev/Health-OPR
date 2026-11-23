@@ -1,9 +1,9 @@
 # Render Blueprint: https://render.com/docs/blueprint-spec
 # SUNTEK ECOSYSTEM DECOUPLED PRODUCTION BLUEPRINT
 # Defines dedicated independent micro-services:
-# 1. Suntek-Mgt (HRMS & Workforce Operations API + Web)
-# 2. Suntek-ops (Hospital Management & Operations API + Admin Web)
-# 3. Suntek-ops Patient Web (Public & Patient Portal)
+# 1. Suntek-HRS (HRMS & Workforce Operations API + Web)
+# 2. Suntek-OPR (Hospital Management & Operations API + Admin Web)
+# 3. Suntek-OPR Patient Web (Public & Patient Portal)
 # 4. Platform Console Web (Operator Control Plane)
 # 5. Shared / Dedicated Redis KeyValue Store
 #

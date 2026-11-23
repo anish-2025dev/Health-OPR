@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B2FE0"/><stop offset=".55" stop-color="#FF5E6C"/><stop offset="1" stop-color="#FFD23F"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#s)"/><path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#fff" stroke="#1E0B2E" stroke-width="1.5" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img" aria-label="Suntek">
+  <defs>
+    <linearGradient id="sx-warm-a" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FF5E6C"/>
+      <stop offset="0.55" stop-color="#FF8A5B"/>
+      <stop offset="1" stop-color="#FFD23F"/>
+    </linearGradient>
+    <linearGradient id="sx-warm-b" x1="0.8" y1="1" x2="0.2" y2="0">
+      <stop offset="0" stop-color="#FF5E6C"/>
+      <stop offset="0.55" stop-color="#FF8A5B"/>
+      <stop offset="1" stop-color="#FFD23F"/>
+    </linearGradient>
+    <linearGradient id="sx-violet" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5B199C"/>
+      <stop offset="1" stop-color="#9B4DF0"/>
+    </linearGradient>
+  </defs>
+  <!-- violet: top-right edge, middle bar, bottom-left edge -->
+  <path d="M51.5 6.9 L89 28.3 L89 49 L78 42.7 L78 34.6 L51.5 19.6 Z" fill="url(#sx-violet)"/>
+  <path d="M44 37.2 L54.6 31 L89 50.7 L89 63.3 Z" fill="url(#sx-violet)"/>
+  <path d="M48.5 93.1 L11 71.7 L11 51 L22 57.3 L22 65.4 L48.5 80.4 Z" fill="url(#sx-violet)"/>
+  <!-- warm: top-left arc and bottom-right arc of the S -->
+  <path d="M49 6.4 L49 19.9 L22.5 35 L22.5 42.8 L56 62.8 L45.4 69 L11 49.3 L11 28.4 Z" fill="url(#sx-warm-a)"/>
+  <path d="M51 93.6 L51 80.1 L77.5 65 L77.5 58.4 L89 65 L89 71.6 Z" fill="url(#sx-warm-b)"/>
+</svg>

@@ -87,6 +87,14 @@ data:
 - `DEMO_DATABASE_NAME` equals the name of the connected database;
 - the database is empty, or holds the demo hospital plus only hospitals created after it.
 
+If a seed stops part-way (for example the server restarted mid-seed), the demo has no
+`demo.seed_completed` record in `platform_audit_logs`, and the next check (at startup or within 15
+minutes) wipes and seeds again instead of waiting for the next night. The platform-console logins
+are created first, before any hospital data, so a failed seed can no longer leave `/platform`
+returning 401 while hospital logins work. (Until 2026-11-23 the seed failed every Friday: a leave
+request landed on a Sunday, the seed stopped before the platform logins were created, and the reset
+did not retry.)
+
 To switch the reset off, set `DEMO_RESET_DAILY` to `false` on the API.
 
 ## Keeping the demo up to date with `main`
@@ -98,6 +106,12 @@ git checkout demo2
 git merge main          # never the other way round
 git push origin demo2
 ```
+
+**Never open a pull request from `demo2` into `main`.** `main` is the product (final deployment on
+Oracle Cloud) and must never contain the demo setup. On 2026-11-23 PR #32 merged `demo2` into `main`
+by mistake and was reverted by PR #33 (`f7c0370`). `demo2` recorded that revert with
+`git merge -s ours` (so the revert is "already merged" here and never deletes the demo files);
+a plain `git merge main` is safe again.
 
 The demo-only changes are small and live in: `render.yaml`, `DEMO.md`, this guide,
 `apps/api/src/demo/`, the `DEMO_*` settings in `apps/api/src/config/env.js` and `core/demo.js`,

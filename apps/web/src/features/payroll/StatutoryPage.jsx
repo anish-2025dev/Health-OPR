@@ -157,7 +157,7 @@ function RuleForm({ onDone }) {
   return (
     <Card title="New rule version (draft)" className="mb-6">
       <Alert tone="amber">
-        Enter the values from the official notification or your payroll adviser. HealthOS does not
+        Enter the values from the official notification or your payroll adviser. Suntek does not
         supply statutory rates. A rule is applied only after it is approved.
       </Alert>
       <form

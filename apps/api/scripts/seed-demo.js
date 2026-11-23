@@ -30,6 +30,7 @@ import {
 } from '../src/modules/authentication/passwords.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localDate } from '../src/modules/clinic/calc.js';
+import { DEMO_SEED_COMPLETED } from '../src/demo/daily-reset.js';
 
 const { values } = parseArgs({
   options: {
@@ -83,6 +84,28 @@ const org = created.organization.id;
 await withSystem(db, (trx) =>
   trx('users').where({ id: created.owner.id }).update({ must_change_password: false }),
 );
+// ---- platform-console logins for the operator's team (not part of any hospital). Created FIRST, so
+// a later failure in this script can never leave the demo without them (that showed as a 401 on
+// /platform when the seed stopped part-way).
+const platformEmail = `platform@${domain}`;
+const platformEmail2 = `platform2@${domain}`;
+await withSystem(db, async (trx) => {
+  for (const [email, name] of [
+    [platformEmail, 'Demo Platform Admin'],
+    [platformEmail2, 'Demo Platform Admin Two'],
+  ]) {
+    await trx('platform_admins')
+      .insert({ email, full_name: name, password_hash: passwordHash, must_change_password: false })
+      .onConflict(trx.raw('(lower(email))'))
+      .merge([
+        'password_hash',
+        'must_change_password',
+        'status',
+        'failed_login_count',
+        'locked_until',
+      ]);
+  }
+});
 // The demo organization uses both products (a real organization gets them from a platform admin).
 await withSystem(db, async (trx) => {
   const products = await trx('products').whereIn('code', ['SUNTEK_MGT', 'SUNTEK_OPS']).select('id');
@@ -189,7 +212,15 @@ try {
     breakMinutes: 60,
   });
   const today = localDate('Asia/Kolkata');
-  await call('POST', '/holidays', { date: addDays(today, 10), name: 'Demo festival holiday' });
+  const holiday = addDays(today, 10);
+  await call('POST', '/holidays', { date: holiday, name: 'Demo festival holiday' });
+  // The first working day on or after `date` (demo employees have Sunday off), so leave requests
+  // never fall entirely on week-offs or the holiday, whatever day the seed runs.
+  const workday = (date) => {
+    let d = date;
+    while (dayOfWeek(d) === 0 || d === holiday) d = addDays(d, 1);
+    return d;
+  };
 
   // ---- employees (fictional; mobiles in the +91 90000 00xxx range)
   // [name, mobile, designation, department, reports to, staff login key or null]
@@ -537,8 +568,8 @@ try {
   const leave = await asUser(ravi, () =>
     call('POST', '/me/leave/requests', {
       leaveTypeId: cl.id,
-      startDate: addDays(today, 7),
-      endDate: addDays(today, 8),
+      startDate: workday(addDays(today, 7)),
+      endDate: workday(addDays(workday(addDays(today, 7)), 1)),
       reason: 'Family function',
     }),
   );
@@ -546,8 +577,8 @@ try {
   await asUser(sara, () =>
     call('POST', '/me/leave/requests', {
       leaveTypeId: sl.id,
-      startDate: addDays(today, 2),
-      endDate: addDays(today, 2),
+      startDate: workday(addDays(today, 2)),
+      endDate: workday(addDays(today, 2)),
       reason: 'Doctor appointment',
     }),
   );
@@ -575,25 +606,10 @@ try {
     }),
   );
 
-  // ---- a platform-console login for the operator's team (not part of any hospital)
-  const platformEmail = `platform@${domain}`;
-  const platformEmail2 = `platform2@${domain}`;
-  await withSystem(db, async (trx) => {
-    for (const [email, name] of [
-      [platformEmail, 'Demo Platform Admin'],
-      [platformEmail2, 'Demo Platform Admin Two'],
-    ]) {
-      await trx('platform_admins')
-        .insert({
-          email,
-          full_name: name,
-          password_hash: passwordHash,
-          must_change_password: false,
-        })
-        .onConflict(trx.raw('(lower(email))'))
-        .ignore();
-    }
-  });
+  // The demo is complete: the nightly reset (src/demo/daily-reset.js) re-seeds when this is missing.
+  await withSystem(db, (trx) =>
+    trx('platform_audit_logs').insert({ action: DEMO_SEED_COMPLETED, metadata: { slug } }),
+  );
 
   const web = config.FRONTEND_URL.replace(/\/$/, '');
   const patientSite = config.PATIENT_SITE_URL.replace(/\/$/, '');

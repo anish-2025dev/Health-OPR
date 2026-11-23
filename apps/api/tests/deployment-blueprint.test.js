@@ -66,7 +66,7 @@ describe('Health & Liveness Probes', () => {
 });
 
 describe('PRODUCT_MODE Route Scoping', () => {
-  it('PRODUCT_MODE=mgt mounts Suntek-Mgt routes and excludes Suntek-ops routes', async () => {
+  it('PRODUCT_MODE=mgt mounts Suntek-HRS routes and excludes Suntek-OPR routes', async () => {
     const mgtConfig = loadConfig({ APP_ENV: 'test', PRODUCT_MODE: 'mgt' });
     const logger = createLogger(mgtConfig);
     const app = createApp({
@@ -76,25 +76,25 @@ describe('PRODUCT_MODE Route Scoping', () => {
       db: mockDb(),
     });
 
-    // Suntek-Mgt domain routes mounted
+    // Suntek-HRS domain routes mounted
     const mgtRes = await request(app).get('/api/v1/mgt/leave/types');
     expect(mgtRes.status).not.toBe(404);
 
     const mgtRootRes = await request(app).get('/api/v1/leave/types');
     expect(mgtRootRes.status).not.toBe(404);
 
-    // Suntek-ops routes NOT mounted
+    // Suntek-OPR routes NOT mounted
     const opsRes = await request(app).get('/api/v1/ops/appointments');
     expect(opsRes.status).toBe(404);
 
-    // Patient-visit figures belong to Suntek-ops.
+    // Patient-visit figures belong to Suntek-OPR.
     expect((await request(app).get('/api/v1/analytics/clinic')).status).toBe(404);
 
     const opsRootRes = await request(app).get('/api/v1/appointments');
     expect(opsRootRes.status).toBe(404);
   });
 
-  it('PRODUCT_MODE=ops mounts Suntek-ops routes and excludes Suntek-Mgt routes', async () => {
+  it('PRODUCT_MODE=ops mounts Suntek-OPR routes and excludes Suntek-HRS routes', async () => {
     const opsConfig = loadConfig({ APP_ENV: 'test', PRODUCT_MODE: 'ops' });
     const logger = createLogger(opsConfig);
     const app = createApp({
@@ -104,21 +104,21 @@ describe('PRODUCT_MODE Route Scoping', () => {
       db: mockDb(),
     });
 
-    // Suntek-ops domain routes mounted
+    // Suntek-OPR domain routes mounted
     const opsRes = await request(app).get('/api/v1/ops/appointments');
     expect(opsRes.status).not.toBe(404);
 
     const opsRootRes = await request(app).get('/api/v1/appointments');
     expect(opsRootRes.status).not.toBe(404);
 
-    // Suntek-Mgt routes NOT mounted
+    // Suntek-HRS routes NOT mounted
     const mgtRes = await request(app).get('/api/v1/mgt/leave/types');
     expect(mgtRes.status).toBe(404);
 
     const mgtRootRes = await request(app).get('/api/v1/leave/types');
     expect(mgtRootRes.status).toBe(404);
 
-    // HR, owner and payroll figures belong to Suntek-Mgt: not served by an Ops-only API.
+    // HR, owner and payroll figures belong to Suntek-HRS: not served by an Ops-only API.
     for (const url of [
       '/api/v1/analytics/workforce',
       '/api/v1/analytics/owner',

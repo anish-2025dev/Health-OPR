@@ -50,7 +50,7 @@ export function OpsLayout() {
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-base font-extrabold text-ink-900">Suntek-ops</span>
+              <span className="font-display text-base font-extrabold text-ink-900">Suntek-OPR</span>
               <span className="rounded bg-brand-50 px-1 py-0.5 text-[10px] font-semibold text-brand-700">
                 Clinic
               </span>
@@ -84,7 +84,7 @@ export function OpsLayout() {
       <div className="min-w-0">
         <header className="z-20 flex flex-wrap items-center justify-end gap-3 border-b-2 border-outline bg-surface/80 px-6 py-3 backdrop-blur-md md:sticky md:top-0">
           <span className="hidden rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-800 sm:inline">
-            Suntek-ops · Hospital Operations
+            Suntek-OPR · Hospital Operations
           </span>
           <div className="text-right">
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
