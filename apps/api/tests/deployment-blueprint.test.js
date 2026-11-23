@@ -254,13 +254,17 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
   it('render.yaml (branch demo2) deploys only the free client demo, with keyless providers', () => {
     const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
 
-    for (const name of ['api', 'web', 'patient']) {
-      expect(content).toContain(`name: healthos-demo2-${name}`);
-    }
+    // One service serves the API and both websites: no /api forwarding to a hardcoded address.
+    expect(content).toContain('name: healthos-demo2-api');
+    expect(content.match(/^\s+- type: /gm)).toHaveLength(1);
+    expect(content).not.toMatch(/type: rewrite|destination: https/);
+    expect(content).toMatch(/key: DEMO_SERVE_WEB\n\s+value: 'true'/);
+    expect(content).toContain('VITE_BASE_PATH=/patient/ npm run build:patient');
+    expect(content).not.toMatch(/key: (FRONTEND_URL|PATIENT_SITE_URL)/);
     // Free plan only, built from the demo2 branch, never the pilot service names.
     expect(content).not.toMatch(/plan: (starter|standard|pro)/);
     expect(content).not.toMatch(/name: healthos-(api|web|patient|redis)$/m);
-    expect(content.match(/branch: demo2/g)).toHaveLength(3);
+    expect(content.match(/branch: demo2/g)).toHaveLength(1);
     // No SMS/WhatsApp keys: codes on screen, messages only logged.
     expect(content).toMatch(/key: SMS_PROVIDER\n\s+value: console/);
     expect(content).toMatch(/key: WHATSAPP_PROVIDER\n\s+value: console/);
@@ -270,7 +274,8 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
     expect(content).not.toMatch(/name: suntek-/);
     // No Key Value service: one less free resource the Blueprint has to create.
     expect(content).not.toMatch(/type: keyvalue/);
-    expect(migratingBuilds(content)).toBe(1);
+    // The one service runs migrations once, in its (multi-line) build command.
+    expect(content.match(/npm run db:migrate/g)).toHaveLength(1);
   });
 
   it('render.decoupled.yaml defines standalone decoupled topology', () => {

@@ -148,3 +148,22 @@ describe('demo2 nightly reset: unfinished seed', () => {
     ).toBe('refuse');
   });
 });
+
+describe('demo2 single service: its own address', () => {
+  it('uses Render’s address for the staff app and /patient for the patient site', async () => {
+    const { withDemoSingleService } = await import('../src/config/env.js');
+    const out = withDemoSingleService({
+      DEMO_SERVE_WEB: 'true',
+      RENDER_EXTERNAL_URL: 'https://healthos-demo2-api-abcd.onrender.com/',
+      FRONTEND_URL: 'https://old-address.onrender.com',
+    });
+    expect(out.FRONTEND_URL).toBe('https://healthos-demo2-api-abcd.onrender.com');
+    expect(out.PATIENT_SITE_URL).toBe('https://healthos-demo2-api-abcd.onrender.com/patient');
+  });
+
+  it('changes nothing unless DEMO_SERVE_WEB is on', async () => {
+    const { withDemoSingleService } = await import('../src/config/env.js');
+    const src = { RENDER_EXTERNAL_URL: 'https://x.onrender.com', FRONTEND_URL: 'https://a.test' };
+    expect(withDemoSingleService(src)).toBe(src);
+  });
+});

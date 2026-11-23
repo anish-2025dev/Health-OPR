@@ -10,13 +10,18 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 
 ## Addresses
 
-Live demo (Render added the suffix `-iqs4` because the plain names were taken by another account):
+The whole demo is **one Render service**, `healthos-demo2-api`, with **one address**: open it in
+Render (Dashboard → `healthos-demo2-api` → the `https://….onrender.com` link at the top). Render
+picks the suffix; nothing in the code depends on it.
 
-| Website              | Address                                          |
-| -------------------- | ------------------------------------------------ |
-| Staff & employee app | https://healthos-demo2-web-iqs4.onrender.com     |
-| Patient website      | https://healthos-demo2-patient-iqs4.onrender.com |
-| Platform console     | staff app address + `/platform`                  |
+| Website                   | Path on that address            |
+| ------------------------- | ------------------------------- |
+| Staff & employee app      | `/` (staff sign-in at `/login`) |
+| Platform console (Suntek) | `/platform`                     |
+| Patient website           | `/patient/`                     |
+
+Example: if Render shows `https://healthos-demo2-api-abcd.onrender.com`, the patient website is
+`https://healthos-demo2-api-abcd.onrender.com/patient/`.
 
 The free server **sleeps after about 15 minutes without visitors**. The first page after that can take
 about a minute to load (longer right after 03:00 IST, while it reloads the demo data). Open it a few
@@ -31,7 +36,7 @@ minutes before showing someone.
 
 ## Logins (at least 2 of every type)
 
-### Platform console (the Suntek team): `<staff app>/platform`
+### Platform console (the Suntek team): `<demo address>/platform`
 
 This is a **separate sign-in** from the hospital one: platform emails do not work on `/login`, and
 hospital emails do not work on `/platform`.
@@ -41,7 +46,7 @@ hospital emails do not work on `/platform`.
 | `platform@demo2.test`  | 5 hospitals in different states; onboard a new one; one-time owner link; audit log |
 | `platform2@demo2.test` | Same, as a second team member                                                      |
 
-### Hospital staff: `<staff app>/login`
+### Hospital staff: `<demo address>/login`
 
 | Role               | Emails                                                                                                                                | What to try                                                                      |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -56,7 +61,7 @@ hospital emails do not work on `/platform`.
 | Team leader        | `teamlead@demo2.test` (Suresh: lab, team Rekha), `teamlead2@demo2.test` (Farhan: pharmacy, team Anita)                                | Only their own team: Rekha's leave waits for an answer, Anita's leave to approve |
 | Finance            | `finance@demo2.test`, `finance2@demo2.test`                                                                                           | **Payouts**: one advance to pay, one advance and one loan already paid           |
 
-### Employees: `<staff app>/employee-login`
+### Employees: `<demo address>/employee-login`
 
 Company code `demo2`, then the mobile number. The code appears on screen. **Every employee below has
 at least one record on each "My …" page** (leave, attendance and corrections, claims and advances,
@@ -80,7 +85,7 @@ they sign in with their email (`teamlead@` / `teamlead2@`) instead of the mobile
 try it from anywhere, sign in as the owner, open **Branches**, set the branch location to where you
 are (or raise the radius), then check in as an employee.
 
-### Patients: `<patient website>`
+### Patients: `<demo address>/patient/`
 
 Sign in with the mobile number (the code appears on screen). When asked, the hospital code is
 `demo2`.

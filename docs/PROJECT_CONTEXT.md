@@ -15,6 +15,11 @@
 > state, tasks, claims, corrections, profile/shift requests, payroll awaiting approval, privacy
 > requests). It prints a per-module count and exits non-zero below the minimums; CI job
 > `demo-seed` runs it for all 7 weekdays with no API keys. Logins and contents: `DEMO.md`.
+>
+> 2026-11-23 (evening): the demo is now ONE Render service (`healthos-demo2-api`) that serves the
+> API, the staff app (`/`), the platform console (`/platform`) and the patient site (`/patient/`),
+> reading its own address from `RENDER_EXTERNAL_URL` (`DEMO_SERVE_WEB=true`). Re-created services
+> got a new suffix and the hardcoded `/api` forwarding broke every sign-in; this removes it.
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history

@@ -5,15 +5,24 @@
 # Guide: docs/deployment/demo2-setup.md. Never commit real values to this file.
 
 services:
-  # ---------------------------------------------------------------- API (Express)
+  # ---------------------------------------------------------------- the whole demo (one service)
+  # ONE free web service serves the API, the staff & employee app (/), the platform console
+  # (/platform) and the patient website (/patient/). There is no /api forwarding to another
+  # service, so nothing breaks when Render gives the service a new address (e.g. a "-xxxx" suffix).
+  # Its own address is read from RENDER_EXTERNAL_URL: no address to type in.
   - type: web
     name: healthos-demo2-api
     runtime: node
     region: singapore # close to the Neon region (AWS ap-southeast-1, Singapore)
     plan: free # sleeps after ~15 minutes without visitors; first page then takes up to a minute
     branch: demo2
-    # Update the database, then create the demo hospital and its logins (first deploy only).
-    buildCommand: npm ci && npm run db:migrate && npm run bootstrap --workspace apps/api
+    # Build both websites, update the database, then create the demo hospital (first deploy only).
+    buildCommand: >-
+      npm ci &&
+      npm run build --workspace apps/web &&
+      VITE_BASE_PATH=/patient/ npm run build:patient --workspace apps/web &&
+      npm run db:migrate &&
+      npm run bootstrap --workspace apps/api
     startCommand: npm run start --workspace apps/api
     healthCheckPath: /api/v1/health
     autoDeployTrigger: checksPass # deploy only after GitHub CI passes on demo2
@@ -31,12 +40,6 @@ services:
         sync: false
       # Neon DIRECT connection string of the DEMO project, used for migrations
       - key: DATABASE_MIGRATION_URL
-        sync: false
-      # https:// address of healthos-demo2-web (CORS)
-      - key: FRONTEND_URL
-        sync: false
-      # https:// address of healthos-demo2-patient (CORS and patient links)
-      - key: PATIENT_SITE_URL
         sync: false
       # No Redis on the demo (one free server, REDIS_URL not set): rate limits are kept in memory.
       # No SMS account: codes are shown on screen for every number (DEMO_ALL_CODES) and never sent.
@@ -66,100 +69,14 @@ services:
         value: 'true'
       - key: DEMO_DATABASE_NAME
         sync: false
-
-  # ---------------------------------------------------------------- Staff & employee app (static)
-  - type: web
-    name: healthos-demo2-web
-    runtime: static
-    branch: demo2
-    buildCommand: npm ci && npm run build --workspace apps/web
-    staticPublishPath: apps/web/dist
-    autoDeployTrigger: checksPass
-    routes:
-      # Same-origin API so sign-in cookies are first-party. After the first deploy, replace the
-      # destination with the real address of healthos-demo2-api if Render added a suffix.
-      - type: rewrite
-        source: /api/*
-        destination: https://healthos-demo2-api-iqs4.onrender.com/api/*
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: strict-origin-when-cross-origin
-      - path: /*
-        name: Permissions-Policy
-        # Geolocation is allowed for this site only: employees need it to mark attendance.
-        value: camera=(), microphone=(), geolocation=(self)
-      # Only this site's own scripts and the same-origin API; QR images are data: URLs.
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-    envVars:
-      - key: NODE_VERSION
-        value: '22'
-      - key: VITE_API_BASE_URL
-        value: /api/v1
-      # https:// address of healthos-demo2-patient (QR codes and tracking links)
-      - key: VITE_PATIENT_SITE_URL
-        sync: false
-      - key: VITE_DEMO_MODE
+      # This service also serves both websites; its addresses come from RENDER_EXTERNAL_URL.
+      - key: DEMO_SERVE_WEB
         value: 'true'
-      - key: VITE_DEMO_HOSPITAL_CODE
-        value: demo2
-
-  # ---------------------------------------------------------------- Patient website (static)
-  - type: web
-    name: healthos-demo2-patient
-    runtime: static
-    branch: demo2
-    buildCommand: npm ci && npm run build:patient --workspace apps/web
-    staticPublishPath: apps/web/dist-patient
-    autoDeployTrigger: checksPass
-    routes:
-      - type: rewrite
-        source: /api/*
-        destination: https://healthos-demo2-api-iqs4.onrender.com/api/*
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    headers:
-      - path: /*
-        name: X-Frame-Options
-        value: DENY
-      - path: /*
-        name: X-Content-Type-Options
-        value: nosniff
-      - path: /*
-        name: Referrer-Policy
-        value: no-referrer
-      - path: /*
-        name: Permissions-Policy
-        value: camera=(), microphone=(), geolocation=()
-      # Only this site's own scripts and the same-origin API; QR images are data: URLs.
-      - path: /*
-        name: Content-Security-Policy
-        value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
-      - path: /assets/*
-        name: Cache-Control
-        value: public, max-age=31536000, immutable
-    envVars:
-      - key: NODE_VERSION
-        value: '22'
+      # Read by the website builds (build time, public values only).
       - key: VITE_API_BASE_URL
         value: /api/v1
-      - key: VITE_APP_SURFACE
-        value: patient
+      - key: VITE_PATIENT_PATH
+        value: /patient
       - key: VITE_DEMO_MODE
         value: 'true'
       - key: VITE_DEMO_HOSPITAL_CODE
