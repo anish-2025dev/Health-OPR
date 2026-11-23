@@ -97,6 +97,35 @@ function runScript(name, env, logger) {
   });
 }
 
+// True while the demo database is being dropped, migrated and seeded again. The server answers API
+// requests with 503 in that window (see demoMaintenance) instead of failing on missing tables.
+let rebuilding = false;
+export const demoRebuilding = () => rebuilding;
+
+/**
+ * Node request handler wrapper: while the demo is being rebuilt, API calls (except /api/v1/health, so
+ * the host's health check passes) get 503 with a friendly message; websites still load.
+ */
+export function demoMaintenance(handler) {
+  return (req, res) => {
+    const url = req.url ?? '';
+    if (rebuilding && url.startsWith('/api/') && !url.startsWith('/api/v1/health')) {
+      res.writeHead(503, { 'content-type': 'application/json', 'retry-after': '60' });
+      res.end(
+        JSON.stringify({
+          error: {
+            code: 'DEMO_REFRESHING',
+            message:
+              'The demo is being refreshed with fresh data. Please try again in a few minutes.',
+          },
+        }),
+      );
+      return;
+    }
+    handler(req, res);
+  };
+}
+
 export async function runDemoReset({ db, config, logger, now = new Date() }) {
   if (!config.DEMO_RESET_DAILY) return 'none';
   // Background jobs (WhatsApp sweep, reminders, ...) are paused from the moment the tables are dropped
@@ -139,6 +168,7 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
 
       logger.warn({ reason, action }, 'demo reset: recreating the demo database');
       resumeJobs = pauseBackgroundJobs();
+      rebuilding = true;
       if (action === 'reset') {
         await trx.raw('DROP SCHEMA public CASCADE');
         await trx.raw('CREATE SCHEMA public');
@@ -159,10 +189,16 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       logger.warn('demo reset: done, fresh fictional data loaded');
       return action;
     })
-    .finally(() => resumeJobs?.());
+    .finally(() => {
+      rebuilding = false;
+      resumeJobs?.();
+    });
 }
 
-/** Startup check plus a check every 15 minutes while the server is awake. */
+/**
+ * Startup check plus a check every 15 minutes while the server is awake. The server must already be
+ * listening: a full reseed can take several minutes, longer than Render waits for the port.
+ */
 export async function startDemoResets({ db, config, logger }) {
   if (!config.DEMO_RESET_DAILY) return () => {};
   // Never start a check while the previous one is still seeding: a half-finished seed counts as

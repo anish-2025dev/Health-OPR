@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { decide, lastResetBoundary } from '../src/demo/daily-reset.js';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  decide,
+  demoMaintenance,
+  demoRebuilding,
+  lastResetBoundary,
+} from '../src/demo/daily-reset.js';
 import { allCodesOnScreen, demoCodeAllowed } from '../src/core/demo.js';
 
 const config = {
@@ -165,5 +170,16 @@ describe('demo2 single service: its own address', () => {
     const { withDemoSingleService } = await import('../src/config/env.js');
     const src = { RENDER_EXTERNAL_URL: 'https://x.onrender.com', FRONTEND_URL: 'https://a.test' };
     expect(withDemoSingleService(src)).toBe(src);
+  });
+});
+
+describe('demo2 reset: maintenance responses', () => {
+  it('passes requests through when no reset is running', () => {
+    const handler = vi.fn();
+    const wrapped = demoMaintenance(handler);
+    const req = { url: '/api/v1/auth/login' };
+    wrapped(req, {});
+    expect(handler).toHaveBeenCalledWith(req, {});
+    expect(demoRebuilding()).toBe(false);
   });
 });

@@ -6,7 +6,8 @@ import { createMemoryStore, createRedisStore } from './core/rate-limit.js';
 import { createApp } from './app.js';
 import { createSmsSender } from './integrations/sms/index.js';
 import { createWhatsAppSender } from './integrations/whatsapp/index.js';
-import { startDemoResets } from './demo/daily-reset.js';
+import http from 'node:http';
+import { demoMaintenance, startDemoResets } from './demo/daily-reset.js';
 
 const config = loadConfig();
 const logger = createLogger(config);
@@ -75,12 +76,17 @@ try {
   logger.warn({ err: err.message }, 'could not verify database role at startup');
 }
 
-// DEMO2 only: fresh fictional data every night (no-op unless DEMO_RESET_DAILY=true; see the module).
-await startDemoResets({ db, config, logger });
-
-const server = app.listen(config.API_PORT, () => {
+// Listen first: Render cancels the deploy if no port opens within ~5 minutes, and a demo reseed can
+// take longer. Until the reseed finishes, API calls get 503 (demoMaintenance).
+const server = http.createServer(demoMaintenance(app));
+server.listen(config.API_PORT, () => {
   logger.info({ port: config.API_PORT }, 'HealthOS API listening');
 });
+
+// DEMO2 only: fresh fictional data every night (no-op unless DEMO_RESET_DAILY=true; see the module).
+startDemoResets({ db, config, logger }).catch((err) =>
+  logger.error({ err: err.message }, 'demo reset scheduler failed'),
+);
 
 async function shutdown(signal) {
   logger.info({ signal }, 'shutting down');
