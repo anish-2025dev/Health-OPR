@@ -1,0 +1,62 @@
+# Uptime monitor for the deployed environments (production and staging), from outside every 30
+# minutes. A failing environment opens a GitHub issue labelled `incident` (GitHub emails you) and sends
+# a Telegram message; recovery closes the issue with a comment and sends "all clear".
+#
+# Configure in Settings -> Secrets and variables -> Actions:
+#   variables PRODUCTION_APP_URL, PRODUCTION_PATIENT_URL, STAGING_APP_URL, STAGING_PATIENT_URL
+#   secrets   TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID (optional)
+# An environment without URLs is skipped. GitHub runs scheduled workflows only from `main`.
+name: Monitor
+
+on:
+  schedule:
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: ${{ matrix.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: production
+            app: PRODUCTION_APP_URL
+            patient: PRODUCTION_PATIENT_URL
+          - environment: staging
+            app: STAGING_APP_URL
+            patient: STAGING_PATIENT_URL
+    env:
+      APP_URL: ${{ vars[matrix.app] }}
+      PATIENT_URL: ${{ vars[matrix.patient] }}
+      ENVIRONMENT: ${{ matrix.environment }}
+      GH_TOKEN: ${{ github.token }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        if: env.APP_URL != ''
+      - name: Smoke test (read-only)
+        id: smoke
+        if: env.APP_URL != ''
+        continue-on-error: true
+        run: scripts/ops/smoke.sh "$APP_URL" "$PATIENT_URL" | tee smoke.txt
+      - name: Open or update the incident, or close it after recovery
+        if: env.APP_URL != ''
+        env:
+          OUTCOME: ${{ steps.smoke.outcome }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: scripts/ops/incident.sh
+      - name: Fail the run while the environment is down
+        if: steps.smoke.outcome == 'failure'
+        run: exit 1

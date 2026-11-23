@@ -30,18 +30,19 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 
 ## Phases
 
-| Phase | Scope                                                                                                          | Status   |
-| ----- | -------------------------------------------------------------------------------------------------------------- | -------- |
-| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                 | **done** |
-| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page         | **done** |
-| Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API | **done** |
-| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube      | planned  |
-| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests     | planned  |
-| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability     | planned  |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                  | planned  |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                        | planned  |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                        | planned  |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                   | planned  |
+| Phase | Scope                                                                                                                                                                                                               | Status                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                                                                                                                      | **done**                       |
+| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page                                                                                                              | **done**                       |
+| Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API                                                                                                      | **done**                       |
+| S     | Staging server and releases: staging/production kit, automatic staging deploys from `qa`, manual production deploys by tag, rollback, restore, health checks, alerts, STAGING banner (`docs/deployment/staging.md`) | **built**; VMs pending (owner) |
+| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | planned                        |
+| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | planned                        |
+| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | planned                        |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
 ## Test layers today
 

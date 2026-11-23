@@ -1,0 +1,10 @@
+[Unit]
+Description=HealthOS health check (sites, containers, certificates, disk, backups)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+# Problems are alerted by the script itself (once per change), so no OnFailure here.
+SuccessExitStatus=1
+ExecStart=@DEPLOY_DIR@/scripts/health-check.sh
