@@ -19,6 +19,8 @@ import knexConfig from '../../knexfile.js';
 import { withSystem } from '../core/db.js';
 
 const RESET_HOUR_IST = 3;
+/** platform_audit_logs action written by scripts/seed-demo.js as its very last step. */
+export const DEMO_SEED_COMPLETED = 'demo.seed_completed';
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const LOCK_KEY = 72_031_103; // any constant; only this job uses it
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../scripts');
@@ -40,7 +42,13 @@ export function lastResetBoundary(now = new Date()) {
  * Decides what to do with the database. Pure, so the safety rules are unit-tested.
  * @returns {{ action: 'seed' | 'reset' | 'none' | 'refuse', reason: string }}
  */
-export function decide({ config, databaseName, organizations, now = new Date() }) {
+export function decide({
+  config,
+  databaseName,
+  organizations,
+  seedComplete = true,
+  now = new Date(),
+}) {
   if (!config.DEMO_RESET_DAILY) return { action: 'none', reason: 'DEMO_RESET_DAILY is off' };
   if (!config.DEMO_HOSPITAL_CODE)
     return { action: 'refuse', reason: 'DEMO_HOSPITAL_CODE is not set' };
@@ -59,6 +67,11 @@ export function decide({ config, databaseName, organizations, now = new Date() }
   );
   if (older.length > 0) {
     return { action: 'refuse', reason: 'organizations older than the demo hospital exist' };
+  }
+  // A seed that stopped part-way leaves the demo without some logins and data (e.g. no platform
+  // console login, which showed as a 401 on /platform): start again instead of waiting a day.
+  if (!seedComplete) {
+    return { action: 'reset', reason: 'the last demo seed did not finish' };
   }
   if (demoCreated >= lastResetBoundary(now).getTime()) {
     return { action: 'none', reason: 'already reset since the last 03:00 IST' };
@@ -97,10 +110,21 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       const organizations = hasOrgTable
         ? await withSystem(trx, (t) => t('organizations').select('slug', 'created_at'))
         : [];
+      const seedComplete = hasOrgTable
+        ? Boolean(
+            await withSystem(trx, (t) =>
+              t('platform_audit_logs')
+                .where({ action: DEMO_SEED_COMPLETED })
+                .whereRaw("metadata->>'slug' = ?", [config.DEMO_HOSPITAL_CODE])
+                .first('id'),
+            ),
+          )
+        : false;
       const { action, reason } = decide({
         config,
         databaseName: dbRows[0].name,
         organizations,
+        seedComplete,
         now,
       });
       if (action === 'refuse') {
@@ -135,10 +159,17 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
 /** Startup check plus a check every 15 minutes while the server is awake. */
 export async function startDemoResets({ db, config, logger }) {
   if (!config.DEMO_RESET_DAILY) return () => {};
-  const check = () =>
-    runDemoReset({ db, config, logger }).catch((err) =>
-      logger.error({ err: err.message }, 'demo reset failed'),
-    );
+  // Never start a check while the previous one is still seeding: a half-finished seed counts as
+  // unfinished and would otherwise be wiped mid-run.
+  let running = null;
+  const check = () => {
+    running ??= runDemoReset({ db, config, logger })
+      .catch((err) => logger.error({ err: err.message }, 'demo reset failed'))
+      .finally(() => {
+        running = null;
+      });
+    return running;
+  };
   await check();
   const timer = setInterval(check, 15 * 60 * 1000);
   timer.unref();

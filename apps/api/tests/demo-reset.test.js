@@ -112,3 +112,39 @@ describe('demo2 sign-in codes on screen', () => {
     expect(demoCodeAllowed(cfg, 'demo2', '+919876543210')).toBe(false);
   });
 });
+
+describe('demo2 nightly reset: unfinished seed', () => {
+  const fresh = [org('demo2', '2026-11-21T22:00:00Z')];
+  it('re-seeds the same day when the last seed stopped part-way', () => {
+    const r = decide({
+      config,
+      databaseName: 'healthos_demo',
+      organizations: fresh,
+      seedComplete: false,
+      now,
+    });
+    expect(r.action).toBe('reset');
+  });
+
+  it('still refuses real data, even with an unfinished seed', () => {
+    const real = [org('real-hospital', '2026-01-01T00:00:00Z'), ...fresh];
+    expect(
+      decide({
+        config,
+        databaseName: 'healthos_demo',
+        organizations: real,
+        seedComplete: false,
+        now,
+      }).action,
+    ).toBe('refuse');
+    expect(
+      decide({
+        config,
+        databaseName: 'other_db',
+        organizations: fresh,
+        seedComplete: false,
+        now,
+      }).action,
+    ).toBe('refuse');
+  });
+});

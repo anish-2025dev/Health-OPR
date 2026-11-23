@@ -4,6 +4,11 @@
 > demo-only changes (free Render blueprint, codes on screen for any number, no SMS/WhatsApp keys,
 > nightly reset to fresh fictional data, demo logins box). It is **never merged into `main`**; bring
 > `main` in with `git merge main`. Guide: `docs/deployment/demo2-setup.md`, logins: `DEMO.md`.
+>
+> 2026-11-23: PR #32 (demo2 → main) was merged by mistake and reverted on `main` by PR #33; `demo2`
+> records the revert with `git merge -s ours` and now includes PR #31 (brand rename). The demo seed
+> no longer fails on Fridays, creates the platform logins first, and the nightly reset re-seeds a
+> seed that did not finish (this was the cause of the platform-console 401).
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
