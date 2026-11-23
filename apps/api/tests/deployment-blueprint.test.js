@@ -265,9 +265,9 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
     expect(content).not.toMatch(/plan: (starter|standard|pro)/);
     expect(content).not.toMatch(/name: healthos-(api|web|patient|redis)$/m);
     expect(content.match(/branch: demo2/g)).toHaveLength(1);
-    // No SMS/WhatsApp keys: codes on screen, messages only logged.
+    // No SMS/WhatsApp keys: codes on screen, SMS only logged, WhatsApp switched off.
     expect(content).toMatch(/key: SMS_PROVIDER\n\s+value: console/);
-    expect(content).toMatch(/key: WHATSAPP_PROVIDER\n\s+value: console/);
+    expect(content).toMatch(/key: WHATSAPP_PROVIDER\n\s+value: ''/);
     expect(content).not.toMatch(/MSG91_AUTH_KEY|WHATSAPP_ACCESS_TOKEN/);
     // Nightly reset is guarded by the database name, which the owner must enter.
     expect(content).toMatch(/key: DEMO_DATABASE_NAME\n\s+sync: false/);

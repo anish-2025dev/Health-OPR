@@ -178,7 +178,7 @@ works"). If it does not, the latest API deploy failed: check the API's **Events*
 
 ## What the demo cannot show
 
-- **WhatsApp** booking and registration (they need a Meta business account); WhatsApp messages are only
-  logged.
+- **WhatsApp**: switched off on the demo (owner, 2026-11-23). No WhatsApp messages, booking or
+  registration; appointment confirmations fall back to SMS, which is only logged.
 - Real **SMS** delivery (codes are shown on screen instead).
 - Claim files are kept on the demo server's temporary disk and disappear on restart.

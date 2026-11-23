@@ -38,8 +38,9 @@ owner's go-live work (§12, §16).
   `docs/audit/FEATURE_INVENTORY.md`.
 - **Branches (2026-11-22):** `main` (the product), the obsolete `demo` (to be deleted) and **`demo2`**:
   the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
-  blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, nightly
-  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
+  blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, WhatsApp
+  switched off (`WHATSAPP_PROVIDER` empty, owner 2026-11-23; the WhatsApp retry job then does not
+  start), nightly 03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
   `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be

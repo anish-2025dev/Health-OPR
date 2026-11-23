@@ -49,9 +49,11 @@ services:
         value: 'true'
       - key: DEMO_ALL_CODES
         value: 'true'
-      # WhatsApp messages are only written to the log.
+      # WhatsApp is OFF on the demo (owner, 2026-11-23): no WhatsApp messages, no WhatsApp booking or
+      # registration, and the WhatsApp background job does not run. Confirmations fall back to SMS
+      # (console: only logged). Set to `console` to log WhatsApp messages again.
       - key: WHATSAPP_PROVIDER
-        value: console
+        value: ''
       # Claim files are kept on the server's temporary disk (fine for a demo that resets nightly).
       - key: STORAGE_PROVIDER
         value: local
