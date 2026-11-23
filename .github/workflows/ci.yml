@@ -177,8 +177,8 @@ jobs:
             semgrep scan --config p/javascript --config p/nodejsscan --config p/react \
             --metrics=off --error apps
 
-  # Browser tests of the critical journeys (P6, T-5): real API + staff app + patient website on a
-  # throwaway database (fictional data only).
+  # Browser tests of the critical journeys (P6, T-5; 35 journeys since QA Q1): real API + staff app +
+  # patient website on a throwaway database (fictional data only), with axe accessibility checks.
   e2e:
     name: End-to-end journeys (Playwright)
     needs: [test-domains, build-surfaces]
@@ -199,8 +199,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Seed the E2E database and run the journeys
         run: npm run e2e
+      - name: Accessibility summary (axe findings on every journey page)
+        if: always()
+        run: npm run qa:a11y-summary
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: e2e-report
           path: |

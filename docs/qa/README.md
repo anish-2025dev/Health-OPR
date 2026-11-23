@@ -28,18 +28,18 @@ phase by phase, and merged into `main` only when the owner decides it is complet
 
 ## Phases
 
-| Phase | Scope                                                                                                            | Status   |
-| ----- | ---------------------------------------------------------------------------------------------------------------- | -------- |
-| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                   | **done** |
-| Q1    | Browser E2E: grow from 4 to about 20 critical journeys (staff, employee, patient, platform), accessibility (axe) | planned  |
-| Q2    | Web component tests: raise web coverage (about 40% lines) to an agreed target                                    | planned  |
-| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube        | planned  |
-| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests       | planned  |
-| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability       | planned  |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                    | planned  |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                          | planned  |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                          | planned  |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                     | planned  |
+| Phase | Scope                                                                                                      | Status   |
+| ----- | ---------------------------------------------------------------------------------------------------------- | -------- |
+| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document             | **done** |
+| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page     | **done** |
+| Q2    | Web component tests: raise web coverage (about 40% lines) to an agreed target                              | planned  |
+| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube  | planned  |
+| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests | planned  |
+| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability | planned  |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                              | planned  |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                    | planned  |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                    | planned  |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job               | planned  |
 
 ## Test layers today
 
@@ -49,7 +49,7 @@ phase by phase, and merged into `main` only when the owner decides it is complet
 | API unit                     | Vitest                             | `apps/api/tests/*.test.js`                    | `ci.yml` |
 | Web unit and component       | Vitest, jsdom, Testing Library     | `apps/web/src/**/*.test.jsx`                  | `ci.yml` |
 | API integration              | Vitest, Supertest, real PostgreSQL | `apps/api/tests/integration`                  | `ci.yml` |
-| Browser E2E                  | Playwright                         | `e2e/`                                        | `ci.yml` |
+| Browser E2E + accessibility  | Playwright, axe-core               | `e2e/`                                        | `ci.yml` |
 | Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep     | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
 | Deployment kit               | Docker Compose, backup, restore    | `deploy/oracle`                               | `ci.yml` |
 | Domain lists and inventory   | `scripts/qa/check-test-lists.js`   | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
@@ -88,9 +88,51 @@ npm run e2e
 
 The last two need PostgreSQL and Redis (`make up`).
 
+## Browser journeys (Q1)
+
+`npm run e2e` drops and recreates the throwaway `healthos_e2e_test` database, seeds it through the real
+API (`e2e/seed.js`: two fictional hospitals, one login per role, a manager and an employee, a doctor
+who sees patients all day, leave and payroll set-up, a platform admin), then runs every journey
+against the real API, staff app and patient website.
+
+| File                           | Journeys                                                                                                                                        |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auth.spec.js`                 | staff sign-in/out; wrong password message; lockout after 5 failures; employee and receptionist blocked from HR/payroll (UI + API)               |
+| `platform.spec.js`             | platform admin onboards a hospital; owner sets a password with the one-time link; the link works once                                           |
+| `users.spec.js`                | owner adds a nurse; temporary password must be changed at first sign-in; nurse has no user management                                           |
+| `clinic.spec.js`               | reception registration; duplicate warning (never merged); booking with token; walk-ins; doctor's queue; tracking link and display without names |
+| `patient-site.spec.js`         | patient sign-in and registration; family member pending and not bookable; booking and cancelling; staff authorize the family member             |
+| `hr-people.spec.js`            | HR adds an employee (duplicate mobile refused); bulk upload with the downloadable template                                                      |
+| `attendance.spec.js`           | check-in refused outside the branch radius; check-in with the code inside it (simulated GPS)                                                    |
+| `leave-tasks-messages.spec.js` | leave request approved by the reporting manager; task with review; important message with read receipts                                         |
+| `loans.spec.js`                | employee loan request with evidence; HR approval within the limit; owner loan settings                                                          |
+| `payroll.spec.js`              | payroll manager prepares (cannot approve); owner approves and the run locks; employee downloads the PDF payslip                                 |
+| `security.spec.js`             | cross-hospital patient read/write/search refused (404); hospital B sees only itself; suspended product read-only; tokens not interchangeable    |
+
+Rules of the harness:
+
+- Each test starts with fresh sign-in counters and no earlier one-time codes (Redis database 3 and the
+  E2E database only), because every journey signs in from localhost with the same fictional people.
+  The limits themselves are covered by the API integration tests.
+- No test depends on the time of day: bookings are made for tomorrow and the queue uses walk-ins.
+- Locally, `npm run e2e` reuses servers already running on ports 4000, 5173 and 5174; CI always starts
+  fresh ones.
+
+### Accessibility
+
+Every journey runs axe (WCAG 2.1 A and AA) on the pages it visits. Critical and serious violations
+fail the journey, except known issues listed in `KNOWN_ISSUES` in `e2e/support/fixtures.js`.
+`npm run qa:a11y-summary` (also a CI step) lists every finding by rule and page.
+
+| Known issue (2026-11-23)                                                                                                                                                                                                       | Status                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
+| `color-contrast` (serious): about 130 elements (varies with data) below the WCAG AA 4.5:1 ratio on the dashboard, patient clinic page, patient profile, payroll run and platform hospitals pages (Sunset Arcade theme colours) | Reported to the owner; a product fix, not done on `qa` |
+
 ## Rules for new tests
 
 - A new unit test file must be added to exactly one of `test:mgt`, `test:ops` or `test:platform` in its
   workspace's `package.json`; `npm run qa:check-tests` fails otherwise.
 - Fictional data only. No real patient or employee data in tests, fixtures, reports or screenshots.
 - Every new module still needs a cross-tenant test in `apps/api/tests/integration` (AGENTS.md).
+- New browser journeys go in `e2e/tests`, use the helpers in `e2e/support/fixtures.js`, call
+  `a11y('page name')` on each new page, and must not depend on the time of day.

@@ -499,7 +499,8 @@ Local commands (full guide in `README.md`):
   - `npm run test:integration --workspace apps/api` (needs `make up`; it recreates the
     `healthos_test` database)
 - Browser journeys: `npm run e2e` (Playwright, throwaway `healthos_e2e_test` database).
-- Test counts on 2026-11-22: API unit 202, web 62, API integration 367, E2E 4. Every
+- Test counts on 2026-11-22: API unit 202, web 62, API integration 367, E2E 4 (on branch `qa`
+  from 2026-11-23: 35 E2E journeys with axe accessibility checks, `docs/qa/README.md`). Every
   module has a cross-tenant isolation test; `route-authorization.test.js` checks every route's
   permission; `srs-access-hardening.test.js` covers object-level access
   for tasks, claims, shift/profile requests, devices and the owner dashboard.
