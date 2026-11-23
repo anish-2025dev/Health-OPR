@@ -76,7 +76,7 @@ function Shell({ children }) {
       <header className="sticky top-0 z-20 border-b-2 border-outline bg-surface/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
           <Link to="/" className="flex min-h-11 items-center gap-2">
-            <img src="/favicon.svg" alt="" className="h-7 w-7" />
+            <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-7 w-7" />
             <span className="font-display text-base font-extrabold text-ink-900">
               Suntek · Patients
             </span>

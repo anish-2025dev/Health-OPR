@@ -7,12 +7,17 @@ into `main`; real hospitals never use it. Logins and a guided tour: [DEMO.md](..
 
 What runs where:
 
-| Part                                 | Service                         | Plan |
-| ------------------------------------ | ------------------------------- | ---- |
-| API                                  | Render `healthos-demo2-api`     | Free |
-| Staff/employee app, platform console | Render `healthos-demo2-web`     | Free |
-| Patient website                      | Render `healthos-demo2-patient` | Free |
-| Database                             | Neon project of its own         | Free |
+| Part                                                                                   | Service                                   | Plan |
+| -------------------------------------------------------------------------------------- | ----------------------------------------- | ---- |
+| API + staff app (`/`) + platform console (`/platform`) + patient website (`/patient/`) | Render `healthos-demo2-api` (one service) | Free |
+| Database                                                                               | Neon project of its own                   | Free |
+
+**One service, one address (since 2026-11-23).** Earlier the demo had three services and the web
+sites forwarded `/api` to the API's address, hardcoded in `render.yaml`. When the services were
+re-created, Render gave them a new suffix, the forwarding pointed at a deleted service, and every
+sign-in failed ("Not Found" / "Something went wrong"). Now the API serves both websites itself
+(`apps/api/src/demo/websites.js`, `DEMO_SERVE_WEB=true`) and reads its own address from Render
+(`RENDER_EXTERNAL_URL`), so no address is typed in or hardcoded anywhere.
 
 Check Render's and Neon's current free-plan limits when you set this up; they change. Nothing here
 needs a paid plan.
@@ -45,31 +50,28 @@ needs a paid plan.
 ## 2. Render (about 10 minutes)
 
 1. Render → **New → Blueprint**, pick this repository and the branch **`demo2`**. Render reads
-   `render.yaml` from that branch and proposes the three services above (no Key Value: Render allows only one free Key Value per account, so the demo keeps its rate limits in memory).
+   `render.yaml` from that branch and proposes the one service above (no Key Value: Render allows
+   only one free Key Value per account, so the demo keeps its rate limits in memory).
 2. Fill in the variables Render asks for:
 
-   | Variable                                                    | Value                                                                     |
-   | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-   | `DATABASE_URL`                                              | Neon **pooled** connection string                                         |
-   | `DATABASE_MIGRATION_URL`                                    | Neon **direct** connection string                                         |
-   | `DEMO_DATABASE_NAME`                                        | `healthos_demo` (must match the database name exactly)                    |
-   | `DEMO_PASSWORD`                                             | The password for every demo login, 12+ characters. You give it to clients |
-   | `FRONTEND_URL`, `PATIENT_SITE_URL`, `VITE_PATIENT_SITE_URL` | Leave for now; set in step 4                                              |
+   | Variable                 | Value                                                                     |
+   | ------------------------ | ------------------------------------------------------------------------- |
+   | `DATABASE_URL`           | Neon **pooled** connection string (role `healthos_app`)                   |
+   | `DATABASE_MIGRATION_URL` | Neon **direct** connection string (same role)                             |
+   | `DEMO_DATABASE_NAME`     | `healthos_demo` (must match the database name exactly)                    |
+   | `DEMO_PASSWORD`          | The password for every demo login, 12+ characters. You give it to clients |
+
+   No website addresses: the service knows its own.
 
 3. Click **Apply**. The first deploy installs, creates the tables and loads the demo hospital `demo2`.
-4. When the services exist, copy their addresses from Render and set:
-   - on `healthos-demo2-api`: `FRONTEND_URL` = the web address, `PATIENT_SITE_URL` = the patient
-     address (both `https://…`);
-   - on `healthos-demo2-web`: `VITE_PATIENT_SITE_URL` = the patient address.
+4. Open the service's address (shown at the top of `healthos-demo2-api` in Render) and sign in as
+   `owner@demo2.test` with your `DEMO_PASSWORD`. Platform console: `/platform`. Patient website:
+   `/patient/`.
 
-   **Render adds a suffix when a name is taken** (this demo got `-iqs4`, e.g.
-   `healthos-demo2-api-iqs4.onrender.com`). Use the addresses Render shows, never the plain names.
-   If Render gave the API an address other than `https://healthos-demo2-api.onrender.com`, change the
-   two `/api/*` rewrite destinations in `render.yaml` on the `demo2` branch to the real address.
-   Then redeploy the web and patient sites.
-
-5. Open the staff address and sign in as `owner@demo2.test` with your `DEMO_PASSWORD`. Write the
-   addresses into `DEMO.md` on the `demo2` branch.
+**Moving from the old three-service demo:** sync the Blueprint (or let the next push deploy). The
+API keeps its variables. Then delete the old static sites `healthos-demo2-web…` and
+`healthos-demo2-patient…` in Render; they are no longer used. Old `FRONTEND_URL`,
+`PATIENT_SITE_URL` and `VITE_PATIENT_SITE_URL` values are ignored and can be deleted.
 
 Every push to `demo2` deploys automatically after GitHub CI passes.
 

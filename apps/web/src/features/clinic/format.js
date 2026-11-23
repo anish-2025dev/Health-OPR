@@ -1,3 +1,5 @@
+import { patientSiteUrl } from '@/lib/demo';
+
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 export const QUEUE_STATUS = {
@@ -30,8 +32,7 @@ export const todayIst = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
 export const trackingUrl = (code) => {
-  const base = import.meta.env.VITE_PATIENT_SITE_URL || window.location.origin;
-  return `${base.replace(/\/$/, '')}/track/${code}`;
+  return `${patientSiteUrl(window.location.origin)}/track/${code}`;
 };
 
 export function waitText(minutes) {
