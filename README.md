@@ -210,6 +210,7 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
 | `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`)                                            |
 | `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
+| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
 | `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
 | `make lint`                                              | ESLint and Prettier checks                                                                        |
 | `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
@@ -340,6 +341,7 @@ operations (monitoring, backups, incidents, adding a hospital) are in
 | Design decisions                         | [docs/adr](docs/adr)                                                                                 |
 | What's done and what's next              | [docs/roadmap.md](docs/roadmap.md)                                                                   |
 | Original requirements                    | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
+| QA testing pipeline (branch `qa`)        | [docs/qa/README.md](docs/qa/README.md)                                                               |
 | Rules for contributors and coding agents | [AGENTS.md](AGENTS.md)                                                                               |
 
 ---

@@ -18,9 +18,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:mgt": "vitest run src/features/employees/csv.test.js src/features/employees/Employees.test.jsx src/features/leave/Leave.test.jsx src/features/attendance/Attendance.test.jsx src/features/tasks/Workforce.test.jsx src/lib/money.test.js",
-    "test:ops": "vitest run src/app/Surfaces.test.jsx",
-    "test:platform": "vitest run src/app/App.test.jsx src/platform/ProductsCard.test.jsx src/features/agreements/Agreements.test.jsx src/app/Products.test.jsx",
+    "test:mgt": "vitest run src/features/employees/csv.test.js src/features/employees/Employees.test.jsx src/features/leave/Leave.test.jsx src/features/attendance/Attendance.test.jsx src/features/tasks/Workforce.test.jsx src/lib/money.test.js src/features/tasks/TaskReview.test.jsx src/features/claims/Loans.test.jsx src/features/claims/ClaimFiles.test.jsx src/features/leave/LeaveApprovers.test.jsx src/features/messages/Messages.test.jsx",
+    "test:ops": "vitest run src/app/Surfaces.test.jsx src/patient/PhoneChange.test.jsx",
+    "test:platform": "vitest run src/app/App.test.jsx src/platform/ProductsCard.test.jsx src/features/agreements/Agreements.test.jsx src/app/Products.test.jsx src/lib/theme.test.js src/features/integrations/SignInCodes.test.jsx",
     "test:coverage": "vitest run --coverage"
   },
   "devDependencies": {

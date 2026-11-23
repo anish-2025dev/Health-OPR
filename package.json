@@ -35,7 +35,8 @@
     "db:make": "npm run db:make --workspace apps/api --",
     "dev:patient": "npm run dev:patient --workspace apps/web",
     "seed:demo": "npm run seed:demo --workspace apps/api --",
-    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js"
+    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js",
+    "qa:check-tests": "node scripts/qa/check-test-lists.js"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

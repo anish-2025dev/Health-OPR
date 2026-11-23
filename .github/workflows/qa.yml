@@ -1,0 +1,33 @@
+# QA pipeline (branch `qa`). Extra quality and security checks on top of ci.yml, added phase by phase
+# (docs/qa/README.md). ci.yml also runs on pushes to `qa`, so both workflows report on every push.
+#
+# GitHub only offers `schedule` and the "Run workflow" button for workflow files on the default branch
+# (`main`). Until this file is merged there, every QA job runs on pushes and pull requests to `qa`.
+name: QA
+
+on:
+  push:
+    branches: [qa]
+  pull_request:
+    branches: [qa]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Q0: every unit test file must be in exactly one domain list (test:mgt/ops/platform), so the domain
+  # jobs in ci.yml cannot silently skip a file. Also writes the test inventory to the job summary.
+  test-inventory:
+    name: Test inventory and domain lists
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm run qa:check-tests
