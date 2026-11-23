@@ -13,6 +13,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!deploy/oracle/.env.staging.example
 *.pem
 *.key
 
