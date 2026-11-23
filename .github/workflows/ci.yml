@@ -268,6 +268,8 @@ jobs:
       CHECK_INSECURE_TLS: '1'
       SMOKE_INSECURE_TLS: '1'
       ALERT_CERT_MIN_DAYS: '0'
+      # The runner's sudo refuses -E, so the scripts get these three settings through `env` instead.
+      AS_ROOT: sudo env CHECK_INSECURE_TLS=1 SMOKE_INSECURE_TLS=1 ALERT_CERT_MIN_DAYS=0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -300,7 +302,7 @@ jobs:
           scripts/ops/smoke.sh https://localhost https://patient.localhost
           curl -fsSk $R https://localhost/ | grep -o 'assets/index-[^"]*\.js' | head -1 |
             xargs -I{} curl -fsSk $R https://localhost/{} | grep -q 'test system with fictional data'
-          sudo -E deploy/oracle/scripts/reset-staging.sh --yes
+          $AS_ROOT deploy/oracle/scripts/reset-staging.sh --yes
           password="$(sudo grep ^STAGING_DEMO_PASSWORD= deploy/oracle/.env | cut -d= -f2)"
           code="$(curl -sk $R -o /dev/null -w '%{http_code}' -X POST https://localhost/api/v1/auth/login \
             -H 'content-type: application/json' \
@@ -308,21 +310,21 @@ jobs:
           test "$code" = 200 || { echo "fictional owner login answered $code"; exit 1; }
       - name: Backup and health check
         run: |
-          sudo -E scripts/backup.sh
-          sudo -E scripts/health-check.sh
+          $AS_ROOT scripts/backup.sh
+          $AS_ROOT scripts/health-check.sh
       - name: Versioned releases and rollback
         run: |
           previous="$(git rev-parse HEAD~1)"
           current="$(git rev-parse HEAD)"
-          sudo -E scripts/update.sh --ref "$previous"
-          sudo -E scripts/update.sh --ref "$current"
+          $AS_ROOT scripts/update.sh --ref "$previous"
+          $AS_ROOT scripts/update.sh --ref "$current"
           test "$(sudo cat state/current-release)" = "$current"
           if git diff --quiet "$previous" "$current" -- ../../apps/api/src/db/migrations; then
-            sudo -E scripts/rollback.sh
+            $AS_ROOT scripts/rollback.sh
             test "$(sudo cat state/current-release)" = "$previous"
           else
             # The newest commit changed the database: a code-only rollback must be refused.
-            if sudo -E scripts/rollback.sh; then echo "rollback NOT refused"; exit 1; fi
+            if $AS_ROOT scripts/rollback.sh; then echo "rollback NOT refused"; exit 1; fi
             test "$(sudo cat state/current-release)" = "$current"
           fi
           sudo cat state/releases.log
