@@ -1,184 +1,210 @@
-# HealthOS client demo (demo2): logins and a guided tour
+# HealthOS client demo (`demo2`)
 
-The **client demo** runs on Render's free plan from the **`demo2` branch** (never merged into `main`),
-with its **own database** and only **fictional** people. It needs **no SMS or WhatsApp account**: every
-sign-in code appears **on the screen**, and messages are only written to the server log. The whole demo
-**resets every night at 03:00 IST** to fresh fictional data with recent dates, so anything a client
-changes is gone the next day. Real hospitals' data is never involved.
+A complete, working copy of HealthOS loaded with **fictional** people, for showing clients how every
+role handles every scenario. It runs from the **`demo2` branch** (never merged into `main`) on
+Render's free plan with **its own Neon database**.
 
-Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
+- **No API keys needed.** No SMS or WhatsApp account is connected: every sign-in code (OTP) is
+  **shown on the screen**, for any mobile number. Messages are only written to the server log.
+- **Fresh every morning.** At 03:00 IST the demo wipes itself and reloads the data below with
+  today's dates, so "today's queue" is always today. Anything a client changes is gone next day.
+- **One address.** Render service `healthos-demo2-api` serves everything:
 
-## Addresses
-
-The whole demo is **one Render service**, `healthos-demo2-api`, with **one address**: open it in
-Render (Dashboard → `healthos-demo2-api` → the `https://….onrender.com` link at the top). Render
-picks the suffix; nothing in the code depends on it.
-
-| Website                   | Path on that address            |
+| Website                   | Path                            |
 | ------------------------- | ------------------------------- |
 | Staff & employee app      | `/` (staff sign-in at `/login`) |
+| Employee sign-in (mobile) | `/employee-login`               |
 | Platform console (Suntek) | `/platform`                     |
 | Patient website           | `/patient/`                     |
 
-Example: if Render shows `https://healthos-demo2-api-abcd.onrender.com`, the patient website is
-`https://healthos-demo2-api-abcd.onrender.com/patient/`.
+The free server sleeps after about 15 idle minutes; the first page then takes up to a minute. Open
+it a few minutes before a meeting.
 
-The free server **sleeps after about 15 minutes without visitors**. The first page after that can take
-about a minute to load (longer right after 03:00 IST, while it reloads the demo data). Open it a few
-minutes before showing someone.
+Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
 
-## Password and hospital code
+## How to sign in
 
-- **Password for every email login below:** the `DEMO_PASSWORD` you set in Render. Give it to the
-  people you are presenting to; it opens only this demo.
-- **Hospital code** (employees and patients type it, or it comes with the QR link): `demo2`
-- The staff sign-in page has a **Demo logins** box: pick a role to fill in its email.
+| Who                              | Where             | How                                                                 |
+| -------------------------------- | ----------------- | ------------------------------------------------------------------- |
+| Staff (every role below)         | `/login`          | Email + the demo password. The **Demo logins** box fills the email. |
+| Employees                        | `/employee-login` | Company code `demo2`, mobile number, then the code shown on screen  |
+| Patients                         | `/patient/`       | Mobile number, then the code shown on screen; hospital code `demo2` |
+| Platform team (separate sign-in) | `/platform`       | Email + the demo password                                           |
 
-## Logins (at least 2 of every type)
+**Demo password:** the `DEMO_PASSWORD` set on the Render service (never stored in this repository).
+It opens only this demo.
 
-### Platform console (the Suntek team): `<demo address>/platform`
+## Every role has 2 or more logins
 
-This is a **separate sign-in** from the hospital one: platform emails do not work on `/login`, and
-hospital emails do not work on `/platform`.
+| Role                      | Logins                                                                                | Their job in the demo                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Platform team (Suntek)    | `platform@demo2.test`, `platform2@demo2.test`                                         | Onboard hospitals, suspend/reactivate, products and trials, audit log       |
+| Owner / admin             | `owner@demo2.test`, `admin@demo2.test`                                                | Everything: dashboards, approve payroll, users & roles, loan limits, audit  |
+| Clinic manager            | `clinic@demo2.test`, `clinic2@demo2.test`                                             | Doctors, schedules, doctor leave, privacy requests, clinic analytics        |
+| Receptionist              | `reception@demo2.test`, `reception2@demo2.test`                                       | Register patients, book, walk-ins, check in, call next, waiting-room view   |
+| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                |
+| Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue and patient lookup, own leave/attendance/advances                     |
+| HR manager                | `hr@demo2.test`, `hr2@demo2.test`                                                     | Employees, leave, attendance, **approve loans & advances**, tasks, requests |
+| Payroll manager           | `payroll@demo2.test`, `payroll2@demo2.test`                                           | Salaries, last month's payslips, this month's run (waiting for approval)    |
+| Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team    |
+| Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                       |
+| Finance                   | `finance@demo2.test`, `finance2@demo2.test`                                           | **Payouts**: pay approved advances and loans                                |
+| Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips          |
+| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                              |
 
-| Email                  | What to try                                                                        |
-| ---------------------- | ---------------------------------------------------------------------------------- |
-| `platform@demo2.test`  | 5 hospitals in different states; onboard a new one; one-time owner link; audit log |
-| `platform2@demo2.test` | Same, as a second team member                                                      |
+All emails end in `@demo2.test`.
 
-### Hospital staff: `<demo address>/login`
+## Employees: 16 people, each with leave history, an advance and a loan
 
-| Role               | Emails                                                                                                                                | What to try                                                                      |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Owner / admin      | `owner@demo2.test`, `admin@demo2.test`                                                                                                | Everything: analytics, approve this month's payroll, users & roles, audit log    |
-| Clinic manager     | `clinic@demo2.test`, `clinic2@demo2.test`                                                                                             | Clinic today, doctors and their leave, patient privacy requests, analytics       |
-| Receptionist       | `reception@demo2.test`, `reception2@demo2.test`                                                                                       | Register a patient, book, add a walk-in, check in, call next, waiting-room view  |
-| Doctor             | `doctor@demo2.test` (Dr. Kavya), `doctor2@demo2.test` (Dr. Arjun), `doctor3@demo2.test` (Dr. Meera), `doctor4@demo2.test` (Dr. Rahul) | "My queue": call, start, done                                                    |
-| Nurse              | `nurse@demo2.test` (Nisha), `nurse2@demo2.test` (Pooja)                                                                               | Queue and patient lookup, own attendance                                         |
-| HR manager         | `hr@demo2.test`, `hr2@demo2.test`                                                                                                     | Employees, attendance corrections, leave, claims, profile requests, tasks        |
-| Payroll manager    | `payroll@demo2.test`, `payroll2@demo2.test`                                                                                           | Salaries, last month's approved payroll and payslips, this month's run           |
-| Department manager | `manager@demo2.test` (Meena: front office, pharmacy), `manager2@demo2.test` (Vikram: nursing, laboratory)                             | My team, approve leave, corrections and shift changes, message the team          |
-| Team leader        | `teamlead@demo2.test` (Suresh: lab, team Rekha), `teamlead2@demo2.test` (Farhan: pharmacy, team Anita)                                | Only their own team: Rekha's leave waits for an answer, Anita's leave to approve |
-| Finance            | `finance@demo2.test`, `finance2@demo2.test`                                                                                           | **Payouts**: one advance to pay, one advance and one loan already paid           |
+Every employee has **at least 3 leave requests** (one taken and approved, one waiting, one rejected;
+some also cancelled one themselves) and **one salary advance and one loan** in different stages.
+Managers, doctors and nurses sign in with their email; the others with their mobile.
 
-### Employees: `<demo address>/employee-login`
+| Sign in                | Name      | Team (decides their leave)   | Leave                                     | Advance / loan                                                  |
+| ---------------------- | --------- | ---------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| `9000000102`           | Ravi      | Nursing (Vikram)             | approved ×2, pending, rejected, cancelled | 2 advances **paid** (instalments recovered); loan **pending**   |
+| `9000000103`           | Sara      | Nursing (Vikram)             | approved, pending ×2, rejected            | advance **rejected**; loan approved, **awaiting payout**        |
+| `9000000108`           | Divya     | Nursing (Vikram)             | approved ×2, pending, rejected            | advance **pending**, advance **awaiting payout**; loan **paid** |
+| `9000000104`           | Imran     | Front office (Meena)         | approved, pending, rejected ×2, cancelled | advance **awaiting payout**; loan **paid**, loan **rejected**   |
+| `9000000106`           | Leela     | Front office (Meena)         | approved, pending ×2, rejected            | advance **paid**; 2 loans **pending**                           |
+| `9000000107`           | Kiran     | Front office (Meena)         | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
+| `9000000114`           | Anita     | Pharmacy (Farhan), on notice | approved, pending ×2, rejected            | advance **awaiting payout**; loan **rejected**                  |
+| `9000000116`           | Rekha     | Laboratory (Suresh)          | approved, pending ×2, rejected, cancelled | advance **rejected**; loan **awaiting payout**                  |
+| `teamlead2@demo2.test` | Farhan    | Pharmacy (Meena)             | approved, pending ×2, rejected, cancelled | advance **pending**; loan **paid**                              |
+| `teamlead@demo2.test`  | Suresh    | Laboratory (Vikram)          | approved, pending ×2, rejected            | advance **paid**; loan **pending**                              |
+| `manager@demo2.test`   | Meena     | Front office (HR)            | approved, pending, rejected, cancelled    | advance **pending**; loan **paid**                              |
+| `manager2@demo2.test`  | Vikram    | Nursing (HR)                 | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
+| `doctor@demo2.test`    | Dr. Kavya | Clinical (HR)                | approved, pending, rejected               | advance **paid**; loan **pending**                              |
+| `doctor2@demo2.test`   | Dr. Arjun | Clinical (HR)                | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
+| `nurse@demo2.test`     | Nisha     | Nursing (Vikram)             | approved, pending, rejected               | advance **pending**; loan **paid**                              |
+| `nurse2@demo2.test`    | Pooja     | Nursing (Vikram)             | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
 
-Company code `demo2`, then the mobile number. The code appears on screen. **Every employee below has
-at least one record on each "My …" page** (leave, attendance and corrections, claims and advances,
-tasks, payslips, messages, shift and profile requests). Suresh and Farhan are also team leaders, so
-they sign in with their email (`teamlead@` / `teamlead2@`) instead of the mobile.
+Also for most of them: attendance (last month + 2 weeks, with late, half day, absent and overtime),
+attendance corrections, insurance claims, tasks, payslips, shift-change and profile-change requests.
 
-| Mobile       | Name   | Team                 | Waiting for them in the demo                                                                  |
-| ------------ | ------ | -------------------- | --------------------------------------------------------------------------------------------- |
-| 9000000102   | Ravi   | Nursing (Vikram)     | Approved leave and shift change, salary advance paid (1 instalment recovered), task approved  |
-| 9000000103   | Sara   | Nursing (Vikram)     | Pending leave, task returned for rework, approved profile change                              |
-| 9000000108   | Divya  | Nursing (Vikram)     | Approved leave, rejected claim, advance awaiting payout, pending swap request, overdue task   |
-| 9000000104   | Imran  | Front office (Meena) | Rejected leave and shift change, loan paid (2 instalments recovered), task waiting for review |
-| 9000000106   | Leela  | Front office (Meena) | Pending sick leave, pending loan, pending attendance correction                               |
-| 9000000107   | Kiran  | Front office (Meena) | Rejected attendance correction, approved insurance claim, leave he cancelled                  |
-| `teamlead2@` | Farhan | Pharmacy (Meena)     | Team leader of Anita; task in progress with a comment, pharmacy message                       |
-| 9000000114   | Anita  | Pharmacy (Farhan)    | On notice period, pending insurance claim, leave waiting for Farhan                           |
-| `teamlead@`  | Suresh | Laboratory (Vikram)  | Team leader of Rekha; pending leave, critical task in progress                                |
-| 9000000116   | Rekha  | Laboratory (Suresh)  | Task on hold; sick leave where Suresh asked for a document                                    |
+**Mark attendance** checks the phone's location against the branch (central Bengaluru, 100 m). To try
+it anywhere: as the owner, open **Branches** and set the location to where you are (or widen the
+radius).
 
-**Mark attendance** checks the phone's location against the branch (central Bengaluru, 100 m). To
-try it from anywhere, sign in as the owner, open **Branches**, set the branch location to where you
-are (or raise the radius), then check in as an employee.
+## Patients: 17 people on 11 mobile numbers
 
-### Patients: `<demo address>/patient/`
+| Mobile       | People                                                                         |
+| ------------ | ------------------------------------------------------------------------------ |
+| `9000000201` | Asha, her son Kabir, her mother Lata (Lata is "awaiting the hospital's check") |
+| `9000000202` | Rohit and his wife Priya                                                       |
+| `9000000208` | Manoj, wife Sunita, son Aarav (all message consents given)                     |
+| `9000000203` | Fatima                                                                         |
+| `9000000204` | Gopal (asked for a copy of his records)                                        |
+| `9000000205` | Neha (asked for a correction)                                                  |
+| `9000000206` | Arun                                                                           |
+| `9000000207` | Zoya, age 3 (SMS only)                                                         |
+| `9000000210` | Harish, 80+ (no messages; priority walk-in)                                    |
+| `9000000211` | Meenal (SMS only)                                                              |
+| `9000000212` | Tanvi                                                                          |
 
-Sign in with the mobile number (the code appears on screen). When asked, the hospital code is
-`demo2`.
+Clients can also register **their own** mobile as a new patient or employee: the code appears on
+screen for any number.
 
-| Mobile     | People on that number                                                          |
-| ---------- | ------------------------------------------------------------------------------ |
-| 9000000201 | Asha, her son Kabir, her mother Lata (Lata is "awaiting the hospital's check") |
-| 9000000202 | Rohit and his wife Priya                                                       |
-| 9000000208 | Manoj, his wife Sunita and their son Aarav (all message consents given)        |
-| 9000000203 | Fatima                                                                         |
-| 9000000204 | Gopal (asked for a copy of his records)                                        |
-| 9000000205 | Neha (asked for a correction)                                                  |
-| 9000000206 | Arun                                                                           |
-| 9000000207 | Zoya, age 3 (SMS only, no WhatsApp)                                            |
-| 9000000210 | Harish, 80+ (no messages; priority walk-in)                                    |
-| 9000000211 | Meenal (SMS only)                                                              |
-| 9000000212 | Tanvi                                                                          |
+## Scenarios, and who handles each
 
-### Registering new people during the demo
+### 1. Out-patient queue (patient → reception → doctor)
 
-Because the demo has no SMS account, the code appears on screen for **any** mobile number, so a client
-can register themselves as a patient or be added as an employee with their own number and sign in
-straight away. Everything is deleted at the nightly reset.
+**Data:** 4 doctors (general physician, paediatrics, gynaecology, orthopaedics), each with a live
+queue today: waiting, checked in, called, in consultation, completed, no-show, and one **priority**
+elderly patient (Harish). Bookings for the next 3 working days, two **cancelled** with a reason.
+About 2 weeks of past visits for analytics. Dr. Arjun and Dr. Meera each have a **day of leave**
+coming up (their slots disappear).
 
-The platform console can onboard a new hospital too; the owner's one-time link is shown on screen.
+1. **Patient** (`/patient/`, `9000000201`): book Kabir with a doctor → **Track live queue**.
+2. **Receptionist** (`reception@`): **Reception & queue** → find the booking, **check in**; add a
+   walk-in; **Call next**. Open the waiting-room display in another tab.
+3. **Doctor** (`doctor@`): **My queue** → start → complete. The patient's tracking page updates.
+4. **Clinic manager** (`clinic@`): doctor schedules and leave; **Analytics**.
 
-## What's already in the demo
+### 2. Leave (employee → team leader / manager → HR)
 
-Every record is fictional and created through the real API (same checks as real use). Dates move
-with the nightly reset, so "today" is always today, on any weekday, at any hour, including late
-December. Two automatic checks guard this (CI job `demo-seed` runs both):
+**Data:** 64 requests: 22 pending, 18 approved, 17 rejected, 7 cancelled. Every manager, team leader
+and HR has requests **waiting**. Rekha's sick leave waits for **her answer** to Suresh's question.
+Balances, an opening balance and an HR correction; team calendar.
 
-- the seed prints a count per module and fails if one drops below its minimum
-  (`apps/api/scripts/demo-seed-more.js`);
-- **`npm run demo:check-pages --workspace apps/api -- --slug demo2`** signs in as every role and
-  every employee and opens each page's data (163 checks: queues of all 4 doctors, leave and claims
-  in each state, payouts, every "My …" page). It fails if any page would be empty.
+1. **Employee** (`9000000103` Sara): **My leave** → see approved/pending/rejected, balance; apply.
+2. **Team leader** (`teamlead@` Suresh): sees **only Rekha**; asks for information or approves.
+3. **Department manager** (`manager2@` Vikram): **Leave** → approve or reject the nursing team's
+   pending requests (with a comment the employee sees).
+4. **HR** (`hr@`): every request, balances, adjustments, leave types and who approves each type.
 
-| Area                              | What you will find (about)                                                                                                        | States shown                                                                                                                                                                                      |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Platform console**              | 5 hospitals: Sunrise Demo Hospital (`demo2`), Green Valley Clinic, Lakeside Nursing Home, Hilltop Eye Care, Riverside Diagnostics | Active, **suspended** (Lakeside), owner **not yet signed in** (Hilltop, fresh invite), **trial** product (Riverside), both products (Green Valley); platform audit log                            |
-| **Doctors**                       | 4: general physician, paediatrics, gynaecology, orthopaedics                                                                      | Different weekly hours and slot lengths; 2 days of doctor leave ahead                                                                                                                             |
-| **Patients**                      | 17 in 11 phone numbers, ages 3 to 80+                                                                                             | 3 families; one member awaiting the hospital's check; one possible duplicate (**Aasha Demo**) in **Patient privacy → Duplicate review**; WhatsApp + SMS, SMS only, no messages, marketing consent |
-| **Today's queue** (all 4 doctors) | Walk-ins and bookings for every doctor                                                                                            | Waiting, checked-in, called, in consultation, completed, no-show, one **priority** patient                                                                                                        |
-| **Appointments**                  | Today and the next 3 working days                                                                                                 | Booked, checked-in, **cancelled** (with reason)                                                                                                                                                   |
-| **Past visits**                   | About 2 weeks for all 4 doctors (≈450)                                                                                            | Completed and no-shows, for **Analytics**                                                                                                                                                         |
-| **Privacy requests**              | 4                                                                                                                                 | Open (access, nomination), in progress (correction), completed (grievance)                                                                                                                        |
-| **Employees**                     | 16 in 5 departments, 6 designations                                                                                               | Active and **on notice** (Anita); reporting managers Meena and Vikram                                                                                                                             |
-| **Attendance**                    | Last month in full and the last 2 weeks                                                                                           | Present, late, half day, absent, overtime; 4 corrections: pending, approved, rejected                                                                                                             |
-| **Leave**                         | A request for every employee, 2 types, balances, team calendar                                                                    | Pending, approved, rejected, **cancelled by the employee**, **waiting for the employee's answer**; opening balance and an HR correction                                                           |
-| **Shifts**                        | General 9–6, Evening 14–22, Night 22–06                                                                                           | Change requests: temporary (approved), permanent (rejected), swap (pending)                                                                                                                       |
-| **Tasks**                         | 9                                                                                                                                 | Pending, in progress, on hold, **waiting for review**, completed, returned, cancelled, overdue; comments                                                                                          |
-| **Claims, loans, advances**       | One or more for every employee                                                                                                    | Salary advances (paid with an instalment recovered; approved and **payout scheduled**), loans (pending; paid with 2 instalments recovered), insurance (approved / pending), other (rejected)      |
-| **Profile and shift changes**     | One or more for every employee                                                                                                    | Pending, approved, rejected; temporary, permanent and swap shift requests                                                                                                                         |
-| **Payroll**                       | Salary structures for all 16                                                                                                      | **Last month approved** with payslip PDFs; **this month calculated, waiting for approval**, with an allowance, a bonus and a deduction                                                            |
-| **Messages**                      | 7                                                                                                                                 | To everyone, to a team, to one person; payslip-ready notices                                                                                                                                      |
+### 3. Salary advances and loans (employee → HR → Finance → payroll recovery)
 
-Not in the demo because the product does not have them yet: recruitment, performance reviews.
-Statutory rates (PF, ESI, TDS) are not seeded: they must come from an approved source, never invented.
+**Data:** for all 16 employees: 18 salary advances and 18 loans (+ insurance and other claims). Pending
+(HR to decide), approved and **awaiting payout** (Finance), **paid** with instalments recovered, and
+**rejected** with a reason. Owner-set HR approval limits: advances ₹30,000, loans ₹1,00,000.
 
-Holidays: a festival day 10 days ahead plus this year's and next year's national holidays.
+1. **Employee** (`9000000106` Leela): **My claims & advances** → request a loan or advance.
+2. **HR** (`hr@`): **Claims** → filter loans/advances → approve (amount, months, instalment) or
+   reject. Above the limit, HR cannot approve.
+3. **Finance** (`finance@`): **Payouts** → record the payment (the approver cannot also pay it).
+4. **Owner** (`owner@`): change the loan/advance settings and HR limits.
 
-## If the live demo looks empty
+### 4. Attendance and corrections
 
-"**No doctors are set up**", a **401 on `/platform`**, or empty request lists mean the live database
-still holds an old or half-finished load. The current code reloads it automatically when it starts
-(see [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md), "How the nightly reset
-works"). If it does not, the latest API deploy failed: check the API's **Events** in Render.
+**Data:** last month in full and the last 2 weeks; corrections pending, approved and rejected.
+Employee checks in on the phone (location-checked); manager (`manager@`) approves corrections; HR
+sees everyone.
 
-## A guided tour (about 15 minutes)
+### 5. Shifts, profile changes and tasks
 
-1. **Patient** (on a phone): open the patient website, sign in with `9000000201`, book Kabir with a
-   doctor, then tap **Track live queue**.
-2. **Reception** (`reception@demo2.test`): open **Reception & queue**, find the booking, add a walk-in,
-   mark an arrival, **Call next**. Open the waiting-room display in another tab.
-3. **Doctor** (`doctor@demo2.test`): **My queue**: start and finish a consultation. The patient's
-   tracking page updates.
-4. **Employee** (on a phone): employee sign-in with `9000000102`; check in (see the location note
-   above).
-5. **Manager** (`manager2@demo2.test`): **Leave**: approve Sara's request. **Send messages** to the team.
-6. **Payroll / owner**: **Payroll**: open last month's approved run and download a payslip PDF.
-7. **Owner**: **Owner dashboard**, **Analytics** and the **Audit log**; switch the light/dark theme.
-8. **Platform console** (`platform@demo2.test`, at `/platform`): see the suspended and trial
-   hospitals, reactivate Lakeside, onboard a new hospital and copy the one-time owner link.
-9. **HR** (`hr@demo2.test`): **Claims** (filter loans and advances), **Tasks** (one waits for
-   review) and **Profile requests**.
-10. **Finance** (`finance@demo2.test`): **Payouts**: record Divya's advance as paid.
-11. **Team leader** (`teamlead@demo2.test`): only Rekha's records; answer flow on her leave.
-12. **Owner**: **Payroll** → this month's run → **Approve**.
+**Data:** shifts General 9–6, Evening 14–22, Night 22–06. Shift requests: temporary (approved),
+permanent (rejected), swap (pending). Profile changes pending/approved/rejected. Tasks in every state:
+pending, in progress, on hold, **waiting for review**, completed, returned for rework, cancelled,
+overdue, with comments. HR (`hr@`) reviews; managers decide shift requests for their team.
+
+### 6. Payroll
+
+**Data:** salary structures for all 16. **Last month approved** with payslip PDFs; **this month
+calculated and waiting for approval**, with an allowance, a bonus and a deduction.
+Payroll manager (`payroll@`) prepares; owner (`owner@`) approves; employees download payslips.
+Statutory rates (PF, ESI, TDS) are not seeded: they must come from an approved source.
+
+### 7. Messages
+
+To everyone, to a team, to one person, and payslip-ready notices. HR or a manager sends; employees
+read them under **Messages**.
+
+### 8. Patient privacy (DPDP)
+
+**Data:** access (open), nomination (open), correction (in progress), grievance (completed); a
+possible duplicate patient (**Aasha Demo**) in **Patient privacy → Duplicate review**. Handled by the
+clinic manager (`clinic@`).
+
+### 9. Platform console (Suntek team)
+
+**Data:** 5 hospitals: Sunrise Demo Hospital (`demo2`, active), Green Valley (both products),
+Lakeside (**suspended**, payment overdue), Hilltop (owner **not signed in yet**, fresh invite link),
+Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (shown on screen).
+
+## A 15-minute tour
+
+1. Patient `9000000201` books Kabir and tracks the queue.
+2. `reception@` checks in, adds a walk-in, calls next; `doctor@` completes the visit.
+3. Employee `9000000102` checks in (see the location note) and opens **My leave**.
+4. `teamlead@` answers Rekha's leave; `manager2@` approves Sara's leave.
+5. `9000000106` requests an advance → `hr@` approves it → `finance@` records the payout.
+6. `payroll@` opens last month's payslips; `owner@` approves this month's payroll.
+7. `owner@`: **Owner dashboard**, **Analytics**, **Audit log**; switch light/dark theme.
+8. `platform@` at `/platform`: reactivate Lakeside, onboard a new hospital.
 
 ## What the demo cannot show
 
-- **WhatsApp**: switched off on the demo (owner, 2026-11-23). No WhatsApp messages, booking or
-  registration; appointment confirmations fall back to SMS, which is only logged.
-- Real **SMS** delivery (codes are shown on screen instead).
-- Claim files are kept on the demo server's temporary disk and disappear on restart.
+- **WhatsApp** (switched off; confirmations fall back to SMS, which is only logged).
+- Real **SMS** delivery: codes are shown on screen instead.
+- Uploaded claim files sit on the server's temporary disk and disappear on restart.
+- Not built yet: recruitment, performance reviews.
+
+## Checks that keep the demo full
+
+- The seed counts records per module and fails below the minimums in
+  `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
+- `npm run demo:check-pages --workspace apps/api -- --slug demo2` signs in as every role and every
+  employee and fails if a page would be empty (175 checks, including 3+ leave requests and 2+
+  advances/loans for every employee).
+- CI job `demo-seed` seeds once for each day of the week.

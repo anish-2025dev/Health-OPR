@@ -648,8 +648,16 @@ try {
   const sl = types.find((t) => t.code === 'SL');
   // Near the end of the year, upcoming leave falls in January, when casual leave has not accrued
   // yet. Like a real HR team, load next year's opening balances so those requests are possible.
+  // Early in the year (January, February) casual leave has barely accrued either, so the same
+  // carried-forward opening balance is loaded for the current year.
   const thisYear = Number(today.slice(0, 4));
-  if (Number(addDays(today, 40).slice(0, 4)) > thisYear) {
+  const openingYear =
+    Number(addDays(today, 40).slice(0, 4)) > thisYear
+      ? thisYear + 1
+      : Number(today.slice(5, 7)) <= 2
+        ? thisYear
+        : null;
+  if (openingYear) {
     for (const [name] of people) {
       for (const [type, days] of [
         [cl, 4],
@@ -658,10 +666,10 @@ try {
         await call('POST', '/leave/adjustments', {
           employeeId: emp[name].id,
           leaveTypeId: type.id,
-          year: thisYear + 1,
+          year: openingYear,
           days,
           kind: 'opening',
-          reason: 'Opening balance for next year (loaded in advance)',
+          reason: 'Opening balance carried forward (loaded in advance)',
         });
     }
   }

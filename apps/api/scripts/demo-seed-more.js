@@ -31,14 +31,14 @@ export const DEMO_MINIMUMS = {
   data_principal_requests: 3,
   attendance_days: 200,
   attendance_regularizations: 3,
-  leave_requests: 5,
+  leave_requests: 48, // at least 3 for each of the 16 employees
   leave_balance_adjustments: 2,
   payroll_runs: 2,
   payroll_items: 15,
   payroll_adjustments: 2,
   tasks: 8,
   task_comments: 3,
-  employee_claims: 4,
+  employee_claims: 36, // an advance and a loan for each employee, plus the scenario ones
   profile_update_requests: 3,
   shift_change_requests: 3,
   employee_messages: 4,
@@ -361,11 +361,21 @@ export async function seedMore(ctx) {
       asEmployee(name, mobile, () =>
         call('POST', '/me/attendance/regularizations', { date: pastWorkday(today, back), ...body }),
       );
-    const a = await ask('Ravi', '9000000102', 2, {
+    // The two that get decided stay in this month: last month's payroll is approved and locked,
+    // so on the first days of a month they are for today instead.
+    const thisMonth = (back) => {
+      const d = pastWorkday(today, back);
+      return d.slice(0, 7) === today.slice(0, 7) ? d : today;
+    };
+    const askDecided = (name, mobile, back, body) =>
+      asEmployee(name, mobile, () =>
+        call('POST', '/me/attendance/regularizations', { date: thisMonth(back), ...body }),
+      );
+    const a = await askDecided('Ravi', '9000000102', 2, {
       checkOut: '18:15',
       reason: 'Forgot to check out after the evening shift',
     });
-    const b = await ask('Kiran', '9000000107', 3, {
+    const b = await askDecided('Kiran', '9000000107', 3, {
       checkIn: '09:00',
       reason: 'Phone battery died at the door; signed the register',
     });
@@ -772,6 +782,234 @@ export async function seedMore(ctx) {
           }),
         ),
       );
+    }
+  });
+
+  // ---------------------------------------------------------------- leave history for everyone
+  // Every one of the 16 employees gets at least 3 leave requests: one taken in the past (approved),
+  // one waiting for a decision, one rejected, and every third person also one they cancelled.
+  // Decided by the reporting manager (or team leader); people with no manager by HR.
+  const ALL_EMPLOYEES = [
+    // [name, mobile, who decides their leave]
+    ['Meena Demo', '9000000101', 'hr'],
+    ['Vikram Demo', '9000000109', 'hr'],
+    ['Kavya Demo', '9000000105', 'hr'],
+    ['Arjun Demo', '9000000112', 'hr2'],
+    ['Nisha Demo', '9000000110', 'manager2'],
+    ['Pooja Demo', '9000000111', 'manager2'],
+    ['Ravi Demo', '9000000102', 'manager2'],
+    ['Sara Demo', '9000000103', 'manager2'],
+    ['Divya Demo', '9000000108', 'manager2'],
+    ['Imran Demo', '9000000104', 'manager'],
+    ['Leela Demo', '9000000106', 'manager'],
+    ['Kiran Demo', '9000000107', 'manager'],
+    ['Farhan Demo', '9000000113', 'manager'],
+    ['Anita Demo', '9000000114', 'teamlead2'],
+    ['Suresh Demo', '9000000115', 'manager2'],
+    ['Rekha Demo', '9000000116', 'teamlead'],
+  ];
+  // Employees with a staff login (managers, doctors, nurses, team leaders) use it for "My ...".
+  const STAFF_OF = {
+    Meena: 'manager',
+    Vikram: 'manager2',
+    Kavya: 'doctor',
+    Arjun: 'doctor2',
+    Nisha: 'nurse',
+    Pooja: 'nurse2',
+    Suresh: 'teamlead',
+    Farhan: 'teamlead2',
+  };
+  const asAnyEmployee = async (name, mobile, fn) => {
+    const key = STAFF_OF[name.split(' ')[0]];
+    return key ? as(key, fn) : asUser(await employeeToken(mobile), fn);
+  };
+
+  await section('leave history for everyone', async () => {
+    const PAST_REASONS = [
+      'Family function',
+      'Child’s school annual day',
+      'Fever, rested at home',
+      'House shifting',
+      'Festival at home town',
+      'Personal work',
+    ];
+    const FUTURE_REASONS = [
+      'Cousin’s wedding',
+      'Dental procedure',
+      'Visiting parents',
+      'Passport appointment',
+      'Child’s exam week',
+      'Short trip with family',
+    ];
+    const REJECT_COMMENTS = [
+      'Two others from the team are already on leave that week.',
+      'Audit week: please choose dates after the 15th.',
+      'Short-staffed during the health camp; please move by a week.',
+    ];
+    // Casual leave first; if its balance has run out, sick leave (granted for the year up front).
+    const apply = (name, mobile, start, days, reason) =>
+      asAnyEmployee(name, mobile, async () => {
+        const body = (type) => ({
+          leaveTypeId: leaveTypes[type].id,
+          startDate: start,
+          endDate: workday(addDays(start, days - 1)),
+          reason,
+        });
+        try {
+          return await call('POST', '/me/leave/requests', body('CL'));
+        } catch (err) {
+          if (!String(err.message).includes('INSUFFICIENT_BALANCE')) throw err;
+          return call('POST', '/me/leave/requests', body('SL'));
+        }
+      });
+    for (const [i, [name, mobile, decider]] of ALL_EMPLOYEES.entries()) {
+      const each = async (label, fn) => {
+        try {
+          await fn();
+        } catch (err) {
+          warnings.push(`leave history ${name} ${label}: ${err.message}`);
+        }
+      };
+      // 1. Taken 10–13 weeks ago (before last month's payroll, so approved pay never changes).
+      await each('past approved', async () => {
+        const r = await apply(
+          name,
+          mobile,
+          pastWorkday(today, 70 + i * 2),
+          1 + (i % 2),
+          PAST_REASONS[i % PAST_REASONS.length],
+        );
+        await as(decider, () =>
+          call('POST', `/leave/requests/${r.id}/approve`, { comment: 'Approved. Enjoy.' }),
+        );
+      });
+      // 2. Waiting for a decision (fills every manager's, team leader's and HR's inbox).
+      await each('pending', () =>
+        apply(
+          name,
+          mobile,
+          workday(addDays(today, 21 + i)),
+          1,
+          FUTURE_REASONS[i % FUTURE_REASONS.length],
+        ),
+      );
+      // 3. Rejected, with the reason the employee sees.
+      await each('rejected', async () => {
+        const r = await apply(
+          name,
+          mobile,
+          workday(addDays(today, 40 + i)),
+          2,
+          FUTURE_REASONS[(i + 3) % FUTURE_REASONS.length],
+        );
+        await as(decider, () =>
+          call('POST', `/leave/requests/${r.id}/reject`, {
+            comment: REJECT_COMMENTS[i % REJECT_COMMENTS.length],
+          }),
+        );
+      });
+      // 4. Every third person also withdrew a request themselves.
+      if (i % 3 === 0)
+        await each('cancelled', async () => {
+          const r = await apply(name, mobile, workday(addDays(today, 60 + i)), 1, 'Plans changed');
+          await asAnyEmployee(name, mobile, () =>
+            call('POST', `/me/leave/requests/${r.id}/cancel`, {}),
+          );
+        });
+    }
+  });
+
+  // ---------------------------------------------------------------- an advance and a loan each
+  // Every employee has one salary advance and one loan, rotating through the whole life cycle so
+  // HR and Finance always have work waiting: pending (HR to decide), approved and waiting for the
+  // payout (Finance), paid with instalments recovered, and rejected.
+  await section('advances and loans for everyone', async () => {
+    const STATES = ['pending', 'awaiting_payout', 'paid', 'rejected'];
+    const submit = (name, mobile, body) =>
+      asAnyEmployee(name, mobile, () => call('POST', '/me/claims', body));
+    const drive = async (claim, state, months, amount, i) => {
+      if (state === 'pending') return;
+      if (state === 'rejected') {
+        await as('hr2', () =>
+          call('POST', `/hr/claims/${claim.id}/decide`, {
+            status: 'rejected',
+            decisionComment:
+              i % 2
+                ? 'An earlier advance is still being recovered; please apply after it closes.'
+                : 'Amount is above what your salary can repay in this period.',
+          }),
+        );
+        return;
+      }
+      await as('hr', () =>
+        call('POST', `/hr/claims/${claim.id}/decide`, {
+          status: 'approved',
+          approvedAmount: amount,
+          approvedMonths: months,
+          decisionComment: `Approved; recovered over ${months} salaries.`,
+        }),
+      );
+      const finance = i % 2 ? 'finance2' : 'finance';
+      if (state === 'awaiting_payout') {
+        // Half of them have an expected payment date; the other half wait for Finance to set one.
+        if (i % 2)
+          await as(finance, () =>
+            call('POST', `/hr/claims/${claim.id}/payout`, {
+              expectedPaymentDate: workday(addDays(today, 2 + (i % 5))),
+            }),
+          );
+        return;
+      }
+      await as(finance, () =>
+        call('POST', `/hr/claims/${claim.id}/payout`, {
+          paidOn: pastWorkday(today, 35 + i),
+          reference: `NEFT-DEMO-${String(100 + i).padStart(4, '0')}`,
+        }),
+      );
+      const instalment = (BigInt(amount) / BigInt(months)).toString();
+      await as('hr', () => call('POST', `/hr/claims/${claim.id}/repay`, { amount: instalment }));
+    };
+    const ADVANCE_PURPOSES = [
+      'Child’s school admission fee',
+      'Medical bills for a parent',
+      'Rent deposit for a new house',
+      'Festival expenses',
+    ];
+    const LOAN_PURPOSES = [
+      'Two-wheeler for the commute',
+      'Home repair',
+      'Sister’s wedding',
+      'Laptop for a nursing course',
+    ];
+    for (const [i, [name, mobile]] of ALL_EMPLOYEES.entries()) {
+      const each = async (label, fn) => {
+        try {
+          await fn();
+        } catch (err) {
+          warnings.push(`claims ${name} ${label}: ${err.message}`);
+        }
+      };
+      // Amounts in paise, within the HR approval limits (advances ₹30,000, loans ₹1,00,000).
+      const advanceAmount = String((5 + (i % 6) * 3) * 100000); // ₹5,000 to ₹20,000
+      const loanAmount = String((20 + (i % 5) * 15) * 100000); // ₹20,000 to ₹80,000
+      await each('advance', async () => {
+        const c = await submit(name, mobile, {
+          claimType: 'salary_advance',
+          requestedAmount: advanceAmount,
+          purpose: ADVANCE_PURPOSES[i % ADVANCE_PURPOSES.length],
+          durationMonths: 2 + (i % 3),
+        });
+        await drive(c, STATES[i % 4], 2 + (i % 3), advanceAmount, i);
+      });
+      await each('loan', async () => {
+        const c = await submit(name, mobile, {
+          claimType: 'loan',
+          requestedAmount: loanAmount,
+          purpose: LOAN_PURPOSES[i % LOAN_PURPOSES.length],
+          durationMonths: 6 + (i % 3) * 3,
+        });
+        await drive(c, STATES[(i + 2) % 4], 6 + (i % 3) * 3, loanAmount, i);
+      });
     }
   });
 

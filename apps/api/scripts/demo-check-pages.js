@@ -245,16 +245,29 @@ try {
     ['Rekha', '9000000116'],
   ]) {
     const t = await employee(mobile);
-    await page(name, t, 'My leave', '/me/leave/requests');
+    await page(name, t, 'My leave', '/me/leave/requests', 3);
     await page(name, t, 'My leave balances', '/me/leave/balances');
     await page(name, t, 'My attendance', `/me/attendance?month=${prevMonth}`);
     await page(name, t, 'My corrections', '/me/attendance/regularizations');
-    await page(name, t, 'My claims and advances', '/me/claims');
+    await page(name, t, 'My claims and advances', '/me/claims', 2);
     await page(name, t, 'My tasks', '/me/tasks');
     await page(name, t, 'My payslips', '/me/payslips');
     await page(name, t, 'My messages', '/me/messages');
     await page(name, t, 'My shift requests', '/me/shift-requests');
     await page(name, t, 'My profile requests', '/me/profile-requests');
+  }
+  // Employees with a staff login (managers, doctors, nurses) have their own leave and advances too.
+  for (const [name, key] of [
+    ['Meena', 'manager'],
+    ['Vikram', 'manager2'],
+    ['Kavya', 'doctor'],
+    ['Arjun', 'doctor2'],
+    ['Nisha', 'nurse'],
+    ['Pooja', 'nurse2'],
+  ]) {
+    const t = await staff(key);
+    await page(name, t, 'My leave', '/me/leave/requests', 3);
+    await page(name, t, 'My claims and advances', '/me/claims', 2);
   }
 } finally {
   server.close();

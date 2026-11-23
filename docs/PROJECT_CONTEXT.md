@@ -20,6 +20,16 @@
 > API, the staff app (`/`), the platform console (`/platform`) and the patient site (`/patient/`),
 > reading its own address from `RENDER_EXTERNAL_URL` (`DEMO_SERVE_WEB=true`). Re-created services
 > got a new suffix and the hardcoded `/api` forwarding broke every sign-in; this removes it.
+>
+> 2026-11-23 (owner request): every one of the 16 demo employees has **3+ leave requests** (approved
+> in the past, pending, rejected, some cancelled; decided by their own manager/team leader, else HR)
+> and **one salary advance and one loan** rotating through pending / awaiting payout / paid with an
+> instalment recovered / rejected. Minimums raised (48 leave, 36 claims); `demo:check-pages` checks
+> 3+ leave and 2+ claims per employee (175 checks). The seed also no longer fails in January–February
+> (current-year opening balances) or on the 1st–2nd of a month (decided attendance corrections stay
+> out of last month's locked payroll). The demo database moved to a new Neon project
+> `healthos-demo2` (Singapore); the old Neon projects had been deleted. `DEMO.md` rewritten by role and
+> scenario.
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
