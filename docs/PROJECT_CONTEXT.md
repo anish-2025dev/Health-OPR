@@ -9,6 +9,12 @@
 > records the revert with `git merge -s ours` and now includes PR #31 (brand rename). The demo seed
 > no longer fails on Fridays, creates the platform logins first, and the nightly reset re-seeds a
 > seed that did not finish (this was the cause of the platform-console 401).
+>
+> 2026-11-23 (later): the demo seed covers every implemented scenario (`scripts/demo-seed-more.js`:
+> 5 hospitals in the platform console, 4 doctors, 17 patients, 16 employees, today's queue in every
+> state, tasks, claims, corrections, profile/shift requests, payroll awaiting approval, privacy
+> requests). It prints a per-module count and exits non-zero below the minimums; CI job
+> `demo-seed` runs it for all 7 weekdays with no API keys. Logins and contents: `DEMO.md`.
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
