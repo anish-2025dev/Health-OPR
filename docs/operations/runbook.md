@@ -1,5 +1,8 @@
 # Operations runbook
 
+Releases, rollback and restore: [`release-process.md`](release-process.md). Staging server:
+[`../deployment/staging.md`](../deployment/staging.md).
+
 How to run HealthOS day to day once it is deployed ([deployment guide](../deployment/render-neon.md)).
 
 ## Monitoring
@@ -92,6 +95,19 @@ store dumps in the repository or on personal laptops.
 | WhatsApp messages get no reply                   | Meta app → Webhooks shows failures? API logs "INVALID_SIGNATURE" means a wrong `WHATSAPP_APP_SECRET`. Is the hospital's Phone number ID saved in **WhatsApp & SMS**? | Correct the setting. Missed messages are retried every minute once processing works |
 | "Mark attendance" fails for everyone at a branch | Branch location and radius (Branches page); indoor GPS accuracy                                                                                                      | Correct the location or raise the radius (for example to 30–50 m)                   |
 | Deploy failed during build (migration)           | Render deploy logs show the migration error                                                                                                                          | Fix the migration and push again. The previous version is still serving             |
+
+**Oracle VMs (staging and production): alerts from the health check or the Monitor workflow**
+
+| Alert says                                | First checks (on the server, in `/opt/healthos/deploy/oracle`)                        | Fix                                                                                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| site not answering / container unhealthy  | `cat state/health.txt`, `docker compose ps`, `docker compose logs --tail 100 api`     | `docker compose up -d`; if a deploy just happened: `sudo scripts/rollback.sh`                                                          |
+| certificate expires soon / no certificate | `docker compose logs web` (Let's Encrypt errors); do both DNS names still point here? | Fix DNS, then `docker compose restart web`                                                                                             |
+| disk below the limit                      | `df -h /`, `docker system df`, `du -sh /var/backups/healthos`                         | `docker image prune -a` (keeps the running release), lower `BACKUP_KEEP_LOCAL_DAYS`                                                    |
+| newest backup too old / backup job FAILED | `journalctl -u healthos-backup --since yesterday`                                     | Fix the cause (disk, bucket keys), then `sudo scripts/backup.sh`                                                                       |
+| restore drill FAILED                      | `tail BACKUP_DIR/restore-drill.log`, `journalctl -u healthos-restore-drill`           | Treat backups as broken until a drill passes again: take a fresh backup and drill it                                                   |
+| deploy FAILED and changed the database    | `state/releases.log`, the workflow run's log                                          | Fix forward with a new release; or `sudo scripts/rollback.sh --with-database-restore` (owner decision: loses changes since the deploy) |
+
+Details of every script: `docs/operations/release-process.md`.
 
 **Suspected data exposure or security incident:**
 

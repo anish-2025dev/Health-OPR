@@ -1,0 +1,9 @@
+[Unit]
+Description=HealthOS staging reset (fresh fictional data; staging server only)
+Requires=docker.service
+After=docker.service
+OnFailure=healthos-alert@%n.service
+
+[Service]
+Type=oneshot
+ExecStart=@DEPLOY_DIR@/scripts/reset-staging.sh --yes

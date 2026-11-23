@@ -8,8 +8,10 @@ RUN npm ci --workspace apps/web --include-workspace-root=false
 COPY apps/web ./apps/web
 # Public values only (they are baked into the browser bundle). Never pass secrets here.
 ARG VITE_PATIENT_SITE_URL
+ARG VITE_ENV_LABEL=
 ENV VITE_API_BASE_URL=/api/v1 \
-    VITE_PATIENT_SITE_URL=${VITE_PATIENT_SITE_URL}
+    VITE_PATIENT_SITE_URL=${VITE_PATIENT_SITE_URL} \
+    VITE_ENV_LABEL=${VITE_ENV_LABEL}
 RUN npm run build --workspace apps/web \
  && npm run build:patient --workspace apps/web
 

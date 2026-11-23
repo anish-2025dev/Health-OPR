@@ -2,6 +2,7 @@
 Description=HealthOS database backup
 Requires=docker.service
 After=docker.service
+OnFailure=healthos-alert@%n.service
 
 [Service]
 Type=oneshot

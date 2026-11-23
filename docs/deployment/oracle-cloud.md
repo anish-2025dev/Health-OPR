@@ -83,7 +83,8 @@ cd /opt/healthos/deploy/oracle
 ## 5. Settings
 
 ```bash
-scripts/init-env.sh          # creates .env (mode 600) with fresh random secrets
+scripts/init-env.sh production   # creates .env (mode 600) with fresh random secrets
+                                 # (the staging VM uses "staging": docs/deployment/staging.md)
 nano .env                    # set APP_DOMAIN, PATIENT_DOMAIN, ACME_EMAIL, providers (see below)
 sudo scripts/make-db-certs.sh   # private CA + database certificate in secrets/ (not in git)
 ```
@@ -159,26 +160,41 @@ database (disaster recovery only, with the owner's approval): stop the API
 (`docker compose stop api web`), restore with `pg_restore --clean --if-exists` into the live
 database, then start again.
 
-## 8. Updating to a new version of `main`
+## 8. Updating to a new version
+
+Production is updated with a **release tag** from GitHub Actions → **Deploy to production** (see
+`docs/operations/release-process.md`; set-up in `docs/deployment/staging.md`). The same can be done
+by hand on the server:
 
 ```bash
-sudo /opt/healthos/deploy/oracle/scripts/update.sh
+sudo /opt/healthos/deploy/oracle/scripts/update.sh --ref v2026.12.01
 ```
 
-It takes a backup, pulls `main`, rebuilds, lets `migrate` apply any new migrations before the API
-starts, and restarts. Migrations run only from the `migrate` service, once per deploy.
+`update.sh` takes a backup, checks out exactly that release (production refuses anything not on
+`main`), builds images tagged with its commit, lets `migrate` apply new migrations before the API
+starts, and waits until both sites are healthy through HTTPS. If they are not, it rolls back to the
+previous release by itself, unless the release changed the database (then it alerts and a person
+decides: `scripts/rollback.sh`). Releases are listed in `state/releases.log`.
 
 ## 9. Monitoring
 
-- Readiness: `https://app.<your-domain>/api/v1/health/ready` (database, Redis, background jobs).
-  Point a free uptime monitor at it.
+- `scripts/install-timers.sh` also installs a **health check every 15 minutes**
+  (`scripts/health-check.sh`): both sites through HTTPS, every container healthy, certificates valid
+  for more than 14 days, free disk space, the newest backup younger than 26 hours, the last restore
+  drill passed. It alerts once when a problem starts and once when it is over. A failed backup,
+  restore drill or staging reset alerts at once.
+- Alerts go to **Telegram** when `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` are set in `.env`.
+- From outside, the GitHub **Monitor** workflow checks production and staging every 30 minutes and
+  opens a GitHub issue (emailed to you) while one is down.
+- Readiness by hand: `https://app.<your-domain>/api/v1/health/ready`. Last check result on the server:
+  `cat /opt/healthos/deploy/oracle/state/health.txt`.
 - Logs: `docker compose logs -f api` (rotated, 5 × 10 MB per service). Background jobs that fail
   three times in a row log `alert: "background_job_failing"` (see the runbook).
-- Disk: `df -h /` and `docker system df` monthly.
 
 ## 10. Go-live checklist (owner actions, in order)
 
-1. Steps 1–7 done, the first restore drill PASSED and recorded.
+1. Steps 1–7 done, the first restore drill PASSED and recorded. The staging server is running
+   (`docs/deployment/staging.md`) and the release has passed there.
 2. Providers live: MSG91 DLT templates, WhatsApp authentication template, claim-file bucket.
 3. Shut down the temporary Render services and the Neon database (no data is carried over).
 4. Delete the obsolete `demo` branch and its Render services.

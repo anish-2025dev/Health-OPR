@@ -329,6 +329,11 @@ operations (monitoring, backups, incidents, adding a hospital) are in
 
 ---
 
+Staging and releases: every change merged into `qa` is deployed to a separate **staging** server
+automatically; production is deployed by hand from a release tag. See
+[docs/deployment/staging.md](docs/deployment/staging.md) and
+[docs/operations/release-process.md](docs/operations/release-process.md).
+
 ## More documentation
 
 | Topic                                    | Document                                                                                             |
