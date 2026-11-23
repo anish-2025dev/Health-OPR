@@ -1,0 +1,40 @@
+import { E2E, STAFF, demoCode, employeeLogin, expect, test } from '../support/fixtures.js';
+
+// Attendance (owner decision): the phone must be inside the branch radius AND the employee must enter
+// the code sent to their own mobile. Browser geolocation is simulated; the branch point is fictional.
+
+test('outside the branch radius, attendance is refused and no code is sent', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  // About 2 km north of the branch.
+  await context.setGeolocation({
+    latitude: E2E.branchLocation.latitude + 0.018,
+    longitude: E2E.branchLocation.longitude,
+    accuracy: 10,
+  });
+  await employeeLogin(page, E2E.employeeMobile);
+  await page.goto(`${STAFF}/my-attendance`);
+  await page.getByRole('button', { name: 'Check in' }).click();
+  await expect(
+    page.getByText('You are not at your branch. Attendance can only be marked at the clinic.'),
+  ).toBeVisible();
+  await expect(page.getByLabel('6-digit code')).toHaveCount(0);
+});
+
+test('inside the branch radius, the employee checks in with the code', async ({
+  page,
+  context,
+  a11y,
+}) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ ...E2E.branchLocation, accuracy: 10 });
+  await employeeLogin(page, E2E.employeeMobile);
+  await page.goto(`${STAFF}/my-attendance`);
+  await a11y('my attendance');
+  await page.getByRole('button', { name: 'Check in' }).click();
+  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByRole('button', { name: 'Confirm check in' }).click();
+  await expect(page.getByText(/Checked in at \d{2}:\d{2}/)).toBeVisible();
+});

@@ -1,0 +1,169 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/my-tasks",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+        "email": null,
+        "fullName": "Esha Employee",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "employee",
+          "branchId": null,
+          "label": "Employee"
+        }
+      ],
+      "permissions": ["holidays.read"],
+      "branchIds": null,
+      "employee": {
+        "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+        "employeeNumber": "EMP-0002",
+        "fullName": "Esha Employee",
+        "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+        "departmentId": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+        "status": "active",
+        "isManager": false
+      },
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /me/messages": {
+      "unread": 2,
+      "data": [
+        {
+          "id": "1680bddf-90c6-43fd-b8cf-dd52ba43ae4d",
+          "category": "payroll",
+          "title": "Your payslip for October 2026 is ready",
+          "body": "Open My payslips to view or download it. Contact HR if anything looks wrong.",
+          "sender": "Payroll",
+          "priority": "normal",
+          "createdAt": "2026-11-23T17:02:59.299Z",
+          "readAt": null
+        },
+        {
+          "id": "839eba21-a83b-4e82-adcd-092319d56ef9",
+          "category": "payroll",
+          "title": "Fire drill on Friday",
+          "body": "Please gather at the assembly point at 11:00.",
+          "sender": "Harish HR",
+          "priority": "important",
+          "createdAt": "2026-11-23T17:02:29.410Z",
+          "readAt": "2026-11-23T17:02:31.770Z"
+        },
+        {
+          "id": "4830ce15-a29a-4638-a177-f467c98068de",
+          "category": "general",
+          "title": "Task approved: Update the patient leaflet stock",
+          "body": "Your task was reviewed and approved.",
+          "sender": "Tasks",
+          "priority": "normal",
+          "createdAt": "2026-11-23T17:02:27.167Z",
+          "readAt": null
+        }
+      ]
+    },
+    "GET /me/tasks": {
+      "summary": {
+        "total": 1,
+        "pending": 0,
+        "inProgress": 0,
+        "onHold": 0,
+        "completed": 1,
+        "inReview": 0,
+        "cancelled": 0,
+        "overdue": 0,
+        "byPriority": {
+          "low": 0,
+          "medium": 1,
+          "high": 0,
+          "critical": 0
+        }
+      },
+      "data": [
+        {
+          "id": "949f9ecc-75d1-4896-b57d-fc1cd0bde621",
+          "title": "Update the patient leaflet stock",
+          "description": "Count leaflets and reorder.",
+          "priority": "medium",
+          "status": "completed",
+          "startDate": null,
+          "deadline": null,
+          "isOverdue": false,
+          "completedAt": "2026-11-23T17:02:27.167Z",
+          "completionNotes": "Counted 40; reordered 200.",
+          "requiresReview": true,
+          "review": {
+            "comment": null,
+            "reviewedAt": "2026-11-23T17:02:27.167Z"
+          },
+          "assignedTo": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002"
+          },
+          "assignedBy": {
+            "id": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+            "fullName": "Mohan Manager"
+          },
+          "department": {
+            "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+            "name": "Front Office"
+          },
+          "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+          "createdAt": "2026-11-23T17:02:22.900Z",
+          "updatedAt": "2026-11-23T17:02:27.167Z"
+        }
+      ]
+    }
+  }
+}

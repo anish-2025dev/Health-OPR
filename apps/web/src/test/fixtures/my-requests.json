@@ -1,0 +1,195 @@
+{
+  "recordedAt": "2026-11-23T17:33:05.419Z",
+  "path": "/my-requests",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+        "email": null,
+        "fullName": "Esha Employee",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "employee",
+          "branchId": null,
+          "label": "Employee"
+        }
+      ],
+      "permissions": ["holidays.read"],
+      "branchIds": null,
+      "employee": {
+        "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+        "employeeNumber": "EMP-0002",
+        "fullName": "Esha Employee",
+        "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+        "departmentId": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+        "status": "active",
+        "isManager": false
+      },
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /me/shift-requests": {
+      "data": [
+        {
+          "id": "6cc4f305-deb0-4919-8538-6c16b4b46c6c",
+          "requestType": "temporary",
+          "currentShift": {
+            "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+            "name": "General"
+          },
+          "requestedShift": {
+            "id": "b836bc1e-bffa-43ae-b408-86d7f34ba93b",
+            "name": "Evening"
+          },
+          "swapWithEmployee": null,
+          "effectiveFrom": "2026-12-01",
+          "effectiveTo": "2026-12-05",
+          "reason": "Evening class this week (test data)",
+          "status": "pending",
+          "employee": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002",
+            "department": "Front Office",
+            "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109"
+          },
+          "decidedBy": null,
+          "decidedAt": null,
+          "decisionComment": null,
+          "createdAt": "2026-11-23T17:32:58.177Z",
+          "updatedAt": "2026-11-23T17:32:58.177Z"
+        }
+      ]
+    },
+    "GET /me/shift-requests/current": {
+      "employeeId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+      "fullName": "Esha Employee",
+      "weeklyOffDays": [0],
+      "currentShift": {
+        "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+        "name": "General",
+        "startTime": "09:00:00",
+        "endTime": "18:00:00",
+        "breakMinutes": 60
+      },
+      "recentShiftHistory": []
+    },
+    "GET /me/device": {
+      "registeredDevice": {
+        "id": "cd006088-591c-42df-b57e-a018ab859ecf",
+        "deviceLabel": "Chrome on Windows",
+        "registeredAt": "2026-11-23T17:03:00.280Z",
+        "lastSeenAt": "2026-11-23T17:03:00.280Z"
+      }
+    },
+    "GET /me/messages": {
+      "unread": 2,
+      "data": [
+        {
+          "id": "1680bddf-90c6-43fd-b8cf-dd52ba43ae4d",
+          "category": "payroll",
+          "title": "Your payslip for October 2026 is ready",
+          "body": "Open My payslips to view or download it. Contact HR if anything looks wrong.",
+          "sender": "Payroll",
+          "priority": "normal",
+          "createdAt": "2026-11-23T17:02:59.299Z",
+          "readAt": null
+        },
+        {
+          "id": "839eba21-a83b-4e82-adcd-092319d56ef9",
+          "category": "payroll",
+          "title": "Fire drill on Friday",
+          "body": "Please gather at the assembly point at 11:00.",
+          "sender": "Harish HR",
+          "priority": "important",
+          "createdAt": "2026-11-23T17:02:29.410Z",
+          "readAt": "2026-11-23T17:02:31.770Z"
+        },
+        {
+          "id": "4830ce15-a29a-4638-a177-f467c98068de",
+          "category": "general",
+          "title": "Task approved: Update the patient leaflet stock",
+          "body": "Your task was reviewed and approved.",
+          "sender": "Tasks",
+          "priority": "normal",
+          "createdAt": "2026-11-23T17:02:27.167Z",
+          "readAt": null
+        }
+      ]
+    },
+    "GET /me/profile-requests": {
+      "data": [
+        {
+          "id": "12f7fda7-86e3-4f3e-9358-24a818b33c95",
+          "employee": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002",
+            "department": "Front Office",
+            "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109"
+          },
+          "changes": {
+            "emergencyContactName": "Ramesh Test"
+          },
+          "reason": "New emergency contact (test data)",
+          "status": "pending",
+          "decidedBy": null,
+          "decidedAt": null,
+          "decisionComment": null,
+          "appliedChanges": null,
+          "createdAt": "2026-11-23T17:32:58.197Z",
+          "updatedAt": "2026-11-23T17:32:58.197Z"
+        }
+      ]
+    }
+  }
+}

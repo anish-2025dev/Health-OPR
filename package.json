@@ -35,9 +35,12 @@
     "db:make": "npm run db:make --workspace apps/api --",
     "dev:patient": "npm run dev:patient --workspace apps/web",
     "seed:demo": "npm run seed:demo --workspace apps/api --",
-    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js"
+    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js",
+    "qa:check-tests": "node scripts/qa/check-test-lists.js",
+    "qa:a11y-summary": "node scripts/qa/a11y-summary.js"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.63.0",
     "concurrently": "^10.0.7",

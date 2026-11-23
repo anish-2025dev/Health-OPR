@@ -43,3 +43,6 @@ dump.rdb
 # Oracle VM deployment: generated database certificates and backups stay on the server
 deploy/oracle/secrets/
 deploy/oracle/backups/
+
+# E2E seed output (ids of the throwaway database)
+e2e/.state/

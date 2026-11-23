@@ -20,6 +20,11 @@ owner's go-live work (§12, §16).
   blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, nightly
   03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
   `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
+- **Branch `qa` (owner request 2026-11-23):** the QA testing area. Created from `main` (`60e924b`); the
+  automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`) and merged
+  into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
+  only, no application code). **`main-before-qa`** keeps `main` exactly as it was before that merge
+  (`60e924b`), to restore if ever needed. `demo2` is never touched by QA work.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
@@ -99,6 +104,7 @@ in §13 are done and the Oracle deployment (§12) is running.
 | **2026-11-22 P7 decisions:** department managers see only their own department plus their own reports (Q-11); a team is the people under the same manager or team leader (Q-12); task and leave details stay text in the database, only claim/loan evidence is uploaded                                                                                                                                                                                                                                                                                                                                                                              | `auth.departmentScope`, `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`   |
 | **2026-11-21 deployment decision:** `demo` is obsolete and will be deleted after `main` is complete (treat it as non-existent; never merge into it); the current Render deployment of `main` is temporary; the final deployment is Azure or Oracle Cloud (cheaper one) on a **new database**, with no data carried over                                                                                                                                                                                                                                                                                                                              | Owner, conversation 2026-11-21                                           |
 | **2026-11-22 decisions:** no Render: the product will run locally, then deploy to **Oracle Cloud** (chosen later the same day: Always Free VM, database on the same server; no paid service without approval); no staging environment for now; demo clients will **register again** on the real product (no subscription backfill); a new agreement version must be **re-accepted** before the product can be used; a second device is allowed (device registration is information only); max two active employee sessions                                                                                                                           | `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`                           |
+| **2026-11-23 QA pipeline:** repository stays **private**; only free tools (no Snyk; Semgrep instead of CodeQL, which needs paid Code Security on private repos; SonarQube Cloud free plan or a temporary in-CI SonarQube); ACID/concurrency tests in **Vitest on real PostgreSQL** (not pytest); Knex stays the only migration tool (no Flyway/Liquibase, ADR 0005); heavy jobs (k6, ZAP, image scans) kept off the fast per-push path                                                                                                                                                                                                               | `docs/qa/README.md`                                                      |
 
 ## 4. Architecture in one page
 
@@ -495,7 +501,9 @@ Local commands (full guide in `README.md`):
   - `npm run test:integration --workspace apps/api` (needs `make up`; it recreates the
     `healthos_test` database)
 - Browser journeys: `npm run e2e` (Playwright, throwaway `healthos_e2e_test` database).
-- Test counts on 2026-11-22: API unit 202, web 62, API integration 367, E2E 4. Every
+- Test counts on 2026-11-22: API unit 202, web 62, API integration 367, E2E 4 (on branch `qa`
+  from 2026-11-23: 35 E2E journeys with axe accessibility checks; 186 web tests with 82% line
+  coverage from screen tests replaying recorded API responses; `docs/qa/README.md`). Every
   module has a cross-tenant isolation test; `route-authorization.test.js` checks every route's
   permission; `srs-access-hardening.test.js` covers object-level access
   for tasks, claims, shift/profile requests, devices and the owner dashboard.

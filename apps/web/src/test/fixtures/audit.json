@@ -1,0 +1,670 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/audit",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /audit-logs": {
+      "data": [
+        {
+          "id": "70316a48-701f-4ac8-a3a1-fad474e31809",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:22:07.646Z"
+        },
+        {
+          "id": "57b3a9af-fd47-42e0-9dae-e685d589d87e",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:22:07.646Z"
+        },
+        {
+          "id": "b1aa4d49-77a9-4e97-bd6b-bab866b3da20",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:22:07.627Z"
+        },
+        {
+          "id": "42acff7c-28bc-4f1d-bdc7-a77c32d14ffb",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:22:07.601Z"
+        },
+        {
+          "id": "f0dcbf83-1960-44a6-9026-64d1d35e7bbb",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:22:07.567Z"
+        },
+        {
+          "id": "c72eaad2-03fd-43c2-a7b5-049062ac4231",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:21:05.763Z"
+        },
+        {
+          "id": "0d14649a-16d6-4a42-b066-5b49964f42b6",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:21:05.763Z"
+        },
+        {
+          "id": "7eabe9c3-c9f7-40c3-bb31-e664de058c2d",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:21:05.741Z"
+        },
+        {
+          "id": "1c28c748-d6f8-4de8-a724-04e885b8e5c6",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:21:05.712Z"
+        },
+        {
+          "id": "d79a34a1-89d3-48ba-85ba-b09179dea3fe",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:21:05.680Z"
+        },
+        {
+          "id": "371169af-dd76-42d5-a046-1779609421ef",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:59.209Z"
+        },
+        {
+          "id": "2d466ac7-c520-436d-a2ff-d896c24e84ed",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:59.209Z"
+        },
+        {
+          "id": "07244907-31ec-4c29-b816-41a39dc56abe",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:20:59.189Z"
+        },
+        {
+          "id": "30b0546c-72a6-44fc-8929-a650b6c880f1",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:20:59.164Z"
+        },
+        {
+          "id": "797be3a1-69dc-40f1-813a-2f425ae4b0b3",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:20:59.135Z"
+        },
+        {
+          "id": "d9522da6-3c1a-4b84-bf4b-86f9af2bce9c",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:50.621Z"
+        },
+        {
+          "id": "2b8b0495-ab05-4b13-9e9a-a5b69d75fb50",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:50.621Z"
+        },
+        {
+          "id": "39d0a42d-d8d9-4920-871a-b0cac898cc9f",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:20:50.597Z"
+        },
+        {
+          "id": "c636f74d-5e77-4020-8a3b-7d5c057eb1c7",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:20:50.572Z"
+        },
+        {
+          "id": "93d37ce8-1011-4e5c-91f9-ababbb45035b",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:20:50.537Z"
+        },
+        {
+          "id": "bb79330d-f268-4851-8c60-b5ea1a1fda71",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:20:46.219Z"
+        },
+        {
+          "id": "ed62bb8a-7cfd-471e-9194-aac94d1e0d21",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:20:46.196Z"
+        },
+        {
+          "id": "8b04d050-bde1-42df-a17b-f1a69d29c22a",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:20:46.162Z"
+        },
+        {
+          "id": "27e2da32-be8d-4595-a566-0373111e41c7",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:38.904Z"
+        },
+        {
+          "id": "0a2fcca1-7ab3-49fc-8652-b90ab85af853",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:20:38.904Z"
+        },
+        {
+          "id": "dcf87bd6-62e4-4605-9ff6-461f26f4ff5a",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Dr. Asha Doctor",
+          "createdAt": "2026-11-23T17:20:38.877Z"
+        },
+        {
+          "id": "86a87e71-606c-4c93-84bb-0531575bcfb6",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Mohan Manager",
+          "createdAt": "2026-11-23T17:20:38.853Z"
+        },
+        {
+          "id": "5a6bbeb8-7d91-4a2d-af0c-6402d75cf8b7",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:20:38.813Z"
+        },
+        {
+          "id": "5e477873-2aaa-485e-87b4-33f01e33aefd",
+          "action": "auth.password_changed",
+          "entityType": "user",
+          "entityId": "8e8aa9cf-12d5-4bb5-a0d1-bf6cab0fb397",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Nalini Nurse",
+          "createdAt": "2026-11-23T17:03:13.650Z"
+        },
+        {
+          "id": "155641ce-cbdc-4b35-a192-52ecf2272bdc",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "8e8aa9cf-12d5-4bb5-a0d1-bf6cab0fb397",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Nalini Nurse",
+          "createdAt": "2026-11-23T17:03:13.292Z"
+        },
+        {
+          "id": "f9405eac-2cca-4137-b175-9e7eca27b91d",
+          "action": "user.created",
+          "entityType": "user",
+          "entityId": "8e8aa9cf-12d5-4bb5-a0d1-bf6cab0fb397",
+          "reason": null,
+          "metadata": {
+            "roles": [
+              {
+                "role": "nurse",
+                "branchId": null
+              }
+            ],
+            "correlationId": "ebb94b3c-e9d5-4dbb-8001-8b0d54df67fe"
+          },
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:03:12.758Z"
+        },
+        {
+          "id": "86c5c60d-52be-4ced-88c9-31933905416d",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:03:10.899Z"
+        },
+        {
+          "id": "488a2079-abe3-40fd-9e6c-fb99314ecc41",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:03:09.812Z"
+        },
+        {
+          "id": "0fcacd03-5408-41db-b69c-fe8dc34ad56c",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:03:08.822Z"
+        },
+        {
+          "id": "a1f79081-4500-4065-9cf7-5a04b5d5f9f1",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:03:07.842Z"
+        },
+        {
+          "id": "82e4f875-82cd-4389-89f9-7893f1b2cad1",
+          "action": "payroll.payslip_downloaded",
+          "entityType": "payroll_item",
+          "entityId": "dfb7f805-f79a-422e-b65f-8a9f8095040f",
+          "reason": null,
+          "metadata": {
+            "correlationId": "3c9f328b-fdc7-4886-b9a0-f70659a07c65"
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:03:01.666Z"
+        },
+        {
+          "id": "b9983378-96cc-4434-b7f8-e0ba24294457",
+          "action": "auth.employee_login",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:03:00.280Z"
+        },
+        {
+          "id": "9240aca2-3d06-4582-aa62-ff3cb26e13bb",
+          "action": "device.changed",
+          "entityType": "employee",
+          "entityId": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "reason": null,
+          "metadata": {
+            "deviceLabel": "Chrome on Windows"
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:03:00.280Z"
+        },
+        {
+          "id": "23489395-6800-4bf5-8fc7-91ce934d9a75",
+          "action": "auth.session_limit_revoked",
+          "entityType": "user",
+          "entityId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "reason": null,
+          "metadata": {
+            "limit": 2,
+            "revokedSessions": 1
+          },
+          "actorName": "Esha Employee",
+          "createdAt": "2026-11-23T17:03:00.280Z"
+        },
+        {
+          "id": "5a37cae0-5362-4ed1-870b-65c3cb58aa7f",
+          "action": "payroll.run_approved",
+          "entityType": "payroll_run",
+          "entityId": "de5cc505-1223-40ab-9649-6ac83bd0ec7d",
+          "reason": null,
+          "metadata": {
+            "confirm": true,
+            "employees": 2,
+            "correlationId": "53bc7759-64b1-47de-b2cf-de71636bb73a",
+            "loanRepayments": 0
+          },
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:02:59.299Z"
+        },
+        {
+          "id": "1813c515-f122-4fa9-9a34-d1ee62c0b96f",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:02:58.062Z"
+        },
+        {
+          "id": "e0f3e0f5-771a-438c-9f79-b64a0a6e33f6",
+          "action": "payroll.run_calculated",
+          "entityType": "payroll_run",
+          "entityId": "de5cc505-1223-40ab-9649-6ac83bd0ec7d",
+          "reason": null,
+          "metadata": {
+            "warnings": 3,
+            "employees": 2,
+            "correlationId": "162ba9f6-748d-4bf5-ad0b-2256ea91df11"
+          },
+          "actorName": "Pavan Payroll",
+          "createdAt": "2026-11-23T17:02:56.475Z"
+        },
+        {
+          "id": "6cdf422f-deee-4652-acb1-80ce9c07b048",
+          "action": "payroll.run_created",
+          "entityType": "payroll_run",
+          "entityId": "de5cc505-1223-40ab-9649-6ac83bd0ec7d",
+          "reason": null,
+          "metadata": {
+            "month": "2026-10",
+            "branchId": null,
+            "correlationId": "9f3cfb77-6249-42c8-9ef2-838344f4e961"
+          },
+          "actorName": "Pavan Payroll",
+          "createdAt": "2026-11-23T17:02:56.377Z"
+        },
+        {
+          "id": "cf2cc37f-c81c-41ae-9d95-8bbe89006803",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "f4aa1c15-481b-44c0-8493-f0abcd152799",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Pavan Payroll",
+          "createdAt": "2026-11-23T17:02:55.841Z"
+        },
+        {
+          "id": "8d3ea780-e519-4d14-9e2a-9a81ab66367a",
+          "action": "patient.contact_authorized",
+          "entityType": "contact_patient_link",
+          "entityId": "5974c4eb-017e-499d-a9e9-19ffff50ff77",
+          "reason": null,
+          "metadata": {
+            "patientId": "bcd46a29-cd6b-423e-8f4d-3a403177e04f",
+            "correlationId": "37a40326-2f5b-46b4-92cf-5e51edda8c9f"
+          },
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:02:51.999Z"
+        },
+        {
+          "id": "37973a80-d14f-420f-bb8e-445e32833407",
+          "action": "auth.login",
+          "entityType": "user",
+          "entityId": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "reason": null,
+          "metadata": {},
+          "actorName": "Olivia Owner",
+          "createdAt": "2026-11-23T17:02:50.982Z"
+        },
+        {
+          "id": "9d2f8046-970a-49d7-8fcd-9c1427884be7",
+          "action": "appointment.cancelled",
+          "entityType": "appointment",
+          "entityId": "a45da233-6c74-4365-839c-020b0f4a66ec",
+          "reason": "Cancelled by patient online",
+          "metadata": {},
+          "actorName": null,
+          "createdAt": "2026-11-23T17:02:50.299Z"
+        },
+        {
+          "id": "05f722d6-f85e-46e6-8f9a-7bfc2efd6e29",
+          "action": "appointment.booked",
+          "entityType": "appointment",
+          "entityId": "a45da233-6c74-4365-839c-020b0f4a66ec",
+          "reason": null,
+          "metadata": {
+            "channel": "portal"
+          },
+          "actorName": null,
+          "createdAt": "2026-11-23T17:02:50.200Z"
+        },
+        {
+          "id": "b108022c-bdbe-45d2-a04f-39c3caead32d",
+          "action": "patient.registered",
+          "entityType": "patient",
+          "entityId": "bcd46a29-cd6b-423e-8f4d-3a403177e04f",
+          "reason": null,
+          "metadata": {
+            "channel": "portal",
+            "authorized": false,
+            "relationship": "child"
+          },
+          "actorName": null,
+          "createdAt": "2026-11-23T17:02:46.717Z"
+        },
+        {
+          "id": "ea86f679-9b03-46b8-a00e-e1644c03b868",
+          "action": "patient.registered",
+          "entityType": "patient",
+          "entityId": "8f194136-4620-4de1-be16-a0c2c2f321f5",
+          "reason": null,
+          "metadata": {
+            "channel": "portal",
+            "authorized": true,
+            "relationship": "self"
+          },
+          "actorName": null,
+          "createdAt": "2026-11-23T17:02:43.212Z"
+        }
+      ],
+      "nextBefore": "2026-11-23T17:02:43.212Z"
+    }
+  }
+}

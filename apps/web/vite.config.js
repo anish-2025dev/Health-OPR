@@ -62,8 +62,10 @@ export default defineConfig(({ mode }) => {
         exclude: ['src/**/*.test.{js,jsx}', 'src/test/**'],
         reporter: ['text-summary', 'json-summary', 'html'],
         reportsDirectory: 'coverage',
-        // Floors a little below the measured level (2026-11-21: lines 32%); raise as tests are added.
-        thresholds: { lines: 29, statements: 29, functions: 22, branches: 23 },
+        // Floors a little below the measured level so coverage cannot quietly drop. QA Q2
+        // (2026-11-23) raised it from about 40% to 80.8% lines with screen tests replaying responses
+        // recorded from the real API (src/test/harness.jsx, src/test/recorder). Raise as tests grow.
+        thresholds: { lines: 78, statements: 76, functions: 70, branches: 66 },
       },
     },
   };

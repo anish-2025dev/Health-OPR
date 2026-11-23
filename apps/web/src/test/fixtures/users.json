@@ -1,0 +1,481 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/users",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /users/roles": {
+      "data": [
+        {
+          "key": "organization_owner",
+          "label": "Organization owner",
+          "permissions": [
+            "organization.manage",
+            "branches.read",
+            "branches.manage",
+            "users.read",
+            "users.manage",
+            "audit.read",
+            "org_structure.manage",
+            "holidays.read",
+            "employees.read",
+            "employees.manage",
+            "attendance.read",
+            "attendance.manage",
+            "leave.read",
+            "leave.manage",
+            "payroll.read",
+            "payroll.manage",
+            "payroll.approve",
+            "payroll.pay",
+            "patients.read",
+            "patients.manage",
+            "privacy.manage",
+            "doctors.manage",
+            "appointments.read",
+            "appointments.manage",
+            "queue.manage",
+            "tasks.read",
+            "tasks.manage",
+            "claims.read",
+            "claims.manage",
+            "claims.audit",
+            "claims.disburse",
+            "shift_requests.read",
+            "shift_requests.manage",
+            "profile_requests.read",
+            "profile_requests.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "organization_admin",
+          "label": "Organization admin",
+          "permissions": [
+            "organization.manage",
+            "branches.read",
+            "branches.manage",
+            "users.read",
+            "users.manage",
+            "audit.read",
+            "org_structure.manage",
+            "holidays.read",
+            "employees.read",
+            "employees.manage",
+            "attendance.read",
+            "attendance.manage",
+            "leave.read",
+            "leave.manage",
+            "payroll.read",
+            "payroll.manage",
+            "payroll.approve",
+            "payroll.pay",
+            "patients.read",
+            "patients.manage",
+            "privacy.manage",
+            "doctors.manage",
+            "appointments.read",
+            "appointments.manage",
+            "queue.manage",
+            "tasks.read",
+            "tasks.manage",
+            "claims.read",
+            "claims.manage",
+            "claims.audit",
+            "claims.disburse",
+            "shift_requests.read",
+            "shift_requests.manage",
+            "profile_requests.read",
+            "profile_requests.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "clinic_manager",
+          "label": "Clinic manager",
+          "permissions": [
+            "branches.read",
+            "users.read",
+            "holidays.read",
+            "employees.read",
+            "attendance.read",
+            "leave.read",
+            "patients.read",
+            "patients.manage",
+            "privacy.manage",
+            "doctors.manage",
+            "appointments.read",
+            "appointments.manage",
+            "queue.manage",
+            "tasks.read",
+            "tasks.manage",
+            "shift_requests.read",
+            "shift_requests.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "hr_manager",
+          "label": "HR manager",
+          "permissions": [
+            "branches.read",
+            "users.read",
+            "holidays.read",
+            "org_structure.manage",
+            "employees.read",
+            "employees.manage",
+            "attendance.read",
+            "attendance.manage",
+            "leave.read",
+            "leave.manage",
+            "tasks.read",
+            "tasks.manage",
+            "claims.read",
+            "claims.manage",
+            "shift_requests.read",
+            "shift_requests.manage",
+            "profile_requests.read",
+            "profile_requests.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "payroll_manager",
+          "label": "Payroll manager",
+          "permissions": [
+            "branches.read",
+            "holidays.read",
+            "employees.read",
+            "attendance.read",
+            "leave.read",
+            "payroll.read",
+            "payroll.manage",
+            "payroll.pay"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "department_manager",
+          "label": "Department manager",
+          "permissions": ["branches.read", "holidays.read"],
+          "assignable": true
+        },
+        {
+          "key": "team_leader",
+          "label": "Team leader",
+          "permissions": ["branches.read", "holidays.read"],
+          "assignable": true
+        },
+        {
+          "key": "receptionist",
+          "label": "Receptionist",
+          "permissions": [
+            "branches.read",
+            "holidays.read",
+            "patients.read",
+            "patients.manage",
+            "appointments.read",
+            "appointments.manage",
+            "queue.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "doctor",
+          "label": "Doctor",
+          "permissions": [
+            "branches.read",
+            "holidays.read",
+            "patients.read",
+            "appointments.read",
+            "queue.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "nurse",
+          "label": "Nurse",
+          "permissions": [
+            "branches.read",
+            "holidays.read",
+            "patients.read",
+            "appointments.read",
+            "queue.manage"
+          ],
+          "assignable": true
+        },
+        {
+          "key": "finance_manager",
+          "label": "Finance",
+          "permissions": ["claims.disburse"],
+          "assignable": true
+        },
+        {
+          "key": "employee",
+          "label": "Employee",
+          "permissions": ["holidays.read"],
+          "assignable": true
+        }
+      ]
+    },
+    "GET /users": {
+      "data": [
+        {
+          "id": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "fullName": "Dr. Asha Doctor",
+          "email": "doctor@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:22:07.627Z",
+          "createdAt": "2026-11-23T17:01:36.734Z",
+          "roles": [
+            {
+              "role": "doctor",
+              "label": "Doctor",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "ca0c4b02-04ea-41e8-89eb-152b5e6be494",
+          "fullName": "Harish HR",
+          "email": "hr@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:36.395Z",
+          "createdAt": "2026-11-23T17:01:36.724Z",
+          "roles": [
+            {
+              "role": "hr_manager",
+              "label": "HR manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "93f4b02a-0efc-4c27-846a-dbfa5c4b0390",
+          "fullName": "Lata Lockout",
+          "email": "lockout@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": null,
+          "createdAt": "2026-11-23T17:01:36.739Z",
+          "roles": [
+            {
+              "role": "receptionist",
+              "label": "Receptionist",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "fullName": "Mohan Manager",
+          "email": "manager@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:22:07.601Z",
+          "createdAt": "2026-11-23T17:01:36.742Z",
+          "roles": [
+            {
+              "role": "department_manager",
+              "label": "Department manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "8e8aa9cf-12d5-4bb5-a0d1-bf6cab0fb397",
+          "fullName": "Nalini Nurse",
+          "email": "nurse@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:03:13.292Z",
+          "createdAt": "2026-11-23T17:03:12.758Z",
+          "roles": [
+            {
+              "role": "nurse",
+              "label": "Nurse",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "fullName": "Olivia Owner",
+          "email": "owner@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:22:07.567Z",
+          "createdAt": "2026-11-23T17:01:36.714Z",
+          "roles": [
+            {
+              "role": "organization_owner",
+              "label": "Organization owner",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "f4aa1c15-481b-44c0-8493-f0abcd152799",
+          "fullName": "Pavan Payroll",
+          "email": "payroll@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:55.841Z",
+          "createdAt": "2026-11-23T17:01:36.737Z",
+          "roles": [
+            {
+              "role": "payroll_manager",
+              "label": "Payroll manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "3c898294-229f-42b8-bd72-85ffd5948496",
+          "fullName": "Rekha Reception",
+          "email": "reception@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:03.787Z",
+          "createdAt": "2026-11-23T17:01:36.731Z",
+          "roles": [
+            {
+              "role": "receptionist",
+              "label": "Receptionist",
+              "branchId": null
+            }
+          ]
+        }
+      ]
+    },
+    "GET /branches": {
+      "data": [
+        {
+          "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+          "name": "Main",
+          "code": "MAIN",
+          "address": null,
+          "timezone": "Asia/Kolkata",
+          "status": "active",
+          "location": {
+            "latitude": 12.9716,
+            "longitude": 77.5946
+          },
+          "geofenceRadiusM": 100,
+          "createdAt": "2026-11-23T17:01:36.714Z"
+        }
+      ]
+    }
+  }
+}
