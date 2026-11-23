@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url';
 import knex from 'knex';
 import knexConfig from '../../knexfile.js';
 import { withSystem } from '../core/db.js';
+import { pauseBackgroundJobs } from '../core/jobs.js';
 
 const RESET_HOUR_IST = 3;
 const IST_OFFSET_MS = 330 * 60 * 1000;
@@ -85,6 +86,9 @@ function runScript(name, env, logger) {
 
 export async function runDemoReset({ db, config, logger, now = new Date() }) {
   if (!config.DEMO_RESET_DAILY) return 'none';
+  // Background jobs (WhatsApp sweep, reminders, ...) are paused from the moment the tables are dropped
+  // until migrations and seeding finish; otherwise they fail with "relation ... does not exist".
+  let resumeJobs = null;
   return db
     .transaction(async (trx) => {
       // Transaction-level lock: released automatically, even if a step fails.
@@ -110,6 +114,7 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       if (action === 'none') return action;
 
       logger.warn({ reason, action }, 'demo reset: recreating the demo database');
+      resumeJobs = pauseBackgroundJobs();
       if (action === 'reset') {
         await trx.raw('DROP SCHEMA public CASCADE');
         await trx.raw('CREATE SCHEMA public');
@@ -129,7 +134,8 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       await runScript('bootstrap.js', process.env, logger);
       logger.warn('demo reset: done, fresh fictional data loaded');
       return action;
-    });
+    })
+    .finally(() => resumeJobs?.());
 }
 
 /** Startup check plus a check every 15 minutes while the server is awake. */
