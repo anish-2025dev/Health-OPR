@@ -95,8 +95,14 @@ export async function seedMore(ctx) {
     tokens[key] ??= await login(key);
     return asUser(tokens[key], fn);
   };
-  // employeeToken caches one session per mobile (sign-in codes have a 30-second cooldown).
-  const asEmployee = async (name, mobile, fn) => asUser(await employeeToken(mobile), fn);
+  // Employees who are also team leaders have a staff login and must use it (mobile sign-in is
+  // refused for them). Everyone else signs in with the mobile; employeeToken caches one session
+  // per mobile because sign-in codes have a 30-second cooldown.
+  const STAFF_LOGIN = { Suresh: 'teamlead', Farhan: 'teamlead2' };
+  const asEmployee = async (name, mobile, fn) => {
+    const key = STAFF_LOGIN[name.split(' ')[0]];
+    return key ? as(key, fn) : asUser(await employeeToken(mobile), fn);
+  };
   const P = patients;
   const E = (name) => emp[name].id;
 
@@ -152,6 +158,35 @@ export async function seedMore(ctx) {
       const board = await call('GET', `/queue?doctorId=${doctors.A.id}&date=${today}`);
       for (const e of (board.entries ?? []).filter((x) => x.status === 'booked').slice(0, 2))
         await call('POST', `/queue/entries/${e.id}/check-in`, {});
+    });
+  });
+
+  // ---------------------------------------------------------------- clinic: the other doctors' queues
+  // Every doctor has a live queue today (walk-ins are allowed even outside booked sessions).
+  await section("other doctors' queues", async () => {
+    await as('reception', async () => {
+      const plan = [
+        // Patients with no booking with that doctor today (one active visit per doctor per day).
+        [doctors.B, ['Zoya Demo', 'Aarav Demo', 'Meenal Demo', 'Arun Demo'], ['complete', 'start']],
+        [doctors.C, ['Priya Demo', 'Fatima Demo', 'Harish Demo'], ['complete', 'call']],
+        [doctors.D, ['Gopal Demo', 'Neha Demo', 'Rohit Demo'], ['start']],
+      ];
+      for (const [doctor, people, moves] of plan) {
+        const entries = [];
+        for (const patient of people)
+          entries.push(
+            await call('POST', '/queue/walk-ins', { patientId: P[patient], doctorId: doctor.id }),
+          );
+        for (const [i, move] of moves.entries()) {
+          const steps = {
+            complete: ['call', 'start', 'complete'],
+            start: ['call', 'start'],
+            call: ['call'],
+          };
+          for (const action of steps[move])
+            await call('POST', `/queue/entries/${entries[i].id}/${action}`, {});
+        }
+      }
     });
   });
 
@@ -272,6 +307,33 @@ export async function seedMore(ctx) {
       }),
     );
     await as('manager2', () => call('POST', `/leave/requests/${divya.id}/approve`, {}));
+    // One withdrawn by the employee, one where the manager asked a question first.
+    const kiran = await leaveFor('Kiran', '9000000107', 'CL', addDays(today, 18), 1, 'Bank work');
+    await asEmployee('Kiran', '9000000107', () =>
+      call('POST', `/me/leave/requests/${kiran.id}/cancel`, {}),
+    );
+    const rekha = await leaveFor(
+      'Rekha',
+      '9000000116',
+      'SL',
+      addDays(today, 6),
+      2,
+      'Minor surgery',
+    );
+    await as('teamlead', () =>
+      call('POST', `/leave/requests/${rekha.id}/request-info`, {
+        question: 'Please share the surgery date confirmation from the hospital.',
+      }),
+    );
+    // Anita's request waits for her team leader (Farhan).
+    await leaveFor(
+      'Anita',
+      '9000000114',
+      'CL',
+      addDays(today, 11),
+      1,
+      'Notice-period handover trip',
+    );
     // Opening balances carried over from last year, and one HR correction.
     const year = Number(today.slice(0, 4));
     await as('hr', async () => {
@@ -443,6 +505,59 @@ export async function seedMore(ctx) {
         decisionComment: 'Course is not on this year’s approved training list.',
       });
     });
+    // Finance: the advance is paid out, the insurance claim is scheduled for payment.
+    await as('finance', async () => {
+      await call('POST', `/hr/claims/${advance.id}/payout`, {
+        paidOn: pastWorkday(today, 2),
+        reference: 'NEFT-DEMO-0001',
+      });
+    });
+    // A second salary advance, approved, with the payout scheduled (Finance → Payouts to make).
+    const advance2 = await submit('Divya', '9000000108', {
+      claimType: 'salary_advance',
+      requestedAmount: '1000000',
+      purpose: 'Advance for college fees',
+      durationMonths: 2,
+    });
+    await as('hr', () =>
+      call('POST', `/hr/claims/${advance2.id}/decide`, {
+        status: 'approved',
+        approvedAmount: '1000000',
+        approvedMonths: 2,
+      }),
+    );
+    await as('finance', () =>
+      call('POST', `/hr/claims/${advance2.id}/payout`, {
+        expectedPaymentDate: workday(addDays(today, 3)),
+      }),
+    );
+    // First instalment of the advance recovered.
+    await as('hr', () => call('POST', `/hr/claims/${advance.id}/repay`, { amount: '500000' }));
+    // A second loan, approved and paid, with two instalments recovered.
+    const loan = await submit('Imran', '9000000104', {
+      claimType: 'loan',
+      requestedAmount: '6000000',
+      purpose: 'Home repair after the monsoon',
+      durationMonths: 6,
+    });
+    await as('hr', () =>
+      call('POST', `/hr/claims/${loan.id}/decide`, {
+        status: 'approved',
+        approvedAmount: '6000000',
+        approvedMonths: 6,
+        decisionComment: 'Approved; 6 monthly deductions.',
+      }),
+    );
+    await as('finance2', () =>
+      call('POST', `/hr/claims/${loan.id}/payout`, {
+        paidOn: pastWorkday(today, 20),
+        reference: 'NEFT-DEMO-0002',
+      }),
+    );
+    await as('hr', async () => {
+      await call('POST', `/hr/claims/${loan.id}/repay`, { amount: '1000000' });
+      await call('POST', `/hr/claims/${loan.id}/repay`, { amount: '1000000' });
+    });
   });
 
   // ---------------------------------------------------------------- profile and shift requests
@@ -574,6 +689,109 @@ export async function seedMore(ctx) {
   await section('employee statuses', async () => {
     await as('hr', async () => {
       await call('PATCH', `/hr/employees/${E('Anita Demo')}`, { employmentStatus: 'on_notice' });
+    });
+  });
+
+  // ---------------------------------------------------------------- every employee login has data
+  // Whoever the presenter signs in as, each "my ..." page shows at least one record.
+  await section('employee self-service coverage', async () => {
+    const people = [
+      ['Ravi Demo', '9000000102'],
+      ['Sara Demo', '9000000103'],
+      ['Divya Demo', '9000000108'],
+      ['Imran Demo', '9000000104'],
+      ['Leela Demo', '9000000106'],
+      ['Kiran Demo', '9000000107'],
+      ['Farhan Demo', '9000000113'],
+      ['Anita Demo', '9000000114'],
+      ['Suresh Demo', '9000000115'],
+      ['Rekha Demo', '9000000116'],
+    ];
+    const evening = (await as('hr', () => call('GET', '/shifts'))).data?.find((x) =>
+      x.name.startsWith('Evening'),
+    );
+    for (const [i, [name, mobile]] of people.entries()) {
+      const mine = (path) => asEmployee(name, mobile, () => call('GET', path));
+      const send = (path, body) => asEmployee(name, mobile, () => call('POST', path, body));
+      const count = (r) => (Array.isArray(r) ? r.length : (r?.data?.length ?? 0));
+      // Each item on its own: one refusal (e.g. no balance left) never skips the others.
+      const ensure = async (label, path, create) => {
+        try {
+          if (!count(await mine(path))) await create();
+        } catch (err) {
+          warnings.push(`coverage ${name} ${label}: ${err.message}`);
+        }
+      };
+      // Sick leave in the coming week: granted for the whole year up front, so a date that falls
+      // in January still has balance (casual leave accrues month by month).
+      await ensure('leave', '/me/leave/requests', () =>
+        send('/me/leave/requests', {
+          leaveTypeId: leaveTypes.SL.id,
+          startDate: workday(addDays(today, 3 + (i % 4))),
+          endDate: workday(addDays(today, 3 + (i % 4))),
+          reason: 'Medical appointment',
+        }),
+      );
+      await ensure('correction', '/me/attendance/regularizations', () =>
+        send('/me/attendance/regularizations', {
+          date: pastWorkday(today, 7 + i),
+          checkOut: '18:05',
+          reason: 'Forgot to check out at the end of the shift',
+        }),
+      );
+      await ensure('claim', '/me/claims', () =>
+        send('/me/claims', {
+          claimType: 'insurance',
+          requestedAmount: String(150000 + i * 25000),
+          purpose: 'Out-patient medicine bills (reimbursement)',
+        }),
+      );
+      if (evening)
+        await ensure('shift request', '/me/shift-requests', () =>
+          send('/me/shift-requests', {
+            requestType: 'temporary',
+            requestedShiftId: evening.id,
+            effectiveFrom: workday(addDays(today, 25 + i)),
+            effectiveTo: workday(addDays(today, 26 + i)),
+            reason: 'Family commitment in the mornings that week',
+          }),
+        );
+      await ensure('profile request', '/me/profile-requests', () =>
+        send('/me/profile-requests', {
+          changes: { emergencyContactName: `${name.split(' ')[0]} family contact` },
+          reason: 'Updating my emergency contact',
+        }),
+      );
+      await ensure('task', '/me/tasks', () =>
+        as('hr', () =>
+          call('POST', '/tasks', {
+            title: 'Read and sign the updated infection-control policy',
+            assignedToEmployeeId: E(name),
+            priority: 'medium',
+            deadline: addDays(today, 7),
+          }),
+        ),
+      );
+    }
+  });
+
+  // ---------------------------------------------------------------- holidays (this year and next)
+  // National holidays, so the Holidays page is never empty, even late in December. Added after
+  // attendance and payroll so they never change the seeded pay.
+  await section('holidays', async () => {
+    const year = Number(today.slice(0, 4));
+    await as('hr', async () => {
+      for (const [date, name] of [
+        [`${year}-01-26`, 'Republic Day'],
+        [`${year}-08-15`, 'Independence Day'],
+        [`${year}-10-02`, 'Gandhi Jayanti'],
+        [`${year + 1}-01-26`, 'Republic Day'],
+      ]) {
+        if (date === holiday) continue;
+        await call('POST', '/holidays', { date, name }).catch((err) => {
+          if (!String(err.message).includes('409')) throw err;
+        });
+      }
     });
   });
 

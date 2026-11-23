@@ -146,7 +146,7 @@ jobs:
   # platform-console 401), with no Redis and no SMS/WhatsApp keys, exactly like the Render demo.
   # The seed exits non-zero when a scenario fails or a module is below its demo minimum.
   demo-seed:
-    name: Demo seed (every weekday, no API keys)
+    name: Demo seed (every weekday, no API keys) and every page has data
     needs: [test-domains, build-surfaces]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -182,6 +182,17 @@ jobs:
             SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-demo.js --slug demo2
             echo "::endgroup::"
           done
+
+      - name: Every demo page has data (signs in as each role and reads each page's API)
+        working-directory: apps/api
+        env:
+          REDIS_URL: ''
+          SMS_PROVIDER: console
+          WHATSAPP_PROVIDER: console
+          DEMO_PASSWORD: ci-only-demo-password
+        run: |
+          base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
+          DATABASE_URL="${base%/*}/demo_seed_0" npm run demo:check-pages -- --slug demo2
 
   secrets:
     name: Secret scan
