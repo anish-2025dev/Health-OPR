@@ -13,6 +13,9 @@ regexes = [
   '''test-verify-token''',
   # Published password of the fictional demo deployment (DEMO.md); it opens nothing else.
   '''HealthOS-Demo-2026''',
+  # SonarQube's published default login, used once by scripts/qa/sonar.sh against the throwaway
+  # localhost server it starts in CI and deletes at the end (QA Q3). Never a real account.
+  '''admin:admin''',
   # Environment variable NAMES in render.yaml ("- key: SOME_NAME"); values are never stored there.
   '''key:\s*[A-Z][A-Z0-9_]+''',
 ]
