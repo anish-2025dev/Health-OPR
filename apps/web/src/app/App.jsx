@@ -57,13 +57,16 @@ import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { Spinner } from '@/components/ui';
 import { AppLayout } from './AppLayout';
-import { canSeeRequests, canSeeTasks } from './access';
+import { canSeeRequests, canSeeTasks, pathVisible } from './access';
 
 const isEmployee = (a) => Boolean(a.me.employee);
 
 /** Friendly page for routes the user can't open. The API enforces the same permission. */
 function RequirePermission({ permission, allow, children }) {
   const auth = useAuth();
+  const location = useLocation();
+  // A page of a product the organization doesn't use: no hint that it exists, just go home.
+  if (!pathVisible(auth, location.pathname)) return <Navigate to="/" replace />;
   if (allow ? allow(auth) : auth.can(permission)) return children;
   return (
     <div className="max-w-md">

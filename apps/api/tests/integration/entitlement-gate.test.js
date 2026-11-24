@@ -51,20 +51,31 @@ afterAll(async () => {
 });
 
 describe('product enforcement', () => {
-  it('an HRMS-only organization can work in HRMS; the hospital product is read-only and hidden', async () => {
+  it('an HRMS-only organization can work in HRMS; the hospital product does not exist for it', async () => {
     expect((await newDepartment(owner)).status).toBe(201);
-    expect((await api(owner).get('/doctors')).status).toBe(200);
-    const blocked = await newDoctor(owner);
-    expect(blocked.status).toBe(403);
-    expect(blocked.body.error).toMatchObject({
-      code: 'PRODUCT_READ_ONLY',
-      details: { product: 'SUNTEK_OPS', reason: 'no_subscription' },
-    });
+    // Not even reads: the API answers as if the hospital product did not exist.
+    expect((await api(owner).get('/doctors')).status).toBe(404);
+    expect((await api(owner).get('/patients')).status).toBe(404);
+    expect((await newDoctor(owner)).status).toBe(404);
+    // Shared routes still work.
+    expect((await api(owner).get('/branches')).status).toBe(200);
     const me = await api(owner).get('/auth/me');
     const ops = me.body.products.find((p) => p.product === 'SUNTEK_OPS');
     const mgt = me.body.products.find((p) => p.product === 'SUNTEK_MGT');
     expect(ops).toMatchObject({ visible: false, writable: false, reason: 'no_subscription' });
     expect(mgt).toMatchObject({ visible: true, writable: true, reason: null });
+  });
+
+  it('a cancelled product disappears completely; re-activating brings the data back', async () => {
+    expect((await setSub('SUNTEK_MGT', { status: 'cancelled', reason: 'test' })).status).toBe(200);
+    expect((await api(owner).get('/departments')).status).toBe(404);
+    expect((await api(owner).get('/hr/employees')).status).toBe(404);
+    const me = await api(owner).get('/auth/me');
+    expect(me.body.products.find((p) => p.product === 'SUNTEK_MGT')).toMatchObject({
+      visible: false,
+    });
+    expect((await setSub('SUNTEK_MGT', { status: 'active', reason: 'test' })).status).toBe(200);
+    expect((await api(owner).get('/departments')).status).toBe(200);
   });
 
   it('suspension makes HRMS read-only at once; reactivation restores it; nothing is deleted', async () => {

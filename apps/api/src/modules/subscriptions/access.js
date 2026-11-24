@@ -7,12 +7,19 @@ import { effectiveStatus, hasAccess } from './calc.js';
  *   agreement (if any) has been accepted by an owner. Only then can users create or change data.
  * - Otherwise the product is **read-only** (owner decision): existing records can be viewed, nothing
  *   can be created or changed. `reason` says why.
- * - `visible`: the organization has ever had a subscription to the product. A product never
- *   subscribed (`none`) is hidden from navigation (an HRMS-only organization sees no hospital menus).
+ * - `visible`: the organization uses the product. Never bought (`none`) and cancelled ("we don't
+ *   use it", owner decision 2026-11-24) are invisible: no menus, no dashboard cards, and the API
+ *   answers 404 as if the product did not exist (an HRMS-only organization never learns that the
+ *   hospital product exists). Suspended, expired, grace period and trial stay visible.
  *
  * No published agreement means nothing to accept: it does not block (owner decision: Suntek starts
  * with a simple agreement and publishes it when ready).
  */
+/** Statuses in which a product does not exist for the organization's users at all. */
+export const INVISIBLE_STATUSES = Object.freeze(['none', 'cancelled']);
+export const isVisible = (subscription) =>
+  Boolean(subscription && !INVISIBLE_STATUSES.includes(subscription.status));
+
 export function decideAccess({ product, subscription, publishedAgreement, acceptedCurrent }, now) {
   const effective = effectiveStatus(subscription, now);
   let reason = null;
@@ -34,7 +41,7 @@ export function decideAccess({ product, subscription, publishedAgreement, accept
       Boolean(subscription?.expires_at) &&
       new Date(subscription.expires_at).getTime() - (now ?? new Date()).getTime() <= 3 * 86_400_000,
     readOnly: reason !== null,
-    visible: Boolean(subscription && subscription.status !== 'none'),
+    visible: isVisible(subscription),
     reason,
     agreementVersion: publishedAgreement?.version ?? null,
   };

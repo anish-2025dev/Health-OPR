@@ -17,8 +17,10 @@ const MESSAGES = {
 
 /**
  * Wraps an `authenticate` middleware so every request through it also checks the organization's
- * access to `productCode` (Suntek Part 2 §7.2, §8.2). When the product is not writable, reads still
- * work and every create/change is refused with 403 PRODUCT_READ_ONLY (owner decision: read-only).
+ * access to `productCode` (Suntek Part 2 §7.2, §8.2). A product the organization never bought or
+ * cancelled is invisible: every request answers 404. When it is visible but not writable
+ * (suspended, expired, agreement pending), reads still work and every create/change is refused
+ * with 403 PRODUCT_READ_ONLY (owner decision: read-only).
  * The result is kept on `req.productAccess` for handlers that need it.
  */
 export function withProductGate(authenticate, { db, config, logger, productCode }) {
@@ -32,6 +34,9 @@ export function withProductGate(authenticate, { db, config, logger, productCode 
         if (!orgId) return next();
         const access = await withTenant(db, orgId, (trx) => productAccess(trx, orgId, productCode));
         req.productAccess = { ...(req.productAccess ?? {}), [productCode]: access };
+        // Never bought or cancelled: the product does not exist for this organization. Leave this
+        // product's router so shared routes still work elsewhere and everything else ends in 404.
+        if (access && !access.visible && mode === 'enforce') return next('router');
         if (!access || access.writable || SAFE_METHODS.has(req.method)) return next();
         if (mode === 'log') {
           (req.log ?? logger)?.warn(

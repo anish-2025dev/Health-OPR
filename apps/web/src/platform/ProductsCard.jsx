@@ -4,15 +4,26 @@ import { Badge, Button, Card, ErrorMessage, Field, Input, Select, Spinner } from
 import { platformFetch } from './platform-api';
 
 const STATUS_LABEL = {
-  none: 'No access',
+  none: 'Not purchased (hidden)',
   trial: 'Trial',
   active: 'Active',
-  grace_period: 'Grace period',
-  suspended: 'Suspended',
-  cancelled: 'Cancelled',
-  expired: 'Expired',
+  grace_period: 'Grace period (view only)',
+  suspended: 'Suspended (view only)',
+  cancelled: 'Not used / cancelled (hidden)',
+  expired: 'Expired (view only)',
   scheduled: 'Starts later',
 };
+/** What the hospital's users experience in each status (shown under the status choice). */
+const STATUS_EFFECT = {
+  none: 'The product does not exist for this hospital: no menus, no dashboard cards, no data.',
+  cancelled:
+    'Hidden completely, like a product never bought. The data is kept and comes back if it is activated again.',
+  suspended: 'Users still see everything but cannot add or change anything.',
+  grace_period: 'Users still see everything but cannot add or change anything until it is renewed.',
+  trial: 'Full use until the expiry date.',
+  active: 'Full use.',
+};
+
 const TONE = {
   active: 'green',
   trial: 'brand',
@@ -79,6 +90,9 @@ function EditForm({ orgId, entitlement: e, onDone }) {
             </option>
           ))}
         </Select>
+        {STATUS_EFFECT[form.status] && (
+          <p className="mt-1 text-xs text-ink-500">{STATUS_EFFECT[form.status]}</p>
+        )}
       </Field>
       <Field label="Starts" htmlFor={id('starts')}>
         <Input
