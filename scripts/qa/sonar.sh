@@ -92,7 +92,7 @@ case "$mode" in
       page=$((page + 1))
     done
     rm -f sonar-report/page.json
-    api "hotspots/search?projectKey=$PROJECT_KEY&ps=500" > sonar-report/hotspots.json
+    api "hotspots/search?project=$PROJECT_KEY&ps=500" > sonar-report/hotspots.json
     node scripts/qa/sonar-summary.js sonar-report
     ;;
   *)
