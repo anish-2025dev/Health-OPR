@@ -44,7 +44,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | S     | Staging server and releases: staging/production kit, automatic staging deploys from `qa`, manual production deploys by tag, rollback, restore, health checks, alerts, STAGING banner (`docs/deployment/staging.md`) | **built**; VMs pending (owner) |
 | Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | **done** (2026-11-24)          |
 | Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
-| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | planned                        |
+| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
 | Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
@@ -228,6 +228,36 @@ payroll trigger each fail the expected checks.
 When the schema legitimately changes: a new platform-wide table or RLS exception must be added to
 the lists in `01_schema.sql` on purpose (and explained in its migration); a new guard trigger must be
 added to `02_guards.sql`.
+
+## Transactions and concurrency (Q5)
+
+`apps/api/tests/integration/concurrency.test.js` (in `npm run test:integration`) sends many requests
+at once with `Promise.all` to the real API and PostgreSQL. Each test states what must hold however
+the requests interleave:
+
+| Race                                                        | Must hold                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| One booking sent 5 times at once with one `Idempotency-Key` | one appointment; every response returns it                                                     |
+| 8 walk-ins at once                                          | 8 different, consecutive tokens                                                                |
+| The same patient added to the queue 4 times at once         | queued once; the others `ALREADY_BOOKED`, never a 5xx                                          |
+| 4 one-day leave requests at once against a quota of 2       | exactly 2 accepted, the others `INSUFFICIENT_BALANCE`                                          |
+| One claim sent 5 times at once with one `idempotencyKey`    | stored once; every response returns it. Another employee reusing the key: `409`, not the claim |
+| 5 loan repayments of ₹3,000 at once against ₹10,000         | exactly 3 accepted; never more than the outstanding amount                                     |
+| Payroll approval refused half-way (a loan balance changed)  | atomic: run still `calculated`, no repayment rows, no audit entry, no payslip message          |
+| The same payroll approved 3 times at once                   | approved once; each loan deducted once; one audit entry; one payslip message                   |
+
+What it found (fixed in the same change):
+
+- A booking retried while the first request was still running got `SLOT_FULL`/`ALREADY_BOOKED`
+  instead of the booking, because the key was checked before the doctor lock. The key is now checked
+  again under the lock (`bookAppointment`, `addWalkIn`).
+- Parallel claim retries got a 500 from the unique index. The insert now uses
+  `ON CONFLICT DO NOTHING` and returns the stored claim. The key lookup also checks the employee, so
+  a key cannot return another employee's claim.
+
+Durability: committed work survives a crash only while PostgreSQL's write-ahead-log settings keep
+their defaults. `tests/deployment-blueprint.test.js` fails if the Oracle stack turns off `fsync`,
+`synchronous_commit` or `full_page_writes`, or stops keeping the data on the `db_data` volume.
 
 ## Rules for new tests
 

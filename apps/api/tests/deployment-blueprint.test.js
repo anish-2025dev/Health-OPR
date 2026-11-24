@@ -263,4 +263,24 @@ describe('Deployment target: Oracle Cloud only (owner, 2026-11-24)', () => {
     expect(compose.match(/migrate:latest/g)).toHaveLength(1);
     expect(compose).toMatch(/migrate:\n\s+condition: service_completed_successfully/);
   });
+
+  // QA Q5 durability: a committed booking, payroll approval or repayment survives a crash or power
+  // loss only while PostgreSQL's write-ahead-log safety settings keep their defaults.
+  it('the production database keeps crash safety on and its data on a persistent volume', () => {
+    const files = [
+      'deploy/oracle/docker-compose.yml',
+      ...fs
+        .readdirSync(path.join(root, 'deploy/oracle/postgres-init'))
+        .map((f) => `deploy/oracle/postgres-init/${f}`),
+    ];
+    for (const file of files) {
+      const text = fs.readFileSync(path.join(root, file), 'utf8');
+      expect(text, file).not.toMatch(
+        /\b(fsync|synchronous_commit|full_page_writes)\s*=\s*(off|false|0|local)\b/i,
+      );
+    }
+    const compose = fs.readFileSync(path.join(root, 'deploy/oracle/docker-compose.yml'), 'utf8');
+    expect(compose).toMatch(/- db_data:\/var\/lib\/postgresql\/data/);
+    expect(compose).toMatch(/^volumes:\n(?:\s+.*\n)*?\s+db_data:/m);
+  });
 });
