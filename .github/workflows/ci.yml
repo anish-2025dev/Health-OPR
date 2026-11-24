@@ -179,6 +179,8 @@ jobs:
           found="$(node -e "const r=require('./.trivy/tests/result.json');console.log(r.Results.flatMap(x=>x.Misconfigurations||[]).length)")"
           echo "unsafe Compose file: $found findings (expected 6)"
           test "$found" -eq 6
+      - name: Semgrep rule examples (every rule still catches its .semgrep/healthos.js cases)
+        run: npm run qa:semgrep-test
       - name: Semgrep project rules (.semgrep/)
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \

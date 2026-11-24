@@ -77,6 +77,15 @@ rules:
           - pattern: '$LOG.$LEVEL({..., pan: $V, ...}, ...)'
           - pattern: '$LOG.$LEVEL({..., aadhaar: $V, ...}, ...)'
           - pattern: '$LOG.$LEVEL({..., bankAccount: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., bankAccountNumber: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., uan: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., accessToken: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., refreshToken: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., verifyToken: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., trackingCode: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., deviceFingerprint: $V, ...}, ...)'
+          - pattern: '$LOG.$LEVEL({..., body: $REQ.body, ...}, ...)'
+          - pattern: '$LOG.$LEVEL($REQ.body, ...)'
       - metavariable-regex:
           metavariable: $LEVEL
           regex: ^(trace|debug|info|warn|error|fatal)$
@@ -102,3 +111,167 @@ rules:
           - pattern: $DB.raw(`...${$X}...`)
           - pattern: $Q.whereRaw(`...${$X}...`, ...)
           - pattern: $Q.whereRaw(`...${$X}...`)
+
+  # ---- QA Q3 (2026-11-24): rules that replace CodeQL for this repository. Each one has examples in
+  # .semgrep/healthos.js (`ruleid:` must be reported, `ok:` must not); CI runs `semgrep --test` on them
+  # (scripts/qa/semgrep-test.sh), and that ignores the `paths` filters below.
+
+  - id: validate-request-body-with-zod
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Validate the request at the route boundary: `const input = schema.parse(req.body)` (zod), then
+      use `input`. Reading req.body fields directly skips validation.
+    paths:
+      include: [/apps/api/src/modules/, /apps/api/src/core/]
+    pattern-either:
+      - pattern: req.body.$FIELD
+      - pattern: const {...} = req.body;
+      - pattern: let {...} = req.body;
+
+  - id: no-request-object-into-database
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Never pass request data straight to the database (mass assignment, filter injection, tenant
+      escape). Parse it with zod and pass named fields, including organization_id from req.auth.
+    paths:
+      include: [/apps/api/src/]
+    pattern-either:
+      - pattern: $Q.insert(req.$PART, ...)
+      - pattern: $Q.insert({..., ...req.$PART, ...}, ...)
+      - pattern: $Q.update(req.$PART, ...)
+      - pattern: $Q.update({..., ...req.$PART, ...}, ...)
+      - pattern: $Q.where(req.$PART)
+      - pattern: $Q.merge(req.$PART)
+
+  - id: jwt-verify-must-pin-algorithms
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      jwtVerify must list the accepted algorithms (and issuer/audience), or a token signed another
+      way may be accepted: jwtVerify(token, key, { algorithms: ['HS256'], issuer, audience }).
+    paths:
+      include: [/apps/api/src/]
+    pattern-either:
+      - pattern: jwtVerify($TOKEN, $KEY)
+      - patterns:
+          - pattern: jwtVerify($TOKEN, $KEY, {...})
+          - pattern-not: 'jwtVerify($TOKEN, $KEY, {..., algorithms: $ALGS, ...})'
+
+  - id: cookie-flags-never-weakened
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Session cookies stay httpOnly, secure outside development and sameSite strict/lax. Do not turn
+      a protection off in code; change cookieOptions with a review.
+    paths:
+      include: [/apps/api/src/]
+    pattern-either:
+      - pattern: '$RES.cookie($NAME, $VALUE, {..., httpOnly: false, ...})'
+      - pattern: '$RES.cookie($NAME, $VALUE, {..., secure: false, ...})'
+      - pattern: "$RES.cookie($NAME, $VALUE, {..., sameSite: 'none', ...})"
+      - pattern: '$RES.cookie($NAME, $VALUE, {..., sameSite: false, ...})'
+
+  - id: secret-compare-must-be-constant-time
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Comparing a secret with === leaks it through timing. Use crypto.timingSafeEqual (see safeEqual
+      in the WhatsApp routes) after checking the lengths match.
+    paths:
+      include: [/apps/api/src/]
+    patterns:
+      - pattern-either:
+          - pattern: $A === config.$SECRET
+          - pattern: config.$SECRET === $A
+          - pattern: $A !== config.$SECRET
+          - pattern: config.$SECRET !== $A
+      - metavariable-regex:
+          metavariable: $SECRET
+          regex: (?i).*(token|secret|key|password).*
+
+  - id: no-weak-hash
+    severity: ERROR
+    languages: [javascript]
+    message: MD5 and SHA-1 are broken; use sha256 or stronger.
+    paths:
+      include: [/apps/]
+    pattern-either:
+      - pattern: createHash('md5')
+      - pattern: createHash('sha1')
+      - pattern: createHmac('md5', ...)
+      - pattern: createHmac('sha1', ...)
+      - pattern: $CRYPTO.createHash('md5')
+      - pattern: $CRYPTO.createHash('sha1')
+
+  - id: no-child-process-in-api
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      The API never runs shell commands (command injection, and the container has no tools to run).
+      Use a library or an integration adapter.
+    paths:
+      include: [/apps/api/src/]
+    pattern-either:
+      - pattern: import $X from 'child_process'
+      - pattern: import $X from 'node:child_process'
+      - pattern: import {...} from 'child_process'
+      - pattern: import {...} from 'node:child_process'
+      - pattern: require('child_process')
+      - pattern: require('node:child_process')
+
+  - id: no-open-redirect
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      Redirecting to a URL taken from the request sends users to any site (phishing). Redirect to a
+      fixed path or to an allow-listed URL from config.
+    paths:
+      include: [/apps/api/src/]
+    pattern-either:
+      - pattern: $RES.redirect(req.$PART.$FIELD)
+      - pattern: $RES.redirect($STATUS, req.$PART.$FIELD)
+      - pattern: $RES.redirect(req.$PART[$FIELD])
+      - pattern: $RES.redirect($STATUS, req.$PART[$FIELD])
+
+  - id: no-secret-in-vite-env
+    severity: ERROR
+    languages: [javascript]
+    message: >-
+      VITE_* values are baked into the browser bundle and visible to anyone. Never put secrets,
+      tokens or keys in them (AGENTS.md); keep them on the API.
+    paths:
+      include: [/apps/web/]
+    patterns:
+      - pattern: import.meta.env.$NAME
+      - metavariable-regex:
+          metavariable: $NAME
+          regex: (?i)^VITE_.*(secret|password|passwd|token|private|api_?key|auth_?key|access_?key).*
+
+  - id: no-statutory-literals-in-payroll
+    severity: ERROR
+    languages: [javascript]
+    # Report the literal only, not every variable that later holds it.
+    options:
+      constant_propagation: false
+    message: >-
+      Statutory payroll values (PF/EPS/ESI rates, wage ceilings) are never hardcoded. Read them from
+      effective-dated statutory_rules records (AGENTS.md hard rules).
+    paths:
+      include:
+        - /apps/api/src/modules/hr-payroll/
+        - /apps/api/src/modules/hr-statutory/
+        - /apps/web/src/features/payroll/
+      exclude: ['*.test.js', '*.test.jsx']
+    pattern-either:
+      - pattern: '0.12'
+      - pattern: '0.0833'
+      - pattern: '0.0367'
+      - pattern: '0.0325'
+      - pattern: '0.0075'
+      - pattern: '0.005'
+      - pattern: '15000'
+      - pattern: '21000'
+      - pattern: '1800'
+      - pattern: '1250'
