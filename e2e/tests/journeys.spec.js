@@ -58,7 +58,7 @@ test('HR approves the loan within the limit', async ({ page }) => {
   await page.getByRole('button', { name: 'garage-quote.pdf', exact: true }).click();
   expect((await download).suggestedFilename()).toBe('garage-quote.pdf');
   await expect(page.getByLabel('Repay over (months)')).toHaveValue('4');
-  await expect(page.getByText('₹5,000.00 a month from salary')).toBeVisible();
+  await expect(page.getByText('₹5,000 a month from salary')).toBeVisible();
   await page.getByRole('button', { name: 'Approve' }).click();
   await page.getByLabel('Status').selectOption('approved');
   await expect(page.getByText('Approved, waiting for payment')).toBeVisible();

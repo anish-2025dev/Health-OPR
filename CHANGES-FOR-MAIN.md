@@ -142,6 +142,16 @@ Tests: `tests/task-calc.test.js`, `tests/integration/tasks.test.js`,
 `tests/integration/task-review.test.js` (overdue tasks are now made by aging the deadline in the
 database: the API rightly refuses past dates), `lib/money.test.js`.
 
+## 5b. CI fixes found after pushing: port
+
+- `e2e/tests/journeys.spec.js`: expects "₹5,000 a month" (whole rupees, B19). Port with section 5.
+- **Secret scan (gitleaks) fails on every branch** since QA commit `670c03e`
+  (`scripts/qa/sonar.sh`, branches `qa`, `feature/q*`, `chore/*`, …): it flags `curl -u admin:admin`,
+  SonarQube's documented default login on a throwaway localhost server inside CI. Not a real
+  credential. CI checks out all branches, so the finding breaks `demo2` and `main` too. Fix
+  applied on `demo2`: `.gitleaksignore` with that one fingerprint. Add the same file on `main`
+  and `qa` (or change the script to read the login from a variable) when you review it.
+
 ## 6. Demo data: demo only (do not port)
 
 `apps/api/src/demo/daily-reset.js` has a `DEMO_SEED_VERSION`: when it changes, the next start
