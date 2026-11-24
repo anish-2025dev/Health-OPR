@@ -60,9 +60,10 @@ case "$mode" in
       exit 1
     }
     # Throwaway server on localhost only, deleted at the end of this script: the default admin login
-    # is used once to create an analysis token.
+    # is used once to create a token. A user token, not an analysis token: the report below also
+    # reads security hotspots, which analysis tokens may not.
     token="$(curl -fs -u admin:admin -X POST "$url/api/user_tokens/generate" \
-      --data-urlencode name=ci --data-urlencode type=GLOBAL_ANALYSIS_TOKEN |
+      --data-urlencode name=ci --data-urlencode type=USER_TOKEN |
       sed -n 's/.*"token":"\([^"]*\)".*/\1/p')"
     [[ -n "$token" ]] || { echo "could not create a SonarQube token" >&2; exit 1; }
     # Community Build analyses one branch only, so no branch or pull request parameters.
