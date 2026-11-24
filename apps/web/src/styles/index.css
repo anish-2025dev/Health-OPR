@@ -319,3 +319,24 @@ h3 {
     box-shadow: 8px 8px 0 var(--color-primary);
   }
 }
+
+/* Printing a page (owner report "Print / save as PDF", report M10): content only. */
+@media print {
+  aside,
+  header,
+  nav[aria-label='Breadcrumb'],
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .card-pop {
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

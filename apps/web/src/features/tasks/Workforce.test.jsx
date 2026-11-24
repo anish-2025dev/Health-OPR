@@ -234,11 +234,11 @@ describe('owner pages', () => {
           ],
         }),
     });
-    expect(await screen.findByText('₹30,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('₹30,000')).toBeInTheDocument();
     expect(screen.getByText('₹6,30,000.50')).toBeInTheDocument(); // Nursing net pay
     expect(screen.getByText('Last six months')).toBeInTheDocument();
-    expect(screen.getByText('₹10,45,000.00')).toBeInTheDocument(); // October net pay
-    expect(screen.getByText('₹12,34,567.00')).toBeInTheDocument();
+    expect(screen.getByText('₹10,45,000')).toBeInTheDocument(); // October net pay
+    expect(screen.getByText('₹12,34,567')).toBeInTheDocument();
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
@@ -304,11 +304,11 @@ describe('owner pages', () => {
     expect(amount).toHaveValue('50000.00');
     const row = screen.getByRole('button', { name: /Wendy Worker/ }).closest('li');
     // ₹50,000 is above the ₹45,000 HR may approve.
-    expect(await within(row).findByText(/More than the ₹45,000.00 HR may approve/)).toBeTruthy();
+    expect(await within(row).findByText(/More than the ₹45,000 HR may approve/)).toBeTruthy();
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled();
     await user.clear(amount);
     await user.type(amount, '40000');
-    expect(within(row).getByText('₹4,000.00 a month from salary')).toBeTruthy();
+    expect(within(row).getByText('₹4,000 a month from salary')).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
       expect(requests.find((r) => r.key === 'POST /hr/claims/c1/decide')?.body).toEqual({

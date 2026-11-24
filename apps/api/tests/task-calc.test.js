@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { isOverdue, summarizeTasks, summarizeWorkloads } from '../src/modules/tasks/calc.js';
+import {
+  isOverdue,
+  summarizeTasks,
+  summarizeWorkloads,
+  taskDateError,
+} from '../src/modules/tasks/calc.js';
 
 describe('Task calculations (calc.js)', () => {
   const asOf = '2026-11-20';
@@ -99,5 +104,32 @@ describe('Task calculations (calc.js)', () => {
     const unassigned = workloads.find((w) => w.employeeId === null);
     expect(unassigned.total).toBe(1);
     expect(unassigned.pending).toBe(1);
+  });
+});
+
+describe('task date rules (owner request 2026-11-24)', () => {
+  const today = '2026-11-24';
+  it('a new task cannot start or be due before today', () => {
+    expect(taskDateError({ startDate: '2026-11-23' }, today)).toBe(
+      'The start date cannot be before today',
+    );
+    expect(taskDateError({ deadline: '2026-11-20' }, today)).toBe(
+      'The deadline cannot be before today',
+    );
+    expect(taskDateError({ startDate: today, deadline: today }, today)).toBeNull();
+  });
+  it('the deadline cannot be before the start', () => {
+    expect(taskDateError({ startDate: '2026-11-28', deadline: '2026-11-26' }, today)).toBe(
+      'The deadline cannot be before the start date',
+    );
+  });
+  it('editing keeps an old stored date but refuses a new past one', () => {
+    const existing = { start_date: '2026-11-01', deadline: '2026-11-30' };
+    expect(taskDateError({ title: 'x' }, today, existing)).toBeNull();
+    expect(taskDateError({ startDate: '2026-11-01' }, today, existing)).toBeNull();
+    expect(taskDateError({ startDate: '2026-11-10' }, today, existing)).toBe(
+      'The start date cannot be before today',
+    );
+    expect(taskDateError({ deadline: '2026-11-25' }, today, existing)).toBeNull();
   });
 });

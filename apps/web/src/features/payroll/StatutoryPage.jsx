@@ -473,7 +473,7 @@ function Rules() {
   );
 }
 
-function EnrolmentRow({ row, canManage }) {
+function EnrolmentRow({ row, canManage, ptStates }) {
   const queryClient = useQueryClient();
   const [s, setS] = useState(row.statutory);
   const [dirty, setDirty] = useState(false);
@@ -516,14 +516,22 @@ function EnrolmentRow({ row, canManage }) {
         </td>
       ))}
       <td className="py-1.5 pr-3">
-        <Input
+        {/* A choice, not free text (report B18): only states with a professional-tax rule on
+            record, so payroll always finds the rule. */}
+        <Select
           aria-label={`PT state ${row.employee.fullName}`}
           disabled={!canManage}
           value={s.ptState ?? ''}
-          maxLength={2}
-          className="w-16 uppercase"
-          onChange={(e) => set('ptState', e.target.value.toUpperCase())}
-        />
+          className="w-28"
+          onChange={(e) => set('ptState', e.target.value)}
+        >
+          <option value="">None</option>
+          {[...new Set([...ptStates, ...(s.ptState ? [s.ptState] : [])])].sort().map((code) => (
+            <option key={code} value={code}>
+              {code}
+            </option>
+          ))}
+        </Select>
       </td>
       <td className="py-1.5 pr-3">
         <Input
@@ -536,9 +544,14 @@ function EnrolmentRow({ row, canManage }) {
         />
       </td>
       <td className="py-1.5 text-right">
-        {dirty && (
-          <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
-            Save
+        {canManage && (
+          <Button
+            size="sm"
+            variant={dirty ? 'primary' : 'secondary'}
+            onClick={() => save.mutate()}
+            disabled={!dirty || save.isPending}
+          >
+            {save.isPending ? 'Saving…' : dirty ? 'Save' : save.isSuccess ? 'Saved' : 'Save'}
           </Button>
         )}
         {save.error && <span className="text-xs text-danger-600">{save.error.message}</span>}
@@ -553,12 +566,24 @@ function Enrolment() {
     queryKey: ['statutory', 'employees'],
     queryFn: () => apiFetch('/payroll/statutory/employees'),
   });
+  const rules = useQuery({
+    queryKey: ['statutory', 'rules'],
+    queryFn: () => apiFetch('/payroll/statutory/rules'),
+  });
+  const ptStates = [
+    ...new Set(
+      (rules.data?.data ?? [])
+        .filter((r) => r.ruleType === 'professional_tax' && r.jurisdiction)
+        .map((r) => r.jurisdiction),
+    ),
+  ];
   return (
     <Card title="Employee enrolment">
       <p className="mb-3 text-xs text-ink-500">
         Tick what applies to each employee. Professional tax and LWF use the employee’s state code.
         TDS is the monthly amount payroll calculates from the employee’s tax declaration (income-tax
-        computation is not automated in the pilot).
+        computation is not automated in the pilot). The PT state list shows the states that have a
+        professional-tax rule above; add the rule first to enrol someone in another state.
       </p>
       <ErrorMessage error={q.error} />
       <div className="overflow-x-auto">
@@ -580,6 +605,7 @@ function Enrolment() {
                 key={row.employee.id}
                 row={row}
                 canManage={auth.can('payroll.manage')}
+                ptStates={ptStates}
               />
             ))}
           </tbody>

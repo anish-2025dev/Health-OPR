@@ -38,7 +38,7 @@ export function MessagesPage() {
   const [q, setQ] = useState('');
   const people = useQuery({
     queryKey: ['message-people', q],
-    queryFn: () => apiFetch(`/hr/employees?status=active&limit=20&q=${encodeURIComponent(q)}`),
+    queryFn: () => apiFetch(`/hr/employees?status=working&limit=20&q=${encodeURIComponent(q)}`),
     enabled: Boolean(o?.wide) && q.trim().length >= 2,
   });
   const category = form.category || o?.categories[0] || '';

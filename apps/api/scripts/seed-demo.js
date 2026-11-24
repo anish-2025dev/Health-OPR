@@ -557,7 +557,7 @@ try {
     lateFreePerMonth: 2,
     latePenaltyMode: 'half_day_per_n',
     latePenaltyEveryN: 3,
-    overtimeAfterMinutes: 540,
+    overtimeAfterMinutes: 60, // overtime after 8 h + 1 h = 9 h worked (was 540: 17 h, report B14)
     minPunchGapSeconds: 60,
   });
   const basic = await call('POST', '/payroll/components', {

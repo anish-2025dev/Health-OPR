@@ -99,6 +99,14 @@ function ExportButton() {
 
 // ------------------------------------------------------------------ dashboard
 
+/** "Overtime counts after 9 h worked" from a number of minutes (report B14: plain wording). */
+const hoursHint = (minutes) => {
+  if (!Number.isFinite(minutes) || minutes <= 0) return undefined;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `Overtime counts after ${h} h${m ? ` ${m} min` : ''} worked in a day.`;
+};
+
 export function AttendanceDashboardPage() {
   const [date, setDate] = useState(localToday());
   const q = useQuery({
@@ -774,7 +782,13 @@ function PolicyForm({ policy, canEdit }) {
                 <option value="reduced_hours">Reduced hours</option>
               </Select>
             </Field>
-            <Field label="Overtime after (minutes beyond full day)" htmlFor="p-ot">
+            <Field
+              label="Overtime starts after a full day plus (minutes)"
+              htmlFor="p-ot"
+              hint={hoursHint(
+                Math.round(Number(form.fullDayHours) * 60) + Number(form.overtimeAfterMinutes),
+              )}
+            >
               <Input
                 id="p-ot"
                 type="number"
@@ -784,7 +798,11 @@ function PolicyForm({ policy, canEdit }) {
                 onChange={set('overtimeAfterMinutes')}
               />
             </Field>
-            <Field label="Minimum gap between punches (seconds)" htmlFor="p-gap">
+            <Field
+              label="Ignore a repeat tap within (seconds)"
+              htmlFor="p-gap"
+              hint="Stops a double tap from counting as both check-in and check-out."
+            >
               <Input
                 id="p-gap"
                 type="number"

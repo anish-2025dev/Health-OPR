@@ -153,6 +153,9 @@ describe('review step', () => {
   });
 });
 
+/** Moves a task's deadline into the past, as if days had passed. */
+const ageTask = (id, deadline) => sys(db, (x) => x('tasks').where({ id }).update({ deadline }));
+
 describe('deadline reminders', () => {
   it('reminds the assignee the day before, and assignee + manager when overdue, once each', async () => {
     const soon = (
@@ -166,9 +169,11 @@ describe('deadline reminders', () => {
       await hr.post('/tasks', {
         title: 'Already late',
         assignedToEmployeeId: worker.id,
-        deadline: addDays(today, -2),
+        deadline: today,
       })
     ).body;
+    // A deadline cannot be set in the past; time passing makes the task late.
+    await ageTask(late.id, addDays(today, -2));
     const later = (
       await hr.post('/tasks', {
         title: 'Next week',
@@ -207,7 +212,8 @@ describe('deadline reminders', () => {
       })
     ).body;
     await runTaskReminders({ db });
-    await hr.patch(`/tasks/${task.id}`, { deadline: addDays(today, -1) }).expect(200);
+    // The deadline is not allowed in the past through the API: let a day pass instead.
+    await ageTask(task.id, addDays(today, -1));
     await runTaskReminders({ db });
     const kinds = (await sys(db, (x) => x('task_reminders').where({ task_id: task.id }))).map(
       (r) => r.kind,
@@ -217,9 +223,10 @@ describe('deadline reminders', () => {
       await hr.post('/tasks', {
         title: 'Finished',
         assignedToEmployeeId: worker.id,
-        deadline: addDays(today, -1),
+        deadline: today,
       })
     ).body;
+    await ageTask(done.id, addDays(today, -1));
     await workerApi.patch(`/me/tasks/${done.id}/status`, { status: 'completed' }).expect(200);
     await runTaskReminders({ db });
     expect(await sys(db, (x) => x('task_reminders').where({ task_id: done.id }))).toHaveLength(0);

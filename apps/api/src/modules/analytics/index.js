@@ -5,6 +5,12 @@ import { withTenant } from '../../core/db.js';
 import { AppError, forbidden } from '../../core/errors.js';
 import { PERMISSIONS } from '../staff-access/permissions.js';
 import { addDays, monthEnd } from '../../core/time.js';
+import { localParts } from '../../core/time.js';
+import { summarizeTasks } from '../tasks/calc.js';
+
+/** Today in the organization's time zone (IST in India, not UTC). */
+const ownerToday = (auth) =>
+  localParts(new Date(), auth.organization?.timezone || 'Asia/Kolkata').date;
 
 const P = PERMISSIONS;
 const MONTH = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Use YYYY-MM');
@@ -337,13 +343,13 @@ export function analyticsRouter({
   route('owner').get('/owner', ...auth, async (req, res) => {
     if (!req.auth.permissions.has(P.OWNER_DASHBOARD)) throw forbidden();
     const { month } = validate(
-      z.object({ month: MONTH.default(new Date().toISOString().slice(0, 7)) }),
+      z.object({ month: MONTH.default(ownerToday(req.auth).slice(0, 7)) }),
       req.query,
     );
     const from = `${month}-01`;
     const to = monthEnd(month);
     const org = req.auth.organizationId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = ownerToday(req.auth);
 
     const out = await withTenant(db, org, async (trx) => {
       // 11.1 Employee Statistics
@@ -380,43 +386,27 @@ export function analyticsRouter({
         .where({ organization_id: org })
         .whereBetween('work_date', [from, to])
         .first(
-          trx.raw("count(*) FILTER (WHERE status = 'present')::int AS present"),
+          // Days worked, as in the six-month table below: present, half day, reduced hours (B06).
+          trx.raw(
+            "count(*) FILTER (WHERE status IN ('present', 'half_day', 'reduced_hours'))::int AS present",
+          ),
           trx.raw("count(*) FILTER (WHERE status = 'absent')::int AS absent"),
           trx.raw('count(*) FILTER (WHERE is_late)::int AS late'),
           trx.raw('coalesce(sum(overtime_minutes), 0)::int AS overtime_minutes'),
         );
 
-      // 11.3 Task Analytics
+      // 11.3 Task Analytics: the same calculation as the Tasks page, so the numbers match (B06).
+      // Open = not completed and not cancelled; waiting for review and cancelled shown apart (B15).
       const tasks = await trx('tasks')
         .where({ organization_id: org, is_archived: false })
         .select('status', 'deadline', 'priority');
-      let tasksTotal = tasks.length;
-      let tasksCompleted = 0;
-      let tasksPending = 0;
-      let tasksOverdue = 0;
-      for (const t of tasks) {
-        if (t.status === 'completed') tasksCompleted += 1;
-        else {
-          tasksPending += 1;
-          if (t.deadline && String(t.deadline).slice(0, 10) < today && t.status !== 'cancelled') {
-            tasksOverdue += 1;
-          }
-        }
-      }
+      const taskSummary = summarizeTasks(tasks, today);
 
-      // 11.4 Leave Analytics
+      // 11.4 Leave Analytics: every status, so the parts add up to the total (B16).
       const leaves = await trx('leave_requests')
         .where('organization_id', org)
         .select('status', 'days');
-      let totalLeaves = leaves.length;
-      let approvedLeaves = 0;
-      let rejectedLeaves = 0;
-      let pendingLeaves = 0;
-      for (const l of leaves) {
-        if (l.status === 'approved') approvedLeaves += 1;
-        else if (l.status === 'rejected') rejectedLeaves += 1;
-        else if (l.status === 'pending') pendingLeaves += 1;
-      }
+      const leaveCount = (status) => leaves.filter((l) => l.status === status).length;
 
       // 11.5 Financial Analytics
       const claims = await trx('employee_claims')
@@ -528,16 +518,19 @@ export function analyticsRouter({
           overtimeHours: Math.round(n(attendanceSummary?.overtime_minutes) / 6) / 10,
         },
         taskAnalytics: {
-          total: tasksTotal,
-          completed: tasksCompleted,
-          pending: tasksPending,
-          overdue: tasksOverdue,
+          total: taskSummary.total,
+          completed: taskSummary.completed,
+          pending: taskSummary.pending + taskSummary.inProgress + taskSummary.onHold,
+          inReview: taskSummary.inReview,
+          cancelled: taskSummary.cancelled,
+          overdue: taskSummary.overdue,
         },
         leaveAnalytics: {
-          total: totalLeaves,
-          approved: approvedLeaves,
-          rejected: rejectedLeaves,
-          pending: pendingLeaves,
+          total: leaves.length,
+          approved: leaveCount('approved'),
+          rejected: leaveCount('rejected'),
+          pending: leaveCount('pending'),
+          cancelled: leaveCount('cancelled'),
         },
         financialAnalytics: {
           totalClaims,
