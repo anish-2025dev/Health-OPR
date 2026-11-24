@@ -3,7 +3,7 @@
 # from the repository root:
 #   docker build -f apps/web/Dockerfile --build-arg VITE_API_BASE_URL=https://api.example.com/api/v1 -t healthos-web .
 #   docker run -p 8080:8080 healthos-web
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
