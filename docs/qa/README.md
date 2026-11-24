@@ -48,7 +48,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | **postponed**                  |
 | Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | **done** (2026-11-24)          |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | **done** (2026-11-24)          |
 
 ## Test layers today
 
@@ -74,16 +74,29 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
 
-## Workflows
+## Workflows and the QA gate (Q9)
 
-- `.github/workflows/ci.yml`: the product's CI. It runs on pull requests and on pushes to `main` and
-  `qa`.
-- `.github/workflows/qa.yml`: QA-only jobs, added phase by phase. It runs on pushes and pull requests
-  to `qa`.
+- `.github/workflows/ci.yml`: the product's CI, and the entry point for every run.
+- `.github/workflows/qa.yml`: the QA jobs (SonarQube, pgTAP, test inventory, API contract, ZAP). Not
+  triggered on its own: `ci.yml` calls it (job `qa`) on every pull request, into `qa` or `main`.
+- **`QA gate`** (last job of `ci.yml`, `scripts/qa/gate.js`): waits for every job of the run, writes one
+  summary table (each job and its result) at the top of the run's summary page, and fails if any job
+  failed or was cancelled. On a pull request every job must succeed. This is the one check to require
+  before merging (owner: GitHub → Settings → Branches → rule for `qa` and for `main` → "Require status
+  checks to pass" → `QA gate`).
 
-GitHub only runs `schedule` triggers and offers the "Run workflow" button for workflow files on the
-default branch (`main`). Until `qa` is merged, nightly or manual-only runs are not possible, so heavy
-jobs will run on pushes to `qa` (which are less frequent than feature-branch pushes).
+| Event                                      | What runs                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Pull request (into `qa` or `main`)         | everything: `ci.yml` jobs and the `qa.yml` jobs, then `QA gate`                            |
+| Push to `qa` (a merge), staging not set up | only `QA gate` (nothing to repeat: the pull request ran everything)                        |
+| Push to `qa`, staging set up               | the `ci.yml` jobs, then `deploy-staging` (staging deploys need a full pass on that commit) |
+| Push to `main`                             | the `ci.yml` jobs (production deploys require a passing CI run on the release commit)      |
+
+Why: the repository is private, so Actions minutes come from the free monthly allowance (2,000
+minutes on GitHub Free). A pull request costs roughly 60–80 job-minutes; before Q9 the push after
+each merge into `qa` repeated all of it. Reports are kept as run artifacts for 14 days (`e2e-report`,
+`sonar-report`, `trivy-images`, `newman-report`, `zap-*-report`), and each job writes its own section
+of the run summary.
 
 ## Running the checks locally
 
