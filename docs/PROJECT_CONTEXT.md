@@ -18,8 +18,14 @@ owner's go-live work (§12, §16).
 - **Branches (2026-11-22):** `main` (the product), the obsolete `demo` (to be deleted) and **`demo2`**:
   the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
   blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, nightly
-  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
-  `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
+  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**. Guide on
+  that branch: `docs/deployment/demo2-setup.md`.
+  **Warning (owner, 2026-11-24): never run a plain `git merge main` into `demo2`.** Since PR #42 `main`
+  has no Render files (`render.yaml`, `render.decoupled.yaml`, `DEMO.md` were deleted there), so a merge
+  would delete or conflict with demo2's own copies and can break the live demo. Bring a fix to the demo
+  only when the owner asks, by cherry-picking the specific commits onto a branch from `demo2`, keeping
+  its Render files, and opening a pull request into `demo2` for the owner. Nothing else ever touches
+  `demo2`.
 - **Branch `qa` (owner request 2026-11-23):** the QA testing area. Created from `main` (`60e924b`); the
   automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`) and merged
   into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
