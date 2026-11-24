@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch, refreshAccessToken, setAuthLostHandler, tokenStore } from '@/lib/api-client';
+import { markSessionEnded } from '@/lib/session-ended';
 import { getDeviceId, getDeviceLabel } from '@/lib/device';
 
 const AuthContext = createContext(null);
@@ -24,7 +25,10 @@ export function AuthProvider({ children }) {
   }, [queryClient]);
 
   useEffect(() => {
-    setAuthLostHandler(signOutLocally);
+    setAuthLostHandler(() => {
+      markSessionEnded();
+      signOutLocally();
+    });
     let cancelled = false;
     (async () => {
       const restored = await refreshAccessToken();

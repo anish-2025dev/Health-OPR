@@ -80,15 +80,21 @@ export function decide({
   return { action: 'reset', reason: 'last reset was before 03:00 IST today' };
 }
 
-function runScript(name, env, logger) {
+/**
+ * Runs a script in a child process. The demo runs on Render's free plan (512 MB), next to the API
+ * itself, so the child gets a heap cap: an out-of-memory kill restarted the whole service and the
+ * restart started the reset again (the demo looked stuck on "being refreshed").
+ */
+function runScript(name, args, env, logger, { okCodes = [0] } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(process.execPath, [path.join(scriptsDir, name)], {
-      env,
-      stdio: ['ignore', 'ignore', 'inherit'],
-    });
+    const child = spawn(
+      process.execPath,
+      ['--max-old-space-size=200', path.join(scriptsDir, name), ...args],
+      { env, stdio: ['ignore', 'ignore', 'inherit'] },
+    );
     child.on('error', reject);
     child.on('exit', (code) => {
-      if (code === 0) resolve();
+      if (okCodes.includes(code)) resolve(code);
       else reject(new Error(`${name} exited with ${code}`));
     });
   }).catch((err) => {
@@ -184,8 +190,16 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       } finally {
         await migrator.destroy();
       }
-      // bootstrap.js creates the platform login (BOOTSTRAP_*) and the demo hospital (DEMO_*).
-      await runScript('bootstrap.js', process.env, logger);
+      // The demo hospital, straight from the seed script (one child process, not bootstrap.js plus
+      // its own child). Exit code 2 means "seeded, with warnings": the demo is usable.
+      const code = await runScript(
+        'seed-demo.js',
+        ['--slug', config.DEMO_HOSPITAL_CODE.trim().toLowerCase(), '--allow-deployed'],
+        process.env,
+        logger,
+        { okCodes: [0, 2] },
+      );
+      if (code === 2) logger.warn('demo reset: seeded with warnings (see the log above)');
       logger.warn('demo reset: done, fresh fictional data loaded');
       return action;
     })

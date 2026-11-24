@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { ServiceStatus } from '@/components/ServiceStatus';
 
 /**
  * Multi-product surface selection:
@@ -29,8 +30,11 @@ const Surface = getSurface();
 
 export function Root() {
   return (
-    <Suspense fallback={null}>
-      <Surface />
-    </Suspense>
+    <>
+      <ServiceStatus />
+      <Suspense fallback={null}>
+        <Surface />
+      </Suspense>
+    </>
   );
 }

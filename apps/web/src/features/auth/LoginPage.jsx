@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { DemoLogins } from '@/components/DemoPanel';
+import { takeSessionEnded } from '@/lib/session-ended';
+import { DEMO_MODE } from '@/lib/demo';
 import { useAuth } from './auth-context';
 
 const schema = z.object({
@@ -17,6 +19,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [error, setError] = useState(null);
+  const [sessionEnded] = useState(takeSessionEnded);
   const {
     register,
     handleSubmit,
@@ -49,6 +52,13 @@ export function LoginPage() {
           noValidate
           className="space-y-4 card-pop rounded-[18px] bg-surface p-6"
         >
+          {sessionEnded && !error && (
+            <Alert tone="amber">
+              {DEMO_MODE
+                ? 'Your session ended because the demo data was refreshed (every night at 03:00 IST). Please sign in again.'
+                : 'Your session ended. Please sign in again.'}
+            </Alert>
+          )}
           {error && <Alert>{error}</Alert>}
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
             <Input id="email" type="email" autoComplete="username" {...register('email')} />
