@@ -11,12 +11,14 @@ import { productVisible } from '@/app/access';
 function Tiles({ items }) {
   return (
     // As many tiles per row as fit; long amounts wrap instead of leaving the card (report B13).
-    <dl className="grid grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))] gap-3">
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
       {items.map(([label, value, tone]) => (
         <div key={label} className="min-w-0 rounded-lg bg-ink-50 p-3">
           <dt className="text-xs text-ink-500">{label}</dt>
           <dd
-            className={`mt-1 text-lg font-bold break-words tabular-nums sm:text-xl ${tone ?? 'text-ink-900'}`}
+            className={`mt-1 font-bold whitespace-nowrap tabular-nums ${
+              String(value).length > 9 ? 'text-base' : 'text-lg sm:text-xl'
+            } ${tone ?? 'text-ink-900'}`}
           >
             {value}
           </dd>
@@ -315,6 +317,17 @@ export function OwnerDashboardPage() {
               ]}
             />
             <p className="mt-2 text-xs text-ink-500">Amounts include approved payroll runs only.</p>
+            {d.payrollAnalytics.awaitingApproval?.netPaise &&
+              d.payrollAnalytics.awaitingApproval.netPaise !== '0' && (
+                <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-900">
+                  Calculated and waiting for your approval: gross{' '}
+                  {inrPaise(d.payrollAnalytics.awaitingApproval.grossPaise)}, net{' '}
+                  {inrPaise(d.payrollAnalytics.awaitingApproval.netPaise)}.{' '}
+                  <Link to="/payroll" className="font-medium underline">
+                    Review and approve
+                  </Link>
+                </p>
+              )}
             {d.payrollAnalytics.byDepartment?.length > 0 && (
               <div className="mt-4">
                 <h3 className="mb-1 text-sm font-medium text-ink-700">By department</h3>

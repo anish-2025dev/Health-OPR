@@ -496,6 +496,13 @@ export function analyticsRouter({
           trx.raw(
             "(coalesce(sum(i.net_pay) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS net",
           ),
+          // A calculated run waiting for approval (shown apart, never added to approved pay).
+          trx.raw(
+            "(coalesce(sum(i.net_pay) FILTER (WHERE r.status = 'calculated'), 0) * 100)::bigint::text AS pending_net",
+          ),
+          trx.raw(
+            "(coalesce(sum(i.gross_earnings) FILTER (WHERE r.status = 'calculated'), 0) * 100)::bigint::text AS pending_gross",
+          ),
           trx.raw(
             "(coalesce(sum(i.total_deductions) FILTER (WHERE r.status = 'approved'), 0) * 100)::bigint::text AS deductions",
           ),
@@ -552,6 +559,10 @@ export function analyticsRouter({
           totalGrossPaise: payroll?.gross ?? '0',
           totalNetPaise: payroll?.net ?? '0',
           totalDeductionsPaise: payroll?.deductions ?? '0',
+          awaitingApproval: {
+            grossPaise: payroll?.pending_gross ?? '0',
+            netPaise: payroll?.pending_net ?? '0',
+          },
           byDepartment: await payrollByDepartment(trx, org, month),
         },
         // Six months ending with the selected month.
