@@ -41,17 +41,22 @@
     "qa:trivy-deps": "scripts/qa/trivy.sh fs --quiet --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules .",
     "qa:trivy-config": "scripts/qa/trivy.sh config --quiet --config-check .trivy/checks --check-namespaces user --misconfig-scanners dockerfile,yaml --file-patterns 'yaml:(^|/)docker-compose\\.yml$' --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules --skip-dirs .trivy/tests .",
     "qa:semgrep-test": "scripts/qa/semgrep-test.sh",
-    "qa:db-tests": "scripts/qa/db-tests.sh"
+    "qa:db-tests": "scripts/qa/db-tests.sh",
+    "qa:newman": "node e2e/seed.js && node scripts/qa/newman.js",
+    "qa:openapi-lint": "scripts/qa/openapi-lint.sh",
+    "qa:zap-api": "node e2e/seed.js && node scripts/qa/zap.js api",
+    "qa:zap-baseline": "node scripts/qa/zap.js baseline",
+    "qa:zap-summary": "node scripts/qa/zap-summary.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.63.0",
+    "@playwright/test": "^1.65.1",
     "concurrently": "^10.0.7",
     "eslint": "^10.14.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.7",
+    "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.14.0",
-    "prettier": "^3.9.10"
+    "prettier": "^3.10.1"
   }
 }

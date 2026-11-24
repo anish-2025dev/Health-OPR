@@ -1,22 +1,14 @@
-# QA pipeline (branch `qa`). Extra quality and security checks on top of ci.yml, added phase by phase
-# (docs/qa/README.md). ci.yml also runs on pushes to `qa`, so both workflows report on every push.
-#
-# GitHub only offers `schedule` and the "Run workflow" button for workflow files on the default branch
-# (`main`). Until this file is merged there, every QA job runs on pushes and pull requests to `qa`.
+# QA pipeline: the extra quality and security checks (docs/qa/README.md), added phase by phase.
+# QA Q9: called by ci.yml on every pull request (job `qa`), so a pull request has one run and one
+# "QA gate" check covering ci.yml and these jobs. Not triggered on its own, and not re-run on the push
+# after a merge (the pull request already ran it). Concurrency is set by the caller.
 name: QA
 
 on:
-  push:
-    branches: [qa]
-  pull_request:
-    branches: [qa]
+  workflow_call:
 
 permissions:
   contents: read
-
-concurrency:
-  group: qa-${{ github.ref }}
-  cancel-in-progress: true
 
 jobs:
   # Q0: every unit test file must be in exactly one domain list (test:mgt/ops/platform), so the domain
@@ -26,8 +18,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
       - run: npm run qa:check-tests
@@ -44,10 +36,10 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }} # empty: anish-2025dev
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # history for "new code" and blame
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -62,7 +54,7 @@ jobs:
       - name: Temporary SonarQube in CI (SONAR_TOKEN not set)
         if: env.SONAR_TOKEN == ''
         run: scripts/qa/sonar.sh local
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && env.SONAR_TOKEN == ''
         with:
           name: sonar-report
@@ -80,8 +72,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -115,3 +107,97 @@ jobs:
           PROVE_URL: postgres://healthos_admin:change-me-dev-only@localhost:5432/healthos_pgtap_test
           TESTS_DIR: /tests
         run: npm run qa:db-tests
+
+  # Q6: the API contract. The OpenAPI description (docs/openapi/healthos.yaml) is linted with Redocly,
+  # and the Postman collection (qa/newman) calls the running API from outside with Newman: sign-in,
+  # 401/403/404 cases, booking and claim idempotency, money as strings. Both tools run from images
+  # pinned by digest. The schema check of every response is in ci.yml (contract.test.js).
+  api-contract:
+    name: API contract (OpenAPI lint, Newman black-box run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Lint the OpenAPI description
+        run: npm run qa:openapi-lint
+      - name: Start PostgreSQL and Redis with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - run: npm ci
+      - name: Seed the E2E database, start the API and run the collection
+        run: npm run qa:newman
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman-report
+          path: qa/newman/report
+          retention-days: 14
+
+  # Q8: OWASP ZAP, only against throwaway systems started in this job. The API scan attacks every
+  # operation in docs/openapi/healthos.yaml, signed in as a fictional E2E owner (qa/zap/api-scan.yaml).
+  # High-risk alerts block unless accepted with a reason in qa/zap/accepted.json; the rest are reported.
+  zap-api:
+    name: OWASP ZAP API scan (signed in)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Start PostgreSQL and Redis with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - run: npm ci
+      - name: Seed the E2E database, start the API and scan it
+        run: npm run qa:zap-api
+      - name: Gate and summary
+        run: npm run qa:zap-summary
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-api-report
+          path: qa/zap/report
+          retention-days: 14
+
+  # Q8: OWASP ZAP passive scan of the production-like stack (deploy/oracle: Caddy, API, web) with
+  # throwaway settings, as in ci.yml's deploy-kit job: headers, cookies, caching, information leaks
+  # on the staff site, the patient site and the public API answers (qa/zap/baseline.yaml).
+  zap-baseline:
+    name: OWASP ZAP baseline scan (production-like stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # app.localhost, not localhost: Java (ZAP) sends no TLS server name for a host without a dot,
+      # and Caddy then has no certificate to offer.
+      - name: Throwaway settings (*.localhost domains get Caddy's internal certificates)
+        working-directory: deploy/oracle
+        run: |
+          scripts/init-env.sh
+          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=app.localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
+          sed -i 's/^SMS_PROVIDER=.*/SMS_PROVIDER=console/' .env
+          sudo scripts/make-db-certs.sh
+      - name: Build and start the stack
+        working-directory: deploy/oracle
+        run: docker compose up -d --build --wait
+      - name: Scan
+        run: npm run qa:zap-baseline
+      - name: Gate and summary
+        run: npm run qa:zap-summary
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-baseline-report
+          path: qa/zap/report
+          retention-days: 14

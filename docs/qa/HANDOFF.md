@@ -115,13 +115,13 @@ parallel claim retries got a 500 (and a claim key could return another employee'
 
 ## 6. Remaining phases (from `docs/qa/README.md`)
 
-| Phase | Scope                                                                                                                   |
-| ----- | ----------------------------------------------------------------------------------------------------------------------- |
-| Q5    | Transactions and concurrency: **done** (section 5)                                                                      |
-| Q6    | API black-box tests: an OpenAPI specification plus a Postman collection run by Newman                                   |
-| Q7    | Performance: k6 smoke, load, stress and spike tests, run against staging. Baseline first; the owner sets the thresholds |
-| Q8    | Runtime security: OWASP ZAP baseline and an authenticated API scan against the local stack or staging                   |
-| Q9    | Reports and a release gate: one summary per run, kept reports, and one required "QA gate" job                           |
+| Phase | Scope                                                                                                             |
+| ----- | ----------------------------------------------------------------------------------------------------------------- |
+| Q5    | Transactions and concurrency: **done** (section 5)                                                                |
+| Q6    | API contract: **done** (OpenAPI for the critical flows, contract test, Newman in `qa.yml`)                        |
+| Q7    | Performance: **postponed** (owner, 2026-11-24) until the Oracle staging VM exists; never against production/demo2 |
+| Q8    | Runtime security: **done** (ZAP signed-in API scan + passive scan of the production-like stack, in `qa.yml`)      |
+| Q9    | QA gate: **done** (one `QA gate` check per pull request; no duplicate runs after merges)                          |
 
 After Q9, or when the owner decides, a pull request from `qa` into `main`, reviewed by the owner.
 
@@ -146,6 +146,9 @@ setting in branch protection.
 
 ## 7. Owner actions still pending
 
+- **Require the `QA gate` check** (GitHub → Settings → Branches → add a rule for `qa` and for `main` →
+  "Require status checks to pass before merging" → search `QA gate`).
+- **Actions minutes:** check usage under Settings → Billing (free private allowance: 2,000 a month).
 - **Branches to delete (all merged into `qa`):** `feature/q3-static-security`,
   `feature/q4-database-tests`, `fix/staging-kit-ci-env`, `staging-kit`,
   `chore/oracle-only-deployment`, `wip/q5-concurrency-tests` (and `feature/q5-concurrency-tests`

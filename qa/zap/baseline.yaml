@@ -1,0 +1,47 @@
+# QA Q8: OWASP ZAP passive scan of the production-like stack (ZAP Automation Framework plan).
+# scripts/qa/zap.js runs it against deploy/oracle started in CI with throwaway settings (Caddy with
+# internal certificates on app.localhost and patient.localhost); never against a real server.
+# Passive only: it crawls the staff site, the patient site and the public API answers and checks
+# headers, cookies, caching and information leaks. Environment: ZAP_WRK (repository root as ZAP sees it).
+env:
+  contexts:
+    - name: stack
+      urls:
+        - https://app.localhost/
+        - https://patient.localhost/
+        - https://app.localhost/api/v1/health
+        - https://app.localhost/api/v1/health/ready
+      includePaths:
+        - https://app.localhost/.*
+        - https://patient.localhost/.*
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  # The API's error answer is checked too; it must be the 404 envelope, not a crawl error.
+  - type: requestor
+    requests:
+      - url: https://app.localhost/api/v1/no-such-route
+        method: GET
+        responseCode: 404
+  - type: spider
+    parameters:
+      context: stack
+      maxDuration: 2
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_WRK}/qa/zap/report
+      reportFile: baseline
+      reportTitle: HealthOS baseline scan (QA Q8)
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_WRK}/qa/zap/report
+      reportFile: baseline
+      reportTitle: HealthOS baseline scan (QA Q8)

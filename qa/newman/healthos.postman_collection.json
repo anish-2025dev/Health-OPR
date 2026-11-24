@@ -1,0 +1,1307 @@
+{
+  "info": {
+    "_postman_id": "6f0f1b8e-4a52-4c39-9b0a-1f6c2f3a6a01",
+    "name": "Suntek HealthOS: critical flows (QA Q6)",
+    "description": "Black-box checks of the critical API flows, run by Newman against the E2E-seeded API (npm run qa:newman). Fictional data only. Contract: docs/openapi/healthos.yaml.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Health (public)",
+      "item": [
+        {
+          "name": "Liveness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 ok', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('ok'); });",
+                  "pm.test('x-request-id header', () => pm.response.to.have.header('x-request-id'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Readiness",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/health/ready",
+              "host": ["{{baseUrl}}"],
+              "path": ["health", "ready"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 and every dependency ok', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.status).to.eql('ok');",
+                  "  Object.values(b.dependencies).forEach((v) => pm.expect(v).to.eql('ok'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Authentication",
+      "item": [
+        {
+          "name": "No token: 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 UNAUTHENTICATED', () => { pm.response.to.have.status(401); pm.expect(pm.response.json().error.code).to.eql('UNAUTHENTICATED'); });",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tampered token: 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ4In0.tampered-signature"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 for a token with a bad signature', () => pm.response.to.have.status(401));",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong password: 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Requested-With",
+                "value": "healthos-web"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"not-the-password-123\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('401 INVALID_CREDENTIALS, same message for unknown and wrong', () => {",
+                  "  pm.response.to.have.status(401);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('INVALID_CREDENTIALS');",
+                  "});",
+                  "pm.test('no token issued', () => pm.expect(pm.response.json().accessToken).to.be.undefined);",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Owner login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Requested-With",
+                "value": "healthos-web"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{ownerEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with an access token', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().accessToken).to.be.a('string');",
+                  "  pm.expect(pm.response.json().expiresIn).to.be.a('number');",
+                  "});",
+                  "pm.test('refresh cookie is HttpOnly', () => {",
+                  "  const c = pm.response.headers.filter((h) => h.key.toLowerCase() === 'set-cookie').map((h) => h.value).join(';');",
+                  "  pm.expect(c.toLowerCase()).to.include('httponly');",
+                  "});",
+                  "pm.collectionVariables.set('token', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Session",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "me"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 for the seeded hospital', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().organization.slug).to.eql(pm.environment.get('org'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other hospital owner login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Requested-With",
+                "value": "healthos-web"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "login"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{otherOwnerEmail}}\",\n  \"password\": \"{{password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('otherToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Patients and clinic",
+      "item": [
+        {
+          "name": "Doctors",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doctors",
+              "host": ["{{baseUrl}}"],
+              "path": ["doctors"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with at least one doctor', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data.length).to.be.above(0);",
+                  "});",
+                  "const d = pm.response.json().data.find((x) => x.status === 'active');",
+                  "pm.collectionVariables.set('doctorId', d.id);",
+                  "pm.collectionVariables.set('branchId', d.branch.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register patient: 400 on empty body",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('400 VALIDATION_ERROR with field details', () => {",
+                  "  pm.response.to.have.status(400);",
+                  "  const e = pm.response.json().error;",
+                  "  pm.expect(e.code).to.eql('VALIDATION_ERROR');",
+                  "  pm.expect(e.details.map((x) => x.field)).to.include('fullName');",
+                  "});",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register patient",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Newman Fictional Patient\",\n  \"phone\": \"{{patientPhone}}\",\n  \"branchId\": \"{{branchId}}\",\n  \"privacyNoticeAcknowledged\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 with a patient number and the privacy consent recorded', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const p = pm.response.json();",
+                  "  pm.expect(p.patientNumber).to.be.a('string');",
+                  "  pm.expect(p.consents.privacy_notice.status).to.eql('granted');",
+                  "});",
+                  "pm.collectionVariables.set('patientId', pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('patientPhone', '98114' + String(Math.floor(Math.random() * 90000) + 10000));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read patient",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients", "{{patientId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200', () => pm.response.to.have.status(200));",
+                  "pm.test('phone is stored in E.164', () => pm.expect(pm.response.json().contacts[0].phone).to.match(/^\\+91\\d{10}$/));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Other hospital reads the patient: 404",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{otherToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/{{patientId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients", "{{patientId}}"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404, not 403: existence is not revealed', () => pm.response.to.have.status(404));",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Malformed id: 404 or 400, never 500",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients/not-a-uuid",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients", "not-a-uuid"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('client error, not a server error', () => pm.expect(pm.response.code).to.be.oneOf([400, 404]));",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Slots in three days",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/doctors/{{doctorId}}/slots?date={{slotDate}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["doctors", "{{doctorId}}", "slots"],
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{slotDate}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with slots', () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json().slots.find((x) => x.available);",
+                  "pm.test('an available slot exists', () => pm.expect(s).to.be.an('object'));",
+                  "pm.collectionVariables.set('slotStart', s.start);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('slotDate', new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": ["{{baseUrl}}"],
+              "path": ["appointments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"doctorId\": \"{{doctorId}}\",\n  \"slotStart\": \"{{slotStart}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 with a queue token', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().queue.token).to.be.a('number');",
+                  "});",
+                  "pm.collectionVariables.set('appointmentId', pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.collectionVariables.set('bookingKey', 'newman-' + Date.now());"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Book again with the same key: original returned",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{bookingKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/appointments",
+              "host": ["{{baseUrl}}"],
+              "path": ["appointments"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"doctorId\": \"{{doctorId}}\",\n  \"slotStart\": \"{{slotStart}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with the same appointment', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('appointmentId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Walk-in",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/queue/walk-ins",
+              "host": ["{{baseUrl}}"],
+              "path": ["queue", "walk-ins"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"patientId\": \"{{patientId}}\",\n  \"doctorId\": \"{{doctorId}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201 with a token', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(pm.response.json().token).to.be.a('number');",
+                  "});",
+                  "pm.collectionVariables.set('entryId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Queue",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/queue?doctorId={{doctorId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["queue"],
+              "query": [
+                {
+                  "key": "doctorId",
+                  "value": "{{doctorId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 and the walk-in is in the queue', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().entries.map((e) => e.id)).to.include(pm.collectionVariables.get('entryId'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Employee self-service",
+      "item": [
+        {
+          "name": "Request a sign-in code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Requested-With",
+                "value": "healthos-web"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/employee/request-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "employee", "request-otp"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"{{org}}\",\n  \"mobile\": \"{{employeeMobile}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('202 (same answer whether or not the number is registered)', () => pm.response.to.have.status(202));",
+                  "pm.test('demo code returned for the demo number', () => pm.expect(pm.response.json().demoCode).to.match(/^\\d{6}$/));",
+                  "pm.collectionVariables.set('otp', pm.response.json().demoCode);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Requested-With",
+                "value": "healthos-web"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/employee/verify-otp",
+              "host": ["{{baseUrl}}"],
+              "path": ["auth", "employee", "verify-otp"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"company\": \"{{org}}\",\n  \"mobile\": \"{{employeeMobile}}\",\n  \"code\": \"{{otp}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with an access token', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('employeeToken', pm.response.json().accessToken);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee cannot read patients: 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/patients",
+              "host": ["{{baseUrl}}"],
+              "path": ["patients"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403: the role has no patient access', () => pm.response.to.have.status(403));",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Employee cannot list payroll runs: 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payroll/runs",
+              "host": ["{{baseUrl}}"],
+              "path": ["payroll", "runs"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('403', () => pm.response.to.have.status(403));",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Leave balances",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/leave/balances",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "leave", "balances"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with balances', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().balances).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Financial request",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "claims"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claimType\": \"insurance\",\n  \"requestedAmount\": \"120000\",\n  \"purpose\": \"Newman fictional bill\",\n  \"idempotencyKey\": \"{{claimKey}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('201; money is a string, never a number', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  const c = pm.response.json();",
+                  "  pm.expect(c.requestedAmount).to.eql('120000');",
+                  "  pm.expect(c.repaidAmount).to.be.a('string');",
+                  "});",
+                  "pm.collectionVariables.set('claimId', pm.response.json().id);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": ["pm.collectionVariables.set('claimKey', 'newman-claim-' + Date.now());"]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Same request again: original returned",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "claims"]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"claimType\": \"insurance\",\n  \"requestedAmount\": \"120000\",\n  \"purpose\": \"Newman fictional bill\",\n  \"idempotencyKey\": \"{{claimKey}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('the same claim, not a duplicate', () => pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get('claimId')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Own requests",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{employeeToken}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/claims",
+              "host": ["{{baseUrl}}"],
+              "path": ["me", "claims"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 and the request appears once', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const id = pm.collectionVariables.get('claimId');",
+                  "  pm.expect(pm.response.json().data.filter((c) => c.id === id)).to.have.length(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Payroll (owner)",
+      "item": [
+        {
+          "name": "Payroll runs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/payroll/runs",
+              "host": ["{{baseUrl}}"],
+              "path": ["payroll", "runs"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('200 with a list', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(pm.response.json().data).to.be.an('array');",
+                  "});",
+                  "pm.test('totals are money strings when present', () => {",
+                  "  pm.response.json().data.filter((r) => r.totals).forEach((r) => pm.expect(r.totals.net).to.match(/^-?\\d+\\.\\d{2}$/));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown route: 404 envelope",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/no-such-route",
+              "host": ["{{baseUrl}}"],
+              "path": ["no-such-route"]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('404 ROUTE_NOT_FOUND', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  pm.expect(pm.response.json().error.code).to.eql('ROUTE_NOT_FOUND');",
+                  "});",
+                  "",
+                  "const err = pm.response.json().error;",
+                  "pm.test('error envelope with code, message and requestId', () => {",
+                  "  pm.expect(err).to.be.an('object');",
+                  "  pm.expect(err.code).to.match(/^[A-Z][A-Z0-9_]*$/);",
+                  "  pm.expect(err.message).to.be.a('string');",
+                  "  pm.expect(err.requestId).to.be.a('string');",
+                  "});",
+                  "pm.test('no stack trace or SQL in the error', () => {",
+                  "  pm.expect(pm.response.text()).to.not.match(/at \\w+ \\(|node_modules|SELECT |INSERT |syntax error/i);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('answers within 2 s', () => pm.expect(pm.response.responseTime).to.be.below(2000));",
+          "pm.test('JSON response', () => pm.response.to.have.header('content-type'));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "otherToken",
+      "value": ""
+    },
+    {
+      "key": "employeeToken",
+      "value": ""
+    },
+    {
+      "key": "doctorId",
+      "value": ""
+    },
+    {
+      "key": "branchId",
+      "value": ""
+    },
+    {
+      "key": "patientId",
+      "value": ""
+    },
+    {
+      "key": "patientPhone",
+      "value": ""
+    },
+    {
+      "key": "slotDate",
+      "value": ""
+    },
+    {
+      "key": "slotStart",
+      "value": ""
+    },
+    {
+      "key": "bookingKey",
+      "value": ""
+    },
+    {
+      "key": "appointmentId",
+      "value": ""
+    },
+    {
+      "key": "entryId",
+      "value": ""
+    },
+    {
+      "key": "otp",
+      "value": ""
+    },
+    {
+      "key": "claimKey",
+      "value": ""
+    },
+    {
+      "key": "claimId",
+      "value": ""
+    }
+  ]
+}

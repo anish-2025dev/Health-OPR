@@ -18,8 +18,14 @@ owner's go-live work (§12, §16).
 - **Branches (2026-11-22):** `main` (the product), the obsolete `demo` (to be deleted) and **`demo2`**:
   the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
   blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, nightly
-  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
-  `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
+  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**. Guide on
+  that branch: `docs/deployment/demo2-setup.md`.
+  **Warning (owner, 2026-11-24): never run a plain `git merge main` into `demo2`.** Since PR #42 `main`
+  has no Render files (`render.yaml`, `render.decoupled.yaml`, `DEMO.md` were deleted there), so a merge
+  would delete or conflict with demo2's own copies and can break the live demo. Bring a fix to the demo
+  only when the owner asks, by cherry-picking the specific commits onto a branch from `demo2`, keeping
+  its Render files, and opening a pull request into `demo2` for the owner. Nothing else ever touches
+  `demo2`.
 - **Branch `qa` (owner request 2026-11-23):** the QA testing area. Created from `main` (`60e924b`); the
   automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`) and merged
   into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
@@ -55,6 +61,22 @@ owner's go-live work (§12, §16).
   and the stored claim). A claim key used by another employee now returns `409
 IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keeps PostgreSQL's
   `fsync`/`synchronous_commit`/`full_page_writes` on in the Oracle stack.
+- **QA Q6 API contract (2026-11-24):** `docs/openapi/healthos.yaml` (OpenAPI 3.1, 24 critical
+  operations). `tests/integration/contract.test.js` validates every response of the critical flows
+  against it (ajv) and fails if a documented path disappears; Redocly lints it and Newman runs
+  `qa/newman` (112 assertions: auth, 401/403/404, idempotency, money as strings) against the
+  E2E-seeded API in `qa.yml`, both from images pinned by digest.
+- **QA Q7 performance: postponed** (owner, 2026-11-24) until the Oracle staging VM exists.
+- **QA Q8 runtime security (2026-11-24):** OWASP ZAP 2.17 in `qa.yml`, only against throwaway stacks:
+  a signed-in active scan of every OpenAPI operation (`qa/zap/api-scan.yaml`; first run about 12,000
+  attack requests, no 5xx, no High/Medium/Low alert) and a passive scan of the production-like
+  `deploy/oracle` stack (`qa/zap/baseline.yaml`). High-risk alerts block unless accepted with a reason
+  in `qa/zap/accepted.json`; the rest are reported.
+- **QA Q9 gate (2026-11-24):** `ci.yml` calls `qa.yml` on every pull request and ends with one
+  `QA gate` job (`scripts/qa/gate.js`): one summary table per run; fails if any job failed or was
+  cancelled. The push after a merge into `qa` repeats nothing unless staging is set up (saves Actions
+  minutes on the free private allowance); pushes to `main` run the full CI. Owner: require `QA gate`
+  in branch protection for `qa` and `main`.
 - **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
   Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
   development with `docker-compose.yml`. All Render and Neon configuration was removed from the

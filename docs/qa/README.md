@@ -45,42 +45,58 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | **done** (2026-11-24)          |
 | Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | **postponed**                  |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | **done** (2026-11-24)          |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | **done** (2026-11-24)          |
 
 ## Test layers today
 
-| Layer                        | Tool                               | Location                                      | Runs in  |
-| ---------------------------- | ---------------------------------- | --------------------------------------------- | -------- |
-| Lint and format              | ESLint, Prettier                   | repository                                    | `ci.yml` |
-| API unit                     | Vitest                             | `apps/api/tests/*.test.js`                    | `ci.yml` |
-| Web unit and component       | Vitest, jsdom, Testing Library     | `apps/web/src/**/*.test.jsx`                  | `ci.yml` |
-| API integration              | Vitest, Supertest, real PostgreSQL | `apps/api/tests/integration`                  | `ci.yml` |
-| Browser E2E + accessibility  | Playwright, axe-core               | `e2e/`                                        | `ci.yml` |
-| Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep     | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
-| Dependencies, Docker, images | Trivy (pinned image)               | `scripts/qa/trivy.sh`, `.trivy/`              | `ci.yml` |
-| Code quality and security    | SonarQube Cloud / temporary server | `sonar-project.properties`                    | `qa.yml` |
-| Dependency updates           | Dependabot                         | `.github/dependabot.yml`                      | GitHub   |
-| Deployment kit               | Docker Compose, backup, restore    | `deploy/oracle`                               | `ci.yml` |
-| Domain lists and inventory   | `scripts/qa/check-test-lists.js`   | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
-| Database schema and guards   | pgTAP (`pg_prove`)                 | `apps/api/tests/db/*.sql`                     | `qa.yml` |
-| Knex migrations              | Vitest, real PostgreSQL            | `tests/integration/migrations.test.js`        | `ci.yml` |
+| Layer                        | Tool                                | Location                                      | Runs in  |
+| ---------------------------- | ----------------------------------- | --------------------------------------------- | -------- |
+| Lint and format              | ESLint, Prettier                    | repository                                    | `ci.yml` |
+| API unit                     | Vitest                              | `apps/api/tests/*.test.js`                    | `ci.yml` |
+| Web unit and component       | Vitest, jsdom, Testing Library      | `apps/web/src/**/*.test.jsx`                  | `ci.yml` |
+| API integration              | Vitest, Supertest, real PostgreSQL  | `apps/api/tests/integration`                  | `ci.yml` |
+| Browser E2E + accessibility  | Playwright, axe-core                | `e2e/`                                        | `ci.yml` |
+| Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep      | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
+| Dependencies, Docker, images | Trivy (pinned image)                | `scripts/qa/trivy.sh`, `.trivy/`              | `ci.yml` |
+| Code quality and security    | SonarQube Cloud / temporary server  | `sonar-project.properties`                    | `qa.yml` |
+| Dependency updates           | Dependabot                          | `.github/dependabot.yml`                      | GitHub   |
+| Deployment kit               | Docker Compose, backup, restore     | `deploy/oracle`                               | `ci.yml` |
+| Domain lists and inventory   | `scripts/qa/check-test-lists.js`    | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
+| Database schema and guards   | pgTAP (`pg_prove`)                  | `apps/api/tests/db/*.sql`                     | `qa.yml` |
+| Knex migrations              | Vitest, real PostgreSQL             | `tests/integration/migrations.test.js`        | `ci.yml` |
+| API contract (schemas)       | OpenAPI 3.1, ajv, real PostgreSQL   | `docs/openapi`, `contract.test.js`            | `ci.yml` |
+| API black-box                | Newman, Redocly CLI (pinned images) | `qa/newman`, `scripts/qa/newman.js`           | `qa.yml` |
+| Runtime security (DAST)      | OWASP ZAP 2.17 (pinned image)       | `qa/zap`, `scripts/qa/zap.js`                 | `qa.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
 
-## Workflows
+## Workflows and the QA gate (Q9)
 
-- `.github/workflows/ci.yml`: the product's CI. It runs on pull requests and on pushes to `main` and
-  `qa`.
-- `.github/workflows/qa.yml`: QA-only jobs, added phase by phase. It runs on pushes and pull requests
-  to `qa`.
+- `.github/workflows/ci.yml`: the product's CI, and the entry point for every run.
+- `.github/workflows/qa.yml`: the QA jobs (SonarQube, pgTAP, test inventory, API contract, ZAP). Not
+  triggered on its own: `ci.yml` calls it (job `qa`) on every pull request, into `qa` or `main`.
+- **`QA gate`** (last job of `ci.yml`, `scripts/qa/gate.js`): waits for every job of the run, writes one
+  summary table (each job and its result) at the top of the run's summary page, and fails if any job
+  failed or was cancelled. On a pull request every job must succeed. This is the one check to require
+  before merging (owner: GitHub → Settings → Branches → rule for `qa` and for `main` → "Require status
+  checks to pass" → `QA gate`).
 
-GitHub only runs `schedule` triggers and offers the "Run workflow" button for workflow files on the
-default branch (`main`). Until `qa` is merged, nightly or manual-only runs are not possible, so heavy
-jobs will run on pushes to `qa` (which are less frequent than feature-branch pushes).
+| Event                                      | What runs                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| Pull request (into `qa` or `main`)         | everything: `ci.yml` jobs and the `qa.yml` jobs, then `QA gate`                            |
+| Push to `qa` (a merge), staging not set up | only `QA gate` (nothing to repeat: the pull request ran everything)                        |
+| Push to `qa`, staging set up               | the `ci.yml` jobs, then `deploy-staging` (staging deploys need a full pass on that commit) |
+| Push to `main`                             | the `ci.yml` jobs (production deploys require a passing CI run on the release commit)      |
+
+Why: the repository is private, so Actions minutes come from the free monthly allowance (2,000
+minutes on GitHub Free). A pull request costs roughly 60–80 job-minutes; before Q9 the push after
+each merge into `qa` repeated all of it. Reports are kept as run artifacts for 14 days (`e2e-report`,
+`sonar-report`, `trivy-images`, `newman-report`, `zap-*-report`), and each job writes its own section
+of the run summary.
 
 ## Running the checks locally
 
@@ -100,7 +116,12 @@ npm run test:integration --workspace apps/api
 npm run e2e
 ```
 
-The last two need PostgreSQL and Redis (`make up`).
+```bash
+npm run qa:openapi-lint && npm run qa:newman
+```
+
+The integration tests, `e2e` and `qa:newman` need PostgreSQL and Redis (`make up`); the two Q6
+commands use Docker unless `REDOCLY_BIN` / `NEWMAN_BIN` point at local binaries.
 
 ## Browser journeys (Q1)
 
@@ -258,6 +279,68 @@ What it found (fixed in the same change):
 Durability: committed work survives a crash only while PostgreSQL's write-ahead-log settings keep
 their defaults. `tests/deployment-blueprint.test.js` fails if the Oracle stack turns off `fsync`,
 `synchronous_commit` or `full_page_writes`, or stops keeping the data on the `db_data` volume.
+
+## API contract (Q6)
+
+`docs/openapi/healthos.yaml` (OpenAPI 3.1) describes the critical flows: health, staff and employee
+sign-in, patients, doctors and slots, booking with `Idempotency-Key`, the queue, leave, financial
+requests and payroll runs (24 operations), plus the common error envelope. It lists the fields clients
+rely on; a response may add fields, but removing or renaming one, changing its type, or sending money
+as a JSON number breaks the contract. `docs/api.md` remains the full endpoint list.
+
+| Check                                                     | What fails it                                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/integration/contract.test.js` (13 tests, `ci.yml`) | a response that does not match its schema, a status code the spec does not list, a documented path the app no longer has, an operation never exercised |
+| `npm run qa:openapi-lint` (Redocly, `qa.yml`)             | an invalid description or any lint warning (rules in `redocly.yaml`)                                                                                   |
+| `npm run qa:newman` (Newman, `qa.yml`)                    | any of the 112 assertions in `qa/newman/healthos.postman_collection.json` against the running API                                                      |
+
+The Newman run seeds the E2E database (`e2e/seed.js`, fictional), starts the API, and checks from
+outside: 401 without or with a tampered token, the same 401 for a wrong password, an HttpOnly refresh
+cookie, another hospital's patient as 404 (not 403), employees refused staff data (403), a malformed id
+never a 500, booking and claim retries returning the original, money as strings, no stack traces or
+SQL in errors, and every answer within 2 s. The collection and `qa/newman/e2e.postman_environment.json`
+import into Postman for manual exploration of a local stack. Locally, without Docker:
+`NEWMAN_BIN=/path/to/newman npm run qa:newman` and `REDOCLY_BIN=/path/to/redocly npm run qa:openapi-lint`.
+
+All three were checked against planted faults: a changed field type, a renamed path, a route missing
+from the spec, a lint warning and a wrong expected value each fail.
+
+When an endpoint in the spec changes, update the spec in the same pull request; when adding a critical
+endpoint, describe it in the spec and exercise it in `contract.test.js` (the last test fails otherwise).
+
+## Runtime security (Q8)
+
+OWASP ZAP (free) scans running copies of the system, only throwaway ones started inside the CI job,
+never a real server or the `demo2` demo. Two jobs in `qa.yml`, ZAP from an image pinned by digest:
+
+| Job            | What ZAP does                                                                                                                                                                                                     | Plan                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `zap-api`      | Active scan, signed in as the fictional E2E owner: every operation in `docs/openapi/healthos.yaml` is attacked (injection, malformed input, header tricks); a guard request to `/auth/me` must answer `200` first | `qa/zap/api-scan.yaml` |
+| `zap-baseline` | Passive scan of the production-like stack (`deploy/oracle`: Caddy, API, web, throwaway settings): crawls the staff site, the patient site and public API answers for headers, cookies, caching and leaks          | `qa/zap/baseline.yaml` |
+
+`scripts/qa/zap-summary.js` is the gate: a **High**-risk alert fails the job unless it is listed with a
+reason in `qa/zap/accepted.json` (empty; entries need the owner's agreement); Medium, Low and
+informational alerts are reported in the job summary and the `zap-*-report` files (JSON and HTML, kept
+14 days). Same policy as the Trivy image scan.
+
+First run (2026-11-24, local, ZAP 2.17.0): the API scan sent about 12,000 attack requests, signed in;
+**no 5xx answer**, no High, Medium or Low alert (two informational). Most attacks end in `400` (the
+zod validation rejects them) or `429` (sign-in rate limits). The first draft attached the token with a
+replacer rule that ZAP did not apply, so nearly every request was a `401`; the plan now uses ZAP's
+built-in `ZAP_AUTH_HEADER_VALUE` and the `/auth/me` guard fails the scan if that ever happens again.
+Checked against planted faults: a bad token and a High alert each fail.
+
+Locally without Docker: `ZAP_BIN=/path/to/ZAP_2.17.0/zap.sh npm run qa:zap-api` (needs Java 17+,
+PostgreSQL and Redis), then `npm run qa:zap-summary`. The baseline scan needs the `deploy/oracle` stack
+(Docker), so it runs in CI. There the staff site is `app.localhost`, not `localhost`: Java (ZAP) sends
+no TLS server name for a host without a dot, and Caddy then has no certificate to offer.
+
+## Performance (Q7): postponed
+
+Owner decision (2026-11-24): skipped for now. Load, stress and spike results only mean something on a
+production-like server, and the Oracle staging VM does not exist yet; load tests never run against
+production or the `demo2` demo. Resume when staging is live: a baseline first, then thresholds set by
+the owner.
 
 ## Rules for new tests
 

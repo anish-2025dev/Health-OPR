@@ -1,0 +1,4 @@
+{
+  "_comment": "QA Q8: High-risk ZAP alerts accepted on purpose, by rule id (pluginid), each with a reason. Keep this list empty unless the owner agrees; Medium and lower alerts never block.",
+  "accepted": []
+}
