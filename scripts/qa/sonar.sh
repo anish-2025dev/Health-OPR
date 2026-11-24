@@ -68,14 +68,23 @@ case "$mode" in
     # Community Build analyses one branch only, so no branch or pull request parameters.
     scan "$url" "$token" -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600 || true
     mkdir -p sonar-report
-    api() { curl -fsS -u "$token:" "$url/api/$1"; }
+    # A fresh throwaway server has no resolved issues, so no status filter is needed. On an HTTP
+    # error curl prints SonarQube's message.
+    api() {
+      local out
+      out="$(curl -sS --fail-with-body -u "$token:" "$url/api/$1")" || {
+        echo "SonarQube API call failed: ${1%%\?*}: $out" >&2
+        return 1
+      }
+      printf '%s\n' "$out"
+    }
     api "qualitygates/project_status?projectKey=$PROJECT_KEY" > sonar-report/quality-gate.json
     api "measures/component?component=$PROJECT_KEY&metricKeys=ncloc,bugs,vulnerabilities,security_hotspots,code_smells,coverage,duplicated_lines_density,reliability_rating,security_rating,sqale_rating" \
       > sonar-report/measures.json
     : > sonar-report/issues.json
     page=1
     while :; do
-      api "issues/search?components=$PROJECT_KEY&resolved=false&ps=500&p=$page" > sonar-report/page.json
+      api "issues/search?components=$PROJECT_KEY&ps=500&p=$page" > sonar-report/page.json
       cat sonar-report/page.json >> sonar-report/issues.json
       echo >> sonar-report/issues.json
       total="$(node -e "console.log(require('./sonar-report/page.json').paging.total)")"
