@@ -11,7 +11,6 @@ env:
         - https://patient.localhost/
         - https://app.localhost/api/v1/health
         - https://app.localhost/api/v1/health/ready
-        - https://app.localhost/api/v1/no-such-route
       includePaths:
         - https://app.localhost/.*
         - https://patient.localhost/.*
@@ -21,6 +20,12 @@ env:
     progressToStdout: true
 
 jobs:
+  # The API's error answer is checked too; it must be the 404 envelope, not a crawl error.
+  - type: requestor
+    requests:
+      - url: https://app.localhost/api/v1/no-such-route
+        method: GET
+        responseCode: 404
   - type: spider
     parameters:
       context: stack
