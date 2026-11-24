@@ -1,5 +1,5 @@
 # Staff app + patient website served by Caddy (automatic HTTPS). Built by deploy/oracle/docker-compose.yml.
-FROM node:22-alpine AS build
+FROM node:26-alpine AS build
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
