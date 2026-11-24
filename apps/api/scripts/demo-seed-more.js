@@ -14,6 +14,7 @@
  */
 import { withSystem } from '../src/core/db.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
+import { localParts } from '../src/core/time.js';
 
 /** Minimum records per module for a convincing demo (checked after seeding). */
 export const DEMO_MINIMUMS = {
@@ -29,11 +30,11 @@ export const DEMO_MINIMUMS = {
   queue_entries: 100,
   consents: 30,
   data_principal_requests: 3,
-  attendance_days: 200,
+  attendance_days: 1500, // six months for 16 people (trend tables are never empty)
   attendance_regularizations: 3,
   leave_requests: 48, // at least 3 for each of the 16 employees
   leave_balance_adjustments: 2,
-  payroll_runs: 2,
+  payroll_runs: 5, // approved history months plus last month
   payroll_items: 15,
   payroll_adjustments: 2,
   tasks: 8,
@@ -415,11 +416,25 @@ export async function seedMore(ctx) {
           description: 'Demo task (fictional).',
           assignedToEmployeeId: E(who),
           priority,
-          startDate: addDays(today, -3),
-          deadline: addDays(today, days),
+          // Dates cannot be in the past (owner rule 2026-11-24): created as of today, then aged
+          // below as if they had been assigned three days ago.
+          startDate: today,
+          deadline: addDays(today, Math.max(days, 0)),
           requiresReview: review,
         });
       }
+    });
+    await withSystem(db, async (trx) => {
+      await trx('tasks')
+        .whereIn(
+          'id',
+          Object.values(made).map((t) => t.id),
+        )
+        .update({ start_date: addDays(today, -3) });
+      // The hand-hygiene audit was due two days ago: an overdue task.
+      await trx('tasks')
+        .where({ id: made.audit.id })
+        .update({ deadline: addDays(today, -2) });
     });
     const mine = (name, mobile, id, status, completionNotes) =>
       asEmployee(name, mobile, () =>
@@ -702,6 +717,38 @@ export async function seedMore(ctx) {
     });
   });
 
+  // ---------------------------------------------------------------- who is in today
+  // A busy morning (test report: "nobody checked in today"): most of the team has checked in,
+  // a few late; the rest (and every demo login) can check in during the demo. Only times that
+  // have already passed: before 07:30 IST nobody is in yet.
+  await section("today's check-ins", async () => {
+    const now = localParts(new Date(), 'Asia/Kolkata').minutes;
+    if (now < 7 * 60 + 30 || dayOfWeek(today) === 0 || today === holiday) return;
+    const hhmm = (m) =>
+      `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    const planned = [
+      ['Meena Demo', 8 * 60 + 52],
+      ['Vikram Demo', 8 * 60 + 47],
+      ['Kavya Demo', 8 * 60 + 58],
+      ['Arjun Demo', 9 * 60 + 3],
+      ['Nisha Demo', 8 * 60 + 55],
+      ['Imran Demo', 9 * 60 + 24], // late
+      ['Leela Demo', 8 * 60 + 59],
+      ['Farhan Demo', 9 * 60 + 1],
+      ['Suresh Demo', 9 * 60 + 38], // late
+      ['Rekha Demo', 8 * 60 + 56],
+    ];
+    await as('hr', async () => {
+      for (const [i, [name, at]] of planned.entries()) {
+        const checkIn = hhmm(Math.min(at, now - 15 - i));
+        await call('PUT', `/attendance/employees/${E(name)}/days/${today}`, {
+          checkIn,
+          reason: 'Demo data: checked in this morning',
+        });
+      }
+    });
+  });
+
   // ---------------------------------------------------------------- every employee login has data
   // Whoever the presenter signs in as, each "my ..." page shows at least one record.
   await section('employee self-service coverage', async () => {
@@ -739,21 +786,35 @@ export async function seedMore(ctx) {
           leaveTypeId: leaveTypes.SL.id,
           startDate: workday(addDays(today, 3 + (i % 4))),
           endDate: workday(addDays(today, 3 + (i % 4))),
-          reason: 'Medical appointment',
+          reason: ['Medical appointment', 'Eye check-up', 'Dental visit', 'Fever'][i % 4],
         }),
       );
+      // Varied, like real requests (test report: every correction said the same thing).
+      const corrections = [
+        { checkOut: '18:05', reason: 'Forgot to check out at the end of the shift' },
+        { checkIn: '08:55', reason: 'Phone had no network at the gate' },
+        { checkOut: '20:10', reason: 'Stayed late for an emergency admission' },
+        { checkIn: '09:00', reason: 'Was at the outreach camp from the morning' },
+        { checkOut: '17:30', reason: 'Left with permission for a family emergency' },
+      ];
       await ensure('correction', '/me/attendance/regularizations', () =>
         send('/me/attendance/regularizations', {
           date: pastWorkday(today, 7 + i),
-          checkOut: '18:05',
-          reason: 'Forgot to check out at the end of the shift',
+          ...corrections[i % corrections.length],
         }),
       );
+      const claimPurposes = [
+        'Out-patient medicine bills (reimbursement)',
+        'Spectacles for reading',
+        'Physiotherapy sessions after a sprain',
+        'Child vaccination charges',
+        'Diagnostic tests prescribed by the doctor',
+      ];
       await ensure('claim', '/me/claims', () =>
         send('/me/claims', {
           claimType: 'insurance',
           requestedAmount: String(150000 + i * 25000),
-          purpose: 'Out-patient medicine bills (reimbursement)',
+          purpose: claimPurposes[i % claimPurposes.length],
         }),
       );
       if (evening)
@@ -870,13 +931,17 @@ export async function seedMore(ctx) {
           warnings.push(`leave history ${name} ${label}: ${err.message}`);
         }
       };
-      // 1. Taken 10–13 weeks ago (before last month's payroll, so approved pay never changes).
-      await each('past approved', async () => {
+      // 1. Approved and already taken earlier this month. Months with an approved payroll are
+      //    locked for new leave, so on the first days of a month it is approved upcoming leave.
+      await each('approved', async () => {
+        const back = pastWorkday(today, 1 + (i % 12));
+        const start =
+          back.slice(0, 7) === today.slice(0, 7) ? back : workday(addDays(today, 30 + i));
         const r = await apply(
           name,
           mobile,
-          pastWorkday(today, 70 + i * 2),
-          1 + (i % 2),
+          start,
+          start < today ? 1 : 1 + (i % 2),
           PAST_REASONS[i % PAST_REASONS.length],
         );
         await as(decider, () =>
@@ -1018,12 +1083,20 @@ export async function seedMore(ctx) {
   // attendance and payroll so they never change the seeded pay.
   await section('holidays', async () => {
     const year = Number(today.slice(0, 4));
+    function foundationDay() {
+      for (let d = addDays(today, 2); d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1))
+        if (dayOfWeek(d) !== 0 && d !== holiday) return [[d, 'Hospital foundation day (demo)']];
+      return [];
+    }
     await as('hr', async () => {
       for (const [date, name] of [
         [`${year}-01-26`, 'Republic Day'],
         [`${year}-08-15`, 'Independence Day'],
         [`${year}-10-02`, 'Gandhi Jayanti'],
+        [`${year}-12-25`, 'Christmas'],
         [`${year + 1}-01-26`, 'Republic Day'],
+        // A hospital holiday later this month, so "Holidays this month" is not empty (report M11).
+        ...foundationDay(),
       ]) {
         if (date === holiday) continue;
         await call('POST', '/holidays', { date, name }).catch((err) => {

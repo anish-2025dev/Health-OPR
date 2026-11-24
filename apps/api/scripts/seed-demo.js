@@ -560,6 +560,38 @@ try {
     overtimeAfterMinutes: 60, // overtime after 8 h + 1 h = 9 h worked (was 540: 17 h, report B14)
     minPunchGapSeconds: 60,
   });
+
+  // ---- history (test report: "June to September empty", "first days of this month absent"): four
+  // more months of attendance, each with an approved payroll (runs below), and this month from the
+  // 1st, so every trend and monthly page has data. One day for all employees at a time.
+  const monthsBack = (n) => new Date(Date.UTC(ty, tm - 1 - n, 1)).toISOString().slice(0, 7);
+  const historyMonths = [5, 4, 3, 2].map(monthsBack);
+  const daysIn = (month) =>
+    new Date(Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0)).getUTCDate();
+  const historyDates = [];
+  for (const month of historyMonths)
+    for (let d = 1; d <= daysIn(month); d++) {
+      const date = `${month}-${String(d).padStart(2, '0')}`;
+      if (dayOfWeek(date) !== 0) historyDates.push(date);
+    }
+  // This month up to the last two weeks (those are filled above).
+  for (let date = `${today.slice(0, 7)}-01`; date < addDays(today, -14); date = addDays(date, 1))
+    if (dayOfWeek(date) !== 0 && date !== holiday) historyDates.push(date);
+  let hist = 0;
+  for (const date of historyDates) {
+    await Promise.all(
+      people.map(([name]) => {
+        const i = hist++;
+        if (i % 29 === 7) return null; // an occasional absence
+        const [checkIn, checkOut] = monthPattern[i % monthPattern.length];
+        return call('PUT', `/attendance/employees/${emp[name].id}/days/${date}`, {
+          checkIn,
+          checkOut,
+          reason: 'Demo data',
+        });
+      }),
+    );
+  }
   const basic = await call('POST', '/payroll/components', {
     name: 'Basic',
     code: 'BASIC',
@@ -618,6 +650,12 @@ try {
     multiplier: '1.5',
     effectiveFrom: addDays(today, -400),
   });
+  // Approved payroll for the history months, oldest first, then last month.
+  for (const month of historyMonths) {
+    const old = await call('POST', '/payroll/runs', { month });
+    await call('POST', `/payroll/runs/${old.id}/calculate`);
+    await call('POST', `/payroll/runs/${old.id}/approve`, { confirm: true });
+  }
   const run = await call('POST', '/payroll/runs', { month: prev });
   await call('POST', `/payroll/runs/${run.id}/calculate`);
   await call('POST', `/payroll/runs/${run.id}/approve`, { confirm: true });
