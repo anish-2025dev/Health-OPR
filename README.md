@@ -217,6 +217,7 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
 | `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
 | `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
+| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)  |
 | `make lint`                                              | ESLint and Prettier checks                                                                        |
 | `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
 | `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |

@@ -40,7 +40,8 @@
     "qa:a11y-summary": "node scripts/qa/a11y-summary.js",
     "qa:trivy-deps": "scripts/qa/trivy.sh fs --quiet --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules .",
     "qa:trivy-config": "scripts/qa/trivy.sh config --quiet --config-check .trivy/checks --check-namespaces user --misconfig-scanners dockerfile,yaml --file-patterns 'yaml:(^|/)docker-compose\\.yml$' --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules --skip-dirs .trivy/tests .",
-    "qa:semgrep-test": "scripts/qa/semgrep-test.sh"
+    "qa:semgrep-test": "scripts/qa/semgrep-test.sh",
+    "qa:db-tests": "scripts/qa/db-tests.sh"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",

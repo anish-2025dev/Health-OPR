@@ -43,7 +43,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API                                                                                                      | **done**                       |
 | S     | Staging server and releases: staging/production kit, automatic staging deploys from `qa`, manual production deploys by tag, rollback, restore, health checks, alerts, STAGING banner (`docs/deployment/staging.md`) | **built**; VMs pending (owner) |
 | Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | **done** (2026-11-24)          |
-| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | planned                        |
+| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | planned                        |
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
@@ -65,6 +65,8 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Dependency updates           | Dependabot                         | `.github/dependabot.yml`                      | GitHub   |
 | Deployment kit               | Docker Compose, backup, restore    | `deploy/oracle`                               | `ci.yml` |
 | Domain lists and inventory   | `scripts/qa/check-test-lists.js`   | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
+| Database schema and guards   | pgTAP (`pg_prove`)                 | `apps/api/tests/db/*.sql`                     | `qa.yml` |
+| Knex migrations              | Vitest, real PostgreSQL            | `tests/integration/migrations.test.js`        | `ci.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
@@ -200,6 +202,32 @@ Coverage floors (`apps/web/vite.config.js`): lines 78, statements 76, functions 
   `REDACT_PATHS`. Every rule has `ruleid:` and `ok:` examples in `.semgrep/healthos.js`; add both when
   adding a rule.
 - Static tests of all of the above: `apps/api/tests/static-security.test.js`.
+
+## Database (Q4)
+
+`npm run qa:db-tests` (`scripts/qa/db-tests.sh`) creates a throwaway database owned by the API role,
+applies every migration as that role, installs pgTAP in its own `tap` schema and runs
+`apps/api/tests/db/*.sql` with `pg_prove` (30 checks). Locally it needs pgTAP and `pg_prove`
+(`apt-get install postgresql-17-pgtap libtap-parser-sourcehandler-pgtap-perl`); CI uses a throwaway
+`postgres:17` container pinned by digest.
+
+| File            | Checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01_schema.sql` | RLS enabled and forced on every table with `organization_id` (exceptions named: `patient_account_clinics`, ADR 0009; `platform_audit_logs`); a policy on each, filtering on `app.current_organization_id`; `organization_id` NOT NULL and in a foreign key; the exact list of platform-wide tables; API role not superuser and no BYPASSRLS; primary keys; uuid ids with `gen_random_uuid()`; no float or money types; money columns numeric; timestamptz only; jsonb not json; `statutory_rules` columns |
+| `02_guards.sql` | the nine immutability and append-only triggers exist unchanged; on fictional rows (rolled back): an approved payroll run cannot be changed or deleted, a draft one can; an approved statutory rule cannot be edited, re-dated or deleted but can be closed; a draft one can be deleted; audit log entries cannot be changed or deleted; every guard function raises                                                                                                                                       |
+
+`tests/integration/migrations.test.js` (in `npm run test:integration`) checks every migration file
+name and that each exports `up` and `down`, then applies all 32, rolls all back to an empty schema
+(no tables or functions left), applies them again and requires an identical catalog (columns,
+constraints, indexes, RLS, policies, triggers, functions), and that a second `migrate:latest` changes
+nothing.
+
+Both were checked against planted faults: a tenant table without RLS, a float column and a dropped
+payroll trigger each fail the expected checks.
+
+When the schema legitimately changes: a new platform-wide table or RLS exception must be added to
+the lists in `01_schema.sql` on purpose (and explained in its migration); a new guard trigger must be
+added to `02_guards.sql`.
 
 ## Rules for new tests
 

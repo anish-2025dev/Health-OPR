@@ -41,6 +41,11 @@ owner's go-live work (§12, §16).
   (`docs/qa/sonarqube-cloud.md`), report only. The scans made the web images non-root (Caddy uid
   10001, 2.8 → 2.11), removed npm from the API image and bound the dev database/Redis to
   127.0.0.1. Owner reviews the reported findings two weeks after the merge (`docs/qa/README.md`).
+- **QA Q4 database tests (2026-11-24):** pgTAP (`apps/api/tests/db`, `npm run qa:db-tests`, `qa.yml`)
+  checks the migrated schema against the hard rules (RLS forced on every tenant table with two named
+  platform-level exceptions, keys, types, timestamptz, statutory-rule columns) and the nine
+  immutability/append-only guards on fictional rows; `tests/integration/migrations.test.js` applies,
+  rolls back and re-applies all migrations and requires an identical schema.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
