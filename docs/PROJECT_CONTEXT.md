@@ -46,6 +46,15 @@ owner's go-live work (§12, §16).
   platform-level exceptions, keys, types, timestamptz, statutory-rule columns) and the nine
   immutability/append-only guards on fictional rows; `tests/integration/migrations.test.js` applies,
   rolls back and re-applies all migrations and requires an identical schema.
+- **QA Q5 transactions and concurrency (2026-11-24):** `tests/integration/concurrency.test.js` fires
+  parallel requests at the real API and database (bookings, walk-in tokens, leave quota, claims, loan
+  repayments, payroll approval) and checks that a payroll approval refused half-way leaves no
+  repayment, audit entry or message. It found and fixed two idempotency bugs: a booking retried while
+  the first request was still running got an error instead of the booking (the key is now checked
+  again under the doctor lock), and a parallel claim retry got a 500 (now `ON CONFLICT DO NOTHING`
+  and the stored claim). A claim key used by another employee now returns `409
+IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keeps PostgreSQL's
+  `fsync`/`synchronous_commit`/`full_page_writes` on in the Oracle stack.
 - **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
   Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
   development with `docker-compose.yml`. All Render and Neon configuration was removed from the
