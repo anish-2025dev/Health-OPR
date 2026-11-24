@@ -319,7 +319,8 @@ Checked against planted faults: a bad token and a High alert each fail.
 
 Locally without Docker: `ZAP_BIN=/path/to/ZAP_2.17.0/zap.sh npm run qa:zap-api` (needs Java 17+,
 PostgreSQL and Redis), then `npm run qa:zap-summary`. The baseline scan needs the `deploy/oracle` stack
-(Docker), so it runs in CI.
+(Docker), so it runs in CI. There the staff site is `app.localhost`, not `localhost`: Java (ZAP) sends
+no TLS server name for a host without a dot, and Caddy then has no certificate to offer.
 
 ## Performance (Q7): postponed
 

@@ -1,19 +1,19 @@
 # QA Q8: OWASP ZAP passive scan of the production-like stack (ZAP Automation Framework plan).
 # scripts/qa/zap.js runs it against deploy/oracle started in CI with throwaway settings (Caddy with
-# internal certificates on localhost and patient.localhost); never against a real server.
+# internal certificates on app.localhost and patient.localhost); never against a real server.
 # Passive only: it crawls the staff site, the patient site and the public API answers and checks
 # headers, cookies, caching and information leaks. Environment: ZAP_WRK (repository root as ZAP sees it).
 env:
   contexts:
     - name: stack
       urls:
-        - https://localhost/
+        - https://app.localhost/
         - https://patient.localhost/
-        - https://localhost/api/v1/health
-        - https://localhost/api/v1/health/ready
-        - https://localhost/api/v1/no-such-route
+        - https://app.localhost/api/v1/health
+        - https://app.localhost/api/v1/health/ready
+        - https://app.localhost/api/v1/no-such-route
       includePaths:
-        - https://localhost/.*
+        - https://app.localhost/.*
         - https://patient.localhost/.*
   parameters:
     failOnError: true

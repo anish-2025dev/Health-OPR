@@ -5,7 +5,7 @@
  *   node scripts/qa/zap.js api       # active scan of the API, signed in as a fictional E2E owner
  *                                    # (run `node e2e/seed.js` first; npm run qa:zap-api does both)
  *   node scripts/qa/zap.js baseline  # passive scan of the deploy/oracle stack already running on
- *                                    # https://localhost and https://patient.localhost (CI starts it)
+ *                                    # https://app.localhost and https://patient.localhost (CI starts it)
  *
  * ZAP comes from the pinned Docker image; set ZAP_BIN to a local zap.sh instead. Reports go to
  * qa/zap/report (<scan>.json and <scan>.html); scripts/qa/zap-summary.js then applies the gate.
@@ -45,6 +45,8 @@ async function zap(env) {
       '--rm',
       '--network',
       'host',
+      '--add-host',
+      'app.localhost:127.0.0.1',
       '--add-host',
       'patient.localhost:127.0.0.1',
       '-v',

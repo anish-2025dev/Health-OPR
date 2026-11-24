@@ -187,11 +187,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Throwaway settings (localhost domains get Caddy's internal certificates)
+      # app.localhost, not localhost: Java (ZAP) sends no TLS server name for a host without a dot,
+      # and Caddy then has no certificate to offer.
+      - name: Throwaway settings (*.localhost domains get Caddy's internal certificates)
         working-directory: deploy/oracle
         run: |
           scripts/init-env.sh
-          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
+          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=app.localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
           sed -i 's/^SMS_PROVIDER=.*/SMS_PROVIDER=console/' .env
           sudo scripts/make-db-certs.sh
       - name: Build and start the stack
