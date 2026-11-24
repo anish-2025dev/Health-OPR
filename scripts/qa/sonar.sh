@@ -33,7 +33,8 @@ fi
 scan() { # scan HOST_URL TOKEN extra-args...
   local host="$1" token="$2"
   shift 2
-  docker run --rm --network host -e SONAR_TOKEN="$token" -v "$PWD:/usr/src" -w /usr/src \
+  # The token reaches the scanner through the environment, never as a command-line value.
+  SONAR_TOKEN="$token" docker run --rm --network host -e SONAR_TOKEN -v "$PWD:/usr/src" -w /usr/src \
     "$SCANNER_IMAGE" -Dsonar.host.url="$host" "$@"
 }
 

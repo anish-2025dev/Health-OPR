@@ -176,6 +176,10 @@ starts, and waits until both sites are healthy through HTTPS. If they are not, i
 previous release by itself, unless the release changed the database (then it alerts and a person
 decides: `scripts/rollback.sh`). Releases are listed in `state/releases.log`.
 
+Since QA Q3 (2026-11-24) Caddy runs as an unprivileged user (uid 10001), not root. `update.sh` and
+`rollback.sh` hand the certificate volumes to that user before every start, so a server set up with an
+older release needs no manual step.
+
 ## 9. Monitoring
 
 - `scripts/install-timers.sh` also installs a **health check every 15 minutes**

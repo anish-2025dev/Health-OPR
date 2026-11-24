@@ -2,6 +2,8 @@
 // must not: `semgrep --test .semgrep/`. Never imported.
 import { createHash, createHmac } from 'node:crypto';
 import { jwtVerify } from 'jose';
+// ok: no-child-process-in-api
+import { readFileSync } from 'node:fs';
 // ruleid: no-child-process-in-api
 import { execSync } from 'node:child_process';
 
@@ -79,5 +81,5 @@ export function examples(req, res, db, logger, config, schema, token, key) {
   logger.info({ employeeId: input.id }, 'employee saved');
 
   execSync('ls');
-  return [name, email, apiKey, secret, label, pf, ceiling, months];
+  return [name, email, apiKey, secret, label, pf, ceiling, months, readFileSync];
 }
