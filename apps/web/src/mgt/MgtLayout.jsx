@@ -13,7 +13,7 @@ const MGT_NAV = [
     end: true,
     show: (a) => !a.me.roles.every((r) => r.role === 'employee'),
   },
-  { to: '/owner', label: 'Owner dashboard', permission: 'organization.manage' },
+  { to: '/owner', label: 'Owner dashboard', permission: 'owner.dashboard' },
   { to: '/my-attendance', label: 'My attendance', show: (a) => Boolean(a.me.employee) },
   { to: '/my-tasks', label: 'My tasks', show: (a) => Boolean(a.me.employee) },
   { to: '/my-leave', label: 'My leave', show: (a) => Boolean(a.me.employee) },
@@ -58,7 +58,7 @@ const MGT_NAV = [
   { to: '/holidays', label: 'Holidays', permission: 'holidays.read' },
   { to: '/company-setup', label: 'Company setup', permission: 'org_structure.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.read' },
-  { to: '/agreements', label: 'Agreements', permission: 'organization.manage' },
+  { to: '/agreements', label: 'Agreements', permission: 'agreements.manage' },
   { to: '/users', label: 'Users & roles', permission: 'users.read' },
   { to: '/audit', label: 'Audit log', permission: 'audit.read' },
 ];

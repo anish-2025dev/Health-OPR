@@ -387,7 +387,7 @@ export function MgtAppContent() {
         <Route
           path="owner"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="owner.dashboard">
               <OwnerDashboardPage />
             </RequirePermission>
           }
@@ -395,7 +395,7 @@ export function MgtAppContent() {
         <Route
           path="agreements"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="agreements.manage">
               <AgreementsPage />
             </RequirePermission>
           }

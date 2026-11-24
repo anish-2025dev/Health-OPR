@@ -58,6 +58,8 @@ import { PlatformApp } from '@/platform/PlatformApp';
 import { Spinner } from '@/components/ui';
 import { AppLayout } from './AppLayout';
 import { canSeeRequests, canSeeTasks, pathVisible } from './access';
+import { homePath } from './navigation';
+import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 
 const isEmployee = (a) => Boolean(a.me.employee);
 
@@ -78,11 +80,10 @@ function RequirePermission({ permission, allow, children }) {
   );
 }
 
-/** Employee-only accounts land on their attendance page; staff on the dashboard. */
 function HomeRoute() {
-  const { me } = useAuth();
-  const employeeOnly = me.roles.every((r) => r.role === 'employee');
-  if (employeeOnly && me.employee) return <Navigate to="/my-attendance" replace />;
+  const auth = useAuth();
+  const to = homePath(auth);
+  if (to) return <Navigate to={to} replace />;
   return <DashboardPage />;
 }
 
@@ -129,6 +130,7 @@ export function App() {
       />
       <Route element={<RequireAuth />}>
         <Route index element={<HomeRoute />} />
+        <Route path="approvals" element={<ApprovalsPage />} />
         <Route
           path="my-attendance"
           element={
@@ -249,7 +251,7 @@ export function App() {
         <Route
           path="branches"
           element={
-            <RequirePermission permission="branches.read">
+            <RequirePermission permission="branches.manage">
               <BranchesPage />
             </RequirePermission>
           }
@@ -257,7 +259,7 @@ export function App() {
         <Route
           path="users"
           element={
-            <RequirePermission permission="users.read">
+            <RequirePermission permission="users.manage">
               <UsersPage />
             </RequirePermission>
           }
@@ -475,7 +477,7 @@ export function App() {
         <Route
           path="owner"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="owner.dashboard">
               <OwnerDashboardPage />
             </RequirePermission>
           }
@@ -483,7 +485,7 @@ export function App() {
         <Route
           path="agreements"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="agreements.manage">
               <AgreementsPage />
             </RequirePermission>
           }

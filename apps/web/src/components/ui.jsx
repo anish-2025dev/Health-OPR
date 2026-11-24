@@ -98,14 +98,15 @@ export const Select = ({ className, ...props }) => (
 
 export function Card({ title, actions, children, className }) {
   return (
-    <section className={cx('card-pop rounded-[18px] bg-surface', className)}>
+    <section className={cx('card-pop min-w-0 rounded-[18px] bg-surface', className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-3 border-b-2 border-ink-200 px-5 py-3">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink-200 px-4 py-3 sm:px-5">
           {title && <h2 className="font-display text-base font-bold text-ink-900">{title}</h2>}
           {actions}
         </header>
       )}
-      <div className="p-5">{children}</div>
+      {/* Wide tables scroll inside the card on phones instead of widening the whole page. */}
+      <div className="overflow-x-auto p-4 sm:p-5">{children}</div>
     </section>
   );
 }

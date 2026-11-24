@@ -40,6 +40,7 @@ const OWNER_ME = {
   roles: [{ role: 'organization_owner', label: 'Organization owner', branchId: null }],
   permissions: [
     'organization.manage',
+    'owner.dashboard',
     'claims.read',
     'claims.manage',
     'tasks.read',
@@ -119,8 +120,8 @@ describe('employee self-service pages', () => {
     expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My tasks');
-    expect(nav).toHaveTextContent('My financial requests');
-    expect(nav).toHaveTextContent('My shift & profile');
+    expect(nav).toHaveTextContent('Loans & advances');
+    expect(nav).toHaveTextContent('Shift & profile changes');
     expect(nav).not.toHaveTextContent('Owner dashboard');
     expect(nav).not.toHaveTextContent('Change requests');
   });
@@ -242,7 +243,7 @@ describe('owner pages', () => {
     expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('Owner dashboard');
-    expect(nav).toHaveTextContent('Financial requests');
+    expect(nav).toHaveTextContent('Money'); // folded group: loans, payouts, payroll
   });
 
   it('lets HR approve a pending loan with an adjusted amount', async () => {
@@ -318,7 +319,7 @@ describe('owner pages', () => {
     );
   });
 
-  it('owners see loans but cannot approve them', async () => {
+  it('owners can approve loans (any amount, above the HR limit too)', async () => {
     const claim = {
       id: 'c2',
       claimType: 'loan',
@@ -338,8 +339,8 @@ describe('owner pages', () => {
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
-    expect(screen.getByText('Loans and salary advances are decided by HR.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.getByText(/as the owner you can approve any amount/)).toBeTruthy();
     // The owner can change the loan settings.
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });
