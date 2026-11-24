@@ -62,7 +62,7 @@ jobs:
       - name: Temporary SonarQube in CI (SONAR_TOKEN not set)
         if: env.SONAR_TOKEN == ''
         run: scripts/qa/sonar.sh local
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always() && env.SONAR_TOKEN == ''
         with:
           name: sonar-report

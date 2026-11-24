@@ -48,7 +48,7 @@ jobs:
       - run: npm test
       - name: Web coverage (fails below the floor in apps/web/vite.config.js)
         run: npm run test:coverage --workspace apps/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-web
@@ -124,7 +124,7 @@ jobs:
       - name: Integration tests with coverage (auth, tenant isolation, RLS, permissions)
         run: npm run test:integration:coverage --workspace apps/api
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-api-integration
@@ -217,7 +217,7 @@ jobs:
       - name: Accessibility summary (axe findings on every journey page)
         if: always()
         run: npm run qa:a11y-summary
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: e2e-report
@@ -284,7 +284,7 @@ jobs:
           done
           node scripts/qa/trivy-summary.js trivy-images
           exit "$status"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: trivy-images
