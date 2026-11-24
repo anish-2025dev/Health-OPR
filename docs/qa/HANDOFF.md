@@ -1,4 +1,4 @@
-# Handoff: Health-OPR QA work (state on 2026-11-24, after Q5)
+# Handoff: Health-OPR QA work (state on 2026-11-24, paused after release #63)
 
 Give this file to a new Claude session as its starting point. **The repository is the source of
 truth.** If anything here disagrees with the code, `docs/PROJECT_CONTEXT.md` or `docs/qa/README.md`,
@@ -67,17 +67,24 @@ destructive or irreversible change.
 
 ## 4. Done (each merged into `qa` by pull request, CI green)
 
-| Phase  | What                                                                                                                                                                                 | Pull request                         |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
-| Q0     | CI runs on `qa`; `qa.yml`; `npm run qa:check-tests` (every unit test file in exactly one domain list)                                                                                | merged; Q0–Q2 reached `main` via #38 |
-| Q1     | 35 Playwright browser journeys, with axe accessibility checks on every page                                                                                                          | #38                                  |
-| Q2     | Web screen tests: 65 → 188 tests, web coverage 40% → 82%                                                                                                                             | #38                                  |
-| S      | Staging and release kit: `DEPLOY_ENV`, releases tagged by commit, rollback, restore, `reset-staging.sh`, health checks, alerts, STAGING banner                                       | on `qa`                              |
-| Fix    | CI `staging-kit` job: `sudo -E` was refused on the runner, so the job now uses `sudo env …`. The staging rehearsal passed for the first time                                         | #39                                  |
-| **Q3** | Static security: Dependabot; Trivy (pinned image) for dependencies, Dockerfiles, Compose (custom rules in `.trivy/checks`) and images; 10 new Semgrep rules with examples; SonarQube | **#40**                              |
-| **Q4** | Database: 30 pgTAP checks (RLS forced, keys, types, statutory rules, immutability guards); migration cycle test                                                                      | **#41**                              |
-| Render | Oracle Cloud only: Render/Neon files removed from `qa`/`main`; `demo2` keeps its own Render files and is never touched                                                               | **#42**                              |
-| **Q5** | Transactions and concurrency: 9 race tests and an atomic-rollback test; two idempotency bugs fixed (see `docs/qa/README.md`); durability test                                        | Q5 pull request into `qa`            |
+| Phase   | What                                                                                                                                                                                 | Pull request                         |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| Q0      | CI runs on `qa`; `qa.yml`; `npm run qa:check-tests` (every unit test file in exactly one domain list)                                                                                | merged; Q0–Q2 reached `main` via #38 |
+| Q1      | 35 Playwright browser journeys, with axe accessibility checks on every page                                                                                                          | #38                                  |
+| Q2      | Web screen tests: 65 → 188 tests, web coverage 40% → 82%                                                                                                                             | #38                                  |
+| S       | Staging and release kit: `DEPLOY_ENV`, releases tagged by commit, rollback, restore, `reset-staging.sh`, health checks, alerts, STAGING banner                                       | on `qa`                              |
+| Fix     | CI `staging-kit` job: `sudo -E` was refused on the runner, so the job now uses `sudo env …`. The staging rehearsal passed for the first time                                         | #39                                  |
+| **Q3**  | Static security: Dependabot; Trivy (pinned image) for dependencies, Dockerfiles, Compose (custom rules in `.trivy/checks`) and images; 10 new Semgrep rules with examples; SonarQube | **#40**                              |
+| **Q4**  | Database: 30 pgTAP checks (RLS forced, keys, types, statutory rules, immutability guards); migration cycle test                                                                      | **#41**                              |
+| Render  | Oracle Cloud only: Render/Neon files removed from `qa`/`main`; `demo2` keeps its own Render files and is never touched                                                               | **#42**                              |
+| **Q5**  | Transactions and concurrency: 9 race tests and an atomic-rollback test; two idempotency bugs fixed (see `docs/qa/README.md`); durability test                                        | **#43**; in `main` via **#45**       |
+| Fixes   | Monitor starts no job until a URL is set (Actions minutes) #44; staging-kit rehearsal for the first `qa` → `main` PR #46                                                             | #44, #46                             |
+| **Q6**  | API contract: OpenAPI 3.1 for 24 critical operations, `contract.test.js` (schemas), Newman 112 assertions, Redocly lint                                                              | **#58**                              |
+| Deps    | npm minor/patch with a fixed lockfile #59 (replaces Dependabot #56); jest-dom 8 #57; checkout/upload-artifact/setup-node v7 #51 #50 #48; nginx 1.31 #52                              | #59 #57 #51 #50 #48 #52              |
+| Docs    | Never plain-merge `main` into `demo2`; Q7 postponed                                                                                                                                  | #60                                  |
+| **Q8**  | OWASP ZAP: signed-in API scan (~12,000 requests, no 5xx, no High/Medium/Low) and baseline of the production-like stack (0 High, 2 Medium: CSP `style-src 'unsafe-inline'`)           | **#61**                              |
+| **Q9**  | `QA gate`: `ci.yml` calls `qa.yml` on every PR, one gate check and summary; the push after a merge into `qa` repeats nothing unless staging is set up                                | **#62**                              |
+| Release | `qa` → `main`: Q6, Q8, Q9, deps, docs (`main` = `qa` at `c58f910`)                                                                                                                   | **#63**                              |
 
 ### What Q3 changed in the product
 
@@ -112,6 +119,28 @@ All of this is on `qa`, and all of it was tested in CI.
 See `docs/qa/README.md`, section "Transactions and concurrency (Q5)". The tests found two product
 bugs, fixed in the Q5 pull request: booking retries during a running request got an error, and
 parallel claim retries got a 500 (and a claim key could return another employee's claim).
+
+## 5b. Paused here (2026-11-24, after #63): resume checklist
+
+1. **Check the CI run on `main` for `c58f910`** (the push after #63): the `ci.yml` jobs must pass, the
+   `QA` job is skipped on pushes, and `QA gate` must succeed. If anything failed: fix through a
+   branch → PR into `qa` → PR `qa` → `main`.
+2. Ask the owner which of the owner actions (section 7) are done; if branch protection now requires
+   `QA gate`, every PR needs it green before merging (that is intended).
+3. **Dependabot PRs on hold for the owner:** Node 22 → 26 (#53, #54, #55; AGENTS.md says Node 22) and
+   Redis 7.4 → 8.0 (#47, #49; Redis 8 changed its licence). Recommendation given: stay on Node 22 and
+   Redis 7.4, close those PRs and add Dependabot `ignore` rules for their major versions. Do this only
+   after the owner agrees.
+4. **Optional follow-up (owner to decide):** remove `'unsafe-inline'` from `style-src` in the Caddy CSP
+   (`deploy/oracle/Caddyfile`), the only Medium ZAP finding; check the staff and patient screens for
+   inline styles first.
+5. Q7 (performance) stays postponed until the Oracle staging VM exists.
+6. Local dev tips for this container: start PostgreSQL with
+   `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /var/tmp/healthos-pg/data -o \"-k /tmp -p 5432 -c listen_addresses=127.0.0.1\" -l /var/tmp/healthos-pg/log start"`
+   and `redis-server --daemonize yes`; tests use
+   `DATABASE_URL=postgres://healthos_app:change-me-dev-only@localhost:5432/healthos`. The container has
+   no Docker: run Newman/Redocly/ZAP locally with `NEWMAN_BIN`, `REDOCLY_BIN`, `ZAP_BIN` (see
+   `docs/qa/README.md`). These steps only apply when that pre-made data directory exists.
 
 ## 6. Remaining phases (from `docs/qa/README.md`)
 
@@ -149,10 +178,14 @@ setting in branch protection.
 - **Require the `QA gate` check** (GitHub → Settings → Branches → add a rule for `qa` and for `main` →
   "Require status checks to pass before merging" → search `QA gate`).
 - **Actions minutes:** check usage under Settings → Billing (free private allowance: 2,000 a month).
-- **Branches to delete (all merged into `qa`):** `feature/q3-static-security`,
-  `feature/q4-database-tests`, `fix/staging-kit-ci-env`, `staging-kit`,
-  `chore/oracle-only-deployment`, `wip/q5-concurrency-tests` (and `feature/q5-concurrency-tests`
-  once merged). The session's git access cannot delete branches.
+- **Branches to delete (all merged):** `feature/q3-static-security`, `feature/q4-database-tests`,
+  `fix/staging-kit-ci-env`, `staging-kit`, `chore/oracle-only-deployment`, `wip/q5-concurrency-tests`,
+  `feature/q5-concurrency-tests`, `fix/monitor-skip-unconfigured`, `fix/staging-kit-pr-to-main`,
+  `feature/q6-api-contract`, `deps/npm-minor-patch-2026-11-24`, `docs/demo2-warning-q7-postponed`,
+  `feature/q8-zap`, `feature/q9-qa-gate`, `docs/handoff-pause-2026-11-24` (after it merges) and the
+  merged Dependabot branches. Never delete `main`, `qa`, `demo2` or `main-before-qa`. The session's
+  git access cannot delete branches.
+- **Dependabot decisions:** Node 26 (#53–#55) and Redis 8 (#47, #49); see section 5b.
 - **SonarQube Cloud:** set it up and add the `SONAR_TOKEN` secret, following
   `docs/qa/sonarqube-cloud.md`. Organization `anish-2025dev`, project `anish-2025dev_Health-OPR`,
   Automatic Analysis turned off.
