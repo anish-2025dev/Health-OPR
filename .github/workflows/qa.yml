@@ -31,3 +31,40 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run qa:check-tests
+
+  # Q3: SonarQube (owner decision 2026-11-24). With the SONAR_TOKEN secret the analysis goes to
+  # SonarQube Cloud (free plan; tests and fixtures excluded, sonar-project.properties). Without it (not
+  # set yet, or a Dependabot pull request, which gets no secrets) CI starts a throwaway SonarQube
+  # Community Build and reports in the job summary and the sonar-report file. Report only for now.
+  sonar:
+    name: SonarQube (Cloud with SONAR_TOKEN, otherwise a temporary server in CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # history for "new code" and blame
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Coverage for the analysis (API unit tests, web screen tests)
+        run: |
+          npm run test:coverage --workspace apps/api
+          npm run test:coverage --workspace apps/web
+      - name: SonarQube Cloud
+        if: env.SONAR_TOKEN != ''
+        run: scripts/qa/sonar.sh cloud
+      - name: Temporary SonarQube in CI (SONAR_TOKEN not set)
+        if: env.SONAR_TOKEN == ''
+        run: scripts/qa/sonar.sh local
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SONAR_TOKEN == ''
+        with:
+          name: sonar-report
+          path: sonar-report
+          if-no-files-found: ignore
+          retention-days: 30
