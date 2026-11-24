@@ -40,7 +40,7 @@ const schema = z
     // `log` only logs what would be blocked (rollback switch); `off` disables the check.
     ENTITLEMENT_MODE: z.enum(['enforce', 'log', 'off']).default('enforce'),
     APP_SECRET_KEY: z.string().default(''),
-    // Render (and most PaaS hosts) inject PORT; API_PORT is the local-development name.
+    // Hosts that inject PORT are honoured; API_PORT is the local-development name.
     PORT: z.coerce.number().int().positive().optional(),
     API_PORT: z.coerce.number().int().positive().default(4000),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),

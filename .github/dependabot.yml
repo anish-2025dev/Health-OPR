@@ -1,0 +1,69 @@
+# Dependabot version updates (QA Q3, owner decision 2026-11-23): weekly, pull requests into `qa`.
+#
+# GitHub reads this file only from the default branch (`main`), so updates start once it is merged
+# there. Security-update pull requests (repository setting "Dependabot security updates") always target
+# `main`, as GitHub requires; `target-branch` below applies to version updates only.
+#
+# Minor and patch updates are grouped per ecosystem so they arrive as one pull request each week; major
+# updates come one by one because they can need code changes.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: qa
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Asia/Kolkata
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'deps(npm)'
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: qa
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Asia/Kolkata
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'deps(actions)'
+
+  # Base images in apps/api/Dockerfile, apps/web/Dockerfile and deploy/oracle/web.Dockerfile.
+  - package-ecosystem: docker
+    directories: [/apps/api, /apps/web, /deploy/oracle]
+    target-branch: qa
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Asia/Kolkata
+    groups:
+      docker-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'deps(docker)'
+
+  # PostgreSQL and Redis images in docker-compose.yml (development) and deploy/oracle/docker-compose.yml.
+  # A PostgreSQL major version cannot reuse the old data volume: never merge one without an upgrade plan.
+  - package-ecosystem: docker-compose
+    directories: [/, /deploy/oracle]
+    target-branch: qa
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:30'
+      timezone: Asia/Kolkata
+    groups:
+      compose-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'deps(compose)'

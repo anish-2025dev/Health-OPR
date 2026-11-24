@@ -1,4 +1,6 @@
-# Production stack for ONE server (Oracle Cloud Always Free VM). See docs/deployment/oracle-cloud.md.
+# Stack for ONE server (Oracle Cloud Always Free VM): production or staging, chosen by DEPLOY_ENV in
+# .env (scripts/lib.sh checks the settings fit it). See docs/deployment/oracle-cloud.md and
+# docs/deployment/staging.md.
 #
 #   web      Caddy: HTTPS certificates, the staff app, the patient website, and /api -> api
 #   api      Express API (the only service that talks to the database at runtime)
@@ -16,8 +18,9 @@ x-logging: &logging
     max-size: '10m'
     max-file: '5'
 
-x-api-env: &api-env
-  APP_ENV: production
+x-api-env:
+  &api-env # production, or staging on the staging server (same behaviour, different checks in scripts/lib.sh).
+  APP_ENV: ${APP_ENV:-production}
   LOG_LEVEL: ${LOG_LEVEL:-info}
   APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in .env (run scripts/init-env.sh)}
   ENTITLEMENT_MODE: ${ENTITLEMENT_MODE:-enforce}
@@ -31,6 +34,10 @@ x-api-env: &api-env
   DATABASE_URL: postgres://${POSTGRES_APP_USER:-healthos_app}:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@db:5432/${POSTGRES_DB:-healthos}?sslmode=verify-full&sslrootcert=/run/db-certs/ca.crt
   REDIS_URL: redis://redis:6379/0
   SMS_PROVIDER: ${SMS_PROVIDER:-msg91}
+  # STAGING ONLY: codes for the fictional staging hospital are shown on screen, never sent.
+  # scripts/lib.sh refuses to start production with this on.
+  SMS_DEMO_CODES: ${SMS_DEMO_CODES:-false}
+  DEMO_HOSPITAL_CODE: ${DEMO_HOSPITAL_CODE:-}
   MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
   MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
   MSG91_OTP_TEMPLATE_ID: ${MSG91_OTP_TEMPLATE_ID:-}
@@ -109,7 +116,8 @@ services:
     networks: [backend]
 
   migrate:
-    image: healthos-api:latest
+    # IMAGE_TAG is the release (git commit) being run; set by scripts/update.sh and rollback.sh.
+    image: healthos-api:${IMAGE_TAG:-latest}
     build:
       context: ../..
       dockerfile: apps/api/Dockerfile
@@ -134,7 +142,7 @@ services:
     networks: [backend]
 
   api:
-    image: healthos-api:latest
+    image: healthos-api:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *logging
     environment: *api-env
@@ -162,12 +170,14 @@ services:
     networks: [backend]
 
   web:
-    image: healthos-web:latest
+    image: healthos-web:${IMAGE_TAG:-latest}
     build:
       context: ../..
       dockerfile: deploy/oracle/web.Dockerfile
       args:
         VITE_PATIENT_SITE_URL: https://${PATIENT_DOMAIN}
+        # 'STAGING' on the staging server shows a banner on every page; empty in production.
+        VITE_ENV_LABEL: ${VITE_ENV_LABEL:-}
     restart: unless-stopped
     logging: *logging
     environment:

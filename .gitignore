@@ -13,6 +13,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!deploy/oracle/.env.staging.example
 *.pem
 *.key
 
@@ -43,6 +44,13 @@ dump.rdb
 # Oracle VM deployment: generated database certificates and backups stay on the server
 deploy/oracle/secrets/
 deploy/oracle/backups/
+deploy/oracle/state/
 
 # E2E seed output (ids of the throwaway database)
 e2e/.state/
+
+# Trivy and SonarQube reports (QA Q3)
+trivy-images/
+.trivy/tests/result.json
+sonar-report/
+.scannerwork/

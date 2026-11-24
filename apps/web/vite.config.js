@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
               : 5173,
       host: true,
       strictPort: true,
-      // Same-origin API in development (mirrors the Render /api rewrite), so auth cookies are first-party.
+      // Same-origin API in development (mirrors Caddy's /api proxy in production), so auth cookies are first-party.
       proxy: {
         '/api': {
           target: process.env.API_PROXY_TARGET ?? 'http://localhost:4000',
@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
         provider: 'v8',
         include: ['src/**/*.{js,jsx}'],
         exclude: ['src/**/*.test.{js,jsx}', 'src/test/**'],
-        reporter: ['text-summary', 'json-summary', 'html'],
+        reporter: ['text-summary', 'json-summary', 'html', 'lcov'],
         reportsDirectory: 'coverage',
         // Floors a little below the measured level so coverage cannot quietly drop. QA Q2
         // (2026-11-23) raised it from about 40% to 80.8% lines with screen tests replaying responses

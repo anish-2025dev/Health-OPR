@@ -155,7 +155,7 @@ jobs:
   # rules in .semgrep/ (AGENTS.md hard rules). Report-only for now: Semgrep registry rules, until their
   # first results are triaged.
   security:
-    name: Security scan (npm audit, Semgrep)
+    name: Security scan (npm audit, Trivy, Semgrep)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -166,6 +166,21 @@ jobs:
           cache: npm
       - name: npm audit (high and critical fail the build)
         run: npm audit --audit-level=high
+      # QA Q3. Trivy runs from its image pinned by digest (scripts/qa/trivy.sh), never trivy-action.
+      - name: Trivy dependencies (package-lock.json, dev dependencies included; HIGH/CRITICAL fail)
+        run: npm run qa:trivy-deps
+      - name: Trivy configuration (Dockerfiles, Compose files with .trivy/checks; HIGH/CRITICAL fail)
+        run: npm run qa:trivy-config
+      - name: The project Compose checks still catch an unsafe Compose file (.trivy/tests)
+        run: |
+          scripts/qa/trivy.sh config --quiet --config-check .trivy/checks --check-namespaces user \
+            --misconfig-scanners yaml --file-patterns 'yaml:(^|/)docker-compose\.yml$' \
+            --format json --output .trivy/tests/result.json .trivy/tests/unsafe-compose
+          found="$(node -e "const r=require('./.trivy/tests/result.json');console.log(r.Results.flatMap(x=>x.Misconfigurations||[]).length)")"
+          echo "unsafe Compose file: $found findings (expected 6)"
+          test "$found" -eq 6
+      - name: Semgrep rule examples (every rule still catches its .semgrep/healthos.js cases)
+        run: npm run qa:semgrep-test
       - name: Semgrep project rules (.semgrep/)
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \
@@ -249,6 +264,163 @@ jobs:
         run: |
           sudo scripts/backup.sh
           sudo scripts/restore-drill.sh
+      - name: Caddy runs as its own unprivileged user
+        run: test "$(docker compose exec -T web id -u)" = 10001
+      # QA Q3. Images built here (api, web) fail on HIGH/CRITICAL findings that have a fix, except
+      # accepted entries in .trivyignore.yaml. Everything else, including PostgreSQL and Redis (only
+      # their maintainers can rebuild them), is reported in the job summary and the trivy-images file.
+      - name: Image scan (Trivy)
+        working-directory: .
+        run: |
+          mkdir -p trivy-images
+          status=0
+          for image in $(docker compose -f deploy/oracle/docker-compose.yml --project-directory deploy/oracle config --images | sort -u); do
+            scripts/qa/trivy.sh image --quiet --format json --output "trivy-images/${image//[:\/]/_}.json" "$image"
+            case "$image" in
+              healthos-*)
+                scripts/qa/trivy.sh image --quiet --severity HIGH,CRITICAL --ignore-unfixed \
+                  --ignorefile .trivyignore.yaml --exit-code 1 "$image" || status=1 ;;
+            esac
+          done
+          node scripts/qa/trivy-summary.js trivy-images
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trivy-images
+          path: trivy-images
+          retention-days: 30
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color | tail -200
+
+  # Rehearses the staging server end to end with the real kit (docs/deployment/staging.md): staging
+  # settings, the environment rules, fictional data reset, health check, two versioned releases and a
+  # rollback. Localhost domains use Caddy's internal certificates (hence the insecure-TLS switches).
+  staging-kit:
+    name: Staging kit (releases, rollback, reset, health check)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: deploy/oracle
+    env:
+      CHECK_INSECURE_TLS: '1'
+      SMOKE_INSECURE_TLS: '1'
+      ALERT_CERT_MIN_DAYS: '0'
+      # The runner's sudo refuses -E, so the scripts get these three settings through `env` instead.
+      AS_ROOT: sudo env CHECK_INSECURE_TLS=1 SMOKE_INSECURE_TLS=1 ALERT_CERT_MIN_DAYS=0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Staging settings (fictional hospital, no SMS or WhatsApp)
+        run: |
+          scripts/init-env.sh staging
+          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
+          sed -i "s#^BACKUP_DIR=.*#BACKUP_DIR=$RUNNER_TEMP/backups#" .env
+          sudo scripts/make-db-certs.sh
+      - name: The environment rules refuse unsafe settings
+        run: |
+          cp .env .env.good
+          # Staging with a real SMS key must be refused.
+          sed -i 's/^MSG91_AUTH_KEY=.*/MSG91_AUTH_KEY=not-allowed-here/' .env
+          if bash -c 'source scripts/lib.sh && load_env'; then echo "NOT refused"; exit 1; fi
+          # Production with on-screen demo codes must be refused.
+          cp .env.good .env
+          sed -i 's/^DEPLOY_ENV=.*/DEPLOY_ENV=production/; s/^APP_ENV=.*/APP_ENV=production/' .env
+          if bash -c 'source scripts/lib.sh && load_env'; then echo "NOT refused"; exit 1; fi
+          mv .env.good .env
+          bash -c 'source scripts/lib.sh && load_env && echo "staging settings accepted"'
+      - name: First start
+        run: docker compose up -d --build --wait
+      - name: Smoke test, the STAGING banner, fresh fictional data
+        working-directory: .
+        run: |
+          R="--resolve localhost:443:127.0.0.1 --resolve patient.localhost:443:127.0.0.1"
+          echo "127.0.0.1 patient.localhost" | sudo tee -a /etc/hosts
+          scripts/ops/smoke.sh https://localhost https://patient.localhost
+          curl -fsSk $R https://localhost/ | grep -o 'assets/index-[^"]*\.js' | head -1 |
+            xargs -I{} curl -fsSk $R https://localhost/{} | grep -q 'test system with fictional data'
+          $AS_ROOT deploy/oracle/scripts/reset-staging.sh --yes
+          password="$(sudo grep ^STAGING_DEMO_PASSWORD= deploy/oracle/.env | cut -d= -f2)"
+          code="$(curl -sk $R -o /dev/null -w '%{http_code}' -X POST https://localhost/api/v1/auth/login \
+            -H 'content-type: application/json' \
+            --data "{\"email\":\"owner@staging-clinic.test\",\"password\":\"$password\"}")"
+          test "$code" = 200 || { echo "fictional owner login answered $code"; exit 1; }
+      - name: Backup and health check
+        run: |
+          $AS_ROOT scripts/backup.sh
+          $AS_ROOT scripts/health-check.sh
+      - name: Versioned releases and rollback
+        run: |
+          previous="$(git rev-parse HEAD~1)"
+          current="$(git rev-parse HEAD)"
+          # Deploying a release checks out its own scripts, so the previous release must already have
+          # this kit (update.sh --ref). The first PR from qa into main has the old main as HEAD~1;
+          # rehearse with the PR branch's own previous commit (second parent of the merge) instead.
+          if ! git show "$previous:deploy/oracle/scripts/update.sh" 2> /dev/null | grep -q -- '--ref'; then
+            previous="$(git rev-parse HEAD^2~1)"
+            echo "HEAD~1 predates the release kit; rehearsing from ${previous:0:12} instead"
+          fi
+          $AS_ROOT scripts/update.sh --ref "$previous"
+          $AS_ROOT scripts/update.sh --ref "$current"
+          test "$(sudo cat state/current-release)" = "$current"
+          if git diff --quiet "$previous" "$current" -- ../../apps/api/src/db/migrations; then
+            $AS_ROOT scripts/rollback.sh
+            test "$(sudo cat state/current-release)" = "$previous"
+          else
+            # The newest commit changed the database: a code-only rollback must be refused.
+            if $AS_ROOT scripts/rollback.sh; then echo "rollback NOT refused"; exit 1; fi
+            test "$(sudo cat state/current-release)" = "$current"
+          fi
+          sudo cat state/releases.log
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -200
+
+  # Staging (docs/deployment/staging.md): every push to `qa` that passes every job above is deployed to
+  # the staging server, then smoke-tested from outside. Skipped until the staging server is configured
+  # (repository variable STAGING_SSH_HOST). Production is never deployed from here.
+  deploy-staging:
+    name: Deploy to staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa' && vars.STAGING_SSH_HOST != ''
+    needs:
+      [
+        lint-and-format,
+        test-all,
+        test-domains,
+        build-surfaces,
+        services,
+        secrets,
+        security,
+        e2e,
+        deploy-kit,
+        staging-kit,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ vars.STAGING_SSH_HOST }}
+      SSH_USER: ${{ vars.STAGING_SSH_USER || 'deployer' }}
+      DEPLOY_PATH: ${{ vars.STAGING_DEPLOY_PATH || '/opt/healthos' }}
+      SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      APP_URL: ${{ vars.STAGING_APP_URL }}
+      PATIENT_URL: ${{ vars.STAGING_PATIENT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy this commit (backup first; rolls back by itself if unhealthy)
+        run: scripts/ops/remote.sh update.sh --ref "$GITHUB_SHA"
+      - name: Smoke test from outside
+        run: scripts/ops/smoke.sh "$APP_URL" "$PATIENT_URL"
+      - name: Alert on failure
+        if: failure()
+        run: |
+          scripts/ops/telegram.sh "[staging] deploy of ${GITHUB_SHA::12} FAILED: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

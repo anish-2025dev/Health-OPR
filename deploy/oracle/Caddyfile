@@ -2,6 +2,9 @@
 # Both sites proxy /api to the API on the same origin, so sign-in cookies stay first-party.
 {
 	email {$ACME_EMAIL}
+	# Caddy runs as a non-root user (web.Dockerfile), so it cannot add its local CA (used only for
+	# localhost in CI rehearsals) to the container's trust store; it does not need to.
+	skip_install_trust
 	servers {
 		# Only Caddy (on this server) is in front of the API, so trust no forwarded headers from outside.
 		trusted_proxies static private_ranges

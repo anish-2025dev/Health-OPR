@@ -1,0 +1,81 @@
+# Production deploy (docs/operations/release-process.md). Manual only: Actions -> "Deploy to
+# production" -> Run workflow, with a release tag on `main` (e.g. v2026.12.01). It refuses unless:
+#   - the person running it is listed in the repository variable PRODUCTION_DEPLOYERS (GitHub logins,
+#     comma-separated), and typed the tag again to confirm;
+#   - the tag points at a commit on `main` whose CI run passed.
+# On the server, update.sh takes a backup first and rolls back by itself if the new release is not
+# healthy. After it, a smoke test runs from outside; if that fails, the previous release is restored
+# (code only; a release that changed the database needs a person, see rollback.sh).
+#
+# Needs: variables PRODUCTION_SSH_HOST, PRODUCTION_SSH_USER (default deployer), PRODUCTION_APP_URL,
+# PRODUCTION_PATIENT_URL, PRODUCTION_DEPLOYERS; secrets PRODUCTION_SSH_KEY, PRODUCTION_SSH_KNOWN_HOSTS,
+# TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID (optional). GitHub offers this button only on `main`.
+name: Deploy to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag on main to deploy (for example v2026.12.01)'
+        required: true
+      confirm:
+        description: 'Type the same tag again to confirm'
+        required: true
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.tag }} to production
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ inputs.tag }}
+      CONFIRM: ${{ inputs.confirm }}
+      DEPLOYERS: ${{ vars.PRODUCTION_DEPLOYERS }}
+      GH_TOKEN: ${{ github.token }}
+      SSH_HOST: ${{ vars.PRODUCTION_SSH_HOST }}
+      SSH_USER: ${{ vars.PRODUCTION_SSH_USER || 'deployer' }}
+      DEPLOY_PATH: ${{ vars.PRODUCTION_DEPLOY_PATH || '/opt/healthos' }}
+      SSH_KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      APP_URL: ${{ vars.PRODUCTION_APP_URL }}
+      PATIENT_URL: ${{ vars.PRODUCTION_PATIENT_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check who, what and that it passed CI
+        run: |
+          [[ "$TAG" =~ ^v[0-9A-Za-z._-]+$ ]] || { echo "Tags look like v2026.12.01"; exit 1; }
+          [[ "$CONFIRM" == "$TAG" ]] || { echo "The confirmation does not match the tag"; exit 1; }
+          [[ -n "$SSH_HOST" ]] || { echo "PRODUCTION_SSH_HOST is not set"; exit 1; }
+          [[ ",${DEPLOYERS// /}," == *",$GITHUB_ACTOR,"* ]] || {
+            echo "$GITHUB_ACTOR is not in PRODUCTION_DEPLOYERS"; exit 1; }
+          sha="$(git rev-parse --verify "refs/tags/$TAG^{commit}")" || { echo "No tag $TAG"; exit 1; }
+          git merge-base --is-ancestor "$sha" origin/main || { echo "$TAG is not on main"; exit 1; }
+          ok="$(gh run list --workflow ci.yml --commit "$sha" --status success --limit 1 --json databaseId --jq length)"
+          [[ "$ok" == 1 ]] || { echo "CI has not passed for $TAG ($sha)"; exit 1; }
+          echo "SHA=$sha" >> "$GITHUB_ENV"
+      - name: Deploy (backup first; rolls back by itself if unhealthy)
+        run: scripts/ops/remote.sh update.sh --ref "$TAG"
+      - name: Smoke test from outside
+        id: smoke
+        run: scripts/ops/smoke.sh "$APP_URL" "$PATIENT_URL"
+      - name: Roll back if the smoke test failed
+        if: failure() && steps.smoke.outcome == 'failure'
+        run: scripts/ops/remote.sh rollback.sh
+      - name: Report
+        if: always()
+        env:
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          scripts/ops/telegram.sh "[production] deploy of $TAG $JOB_STATUS by $GITHUB_ACTOR: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

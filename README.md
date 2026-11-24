@@ -214,6 +214,10 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
 | `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
 | `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
+| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
+| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
+| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
+| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)  |
 | `make lint`                                              | ESLint and Prettier checks                                                                        |
 | `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
 | `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |
@@ -250,7 +254,6 @@ apps/
     src/features/          screens grouped by feature
 docs/                      requirements, architecture, decisions (ADRs), deployment, operations
 deploy/oracle/             final deployment: one Oracle Cloud VM (Docker Compose, Caddy, PostgreSQL, backups)
-render.yaml                temporary Render deployment (API, two websites, Redis)
 docker-compose.yml         PostgreSQL + Redis for local development only
 ```
 
@@ -321,13 +324,18 @@ VM**, with PostgreSQL on the same server and a new, empty database. Everything i
 backups with an encrypted off-server copy, a monthly restore drill). Step-by-step guide:
 **[docs/deployment/oracle-cloud.md](docs/deployment/oracle-cloud.md)**.
 
-The current Render + Neon deployment of `main` ([`render.yaml`](render.yaml),
-[docs/deployment/render-neon.md](docs/deployment/render-neon.md)) is **temporary** and will be shut
-down at go-live. The `demo` branch is obsolete and will be deleted. Day-to-day
+The project deploys **only to Oracle Cloud** (owner decision 2026-11-24): there is no Render or Neon
+configuration in this repository any more. The only Render deployment still running is the client
+demo, from its own branch `demo2`; it is shut down at go-live. The `demo` branch is obsolete. Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 
 ---
+
+Staging and releases: every change merged into `qa` is deployed to a separate **staging** server
+automatically; production is deployed by hand from a release tag. See
+[docs/deployment/staging.md](docs/deployment/staging.md) and
+[docs/operations/release-process.md](docs/operations/release-process.md).
 
 ## More documentation
 
@@ -367,7 +375,7 @@ operations (monitoring, backups, incidents, adding a hospital) are in
 This is a pilot build. Before entering real data:
 
 1. Have a qualified Indian lawyer review privacy (DPDP Act), your privacy notice text, and where data
-   is hosted (the Render/Neon setup in this repo stores data in Singapore).
+   is hosted (the Oracle Cloud region you choose, for example Mumbai or Hyderabad).
 2. Have your payroll adviser enter and approve the statutory rules (PF, ESI, PT, LWF, gratuity) and
    check TDS amounts. No rates are built in.
 3. Set up real SMS (MSG91 with DLT-approved templates) and, optionally, WhatsApp Business.

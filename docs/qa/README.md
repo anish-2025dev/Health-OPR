@@ -19,7 +19,13 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 - **No Snyk:** dependencies are covered by Dependabot, `npm audit` and Trivy.
 - **No CodeQL:** code scanning on a private repository needs GitHub's paid Code Security. The
   project's Semgrep rules (`.semgrep/`) are extended instead.
-- **SonarQube:** SonarQube Cloud free plan, or a temporary SonarQube inside CI (decided in Q3).
+- **SonarQube (2026-11-24):** SonarQube Cloud free plan with tests and fixtures excluded; a temporary
+  SonarQube inside CI while the `SONAR_TOKEN` secret is missing or the code is over the free limit.
+- **Dependabot (2026-11-24):** weekly version updates for npm, GitHub Actions and Docker, as pull
+  requests into `qa`; security-update pull requests go to `main`, as GitHub requires.
+- **Blocking (2026-11-24):** dependency and configuration scans block from the start; the image scan
+  blocks on HIGH/CRITICAL vulnerabilities that have a fix and reports the rest. The owner reviews the
+  reported findings two weeks after Q3 is merged.
 - **ACID and concurrency tests use Vitest against real PostgreSQL**, the same tooling as the existing
   integration tests (not pytest).
 - **Knex stays the only migration tool** (ADR 0005). No Flyway or Liquibase; the Knex migrations are
@@ -30,18 +36,19 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 
 ## Phases
 
-| Phase | Scope                                                                                                          | Status   |
-| ----- | -------------------------------------------------------------------------------------------------------------- | -------- |
-| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                 | **done** |
-| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page         | **done** |
-| Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API | **done** |
-| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube      | planned  |
-| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests     | planned  |
-| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability     | planned  |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                  | planned  |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                        | planned  |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                        | planned  |
-| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                   | planned  |
+| Phase | Scope                                                                                                                                                                                                               | Status                         |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| Q0    | Foundation: CI on `qa`, `qa.yml` workflow, domain-list guard and test inventory, this document                                                                                                                      | **done**                       |
+| Q1    | Browser E2E: 35 journeys in 11 files (staff, employee, patient, platform, security), axe on every page                                                                                                              | **done**                       |
+| Q2    | Web screen tests: 186 web tests, coverage 40% → 82% lines (floors raised), fixtures recorded from the real API                                                                                                      | **done**                       |
+| S     | Staging server and releases: staging/production kit, automatic staging deploys from `qa`, manual production deploys by tag, rollback, restore, health checks, alerts, STAGING banner (`docs/deployment/staging.md`) | **built**; VMs pending (owner) |
+| Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | **done** (2026-11-24)          |
+| Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
+| Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
+| Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
 ## Test layers today
 
@@ -53,8 +60,13 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | API integration              | Vitest, Supertest, real PostgreSQL | `apps/api/tests/integration`                  | `ci.yml` |
 | Browser E2E + accessibility  | Playwright, axe-core               | `e2e/`                                        | `ci.yml` |
 | Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep     | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
+| Dependencies, Docker, images | Trivy (pinned image)               | `scripts/qa/trivy.sh`, `.trivy/`              | `ci.yml` |
+| Code quality and security    | SonarQube Cloud / temporary server | `sonar-project.properties`                    | `qa.yml` |
+| Dependency updates           | Dependabot                         | `.github/dependabot.yml`                      | GitHub   |
 | Deployment kit               | Docker Compose, backup, restore    | `deploy/oracle`                               | `ci.yml` |
 | Domain lists and inventory   | `scripts/qa/check-test-lists.js`   | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
+| Database schema and guards   | pgTAP (`pg_prove`)                 | `apps/api/tests/db/*.sql`                     | `qa.yml` |
+| Knex migrations              | Vitest, real PostgreSQL            | `tests/integration/migrations.test.js`        | `ci.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
@@ -153,6 +165,99 @@ confirmations and reasons required before risky actions, and API error messages.
 
 Coverage floors (`apps/web/vite.config.js`): lines 78, statements 76, functions 70, branches 66
 (measured 2026-11-23: 82.1 / 80.6 / 74.9 / 70.6). CI fails below them.
+
+## Static security (Q3)
+
+| Check                                                                                                                               | Blocks CI?                                              | Where                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------------------------- |
+| `npm audit --audit-level=high`                                                                                                      | yes                                                     | `ci.yml` security                         |
+| Trivy dependencies: `package-lock.json`, dev dependencies included (`npm run qa:trivy-deps`)                                        | yes, HIGH/CRITICAL                                      | `ci.yml` security                         |
+| Trivy configuration: Dockerfiles (built-in checks) and Compose files (project checks in `.trivy/checks`; `npm run qa:trivy-config`) | yes, HIGH/CRITICAL                                      | `ci.yml` security                         |
+| Trivy images: every image of the production stack, after the deploy-kit job builds it                                               | images built here: fixable HIGH/CRITICAL; rest reported | `ci.yml` deploy-kit, `trivy-images` file  |
+| Semgrep project rules (`.semgrep/healthos.yml`), each proven by examples (`npm run qa:semgrep-test`)                                | yes, ERROR rules                                        | `ci.yml` security                         |
+| Semgrep registry rules (`p/javascript`, `p/nodejsscan`, `p/react`)                                                                  | no (report)                                             | `ci.yml` security                         |
+| SonarQube: Cloud with `SONAR_TOKEN`, otherwise a temporary server in CI (`docs/qa/sonarqube-cloud.md`)                              | no (report; quality gate shown)                         | `qa.yml` sonar, `sonar-report` file       |
+| Dependabot version updates, weekly into `qa`                                                                                        | n/a                                                     | `.github/dependabot.yml` (active on main) |
+
+- **Trivy runs from its official image pinned by digest** (`scripts/qa/trivy.sh`), never the
+  `aquasecurity/trivy-action` or `setup-trivy` GitHub Actions: their tags were hijacked in March 2026
+  (CVE-2026-33634). Trivy 0.69.4 was malicious and must never be used. Update the digest by hand to a
+  release at least two weeks old. Running locally needs Docker.
+- **Images:** PostgreSQL and Redis are report-only because only their maintainers can rebuild them
+  (in 2026-11, `postgres:17-alpine` carries 26 HIGH and 1 CRITICAL findings in its bundled `gosu`
+  helper and `libxml2`); Dependabot proposes their new tags. The API and web images are built here,
+  so their fixable findings block. Q3 fixed what the first scans found: the web images ran as root
+  (Caddy now runs as uid 10001; nginx uses the unprivileged image on port 8080), Caddy 2.8 and nginx
+  1.27 had about 70–100 fixable HIGH/CRITICAL findings each (now 2.11 and 1.30 with `apk upgrade`),
+  and the API image kept npm, whose bundled packages had 10 HIGH findings (npm is removed from the
+  runtime image; the API never runs it). The development Compose file published PostgreSQL and Redis
+  on every network interface; they now listen on `127.0.0.1`.
+- **Accepted findings** go in `.trivyignore.yaml` with a reason and an expiry date (at most 90 days);
+  when it passes, the finding blocks again. Today: Caddy's bundled `golang.org/x/net` (CVE-2026-78661,
+  fixed only by a Caddy release), until 2027-01-23.
+- **Semgrep rules added in Q3** (instead of CodeQL): request bodies read without zod; request objects
+  passed to the database; `jwtVerify` without pinned algorithms; weakened cookie flags; secrets
+  compared with `===`; MD5/SHA-1; `child_process` in the API; open redirects; secret-looking `VITE_*`
+  variables; hardcoded statutory payroll rates and ceilings. The log rule covers every key in
+  `REDACT_PATHS`. Every rule has `ruleid:` and `ok:` examples in `.semgrep/healthos.js`; add both when
+  adding a rule.
+- Static tests of all of the above: `apps/api/tests/static-security.test.js`.
+
+## Database (Q4)
+
+`npm run qa:db-tests` (`scripts/qa/db-tests.sh`) creates a throwaway database owned by the API role,
+applies every migration as that role, installs pgTAP in its own `tap` schema and runs
+`apps/api/tests/db/*.sql` with `pg_prove` (30 checks). Locally it needs pgTAP and `pg_prove`
+(`apt-get install postgresql-17-pgtap libtap-parser-sourcehandler-pgtap-perl`); CI uses a throwaway
+`postgres:17` container pinned by digest.
+
+| File            | Checks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `01_schema.sql` | RLS enabled and forced on every table with `organization_id` (exceptions named: `patient_account_clinics`, ADR 0009; `platform_audit_logs`); a policy on each, filtering on `app.current_organization_id`; `organization_id` NOT NULL and in a foreign key; the exact list of platform-wide tables; API role not superuser and no BYPASSRLS; primary keys; uuid ids with `gen_random_uuid()`; no float or money types; money columns numeric; timestamptz only; jsonb not json; `statutory_rules` columns |
+| `02_guards.sql` | the nine immutability and append-only triggers exist unchanged; on fictional rows (rolled back): an approved payroll run cannot be changed or deleted, a draft one can; an approved statutory rule cannot be edited, re-dated or deleted but can be closed; a draft one can be deleted; audit log entries cannot be changed or deleted; every guard function raises                                                                                                                                       |
+
+`tests/integration/migrations.test.js` (in `npm run test:integration`) checks every migration file
+name and that each exports `up` and `down`, then applies all 32, rolls all back to an empty schema
+(no tables or functions left), applies them again and requires an identical catalog (columns,
+constraints, indexes, RLS, policies, triggers, functions), and that a second `migrate:latest` changes
+nothing.
+
+Both were checked against planted faults: a tenant table without RLS, a float column and a dropped
+payroll trigger each fail the expected checks.
+
+When the schema legitimately changes: a new platform-wide table or RLS exception must be added to
+the lists in `01_schema.sql` on purpose (and explained in its migration); a new guard trigger must be
+added to `02_guards.sql`.
+
+## Transactions and concurrency (Q5)
+
+`apps/api/tests/integration/concurrency.test.js` (in `npm run test:integration`) sends many requests
+at once with `Promise.all` to the real API and PostgreSQL. Each test states what must hold however
+the requests interleave:
+
+| Race                                                        | Must hold                                                                                      |
+| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| One booking sent 5 times at once with one `Idempotency-Key` | one appointment; every response returns it                                                     |
+| 8 walk-ins at once                                          | 8 different, consecutive tokens                                                                |
+| The same patient added to the queue 4 times at once         | queued once; the others `ALREADY_BOOKED`, never a 5xx                                          |
+| 4 one-day leave requests at once against a quota of 2       | exactly 2 accepted, the others `INSUFFICIENT_BALANCE`                                          |
+| One claim sent 5 times at once with one `idempotencyKey`    | stored once; every response returns it. Another employee reusing the key: `409`, not the claim |
+| 5 loan repayments of ₹3,000 at once against ₹10,000         | exactly 3 accepted; never more than the outstanding amount                                     |
+| Payroll approval refused half-way (a loan balance changed)  | atomic: run still `calculated`, no repayment rows, no audit entry, no payslip message          |
+| The same payroll approved 3 times at once                   | approved once; each loan deducted once; one audit entry; one payslip message                   |
+
+What it found (fixed in the same change):
+
+- A booking retried while the first request was still running got `SLOT_FULL`/`ALREADY_BOOKED`
+  instead of the booking, because the key was checked before the doctor lock. The key is now checked
+  again under the lock (`bookAppointment`, `addWalkIn`).
+- Parallel claim retries got a 500 from the unique index. The insert now uses
+  `ON CONFLICT DO NOTHING` and returns the stored claim. The key lookup also checks the employee, so
+  a key cannot return another employee's claim.
+
+Durability: committed work survives a crash only while PostgreSQL's write-ahead-log settings keep
+their defaults. `tests/deployment-blueprint.test.js` fails if the Oracle stack turns off `fsync`,
+`synchronous_commit` or `full_page_writes`, or stops keeping the data on the `db_data` volume.
 
 ## Rules for new tests
 

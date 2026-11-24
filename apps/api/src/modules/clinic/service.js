@@ -61,6 +61,13 @@ function translateUnique(err) {
       'This patient already has an active booking with this doctor that day',
     );
   }
+  // Same key sent at the same moment for a different doctor (each request held its own lock).
+  if (/idempotency_key/.test(err.constraint ?? '')) {
+    return conflict(
+      'IDEMPOTENCY_KEY_REUSED',
+      'This request key was already used for another request',
+    );
+  }
   return err;
 }
 
@@ -71,22 +78,28 @@ function translateUnique(err) {
 export async function bookAppointment(trx, org, input) {
   const { patientId, doctorId, slotStart, source, idempotencyKey, userId, contactId, overbook } =
     input;
-  if (idempotencyKey) {
+  const replay = async () => {
+    if (!idempotencyKey) return null;
     const existing = await trx('appointments')
       .where({ organization_id: org, idempotency_key: idempotencyKey })
       .first();
-    if (existing) {
-      if (existing.patient_id !== patientId || existing.doctor_id !== doctorId) {
-        throw conflict(
-          'IDEMPOTENCY_KEY_REUSED',
-          'This request key was already used for another booking',
-        );
-      }
-      return { appointmentId: existing.id, replayed: true };
+    if (!existing) return null;
+    if (existing.patient_id !== patientId || existing.doctor_id !== doctorId) {
+      throw conflict(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This request key was already used for another booking',
+      );
     }
-  }
+    return { appointmentId: existing.id, replayed: true };
+  };
+  const earlier = await replay();
+  if (earlier) return earlier;
   // Serializes bookings per doctor so slot capacity and tokens stay consistent.
   const doctor = await loadDoctor(trx, org, doctorId, { lock: true });
+  // Look again under the lock: a retry sent while the first request was still running waited for
+  // the lock, and now sees the committed booking (READ COMMITTED) instead of a full slot (QA Q5).
+  const committed = await replay();
+  if (committed) return committed;
   if (doctor.status !== 'active')
     throw new AppError(409, 'DOCTOR_INACTIVE', 'This doctor is not taking appointments');
   if (source !== 'reception' && !doctor.online_booking_enabled) {
@@ -159,13 +172,19 @@ export async function addWalkIn(
   org,
   { patientId, doctorId, priority = 0, priorityReason, idempotencyKey, userId },
 ) {
-  if (idempotencyKey) {
+  const replay = async () => {
+    if (!idempotencyKey) return null;
     const existing = await trx('queue_entries')
       .where({ organization_id: org, idempotency_key: idempotencyKey })
       .first('id');
-    if (existing) return { entryId: existing.id, replayed: true };
-  }
+    return existing ? { entryId: existing.id, replayed: true } : null;
+  };
+  const earlier = await replay();
+  if (earlier) return earlier;
   const doctor = await loadDoctor(trx, org, doctorId, { lock: true });
+  // Again under the lock, so a parallel retry returns the first request's entry (QA Q5).
+  const committed = await replay();
+  if (committed) return committed;
   if (doctor.status !== 'active')
     throw new AppError(409, 'DOCTOR_INACTIVE', 'This doctor is not active');
   const patient = await trx('patients')

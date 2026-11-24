@@ -32,8 +32,11 @@ async function runIn(state) {
 
 describe('payroll runs', () => {
   it('lists runs and creates one for a month', async () => {
+    const { run } = await runIn({ status: 'draft', calculatedAt: null, id: 'new-run' });
     const { calls, user } = await open('payroll-runs', {
       'POST /payroll/runs': () => json(201, { id: 'new-run' }),
+      // Creating a run opens it.
+      'GET /payroll/runs/new-run': run,
     });
     expect(await screen.findByRole('heading', { name: /Payroll/, level: 1 })).toBeInTheDocument();
     await user.clear(screen.getByLabelText('Month'));
@@ -41,6 +44,7 @@ describe('payroll runs', () => {
     await user.click(screen.getByRole('button', { name: 'Create run' }));
     await waitFor(() => expect(callsTo(calls, 'POST /payroll/runs')).toHaveLength(1));
     expect(callsTo(calls, 'POST /payroll/runs')[0].body).toEqual({ month: '2026-09' });
+    expect(await screen.findByRole('button', { name: 'Calculate' })).toBeVisible();
   });
 
   it('shows the API error when the month already has a run', async () => {

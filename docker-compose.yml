@@ -1,4 +1,5 @@
-# Local / Codespaces services only. This is not a production deployment.
+# Local / Codespaces services only. This is not a production deployment. PostgreSQL and Redis listen on
+# 127.0.0.1 only, so other machines on the same network cannot reach them (Trivy check HOS-COMPOSE).
 name: healthos
 
 services:
@@ -14,7 +15,7 @@ services:
       POSTGRES_APP_USER: ${POSTGRES_APP_USER:-healthos_app}
       POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env (copy .env.example)}
     ports:
-      - '${POSTGRES_PORT:-5432}:5432'
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infrastructure/docker/postgres-init:/docker-entrypoint-initdb.d:ro
@@ -29,7 +30,7 @@ services:
     restart: unless-stopped
     command: ['redis-server', '--appendonly', 'yes']
     ports:
-      - '${REDIS_PORT:-6379}:6379'
+      - '127.0.0.1:${REDIS_PORT:-6379}:6379'
     volumes:
       - redis_data:/data
     healthcheck:

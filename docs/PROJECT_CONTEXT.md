@@ -25,10 +25,46 @@ owner's go-live work (§12, §16).
   into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
   only, no application code). **`main-before-qa`** keeps `main` exactly as it was before that merge
   (`60e924b`), to restore if ever needed. `demo2` is never touched by QA work.
-- **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
-  Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
-  shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
-  merged into it, and its data is not migrated.
+- **Staging server (owner, 2026-11-23; replaces "no staging environment"):** a permanent staging VM
+  separate from production (`docs/deployment/staging.md`). `qa` deploys there automatically after CI;
+  production is deployed by hand from a release tag on `main` (`docs/operations/release-process.md`).
+  Alerts: GitHub email (Monitor workflow issues) and Telegram. Staging shows a STAGING banner, holds
+  fictional data only and can never send SMS/WhatsApp (`deploy/oracle/scripts/lib.sh` checks).
+  Kit built and rehearsed in CI (`staging-kit`, green since 2026-11-23 run 123); the VMs, DNS and
+  GitHub secrets are owner actions.
+- **QA Q3 static security (owner, 2026-11-24):** Dependabot weekly into `qa` (npm, Actions, Docker,
+  Compose; security updates to `main`); Trivy from a digest-pinned image (never `trivy-action`,
+  hijacked March 2026) blocks on HIGH/CRITICAL dependency and configuration findings and on fixable
+  HIGH/CRITICAL findings in the images built here (PostgreSQL/Redis and unfixed findings are
+  reported); ten more project Semgrep rules instead of CodeQL; SonarQube Cloud free plan (tests and
+  fixtures excluded, about 40k lines) with a temporary in-CI SonarQube until `SONAR_TOKEN` is set
+  (`docs/qa/sonarqube-cloud.md`), report only. The scans made the web images non-root (Caddy uid
+  10001, 2.8 → 2.11), removed npm from the API image and bound the dev database/Redis to
+  127.0.0.1. Owner reviews the reported findings two weeks after the merge (`docs/qa/README.md`).
+- **QA Q4 database tests (2026-11-24):** pgTAP (`apps/api/tests/db`, `npm run qa:db-tests`, `qa.yml`)
+  checks the migrated schema against the hard rules (RLS forced on every tenant table with two named
+  platform-level exceptions, keys, types, timestamptz, statutory-rule columns) and the nine
+  immutability/append-only guards on fictional rows; `tests/integration/migrations.test.js` applies,
+  rolls back and re-applies all migrations and requires an identical schema.
+- **QA Q5 transactions and concurrency (2026-11-24):** `tests/integration/concurrency.test.js` fires
+  parallel requests at the real API and database (bookings, walk-in tokens, leave quota, claims, loan
+  repayments, payroll approval) and checks that a payroll approval refused half-way leaves no
+  repayment, audit entry or message. It found and fixed two idempotency bugs: a booking retried while
+  the first request was still running got an error instead of the booking (the key is now checked
+  again under the doctor lock), and a parallel claim retry got a 500 (now `ON CONFLICT DO NOTHING`
+  and the stored claim). A claim key used by another employee now returns `409
+IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keeps PostgreSQL's
+  `fsync`/`synchronous_commit`/`full_page_writes` on in the Oracle stack.
+- **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
+  Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
+  development with `docker-compose.yml`. All Render and Neon configuration was removed from the
+  repository (`render.yaml`, `render.decoupled.yaml`, `docs/deployment/render-neon.md`, `DEMO.md`,
+  `docs/deployment/demo-setup.md`); a test fails if they return. The **only** live deployment today is
+  the `demo2` client demo on Render, from its own branch (API
+  `https://healthos-demo2-api-6m1j.onrender.com`); it is shut down at go-live. All other Render services
+  and the GitHub **Settings → Environments** entries (`<branch> - <service>`, written by Render's
+  GitHub integration, not by our workflows) are old and unused: the owner deletes them. **Treat `demo`
+  as if it did not exist.**
 - **Final deployment (owner, 2026-11-22): one Oracle Cloud Always Free VM with PostgreSQL on the same
   server**, a **new, empty database**, using `deploy/oracle` (§12). No data from Render or Neon is
   carried over.
@@ -69,16 +105,16 @@ in §13 are done and the Oracle deployment (§12) is running.
 
 ## 2. People, repository, deployment
 
-| Item                     | Value                                                                                                                                                                                                                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository               | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branches → PR → owner merges). **Branch `demo`** = obsolete old client demo, to be deleted. The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible                                      |
-| Product owner            | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                           |
-| Teammate seen in history | **Nikhil Negi**: edited `render.yaml` directly on GitHub (free plan, migrations in build, API URL `healthos-api-gjr1`)                                                                                                                                                                    |
-| Hosting (final)          | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                         |
-| Hosting (temporary)      | **Render** (Singapore) + **Neon PostgreSQL 17**: `healthos-api`, `healthos-web`, `healthos-patient`, `healthos-redis`. Shut down at go-live                                                                                                                                               |
-| Live API URL             | `https://healthos-api-gjr1.onrender.com` (both static sites rewrite `/api/*` to it)                                                                                                                                                                                                       |
-| Live web URLs            | Assigned by Render; not recorded in the repo. Check the Render dashboard                                                                                                                                                                                                                  |
-| CI                       | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Semgrep; **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill) |
+| Item                     | Value                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository               | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branches → PR → owner merges). **Branch `demo`** = obsolete old client demo, to be deleted. The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible                                                                                                                                               |
+| Product owner            | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                                                                                                                                    |
+| Teammate seen in history | **Nikhil Negi**: edited `render.yaml` directly on GitHub (free plan, migrations in build, API URL `healthos-api-gjr1`)                                                                                                                                                                                                                                                                             |
+| Hosting (final)          | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                                                                                                                                  |
+| Hosting (temporary)      | None for the product. Only the `demo2` client demo runs on Render (its own branch); shut down at go-live                                                                                                                                                                                                                                                                                           |
+| Live API URL             | Demo only: `https://healthos-demo2-api-6m1j.onrender.com` (`demo2`). The product is not deployed until the Oracle VMs exist                                                                                                                                                                                                                                                                        |
+| Live web URLs            | Product: none yet (Oracle VMs pending). Demo: Render dashboard                                                                                                                                                                                                                                                                                                                                     |
+| CI                       | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Trivy + Semgrep (rules proven by examples); **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill, Trivy image scan); `staging-kit`. `qa.yml`: test inventory, SonarQube |
 
 ## 3. Product decisions made by the owner (do not silently reverse)
 
@@ -104,6 +140,7 @@ in §13 are done and the Oracle deployment (§12) is running.
 | **2026-11-22 P7 decisions:** department managers see only their own department plus their own reports (Q-11); a team is the people under the same manager or team leader (Q-12); task and leave details stay text in the database, only claim/loan evidence is uploaded                                                                                                                                                                                                                                                                                                                                                                              | `auth.departmentScope`, `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`   |
 | **2026-11-21 deployment decision:** `demo` is obsolete and will be deleted after `main` is complete (treat it as non-existent; never merge into it); the current Render deployment of `main` is temporary; the final deployment is Azure or Oracle Cloud (cheaper one) on a **new database**, with no data carried over                                                                                                                                                                                                                                                                                                                              | Owner, conversation 2026-11-21                                           |
 | **2026-11-22 decisions:** no Render: the product will run locally, then deploy to **Oracle Cloud** (chosen later the same day: Always Free VM, database on the same server; no paid service without approval); no staging environment for now; demo clients will **register again** on the real product (no subscription backfill); a new agreement version must be **re-accepted** before the product can be used; a second device is allowed (device registration is information only); max two active employee sessions                                                                                                                           | `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`                           |
+| **2026-11-23 staging and releases:** permanent staging VM (Oracle Always Free, separate from production) deployed automatically from `qa`; production only by a manual "Deploy to production" run with a release tag on `main` that passed CI, by people in `PRODUCTION_DEPLOYERS`; alerts by GitHub email and Telegram; STAGING banner (build setting `VITE_ENV_LABEL`); Oracle account to be on Pay As You Go with a budget alert                                                                                                                                                                                                                  | `docs/deployment/staging.md`, `docs/operations/release-process.md`       |
 | **2026-11-23 QA pipeline:** repository stays **private**; only free tools (no Snyk; Semgrep instead of CodeQL, which needs paid Code Security on private repos; SonarQube Cloud free plan or a temporary in-CI SonarQube); ACID/concurrency tests in **Vitest on real PostgreSQL** (not pytest); Knex stays the only migration tool (no Flyway/Liquibase, ADR 0005); heavy jobs (k6, ZAP, image scans) kept off the fast per-push path                                                                                                                                                                                                               | `docs/qa/README.md`                                                      |
 
 ## 4. Architecture in one page
@@ -530,12 +567,10 @@ bootstrap admin password, set up backups and run the first restore drill (record
 providers (MSG91 DLT templates, WhatsApp authentication template, private claim-file bucket), then
 shut down Render + Neon and delete `demo`.
 
-**Temporary Render deployment** (until go-live): `render.yaml` (API, staff site, patient site, Redis;
-exactly one service runs `db:migrate`, enforced by `tests/deployment-blueprint.test.js`), guide
-`docs/deployment/render-neon.md`. `render.decoupled.yaml` is a future option only.
+No Render deployment of the product (removed 2026-11-24; `tests/deployment-blueprint.test.js`
+fails if Render files return and checks that exactly one Oracle service runs migrations).
 
-Operations guide: `docs/operations/runbook.md` (Oracle VM backups and restore first, Render/Neon
-second).
+Operations guide: `docs/operations/runbook.md` (Oracle VMs only).
 
 ## 13. Not built / open items (say so plainly if asked)
 
@@ -601,25 +636,25 @@ second).
 
 ## 15. Where to find more
 
-| Topic                     | File                                                                    |
-| ------------------------- | ----------------------------------------------------------------------- |
-| Original requirements     | `docs/healthos-platform-project-spec.json`                              |
-| Rules for contributors    | `AGENTS.md`                                                             |
-| Setup and overview        | `README.md`                                                             |
-| API reference             | `docs/api.md`                                                           |
-| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                      |
-| Patients and consent      | `docs/requirements/patients-consent.md`                                 |
-| Queue                     | `docs/requirements/appointments-queue.md`                               |
-| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                     |
-| Messages                  | `docs/requirements/employee-messages.md`                                |
-| Architecture and security | `docs/architecture/*.md` (including `security-review.md`)               |
-| Decisions                 | `docs/adr/0001`–`0011`                                                  |
-| Roadmap                   | `docs/roadmap.md`                                                       |
-| Deploy                    | `docs/deployment/oracle-cloud.md` (final); `render-neon.md` (temporary) |
-| Operations                | `docs/operations/runbook.md`                                            |
-| Suntek Ecosystem Arch     | `docs/architecture/suntek-*-architecture.md`                            |
-| Integration Contracts     | `docs/architecture/integration-contracts.md`                            |
-| Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`                 |
+| Topic                     | File                                                            |
+| ------------------------- | --------------------------------------------------------------- |
+| Original requirements     | `docs/healthos-platform-project-spec.json`                      |
+| Rules for contributors    | `AGENTS.md`                                                     |
+| Setup and overview        | `README.md`                                                     |
+| API reference             | `docs/api.md`                                                   |
+| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`              |
+| Patients and consent      | `docs/requirements/patients-consent.md`                         |
+| Queue                     | `docs/requirements/appointments-queue.md`                       |
+| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                             |
+| Messages                  | `docs/requirements/employee-messages.md`                        |
+| Architecture and security | `docs/architecture/*.md` (including `security-review.md`)       |
+| Decisions                 | `docs/adr/0001`–`0011`                                          |
+| Roadmap                   | `docs/roadmap.md`                                               |
+| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md` |
+| Operations                | `docs/operations/runbook.md`                                    |
+| Suntek Ecosystem Arch     | `docs/architecture/suntek-*-architecture.md`                    |
+| Integration Contracts     | `docs/architecture/integration-contracts.md`                    |
+| Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`         |
 
 ## 16. Suntek Ecosystem Restructuring Status (corrected 2026-11-22)
 
@@ -630,26 +665,25 @@ Suntek work has been deployed anywhere. Statuses below use the levels required b
 end to end against requirements, including negative/security cases) → **STAGED** (running in a
 staging environment) → **PRODUCTION-VALIDATED**.
 
-| Work                                                                                  | IMPLEMENTED                   | TESTED                                                           | VERIFIED                                                                                             | STAGED | PRODUCTION-VALIDATED |
-| ------------------------------------------------------------------------------------- | ----------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------- |
-| Product router factories, `PRODUCT_MODE` (`mgt`/`ops`/`platform`/`all`)               | yes                           | yes (`decoupling-routers`, `deployment-blueprint`)               | partial: analytics boundary fixed 2026-11-22; Ops still imports HR date helpers (DEPENDENCY_MAP D-1) | no     | no                   |
-| Separate web shells and builds (`build:mgt/ops/patient/platform`)                     | yes                           | builds pass; CI builds them plus the staff app (from 2026-11-22) | no                                                                                                   | no     | no                   |
-| Migration 17 (doctor department FK)                                                   | yes                           | yes                                                              | **defect found** (nulls `organization_id`); fixed by 18                                              | no     | no                   |
-| Error tagging, correlation IDs, logging                                               | yes                           | yes (`error-handling.test.js`)                                   | partly (S-8, S-9 open)                                                                               | no     | no                   |
-| Domain CI matrix                                                                      | yes                           | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
-| RLS across migrations                                                                 | yes                           | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
-| Render blueprint for split services                                                   | yes (`render.decoupled.yaml`) | blueprint tests                                                  | not approved for use                                                                                 | no     | no                   |
-| Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)        | yes                           | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
-| Phase 0 audit (`docs/audit/*`)                                                        | yes                           | —                                                                | owner review pending                                                                                 | —      | —                    |
-| P2: two-session limit, second device allowed                                          | yes                           | yes                                                              | partly                                                                                               | no     | no                   |
-| P3: products, subscriptions, agreements, read-only enforcement, 3-day expiry warnings | yes                           | yes                                                              | partly                                                                                               | no     | no                   |
-| P4: WhatsApp employee sign-in codes (one Suntek number, SMS fallback switch)          | yes                           | yes                                                              | needs Meta template to go live                                                                       | no     | no                   |
-| P5: loans/advances (owner switches, HR limits, Finance payout, payroll deductions)    | yes                           | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
-| P6: E2E journeys, coverage floors, npm audit + Semgrep, job-failure alerts            | yes                           | yes (in CI)                                                      | —                                                                                                    | —      | —                    |
-| P8: patient phone change verified by a code                                           | yes                           | yes (17 security cases)                                          | partly                                                                                               | no     | no                   |
-| P1 S-6: every route's permission checked by an automated matrix                       | yes                           | yes (`route-authorization`, `handler-checks`)                    | yes                                                                                                  | —      | —                    |
-| P7 a–f: claim files, department scope, messages, leave approvers, task review, shifts | yes                           | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
-| P10: Oracle VM kit (Compose, Caddy, TLS database, backups, restore drill)             | yes                           | yes (local rehearsal + CI `deploy-kit`)                          | rehearsed end to end locally                                                                         | no     | no                   |
+| Work                                                                                  | IMPLEMENTED | TESTED                                                           | VERIFIED                                                                                             | STAGED | PRODUCTION-VALIDATED |
+| ------------------------------------------------------------------------------------- | ----------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------ | -------------------- |
+| Product router factories, `PRODUCT_MODE` (`mgt`/`ops`/`platform`/`all`)               | yes         | yes (`decoupling-routers`, `deployment-blueprint`)               | partial: analytics boundary fixed 2026-11-22; Ops still imports HR date helpers (DEPENDENCY_MAP D-1) | no     | no                   |
+| Separate web shells and builds (`build:mgt/ops/patient/platform`)                     | yes         | builds pass; CI builds them plus the staff app (from 2026-11-22) | no                                                                                                   | no     | no                   |
+| Migration 17 (doctor department FK)                                                   | yes         | yes                                                              | **defect found** (nulls `organization_id`); fixed by 18                                              | no     | no                   |
+| Error tagging, correlation IDs, logging                                               | yes         | yes (`error-handling.test.js`)                                   | partly (S-8, S-9 open)                                                                               | no     | no                   |
+| Domain CI matrix                                                                      | yes         | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
+| RLS across migrations                                                                 | yes         | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
+| Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)        | yes         | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
+| Phase 0 audit (`docs/audit/*`)                                                        | yes         | —                                                                | owner review pending                                                                                 | —      | —                    |
+| P2: two-session limit, second device allowed                                          | yes         | yes                                                              | partly                                                                                               | no     | no                   |
+| P3: products, subscriptions, agreements, read-only enforcement, 3-day expiry warnings | yes         | yes                                                              | partly                                                                                               | no     | no                   |
+| P4: WhatsApp employee sign-in codes (one Suntek number, SMS fallback switch)          | yes         | yes                                                              | needs Meta template to go live                                                                       | no     | no                   |
+| P5: loans/advances (owner switches, HR limits, Finance payout, payroll deductions)    | yes         | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
+| P6: E2E journeys, coverage floors, npm audit + Semgrep, job-failure alerts            | yes         | yes (in CI)                                                      | —                                                                                                    | —      | —                    |
+| P8: patient phone change verified by a code                                           | yes         | yes (17 security cases)                                          | partly                                                                                               | no     | no                   |
+| P1 S-6: every route's permission checked by an automated matrix                       | yes         | yes (`route-authorization`, `handler-checks`)                    | yes                                                                                                  | —      | —                    |
+| P7 a–f: claim files, department scope, messages, leave approvers, task review, shifts | yes         | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
+| P10: Oracle VM kit (Compose, Caddy, TLS database, backups, restore drill)             | yes         | yes (local rehearsal + CI `deploy-kit`)                          | rehearsed end to end locally                                                                         | no     | no                   |
 
 Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
 `docs/IMPLEMENTATION_PLAN.md`.

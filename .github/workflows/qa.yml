@@ -31,3 +31,87 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: npm run qa:check-tests
+
+  # Q3: SonarQube (owner decision 2026-11-24). With the SONAR_TOKEN secret the analysis goes to
+  # SonarQube Cloud (free plan; tests and fixtures excluded, sonar-project.properties). Without it (not
+  # set yet, or a Dependabot pull request, which gets no secrets) CI starts a throwaway SonarQube
+  # Community Build and reports in the job summary and the sonar-report file. Report only for now.
+  sonar:
+    name: SonarQube (Cloud with SONAR_TOKEN, otherwise a temporary server in CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_ORGANIZATION: ${{ vars.SONAR_ORGANIZATION }} # empty: anish-2025dev
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # history for "new code" and blame
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Coverage for the analysis (API unit tests, web screen tests)
+        run: |
+          npm run test:coverage --workspace apps/api
+          npm run test:coverage --workspace apps/web
+      - name: SonarQube Cloud
+        if: env.SONAR_TOKEN != ''
+        run: scripts/qa/sonar.sh cloud
+      - name: Temporary SonarQube in CI (SONAR_TOKEN not set)
+        if: env.SONAR_TOKEN == ''
+        run: scripts/qa/sonar.sh local
+      - uses: actions/upload-artifact@v4
+        if: always() && env.SONAR_TOKEN == ''
+        with:
+          name: sonar-report
+          path: sonar-report
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # Q4: database checks (docs/qa/README.md). pgTAP checks the schema the migrations build: RLS forced
+  # on every tenant table, keys, types, timestamps, statutory-rule columns, and the immutability and
+  # append-only guards (apps/api/tests/db). The Knex migration cycle itself is tested in the
+  # integration suite (tests/integration/migrations.test.js, run by ci.yml). Throwaway server,
+  # fictional rows, all rolled back.
+  db-tests:
+    name: Database schema checks (pgTAP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Throwaway PostgreSQL 17 with pgTAP (image pinned by digest)
+        run: |
+          docker run -d --name healthos-pgtap \
+            -e POSTGRES_USER=healthos_admin -e POSTGRES_PASSWORD=change-me-dev-only \
+            -p 127.0.0.1:5433:5432 -v "$PWD/apps/api/tests/db:/tests:ro" \
+            postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994
+          ready() {
+            for _ in $(seq 1 60); do
+              docker exec healthos-pgtap pg_isready -q -h 127.0.0.1 -U healthos_admin && return 0
+              sleep 1
+            done
+            return 1
+          }
+          ready
+          docker exec healthos-pgtap sh -c 'apt-get update -qq &&
+            apt-get install -y -qq --no-install-recommends postgresql-17-pgtap libtap-parser-sourcehandler-pgtap-perl > /dev/null'
+          # Installing pgTAP can bring a newer PostgreSQL 17 minor release; restart so the server runs
+          # the binaries now on disk (same data format within a major version).
+          docker restart healthos-pgtap > /dev/null
+          ready
+          docker exec healthos-pgtap psql -q -U healthos_admin -d postgres -c \
+            "CREATE ROLE healthos_app LOGIN PASSWORD 'change-me-dev-only' CREATEDB NOSUPERUSER NOBYPASSRLS"
+      - name: pgTAP checks (npm run qa:db-tests)
+        env:
+          ADMIN_URL: postgres://healthos_admin:change-me-dev-only@127.0.0.1:5433/postgres
+          PG_PROVE: docker exec -e PGOPTIONS healthos-pgtap pg_prove
+          PROVE_URL: postgres://healthos_admin:change-me-dev-only@localhost:5432/healthos_pgtap_test
+          TESTS_DIR: /tests
+        run: npm run qa:db-tests
