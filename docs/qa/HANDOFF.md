@@ -120,7 +120,7 @@ parallel claim retries got a 500 (and a claim key could return another employee'
 | Q5    | Transactions and concurrency: **done** (section 5)                                                                |
 | Q6    | API contract: **done** (OpenAPI for the critical flows, contract test, Newman in `qa.yml`)                        |
 | Q7    | Performance: **postponed** (owner, 2026-11-24) until the Oracle staging VM exists; never against production/demo2 |
-| Q8    | Runtime security: OWASP ZAP baseline and an authenticated API scan against the local stack or staging             |
+| Q8    | Runtime security: **done** (ZAP signed-in API scan + passive scan of the production-like stack, in `qa.yml`)      |
 | Q9    | Reports and a release gate: one summary per run, kept reports, and one required "QA gate" job                     |
 
 After Q9, or when the owner decides, a pull request from `qa` into `main`, reviewed by the owner.

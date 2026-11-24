@@ -47,7 +47,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | **postponed**                  |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | **done** (2026-11-24)          |
 | Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
 ## Test layers today
@@ -69,6 +69,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Knex migrations              | Vitest, real PostgreSQL             | `tests/integration/migrations.test.js`        | `ci.yml` |
 | API contract (schemas)       | OpenAPI 3.1, ajv, real PostgreSQL   | `docs/openapi`, `contract.test.js`            | `ci.yml` |
 | API black-box                | Newman, Redocly CLI (pinned images) | `qa/newman`, `scripts/qa/newman.js`           | `qa.yml` |
+| Runtime security (DAST)      | OWASP ZAP 2.17 (pinned image)       | `qa/zap`, `scripts/qa/zap.js`                 | `qa.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
@@ -293,6 +294,33 @@ from the spec, a lint warning and a wrong expected value each fail.
 
 When an endpoint in the spec changes, update the spec in the same pull request; when adding a critical
 endpoint, describe it in the spec and exercise it in `contract.test.js` (the last test fails otherwise).
+
+## Runtime security (Q8)
+
+OWASP ZAP (free) scans running copies of the system, only throwaway ones started inside the CI job,
+never a real server or the `demo2` demo. Two jobs in `qa.yml`, ZAP from an image pinned by digest:
+
+| Job            | What ZAP does                                                                                                                                                                                                     | Plan                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `zap-api`      | Active scan, signed in as the fictional E2E owner: every operation in `docs/openapi/healthos.yaml` is attacked (injection, malformed input, header tricks); a guard request to `/auth/me` must answer `200` first | `qa/zap/api-scan.yaml` |
+| `zap-baseline` | Passive scan of the production-like stack (`deploy/oracle`: Caddy, API, web, throwaway settings): crawls the staff site, the patient site and public API answers for headers, cookies, caching and leaks          | `qa/zap/baseline.yaml` |
+
+`scripts/qa/zap-summary.js` is the gate: a **High**-risk alert fails the job unless it is listed with a
+reason in `qa/zap/accepted.json` (empty; entries need the owner's agreement); Medium, Low and
+informational alerts are reported in the job summary and the `zap-*-report` files (JSON and HTML, kept
+14 days). Same policy as the Trivy image scan.
+
+First run (2026-11-24, local, ZAP 2.17.0): the API scan sent about 12,000 attack requests, signed in;
+**no 5xx answer**, no High, Medium or Low alert (two informational). Most attacks end in `400` (the
+zod validation rejects them) or `429` (sign-in rate limits). The first draft attached the token with a
+replacer rule that ZAP did not apply, so nearly every request was a `401`; the plan now uses ZAP's
+built-in `ZAP_AUTH_HEADER_VALUE` and the `/auth/me` guard fails the scan if that ever happens again.
+Checked against planted faults: a bad token and a High alert each fail.
+
+Locally without Docker: `ZAP_BIN=/path/to/ZAP_2.17.0/zap.sh npm run qa:zap-api` (needs Java 17+,
+PostgreSQL and Redis), then `npm run qa:zap-summary`. The baseline scan needs the `deploy/oracle` stack
+(Docker), so it runs in CI. There the staff site is `app.localhost`, not `localhost`: Java (ZAP) sends
+no TLS server name for a host without a dot, and Caddy then has no certificate to offer.
 
 ## Performance (Q7): postponed
 

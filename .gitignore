@@ -55,3 +55,4 @@ trivy-images/
 sonar-report/
 .scannerwork/
 qa/newman/report/
+qa/zap/report/

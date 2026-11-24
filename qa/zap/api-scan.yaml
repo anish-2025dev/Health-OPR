@@ -1,0 +1,70 @@
+# QA Q8: OWASP ZAP active scan of the API, signed in (ZAP Automation Framework plan).
+# Run by scripts/qa/zap.js against the E2E-seeded API on a throwaway database; never against a real
+# server. Environment: ZAP_WRK (repository root as ZAP sees it), ZAP_TARGET (API base URL), and
+# ZAP_AUTH_HEADER_VALUE ("Bearer <token>" of a fictional E2E owner), which ZAP itself adds to every
+# request (its built-in authentication header support).
+env:
+  contexts:
+    - name: api
+      urls:
+        - ${ZAP_TARGET}
+      includePaths:
+        - ${ZAP_TARGET}.*
+  parameters:
+    failOnError: true
+    # A warning (for example the sign-in check below answering other than 200) fails the plan.
+    failOnWarning: true
+    progressToStdout: true
+
+jobs:
+  # Every request also carries the CSRF header the API expects from its web clients.
+  - type: replacer
+    parameters:
+      deleteAllRules: true
+    rules:
+      - description: CSRF header
+        matchType: req_header
+        matchString: X-Requested-With
+        replacementString: healthos-web
+
+  # Guard: the scan must really be signed in (an earlier draft silently scanned as 401s).
+  - type: requestor
+    requests:
+      - url: ${ZAP_TARGET}/auth/me
+        method: GET
+        responseCode: 200
+
+  # Every documented operation (docs/openapi/healthos.yaml) becomes a request to attack.
+  - type: openapi
+    parameters:
+      apiFile: ${ZAP_WRK}/docs/openapi/healthos.yaml
+      targetUrl: ${ZAP_TARGET}
+      context: api
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: api
+      maxRuleDurationInMins: 2
+      maxScanDurationInMins: 15
+      threadPerHost: 4
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: ${ZAP_WRK}/qa/zap/report
+      reportFile: api-scan
+      reportTitle: HealthOS API scan (QA Q8)
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: ${ZAP_WRK}/qa/zap/report
+      reportFile: api-scan
+      reportTitle: HealthOS API scan (QA Q8)
