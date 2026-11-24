@@ -136,6 +136,12 @@ Optional: `STAGING_SSH_USER` / `PRODUCTION_SSH_USER` (default `deployer`) and
 GitHub email alerts need nothing: the **Monitor** workflow opens an issue labelled `incident` when an
 environment fails, and GitHub emails you (watch the repository, or at least its issues).
 
+**Cost (private repository):** the Monitor runs from `main` every 30 minutes, but starts no job until
+`PRODUCTION_APP_URL` or `STAGING_APP_URL` is set. Once both are set it uses roughly 2 × 48 job-minutes
+a day (about 2,900 a month), more than GitHub's 2,000 free private minutes. Either lower the schedule
+in `.github/workflows/monitor.yml` (for example hourly, production only) or use a free external
+uptime checker instead, and rely on the VM's own `scripts/health-check.sh` for Telegram alerts.
+
 ## Daily use
 
 - **Testers** use `https://staging.<your-domain>` with the fictional logins. Anything can be tried
