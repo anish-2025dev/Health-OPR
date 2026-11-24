@@ -45,28 +45,30 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q3    | Static security: Dependabot, Trivy (dependencies, Dockerfiles, Compose, images), Semgrep rules, SonarQube                                                                                                           | **done** (2026-11-24)          |
 | Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
-| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | planned                        |
+| Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
 | Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
 | Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
 ## Test layers today
 
-| Layer                        | Tool                               | Location                                      | Runs in  |
-| ---------------------------- | ---------------------------------- | --------------------------------------------- | -------- |
-| Lint and format              | ESLint, Prettier                   | repository                                    | `ci.yml` |
-| API unit                     | Vitest                             | `apps/api/tests/*.test.js`                    | `ci.yml` |
-| Web unit and component       | Vitest, jsdom, Testing Library     | `apps/web/src/**/*.test.jsx`                  | `ci.yml` |
-| API integration              | Vitest, Supertest, real PostgreSQL | `apps/api/tests/integration`                  | `ci.yml` |
-| Browser E2E + accessibility  | Playwright, axe-core               | `e2e/`                                        | `ci.yml` |
-| Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep     | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
-| Dependencies, Docker, images | Trivy (pinned image)               | `scripts/qa/trivy.sh`, `.trivy/`              | `ci.yml` |
-| Code quality and security    | SonarQube Cloud / temporary server | `sonar-project.properties`                    | `qa.yml` |
-| Dependency updates           | Dependabot                         | `.github/dependabot.yml`                      | GitHub   |
-| Deployment kit               | Docker Compose, backup, restore    | `deploy/oracle`                               | `ci.yml` |
-| Domain lists and inventory   | `scripts/qa/check-test-lists.js`   | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
-| Database schema and guards   | pgTAP (`pg_prove`)                 | `apps/api/tests/db/*.sql`                     | `qa.yml` |
-| Knex migrations              | Vitest, real PostgreSQL            | `tests/integration/migrations.test.js`        | `ci.yml` |
+| Layer                        | Tool                                | Location                                      | Runs in  |
+| ---------------------------- | ----------------------------------- | --------------------------------------------- | -------- |
+| Lint and format              | ESLint, Prettier                    | repository                                    | `ci.yml` |
+| API unit                     | Vitest                              | `apps/api/tests/*.test.js`                    | `ci.yml` |
+| Web unit and component       | Vitest, jsdom, Testing Library      | `apps/web/src/**/*.test.jsx`                  | `ci.yml` |
+| API integration              | Vitest, Supertest, real PostgreSQL  | `apps/api/tests/integration`                  | `ci.yml` |
+| Browser E2E + accessibility  | Playwright, axe-core                | `e2e/`                                        | `ci.yml` |
+| Secrets, dependencies, rules | gitleaks, `npm audit`, Semgrep      | `.gitleaks.toml`, `.semgrep/`                 | `ci.yml` |
+| Dependencies, Docker, images | Trivy (pinned image)                | `scripts/qa/trivy.sh`, `.trivy/`              | `ci.yml` |
+| Code quality and security    | SonarQube Cloud / temporary server  | `sonar-project.properties`                    | `qa.yml` |
+| Dependency updates           | Dependabot                          | `.github/dependabot.yml`                      | GitHub   |
+| Deployment kit               | Docker Compose, backup, restore     | `deploy/oracle`                               | `ci.yml` |
+| Domain lists and inventory   | `scripts/qa/check-test-lists.js`    | `apps/*/package.json` `test:mgt/ops/platform` | `qa.yml` |
+| Database schema and guards   | pgTAP (`pg_prove`)                  | `apps/api/tests/db/*.sql`                     | `qa.yml` |
+| Knex migrations              | Vitest, real PostgreSQL             | `tests/integration/migrations.test.js`        | `ci.yml` |
+| API contract (schemas)       | OpenAPI 3.1, ajv, real PostgreSQL   | `docs/openapi`, `contract.test.js`            | `ci.yml` |
+| API black-box                | Newman, Redocly CLI (pinned images) | `qa/newman`, `scripts/qa/newman.js`           | `qa.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.
@@ -100,7 +102,12 @@ npm run test:integration --workspace apps/api
 npm run e2e
 ```
 
-The last two need PostgreSQL and Redis (`make up`).
+```bash
+npm run qa:openapi-lint && npm run qa:newman
+```
+
+The integration tests, `e2e` and `qa:newman` need PostgreSQL and Redis (`make up`); the two Q6
+commands use Docker unless `REDOCLY_BIN` / `NEWMAN_BIN` point at local binaries.
 
 ## Browser journeys (Q1)
 
@@ -258,6 +265,34 @@ What it found (fixed in the same change):
 Durability: committed work survives a crash only while PostgreSQL's write-ahead-log settings keep
 their defaults. `tests/deployment-blueprint.test.js` fails if the Oracle stack turns off `fsync`,
 `synchronous_commit` or `full_page_writes`, or stops keeping the data on the `db_data` volume.
+
+## API contract (Q6)
+
+`docs/openapi/healthos.yaml` (OpenAPI 3.1) describes the critical flows: health, staff and employee
+sign-in, patients, doctors and slots, booking with `Idempotency-Key`, the queue, leave, financial
+requests and payroll runs (24 operations), plus the common error envelope. It lists the fields clients
+rely on; a response may add fields, but removing or renaming one, changing its type, or sending money
+as a JSON number breaks the contract. `docs/api.md` remains the full endpoint list.
+
+| Check                                                     | What fails it                                                                                                                                          |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `tests/integration/contract.test.js` (13 tests, `ci.yml`) | a response that does not match its schema, a status code the spec does not list, a documented path the app no longer has, an operation never exercised |
+| `npm run qa:openapi-lint` (Redocly, `qa.yml`)             | an invalid description or any lint warning (rules in `redocly.yaml`)                                                                                   |
+| `npm run qa:newman` (Newman, `qa.yml`)                    | any of the 112 assertions in `qa/newman/healthos.postman_collection.json` against the running API                                                      |
+
+The Newman run seeds the E2E database (`e2e/seed.js`, fictional), starts the API, and checks from
+outside: 401 without or with a tampered token, the same 401 for a wrong password, an HttpOnly refresh
+cookie, another hospital's patient as 404 (not 403), employees refused staff data (403), a malformed id
+never a 500, booking and claim retries returning the original, money as strings, no stack traces or
+SQL in errors, and every answer within 2 s. The collection and `qa/newman/e2e.postman_environment.json`
+import into Postman for manual exploration of a local stack. Locally, without Docker:
+`NEWMAN_BIN=/path/to/newman npm run qa:newman` and `REDOCLY_BIN=/path/to/redocly npm run qa:openapi-lint`.
+
+All three were checked against planted faults: a changed field type, a renamed path, a route missing
+from the spec, a lint warning and a wrong expected value each fail.
+
+When an endpoint in the spec changes, update the spec in the same pull request; when adding a critical
+endpoint, describe it in the spec and exercise it in `contract.test.js` (the last test fails otherwise).
 
 ## Rules for new tests
 
