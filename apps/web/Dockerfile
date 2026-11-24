@@ -15,7 +15,7 @@ ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build --workspace apps/web
 
 # The unprivileged nginx image runs as user nginx (uid 101) and listens on 8080 (Trivy DS-0002).
-FROM nginxinc/nginx-unprivileged:1.30-alpine
+FROM nginxinc/nginx-unprivileged:1.31-alpine
 USER 0
 RUN apk upgrade --no-cache
 COPY --from=build /repo/apps/web/dist /usr/share/nginx/html
