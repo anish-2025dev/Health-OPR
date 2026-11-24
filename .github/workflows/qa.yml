@@ -131,7 +131,7 @@ jobs:
       - run: npm ci
       - name: Seed the E2E database, start the API and run the collection
         run: npm run qa:newman
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: newman-report
