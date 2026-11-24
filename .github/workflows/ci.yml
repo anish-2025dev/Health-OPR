@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -37,7 +37,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -65,7 +65,7 @@ jobs:
       matrix:
         domain: [mgt, ops, platform]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -87,7 +87,7 @@ jobs:
         # `staff` is the default build (apps/web/dist) that Render's healthos-web deploys.
         surface: [staff, mgt, ops, patient, platform]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -104,7 +104,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: actions/setup-node@v4
         with:
@@ -144,7 +144,7 @@ jobs:
     name: Secret scan
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: gitleaks
@@ -159,7 +159,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -200,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version-file: .nvmrc
@@ -235,7 +235,7 @@ jobs:
       run:
         working-directory: deploy/oracle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Shellcheck the deployment scripts
         working-directory: .
         run: shellcheck -x deploy/oracle/scripts/*.sh deploy/oracle/postgres-init/*.sh
@@ -312,7 +312,7 @@ jobs:
       # The runner's sudo refuses -E, so the scripts get these three settings through `env` instead.
       AS_ROOT: sudo env CHECK_INSECURE_TLS=1 SMOKE_INSECURE_TLS=1 ALERT_CERT_MIN_DAYS=0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Staging settings (fictional hospital, no SMS or WhatsApp)
@@ -415,7 +415,7 @@ jobs:
       APP_URL: ${{ vars.STAGING_APP_URL }}
       PATIENT_URL: ${{ vars.STAGING_PATIENT_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Deploy this commit (backup first; rolls back by itself if unhealthy)
         run: scripts/ops/remote.sh update.sh --ref "$GITHUB_SHA"
       - name: Smoke test from outside
