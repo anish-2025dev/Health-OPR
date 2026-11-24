@@ -127,10 +127,10 @@ parallel claim retries got a 500 (and a claim key could return another employee'
    branch → PR into `qa` → PR `qa` → `main`.
 2. Ask the owner which of the owner actions (section 7) are done; if branch protection now requires
    `QA gate`, every PR needs it green before merging (that is intended).
-3. **Dependabot PRs on hold for the owner:** Node 22 → 26 (#53, #54, #55; AGENTS.md says Node 22) and
-   Redis 7.4 → 8.0 (#47, #49; Redis 8 changed its licence). Recommendation given: stay on Node 22 and
-   Redis 7.4, close those PRs and add Dependabot `ignore` rules for their major versions. Do this only
-   after the owner agrees.
+3. **Dependabot (owner decision 2026-11-24):** Node 26 (#53–#55) and Redis 8 (#47, #49) PRs closed.
+   `.github/dependabot.yml` ignores major versions of `node`, `redis` and `postgres` (minor/patch still
+   come). Revisit Node by 2027-03 (Node 22 support ends April 2027) as one tested upgrade of `.nvmrc`,
+   CI, images and docs; Redis only after the owner decides the Redis 8 licence question.
 4. **Optional follow-up (owner to decide):** remove `'unsafe-inline'` from `style-src` in the Caddy CSP
    (`deploy/oracle/Caddyfile`), the only Medium ZAP finding; check the staff and patient screens for
    inline styles first.
@@ -185,7 +185,7 @@ setting in branch protection.
   `feature/q8-zap`, `feature/q9-qa-gate`, `docs/handoff-pause-2026-11-24` (after it merges) and the
   merged Dependabot branches. Never delete `main`, `qa`, `demo2` or `main-before-qa`. The session's
   git access cannot delete branches.
-- **Dependabot decisions:** Node 26 (#53–#55) and Redis 8 (#47, #49); see section 5b.
+- **Node 22 → newer by 2027-03** (Node 22 support ends April 2027); see section 5b.
 - **SonarQube Cloud:** set it up and add the `SONAR_TOKEN` secret, following
   `docs/qa/sonarqube-cloud.md`. Organization `anish-2025dev`, project `anish-2025dev_Health-OPR`,
   Automatic Analysis turned off.

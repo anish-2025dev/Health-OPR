@@ -49,6 +49,13 @@ updates:
     groups:
       docker-minor-and-patch:
         update-types: [minor, patch]
+    # Owner decision 2026-11-24 (closed #53, #54, #55): stay on Node 22, the version in .nvmrc, CI and
+    # AGENTS.md. Node 22.x minor and patch updates still come. Revisit by 2027-03, before Node 22's
+    # end of support (April 2027): upgrade .nvmrc, CI, these images and the docs together in one
+    # tested pull request, then remove this rule.
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'deps(docker)'
 
@@ -65,5 +72,13 @@ updates:
     groups:
       compose-minor-and-patch:
         update-types: [minor, patch]
+    # Owner decision 2026-11-24 (closed #47, #49): stay on Redis 7.4; Redis 8 changed its licence
+    # (AGPLv3 / SSPLv1 / RSALv2), a legal decision for the owner. Remove the redis rule only once that
+    # is decided. PostgreSQL majors need a data upgrade plan (see above), so they are not proposed either.
+    ignore:
+      - dependency-name: redis
+        update-types: ['version-update:semver-major']
+      - dependency-name: postgres
+        update-types: ['version-update:semver-major']
     commit-message:
       prefix: 'deps(compose)'
