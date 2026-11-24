@@ -22,10 +22,11 @@ before speed.
    get approval.
 3. Implement only the approved phase and keep the app runnable (`make up && make migrate && make dev`).
 4. Every schema change ships with a **Knex migration**. Every business rule ships with **tests**.
-5. Work on a feature branch and open a pull request into `main`; the owner reviews and merges. A
-   temporary Render deployment of `main` may redeploy on merge. Branch `demo` is obsolete (old client
-   demo, to be deleted): never update it or merge `main` into it. The final deployment will be Azure or
-   Oracle Cloud on a new database (see `docs/PROJECT_CONTEXT.md`).
+5. Work on a feature branch and open a pull request into `qa` (or `main` when the owner asks); the
+   owner reviews and merges. Deployment is **Oracle Cloud only** (`deploy/oracle`): staging from `qa`,
+   production from release tags on `main`. Do not add Render or other hosting configuration. Branch
+   `demo` is obsolete; branch `demo2` (client demo on Render) is never touched (see
+   `docs/PROJECT_CONTEXT.md`).
 6. Before declaring work done, run and pass:
 
 ```bash

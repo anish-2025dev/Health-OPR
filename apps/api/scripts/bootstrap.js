@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deploy-time setup driven by environment variables, for hosts without a shell (e.g. Render's free
- * plan). Runs after migrations in the API build. Does nothing unless the variables are set, never
+ * Deploy-time setup driven by environment variables. On the Oracle server the `migrate` service runs
+ * it after the migrations (deploy/oracle/docker-compose.yml). Does nothing unless the variables are set, never
  * prints passwords, and never fails the deploy: problems are reported as warnings in the build log.
  *
  *   BOOTSTRAP_PLATFORM_ADMIN_EMAIL     create this platform-console login if it doesn't exist yet

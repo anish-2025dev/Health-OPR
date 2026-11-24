@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => {
               : 5173,
       host: true,
       strictPort: true,
-      // Same-origin API in development (mirrors the Render /api rewrite), so auth cookies are first-party.
+      // Same-origin API in development (mirrors Caddy's /api proxy in production), so auth cookies are first-party.
       proxy: {
         '/api': {
           target: process.env.API_PROXY_TARGET ?? 'http://localhost:4000',
