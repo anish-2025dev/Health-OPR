@@ -47,7 +47,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
 | Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
-| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
+| Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | **done** (2026-11-24)          |
 | Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
 ## Test layers today
@@ -69,6 +69,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Knex migrations              | Vitest, real PostgreSQL             | `tests/integration/migrations.test.js`        | `ci.yml` |
 | API contract (schemas)       | OpenAPI 3.1, ajv, real PostgreSQL   | `docs/openapi`, `contract.test.js`            | `ci.yml` |
 | API black-box                | Newman, Redocly CLI (pinned images) | `qa/newman`, `scripts/qa/newman.js`           | `qa.yml` |
+| Runtime security (DAST)      | OWASP ZAP 2.17 (pinned image)       | `qa/zap`, `scripts/qa/zap.js`                 | `qa.yml` |
 
 Baseline measured on 2026-11-23 at `60e924b`: API unit 202/202, web 65/65, API integration 367/367
 (lines 84.5%, branches 71.9%), E2E 4/4, web coverage 40.3% lines, `npm audit` 0 vulnerabilities.

@@ -60,6 +60,12 @@ IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keep
   against it (ajv) and fails if a documented path disappears; Redocly lints it and Newman runs
   `qa/newman` (112 assertions: auth, 401/403/404, idempotency, money as strings) against the
   E2E-seeded API in `qa.yml`, both from images pinned by digest.
+- **QA Q7 performance: postponed** (owner, 2026-11-24) until the Oracle staging VM exists.
+- **QA Q8 runtime security (2026-11-24):** OWASP ZAP 2.17 in `qa.yml`, only against throwaway stacks:
+  a signed-in active scan of every OpenAPI operation (`qa/zap/api-scan.yaml`; first run about 12,000
+  attack requests, no 5xx, no High/Medium/Low alert) and a passive scan of the production-like
+  `deploy/oracle` stack (`qa/zap/baseline.yaml`). High-risk alerts block unless accepted with a reason
+  in `qa/zap/accepted.json`; the rest are reported.
 - **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
   Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
   development with `docker-compose.yml`. All Render and Neon configuration was removed from the

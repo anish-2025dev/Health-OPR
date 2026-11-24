@@ -145,3 +145,65 @@ jobs:
           name: newman-report
           path: qa/newman/report
           retention-days: 14
+
+  # Q8: OWASP ZAP, only against throwaway systems started in this job. The API scan attacks every
+  # operation in docs/openapi/healthos.yaml, signed in as a fictional E2E owner (qa/zap/api-scan.yaml).
+  # High-risk alerts block unless accepted with a reason in qa/zap/accepted.json; the rest are reported.
+  zap-api:
+    name: OWASP ZAP API scan (signed in)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Start PostgreSQL and Redis with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - run: npm ci
+      - name: Seed the E2E database, start the API and scan it
+        run: npm run qa:zap-api
+      - name: Gate and summary
+        run: npm run qa:zap-summary
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-api-report
+          path: qa/zap/report
+          retention-days: 14
+
+  # Q8: OWASP ZAP passive scan of the production-like stack (deploy/oracle: Caddy, API, web) with
+  # throwaway settings, as in ci.yml's deploy-kit job: headers, cookies, caching, information leaks
+  # on the staff site, the patient site and the public API answers (qa/zap/baseline.yaml).
+  zap-baseline:
+    name: OWASP ZAP baseline scan (production-like stack)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Throwaway settings (localhost domains get Caddy's internal certificates)
+        working-directory: deploy/oracle
+        run: |
+          scripts/init-env.sh
+          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
+          sed -i 's/^SMS_PROVIDER=.*/SMS_PROVIDER=console/' .env
+          sudo scripts/make-db-certs.sh
+      - name: Build and start the stack
+        working-directory: deploy/oracle
+        run: docker compose up -d --build --wait
+      - name: Scan
+        run: npm run qa:zap-baseline
+      - name: Gate and summary
+        run: npm run qa:zap-summary
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: zap-baseline-report
+          path: qa/zap/report
+          retention-days: 14

@@ -9,48 +9,17 @@
  *
  * Reports: qa/newman/report/junit.xml and the CLI summary.
  */
-import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { apiEnv } from '../../e2e/env.js';
+import { root, run, startApi } from './e2e-api.js';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // postman/newman 6.1.3 (alpine), pinned by digest like the other QA images.
 const IMAGE =
   'postman/newman:6.1.3-alpine@sha256:d9b5e780ead0026bbb37f3759cd7b10fc8a88cd4030c8266a7c5e343d75a5198';
-const BASE = `http://localhost:${apiEnv.PORT}/api/v1`;
 
-const api = spawn(process.execPath, ['apps/api/src/server.js'], {
-  cwd: root,
-  env: { ...process.env, ...apiEnv },
-  stdio: ['ignore', 'inherit', 'inherit'],
-});
-const stop = () => api.exitCode === null && api.kill('SIGTERM');
-process.on('exit', stop);
-
-async function waitReady() {
-  for (let i = 0; i < 60; i++) {
-    if (api.exitCode !== null) throw new Error(`the API exited with code ${api.exitCode}`);
-    try {
-      if ((await fetch(`${BASE}/health/ready`)).ok) return;
-    } catch {
-      // not listening yet
-    }
-    await new Promise((r) => setTimeout(r, 1000));
-  }
-  throw new Error('the API was not ready within 60 s');
-}
-
-function run(cmd, args) {
-  return new Promise((resolve) => {
-    const child = spawn(cmd, args, { cwd: root, stdio: 'inherit' });
-    child.on('exit', (code) => resolve(code ?? 1));
-  });
-}
-
+let stop = () => {};
 try {
-  await waitReady();
+  stop = await startApi();
   mkdirSync(path.join(root, 'qa/newman/report'), { recursive: true });
   const newmanArgs = (dir) => [
     'run',

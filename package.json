@@ -43,7 +43,10 @@
     "qa:semgrep-test": "scripts/qa/semgrep-test.sh",
     "qa:db-tests": "scripts/qa/db-tests.sh",
     "qa:newman": "node e2e/seed.js && node scripts/qa/newman.js",
-    "qa:openapi-lint": "scripts/qa/openapi-lint.sh"
+    "qa:openapi-lint": "scripts/qa/openapi-lint.sh",
+    "qa:zap-api": "node e2e/seed.js && node scripts/qa/zap.js api",
+    "qa:zap-baseline": "node scripts/qa/zap.js baseline",
+    "qa:zap-summary": "node scripts/qa/zap-summary.js"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
