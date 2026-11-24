@@ -1,13 +1,13 @@
 # Production-style image for the API. Build from the repository root:
 #   docker build -f apps/api/Dockerfile -t healthos-api .
-FROM node:22-alpine AS deps
+FROM node:26-alpine AS deps
 WORKDIR /repo
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --workspace apps/api --include-workspace-root=false --omit=dev
 
-FROM node:22-alpine
+FROM node:26-alpine
 # Security fixes for the OS packages, and no npm/npx/corepack at runtime: the API, migrations and the
 # health check only run `node`, and the npm bundled in the base image carries its own vulnerable
 # dependencies (Trivy image scan, QA Q3).
