@@ -357,6 +357,13 @@ jobs:
         run: |
           previous="$(git rev-parse HEAD~1)"
           current="$(git rev-parse HEAD)"
+          # Deploying a release checks out its own scripts, so the previous release must already have
+          # this kit (update.sh --ref). The first PR from qa into main has the old main as HEAD~1;
+          # rehearse with the PR branch's own previous commit (second parent of the merge) instead.
+          if ! git show "$previous:deploy/oracle/scripts/update.sh" 2> /dev/null | grep -q -- '--ref'; then
+            previous="$(git rev-parse HEAD^2~1)"
+            echo "HEAD~1 predates the release kit; rehearsing from ${previous:0:12} instead"
+          fi
           $AS_ROOT scripts/update.sh --ref "$previous"
           $AS_ROOT scripts/update.sh --ref "$current"
           test "$(sudo cat state/current-release)" = "$current"
