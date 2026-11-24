@@ -24,6 +24,9 @@ concurrency:
 jobs:
   check:
     name: ${{ matrix.environment }}
+    # No runner starts until an environment's URL is set: on a private repository every started job
+    # is billed (at least a minute), and 2 jobs every 30 minutes would exceed the free minutes.
+    if: vars.PRODUCTION_APP_URL != '' || vars.STAGING_APP_URL != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     strategy:
