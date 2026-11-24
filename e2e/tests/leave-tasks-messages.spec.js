@@ -80,6 +80,9 @@ test('employee works the task and sends it for review; the manager approves', as
   await page.goto(`${STAFF}/my-tasks`);
   await page.getByText('Update the patient leaflet stock').click();
   await page.getByRole('button', { name: 'Start' }).click();
+  // Wait until the task is in progress: when the Start request finishes it closes any open
+  // completion form, so clicking "Send for review" before then loses the form (CI race).
+  await expect(page.getByRole('button', { name: 'Put on hold' })).toBeVisible();
   await page.getByRole('button', { name: 'Send for review' }).click();
   await page.getByLabel('Completion notes (optional)').fill('Counted 40; reordered 200.');
   await page.getByRole('button', { name: 'Confirm' }).click();
