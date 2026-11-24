@@ -144,6 +144,10 @@ database: the API rightly refuses past dates), `lib/money.test.js`.
 
 ## 6. Demo data: demo only (do not port)
 
+`apps/api/src/demo/daily-reset.js` has a `DEMO_SEED_VERSION`: when it changes, the next start
+(deploy) reloads the demo instead of keeping the old data until 03:00 IST. Raise it with every
+seed change on `demo2`.
+
 `apps/api/scripts/seed-demo.js` and `demo-seed-more.js`: six months of attendance with approved
 payroll, a busy morning (people checked in today), varied reasons, Christmas and a hospital
 holiday this month, overtime threshold fixed (it was 17 hours), tasks aged after creation.

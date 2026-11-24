@@ -22,6 +22,11 @@ import { pauseBackgroundJobs } from '../core/jobs.js';
 const RESET_HOUR_IST = 3;
 /** platform_audit_logs action written by scripts/seed-demo.js as its very last step. */
 export const DEMO_SEED_COMPLETED = 'demo.seed_completed';
+/**
+ * Version of the demo data. Raise it whenever the seed changes: at the next start (deploy) the
+ * demo reloads itself instead of keeping yesterday's data until 03:00 IST.
+ */
+export const DEMO_SEED_VERSION = '2026-11-24';
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const LOCK_KEY = 72_031_103; // any constant; only this job uses it
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../scripts');
@@ -72,7 +77,7 @@ export function decide({
   // A seed that stopped part-way leaves the demo without some logins and data (e.g. no platform
   // console login, which showed as a 401 on /platform): start again instead of waiting a day.
   if (!seedComplete) {
-    return { action: 'reset', reason: 'the last demo seed did not finish' };
+    return { action: 'reset', reason: 'the last demo seed did not finish or is an older version' };
   }
   if (demoCreated >= lastResetBoundary(now).getTime()) {
     return { action: 'none', reason: 'already reset since the last 03:00 IST' };
@@ -154,6 +159,8 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
             await withSystem(trx, (t) =>
               t('platform_audit_logs')
                 .where({ action: DEMO_SEED_COMPLETED })
+                // Data of an older seed version counts as unfinished: reload it now.
+                .whereRaw("metadata->>'version' = ?", [DEMO_SEED_VERSION])
                 .whereRaw("metadata->>'slug' = ?", [config.DEMO_HOSPITAL_CODE])
                 .first('id'),
             ),

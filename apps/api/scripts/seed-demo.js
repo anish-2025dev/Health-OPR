@@ -30,7 +30,7 @@ import {
 } from '../src/modules/authentication/passwords.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localDate } from '../src/modules/clinic/calc.js';
-import { DEMO_SEED_COMPLETED } from '../src/demo/daily-reset.js';
+import { DEMO_SEED_COMPLETED, DEMO_SEED_VERSION } from '../src/demo/daily-reset.js';
 import { seedMore } from './demo-seed-more.js';
 
 const { values } = parseArgs({
@@ -785,7 +785,10 @@ try {
 
   // The demo is complete: the nightly reset (src/demo/daily-reset.js) re-seeds when this is missing.
   await withSystem(db, (trx) =>
-    trx('platform_audit_logs').insert({ action: DEMO_SEED_COMPLETED, metadata: { slug } }),
+    trx('platform_audit_logs').insert({
+      action: DEMO_SEED_COMPLETED,
+      metadata: { slug, version: DEMO_SEED_VERSION },
+    }),
   );
 
   const web = config.FRONTEND_URL.replace(/\/$/, '');
