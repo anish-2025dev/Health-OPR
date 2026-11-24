@@ -210,16 +210,16 @@ describe('Production Environment Validation', () => {
     APP_SECRET_KEY: 'x'.repeat(48),
     DATABASE_URL:
       'postgresql://app:pw@ep-xyz-pooler.ap-southeast-1.aws.neon.tech/healthos?sslmode=require',
-    FRONTEND_URL: 'https://healthos-web.onrender.com',
-    MGT_FRONTEND_URL: 'https://suntek-mgt-web.onrender.com',
-    OPS_FRONTEND_URL: 'https://suntek-ops-web.onrender.com',
-    PLATFORM_CONSOLE_URL: 'https://suntek-platform-web.onrender.com',
+    FRONTEND_URL: 'https://app.example-hospital.in',
+    MGT_FRONTEND_URL: 'https://hrs.example-hospital.in',
+    OPS_FRONTEND_URL: 'https://opr.example-hospital.in',
+    PLATFORM_CONSOLE_URL: 'https://console.example-hospital.in',
   };
 
   it('accepts valid production config with all decoupled frontend URLs', () => {
     const config = loadConfig(validProduction);
     expect(config.PRODUCT_MODE).toBe('all');
-    expect(config.MGT_FRONTEND_URL).toBe('https://suntek-mgt-web.onrender.com');
+    expect(config.MGT_FRONTEND_URL).toBe('https://hrs.example-hospital.in');
   });
 
   it('validates PRODUCT_MODE enum', () => {
@@ -247,38 +247,20 @@ describe('Production Environment Validation', () => {
   });
 });
 
-describe('Blueprint Files Infrastructure as Code Integrity', () => {
-  const migratingBuilds = (content) =>
-    content.split('\n').filter((l) => /^\s*buildCommand:.*db:migrate/.test(l)).length;
+describe('Deployment target: Oracle Cloud only (owner, 2026-11-24)', () => {
+  const root = path.resolve(here, '../../..');
 
-  it('render.yaml deploys the pilot only: one API, no extra paid product services', () => {
-    const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
-
-    expect(content).toContain('name: healthos-api');
-    expect(content).toContain('name: healthos-web');
-    expect(content).toContain('name: healthos-patient');
-    expect(content).toContain('name: healthos-redis');
-
-    // Owner decision (2026-11-22): no duplicate application deployments or new paid services
-    // without approval. Split product services live only in render.decoupled.yaml.
-    expect(content).not.toMatch(/name: suntek-/);
-    // Exactly one service runs migrations against the database.
-    expect(migratingBuilds(content)).toBe(1);
+  it('the repository holds no Render deployment files; the Oracle kit is the deployment', () => {
+    for (const file of ['render.yaml', 'render.decoupled.yaml', 'docs/deployment/render-neon.md']) {
+      expect(fs.existsSync(path.join(root, file)), file).toBe(false);
+    }
+    expect(fs.existsSync(path.join(root, 'deploy/oracle/docker-compose.yml'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'docs/deployment/oracle-cloud.md'))).toBe(true);
   });
 
-  it('render.decoupled.yaml defines standalone decoupled topology', () => {
-    const decoupledPath = path.resolve(here, '../../../render.decoupled.yaml');
-    expect(fs.existsSync(decoupledPath)).toBe(true);
-
-    const content = fs.readFileSync(decoupledPath, 'utf8');
-    expect(content).toContain('name: suntek-mgt-api');
-    expect(content).toContain('name: suntek-mgt-web');
-    expect(content).toContain('name: suntek-ops-api');
-    expect(content).toContain('name: suntek-ops-web');
-    expect(content).toContain('name: suntek-patient-web');
-    expect(content).toContain('name: suntek-platform-web');
-    expect(content).toContain('name: suntek-redis');
-    // Both APIs share one database today: only one of them may run migrations.
-    expect(migratingBuilds(content)).toBe(1);
+  it('exactly one service of the Oracle stack runs migrations, and the API waits for it', () => {
+    const compose = fs.readFileSync(path.join(root, 'deploy/oracle/docker-compose.yml'), 'utf8');
+    expect(compose.match(/migrate:latest/g)).toHaveLength(1);
+    expect(compose).toMatch(/migrate:\n\s+condition: service_completed_successfully/);
   });
 });

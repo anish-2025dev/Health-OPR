@@ -1,4 +1,4 @@
-// Same-origin by default: Vite proxies /api in development and Render rewrites /api in production,
+// Same-origin by default: Vite proxies /api in development and Caddy forwards /api to the API in production,
 // so the HttpOnly refresh cookie is first-party.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const CSRF_HEADERS = { 'X-Requested-With': 'healthos-web' };

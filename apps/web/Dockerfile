@@ -1,5 +1,5 @@
 # Builds the static web bundle and serves it with nginx as a non-root user, on port 8080. Not used by
-# the Oracle or Render deployments (those use deploy/oracle/web.Dockerfile and static sites). Build
+# the Oracle deployment (which uses deploy/oracle/web.Dockerfile). Build
 # from the repository root:
 #   docker build -f apps/web/Dockerfile --build-arg VITE_API_BASE_URL=https://api.example.com/api/v1 -t healthos-web .
 #   docker run -p 8080:8080 healthos-web
