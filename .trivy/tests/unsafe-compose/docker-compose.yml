@@ -1,0 +1,14 @@
+# Deliberately unsafe Compose file: CI checks that .trivy/checks reports every rule on it.
+# Never used to run anything.
+services:
+  db:
+    image: postgres
+    ports:
+      - '5432:5432'
+  tool:
+    image: example/tool:1.0
+    privileged: true
+    network_mode: host
+    cap_add: [SYS_ADMIN]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock

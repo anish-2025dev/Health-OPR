@@ -56,6 +56,7 @@ log "rollback: ${current:0:12} -> ${target:0:12} on $DEPLOY_ENV"
 repo_git checkout --quiet --detach "$target"
 export IMAGE_TAG="$target"
 docker image inspect "healthos-api:$target" "healthos-web:$target" > /dev/null 2>&1 || compose build
+web_volumes_owner
 if compose up -d --remove-orphans && wait_healthy; then
   echo "$target" > "$STATE_DIR/current-release"
   record_release "$target ok rollback-from-${current:0:12} -"

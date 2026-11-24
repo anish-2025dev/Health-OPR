@@ -47,6 +47,7 @@ backup_file="$(find "$BACKUP_DIR" -maxdepth 1 -name 'healthos-*.dump' -printf '%
 repo_git checkout --quiet --detach "$commit"
 export IMAGE_TAG="$commit"
 compose build
+web_volumes_owner
 if compose up -d --remove-orphans && wait_healthy; then
   echo "$commit" > "$STATE_DIR/current-release"
   record_release "$commit ok $ref $backup_file"
