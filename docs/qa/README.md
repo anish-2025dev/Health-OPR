@@ -46,7 +46,7 @@ phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merg
 | Q4    | Database: pgTAP schema checks (RLS forced, keys, NOT NULL, unique, immutability triggers), migration tests                                                                                                          | **done** (2026-11-24)          |
 | Q5    | ACID and concurrency: atomic rollbacks, constraints, parallel bookings/tokens/leave/repayments, durability                                                                                                          | **done** (2026-11-24)          |
 | Q6    | API black-box: OpenAPI spec, Postman collection run by Newman                                                                                                                                                       | **done** (2026-11-24)          |
-| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | planned                        |
+| Q7    | Performance: k6 smoke, load, stress, spike; baseline first, thresholds set by the owner                                                                                                                             | **postponed**                  |
 | Q8    | Runtime security: OWASP ZAP baseline and authenticated API scan against the local stack                                                                                                                             | planned                        |
 | Q9    | Reports and release gate: one summary per run, kept reports, a single required "QA gate" job                                                                                                                        | planned                        |
 
@@ -293,6 +293,13 @@ from the spec, a lint warning and a wrong expected value each fail.
 
 When an endpoint in the spec changes, update the spec in the same pull request; when adding a critical
 endpoint, describe it in the spec and exercise it in `contract.test.js` (the last test fails otherwise).
+
+## Performance (Q7): postponed
+
+Owner decision (2026-11-24): skipped for now. Load, stress and spike results only mean something on a
+production-like server, and the Oracle staging VM does not exist yet; load tests never run against
+production or the `demo2` demo. Resume when staging is live: a baseline first, then thresholds set by
+the owner.
 
 ## Rules for new tests
 
