@@ -70,30 +70,39 @@ export function nextMonthStart(date) {
 }
 
 /**
- * The approval fields for a loan/advance. HR only (owners and admins see analytics instead), up to the
- * limit in force now; the limit and instalment are stored on the request.
+ * The approval fields for a loan/advance: HR up to the limit in force now, the owner any amount.
+ * The limit and instalment are stored on the request.
  */
 export async function loanApproval(trx, orgId, claim, { approvedAmount, approvedMonths }, auth) {
-  if (!auth.roleKeys?.includes('hr_manager')) {
-    throw new AppError(403, 'HR_ONLY', 'Only HR can decide loan and salary advance requests');
+  const owner = Boolean(auth.roleKeys?.includes('organization_owner'));
+  if (!owner && !auth.roleKeys?.includes('hr_manager')) {
+    throw new AppError(
+      403,
+      'HR_ONLY',
+      'Only HR or the owner can decide loan and salary advance requests',
+    );
   }
   const s = await getLoanSettings(trx, orgId);
   const limit = s?.[SETTING[claim.claim_type].limit];
-  if (limit === null || limit === undefined) {
-    throw new AppError(
-      403,
-      'NO_APPROVAL_LIMIT',
-      'The owner has not set an HR approval limit for this request type',
-    );
-  }
   const amount = BigInt(approvedAmount ?? claim.requested_amount ?? 0);
-  if (amount > BigInt(limit)) {
-    throw new AppError(
-      403,
-      'ABOVE_APPROVAL_LIMIT',
-      'This is more than HR may approve. Approve a lower amount or reject the request.',
-      { details: { limit: String(limit) } },
-    );
+  // HR approves up to the owner's limit; the owner may approve any amount (owner decision
+  // 2026-11-24, report B09: above the limit nobody could approve before).
+  if (!owner) {
+    if (limit === null || limit === undefined) {
+      throw new AppError(
+        403,
+        'NO_APPROVAL_LIMIT',
+        'The owner has not set an HR approval limit for this request type. The owner can approve it.',
+      );
+    }
+    if (amount > BigInt(limit)) {
+      throw new AppError(
+        403,
+        'ABOVE_APPROVAL_LIMIT',
+        'This is more than HR may approve. The owner can approve it, or approve a lower amount.',
+        { details: { limit: String(limit) } },
+      );
+    }
   }
   const months = approvedMonths ?? claim.duration_months;
   if (!months) {
@@ -103,7 +112,7 @@ export async function loanApproval(trx, orgId, claim, { approvedAmount, approved
     approved_amount: amount.toString(),
     approved_months: months,
     instalment_amount: instalmentFor(amount, months).toString(),
-    approval_limit: String(limit),
+    approval_limit: limit === null || limit === undefined ? null : String(limit),
     payment_status: 'awaiting_payment',
   };
 }

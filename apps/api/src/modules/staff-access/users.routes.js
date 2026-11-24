@@ -5,7 +5,14 @@ import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, forbidden, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
 import { generateTemporaryPassword, hashPassword } from '../authentication/passwords.js';
-import { canAssignRole, PERMISSIONS, requirePermission, ROLE_KEYS, ROLES } from './permissions.js';
+import {
+  canAssignRole,
+  OWNER_ONLY_ROLES,
+  PERMISSIONS,
+  requirePermission,
+  ROLE_KEYS,
+  ROLES,
+} from './permissions.js';
 
 const roleAssignmentSchema = z.object({
   role: z.enum(ROLE_KEYS),
@@ -171,15 +178,13 @@ export function usersRouter({ db }) {
       if (body.status === 'disabled' && user.id === req.auth.userId) {
         throw new AppError(400, 'CANNOT_DISABLE_SELF', 'You cannot disable your own account');
       }
+      // Owner and admin accounts are protected from other admins (no peer takeover).
       const ownerTarget = await trx('user_role_assignments')
-        .where({
-          organization_id: req.auth.organizationId,
-          user_id: user.id,
-          role_key: 'organization_owner',
-        })
+        .where({ organization_id: req.auth.organizationId, user_id: user.id })
+        .whereIn('role_key', OWNER_ONLY_ROLES)
         .first('id');
       if (ownerTarget && body.status && !req.auth.roleKeys.includes('organization_owner')) {
-        throw forbidden('Only an organization owner can change an owner account status');
+        throw forbidden('Only an organization owner can change an owner or admin account status');
       }
       const changes = { updated_at: trx.fn.now() };
       if (body.fullName !== undefined) changes.full_name = body.fullName;
@@ -277,14 +282,11 @@ export function usersRouter({ db }) {
           );
         }
         const isOwner = await trx('user_role_assignments')
-          .where({
-            organization_id: req.auth.organizationId,
-            user_id: user.id,
-            role_key: 'organization_owner',
-          })
+          .where({ organization_id: req.auth.organizationId, user_id: user.id })
+          .whereIn('role_key', OWNER_ONLY_ROLES)
           .first('id');
         if (isOwner && !req.auth.roleKeys.includes('organization_owner')) {
-          throw forbidden("Only an organization owner can reset an owner's password");
+          throw forbidden("Only an organization owner can reset an owner's or admin's password");
         }
         await trx('users').where({ organization_id: req.auth.organizationId, id: user.id }).update({
           password_hash: passwordHash,

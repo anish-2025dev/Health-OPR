@@ -335,7 +335,7 @@ export function MyClaimsPage() {
   );
 }
 
-function DecideForm({ claim, onDone, limit }) {
+function DecideForm({ claim, onDone, limit, owner = false }) {
   const queryClient = useQueryClient();
   const isLoan = REPAYABLE.includes(claim.claimType);
   const [amount, setAmount] = useState(paiseToRupees(claim.requestedAmount) ?? '');
@@ -344,8 +344,12 @@ function DecideForm({ claim, onDone, limit }) {
   const paise = amount ? rupeesToPaise(amount) : undefined;
   const n = Number(months);
   const badMonths = isLoan && !(Number.isInteger(n) && n >= 1 && n <= 120);
-  const overLimit = Boolean(isLoan && limit && paise && BigInt(paise) > BigInt(limit));
+  // The owner may approve any amount; HR only up to its limit.
+  const overLimit = Boolean(!owner && isLoan && limit && paise && BigInt(paise) > BigInt(limit));
   const instalment = isLoan && paise && !badMonths ? (BigInt(paise) / BigInt(n)).toString() : null;
+  // Whole paise: the last instalment takes the remainder, so the instalments add up exactly (B12).
+  const lastInstalment =
+    instalment && n > 1 ? (BigInt(paise) - BigInt(instalment) * BigInt(n - 1)).toString() : null;
   const decide = useMutation({
     mutationFn: (status) =>
       apiFetch(`/hr/claims/${claim.id}/decide`, {
@@ -371,10 +375,16 @@ function DecideForm({ claim, onDone, limit }) {
           paise === null
             ? 'Enter an amount like 25000 or 25000.50'
             : overLimit
-              ? `More than the ${inrPaise(limit)} HR may approve`
+              ? `More than the ${inrPaise(limit)} HR may approve: the owner can approve it`
               : undefined
         }
-        hint={isLoan && limit ? `HR may approve up to ${inrPaise(limit)}` : undefined}
+        hint={
+          isLoan && limit
+            ? owner
+              ? `HR may approve up to ${inrPaise(limit)}; as the owner you can approve any amount`
+              : `HR may approve up to ${inrPaise(limit)}`
+            : undefined
+        }
       >
         <Input
           id={`d-amt-${claim.id}`}
@@ -388,7 +398,13 @@ function DecideForm({ claim, onDone, limit }) {
           label="Repay over (months)"
           htmlFor={`d-mo-${claim.id}`}
           error={months !== '' && badMonths ? 'Between 1 and 120 months' : undefined}
-          hint={instalment ? `${inrPaise(instalment)} a month from salary` : undefined}
+          hint={
+            instalment
+              ? lastInstalment && lastInstalment !== instalment
+                ? `${n - 1} × ${inrPaise(instalment)}, last ${inrPaise(lastInstalment)}, from salary`
+                : `${inrPaise(instalment)} a month from salary`
+              : undefined
+          }
         >
           <Input
             id={`d-mo-${claim.id}`}
@@ -477,7 +493,7 @@ function RepayForm({ claim }) {
   );
 }
 
-function ClaimRow({ claim, canManage, isHr, limits }) {
+function ClaimRow({ claim, canManage, isHr, isOwner, limits }) {
   const [open, setOpen] = useState(false);
   const isLoan = REPAYABLE.includes(claim.claimType);
   const owes =
@@ -486,6 +502,12 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
     claim.payment?.status === 'paid' &&
     !claim.repaymentComplete &&
     claim.outstandingAmount !== '0';
+  const limit = claim.claimType === 'loan' ? limits?.loans.hrLimit : limits?.advances.hrLimit;
+  const needsOwner =
+    claim.status === 'pending' &&
+    isLoan &&
+    Boolean(limit) &&
+    BigInt(claim.requestedAmount ?? 0) > BigInt(limit);
   return (
     <li className="py-3 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -496,6 +518,11 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
           aria-expanded={open}
         >
           <span className="font-medium">{claim.employee.fullName}</span>{' '}
+          {needsOwner && (
+            <span className="mr-1 rounded-full bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-800">
+              Needs owner approval
+            </span>
+          )}
           <span className="text-xs text-ink-500">
             {claim.employee.employeeNumber}
             {claim.employee.department && ` · ${claim.employee.department}`}
@@ -575,15 +602,13 @@ function ClaimRow({ claim, canManage, isHr, limits }) {
             )}
           </dl>
           <ClaimFiles claim={claim} base={`/hr/claims/${claim.id}`} />
-          {canManage && claim.status === 'pending' && (!isLoan || isHr) && (
-            <DecideForm
-              claim={claim}
-              limit={claim.claimType === 'loan' ? limits?.loans.hrLimit : limits?.advances.hrLimit}
-              onDone={() => setOpen(false)}
-            />
+          {canManage && claim.status === 'pending' && (!isLoan || isHr || isOwner) && (
+            <DecideForm claim={claim} limit={limit} owner={isOwner} onDone={() => setOpen(false)} />
           )}
-          {canManage && claim.status === 'pending' && isLoan && !isHr && (
-            <p className="text-xs text-ink-500">Loans and salary advances are decided by HR.</p>
+          {canManage && claim.status === 'pending' && isLoan && !isHr && !isOwner && (
+            <p className="text-xs text-ink-500">
+              Loans and salary advances are decided by HR (the owner above HR&apos;s limit).
+            </p>
           )}
           {canManage && owes && <RepayForm claim={claim} />}
         </div>
@@ -632,6 +657,7 @@ export function ClaimsAdminPage() {
   const auth = useAuth();
   const canManage = auth.can('claims.manage');
   const isHr = hasRole(auth, 'hr_manager');
+  const isOwner = hasRole(auth, 'organization_owner');
   const limits = useQuery({
     queryKey: ['claims', 'loan-settings'],
     queryFn: () => apiFetch('/hr/claims/loan-settings'),
@@ -711,6 +737,7 @@ export function ClaimsAdminPage() {
                 claim={c}
                 canManage={canManage}
                 isHr={isHr}
+                isOwner={isOwner}
                 limits={limits.data}
               />
             ))}

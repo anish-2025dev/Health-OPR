@@ -156,8 +156,13 @@ export async function decideClaim(trx, orgId, claimId, decision, auth) {
   };
 
   if (isLoanType(claim.claim_type)) {
-    if (!auth.roleKeys?.includes('hr_manager')) {
-      throw new AppError(403, 'HR_ONLY', 'Only HR can decide loan and salary advance requests');
+    // HR decides up to its approval limit; the organization owner decides any amount (B09).
+    if (!auth.roleKeys?.includes('hr_manager') && !auth.roleKeys?.includes('organization_owner')) {
+      throw new AppError(
+        403,
+        'HR_ONLY',
+        'Only HR or the owner can decide loan and salary advance requests',
+      );
     }
     if (decision.status === 'approved') {
       Object.assign(patch, await loanApproval(trx, orgId, claim, decision, auth));

@@ -335,7 +335,7 @@ export function analyticsRouter({
 
   // Owner Dashboard & Organization Analytics (§11)
   route('owner').get('/owner', ...auth, async (req, res) => {
-    if (!req.auth.permissions.has(P.ORGANIZATION_MANAGE)) throw forbidden();
+    if (!req.auth.permissions.has(P.OWNER_DASHBOARD)) throw forbidden();
     const { month } = validate(
       z.object({ month: MONTH.default(new Date().toISOString().slice(0, 7)) }),
       req.query,

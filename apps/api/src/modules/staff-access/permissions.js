@@ -52,7 +52,20 @@ export const PERMISSIONS = Object.freeze({
   SHIFT_REQUESTS_MANAGE: 'shift_requests.manage',
   PROFILE_REQUESTS_READ: 'profile_requests.read',
   PROFILE_REQUESTS_MANAGE: 'profile_requests.manage',
+  // Owner only (owner decision 2026-11-24): the money overview, product agreements.
+  OWNER_DASHBOARD: 'owner.dashboard',
+  AGREEMENTS_MANAGE: 'agreements.manage',
 });
+
+/**
+ * Powers only an organization owner has. An admin runs the organization (users, branches, setup and
+ * every module) but cannot see the owner dashboard, approve payroll or accept agreements.
+ */
+const OWNER_ONLY = [
+  PERMISSIONS.OWNER_DASHBOARD,
+  PERMISSIONS.AGREEMENTS_MANAGE,
+  PERMISSIONS.PAYROLL_APPROVE,
+];
 
 const ALL = Object.values(PERMISSIONS);
 const P = PERMISSIONS;
@@ -63,16 +76,18 @@ const P = PERMISSIONS;
  */
 export const ROLES = Object.freeze({
   organization_owner: { label: 'Organization owner', permissions: ALL },
-  organization_admin: { label: 'Organization admin', permissions: ALL },
+  organization_admin: {
+    label: 'Organization admin',
+    permissions: ALL.filter((p) => !OWNER_ONLY.includes(p)),
+  },
   clinic_manager: {
     label: 'Clinic manager',
+    // Clinic side only (owner decision 2026-11-24): no employee, attendance, leave, task or shift
+    // data. USERS_READ only so a doctor profile can be linked to a staff login.
     permissions: [
       P.BRANCHES_READ,
       P.USERS_READ,
       P.HOLIDAYS_READ,
-      P.EMPLOYEES_READ,
-      P.ATTENDANCE_READ,
-      P.LEAVE_READ,
       P.PATIENTS_READ,
       P.PATIENTS_MANAGE,
       P.PRIVACY_MANAGE,
@@ -80,10 +95,6 @@ export const ROLES = Object.freeze({
       P.APPOINTMENTS_READ,
       P.APPOINTMENTS_MANAGE,
       P.QUEUE_MANAGE,
-      P.TASKS_READ,
-      P.TASKS_MANAGE,
-      P.SHIFT_REQUESTS_READ,
-      P.SHIFT_REQUESTS_MANAGE,
     ],
   },
   hr_manager: {
@@ -183,8 +194,8 @@ export const ROLES = Object.freeze({
 
 export const ROLE_KEYS = Object.freeze(Object.keys(ROLES));
 
-/** Roles only an organization owner may grant or revoke (prevents admins escalating to owner). */
-export const OWNER_ONLY_ROLES = Object.freeze(['organization_owner']);
+/** Roles only an organization owner may grant or revoke (an admin cannot create owners or admins). */
+export const OWNER_ONLY_ROLES = Object.freeze(['organization_owner', 'organization_admin']);
 
 export function permissionsFor(roleKeys) {
   const set = new Set();

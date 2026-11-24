@@ -143,8 +143,8 @@ export function LoanSettingsCard() {
           onChange={(v) => setForm({ ...current, advances: v })}
         />
         <p className="text-xs text-ink-500">
-          HR approves requests up to these amounts; nobody can approve more. Changes apply to new
-          approvals only: loans already approved keep their terms.
+          HR approves requests up to these amounts; the owner approves larger ones. Changes apply to
+          new approvals only: loans already approved keep their terms.
           {!canChange && ' Only an organization owner can change these settings.'}
         </p>
         <ErrorMessage error={save.error} />
