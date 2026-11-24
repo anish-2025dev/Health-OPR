@@ -72,6 +72,11 @@ IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keep
   attack requests, no 5xx, no High/Medium/Low alert) and a passive scan of the production-like
   `deploy/oracle` stack (`qa/zap/baseline.yaml`). High-risk alerts block unless accepted with a reason
   in `qa/zap/accepted.json`; the rest are reported.
+- **QA Q9 gate (2026-11-24):** `ci.yml` calls `qa.yml` on every pull request and ends with one
+  `QA gate` job (`scripts/qa/gate.js`): one summary table per run; fails if any job failed or was
+  cancelled. The push after a merge into `qa` repeats nothing unless staging is set up (saves Actions
+  minutes on the free private allowance); pushes to `main` run the full CI. Owner: require `QA gate`
+  in branch protection for `qa` and `main`.
 - **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
   Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
   development with `docker-compose.yml`. All Render and Neon configuration was removed from the

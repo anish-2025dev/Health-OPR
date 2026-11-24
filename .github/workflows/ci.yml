@@ -12,9 +12,17 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# QA Q9 (saving Actions minutes on the private repository's free allowance): a pull request runs
+# everything (this file and qa.yml) and is judged by the single "QA gate" job. The push after merging
+# into `qa` repeats nothing, because the pull request already ran it, unless the staging server is
+# configured: staging deploys need the full run. Pushes to `main` always run in full (production
+# deploys require a passing CI run on the release commit). The first jobs (lint-and-format, secrets,
+# security) carry that condition; every other job depends on them.
+
 jobs:
   lint-and-format:
     name: Lint & format check
+    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -142,6 +150,7 @@ jobs:
 
   secrets:
     name: Secret scan
+    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -156,6 +165,7 @@ jobs:
   # first results are triaged.
   security:
     name: Security scan (npm audit, Trivy, Semgrep)
+    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -424,3 +434,41 @@ jobs:
         if: failure()
         run: |
           scripts/ops/telegram.sh "[staging] deploy of ${GITHUB_SHA::12} FAILED: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  # QA Q9: the QA jobs (qa.yml) run on every pull request, into `qa` or `main`.
+  qa:
+    name: QA
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/qa.yml
+    secrets: inherit
+
+  # QA Q9: the one check to require before merging. It waits for every job above (deploy-staging
+  # excluded: it runs after the gate's jobs on pushes only), writes one summary table for the run, and
+  # fails if any job failed or was cancelled. On a pull request every job must succeed; on pushes
+  # skipped jobs are allowed (the QA jobs, and the CI jobs after a merge into `qa`, do not run there).
+  qa-gate:
+    name: QA gate
+    if: always()
+    needs:
+      [
+        lint-and-format,
+        test-all,
+        test-domains,
+        build-surfaces,
+        services,
+        secrets,
+        security,
+        e2e,
+        deploy-kit,
+        staging-kit,
+        qa,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: node scripts/qa/gate.js
