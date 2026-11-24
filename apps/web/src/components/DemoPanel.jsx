@@ -6,6 +6,7 @@ import { DEMO_CODE, DEMO_MODE } from '@/lib/demo';
 
 const STAFF = [
   ['Owner', 'owner'],
+  ['Admin', 'admin'],
   ['Clinic manager', 'clinic'],
   ['Receptionist', 'reception'],
   ['Doctor', 'doctor'],

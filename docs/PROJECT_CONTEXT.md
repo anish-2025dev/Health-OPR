@@ -30,6 +30,16 @@
 > out of last month's locked payroll). The demo database moved to a new Neon project
 > `healthos-demo2` (Singapore); the old Neon projects had been deleted. `DEMO.md` rewritten by role and
 > scenario.
+>
+> 2026-11-24 (owner's test report + requests; full list and what to port: `CHANGES-FOR-MAIN.md`):
+> products never bought or **cancelled are invisible** (API 404, no menus), suspended stays view
+> only; **admin** has everything except new owner-only permissions (`owner.dashboard`,
+> `agreements.manage`, `payroll.approve`) and cannot create admins; **clinic manager** has no HR
+> data; the **owner approves loans above HR's limit**; **grouped menu** (`app/navigation.js`),
+> phone menu, breadcrumbs, role-based first page, **Waiting for me** inbox, **Check in / Check out
+> in the header** (location + code; demo shows the code); task start/deadline not before today
+> (IST); owner dashboard numbers unified with their pages and a Clinic section; demo seed has six
+> months of history; the nightly reseed runs with a heap cap (free-plan out-of-memory loop).
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history

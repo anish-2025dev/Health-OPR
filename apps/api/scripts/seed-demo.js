@@ -162,7 +162,10 @@ try {
   // ---- staff logins
   const staff = {};
   for (const [key, name, role] of [
+    // A second owner (partner) and two admins: every role has at least two logins.
+    ['owner2', 'Demo Owner Two', 'organization_owner'],
     ['admin', 'Demo Admin', 'organization_admin'],
+    ['admin2', 'Demo Admin Two', 'organization_admin'],
     ['clinic', 'Demo Clinic Manager', 'clinic_manager'],
     ['clinic2', 'Demo Clinic Manager Two', 'clinic_manager'],
     ['reception', 'Demo Receptionist', 'receptionist'],
@@ -795,7 +798,8 @@ PLATFORM CONSOLE (your team)   ${web}/platform
   ${platformEmail}   ${platformEmail2}
 
 STAFF (email + password)       ${web}/login
-  Owner / admin        owner@${domain}  admin@${domain}
+  Owners               owner@${domain}  owner2@${domain}
+  Admins               admin@${domain}  admin2@${domain}
   Clinic managers      clinic@${domain}  clinic2@${domain}
   Receptionists        reception@${domain}  reception2@${domain}
   Doctors              doctor@${domain} (Dr. Kavya)  doctor2@${domain} (Dr. Arjun)

@@ -1,0 +1,165 @@
+# Changes made on `demo2` (2026-11-24) to bring to `main`
+
+This round fixed the owner's test report (`Suntek_Test_Report.xlsx`, 24 Nov) and the owner's
+requests of the same day. It was built and tested on `demo2` (Render + Neon, fictional data).
+**`main` goes to Oracle Cloud**, so every change below is listed as **port to main** or
+**demo only (do not port)**.
+
+No database migration was needed: permissions are defined in code
+(`apps/api/src/modules/staff-access/permissions.js`), and everything else is code and seed data.
+
+## How to bring it over
+
+`demo2` = `main` + demo-only files. **Never merge `demo2` into `main`.** Port the product changes by
+cherry-picking the commits below onto a feature branch from `main`, then open a pull request:
+
+```bash
+git checkout -b port/demo2-2026-11-24 origin/main
+git cherry-pick 0cf21a9 79ef54b 57b871f c7f6ff0 7f44c44
+```
+
+Then bring the **product parts** of `9557b61` by hand (see section 1: only the web files). Skip
+`14a961f` (demo seed). Where a cherry-pick touches a demo-only file (`apps/api/scripts/seed-demo.js`,
+`demo-seed-more.js`, `demo-check-pages.js`, `DEMO.md`), keep `main`'s version of that file.
+
+Before the pull request, as always:
+
+```bash
+npm run lint && npm run format:check && npm test && npm run build
+```
+
+```bash
+npm run test:integration --workspace apps/api
+```
+
+## 1. Sessions never end because the server is waking up (report B03): port the web part
+
+**Problem.** A token refresh that failed with a network error, 502, 503 or 504 (server waking up,
+deploy in progress, maintenance) signed the user out.
+
+**Fix (port to main):**
+
+- `apps/web/src/lib/api-client.js`: temporary failures retry with back-off for about 2 minutes;
+  only a real rejection (401/403/400) ends the session. Reads that get `503 DEMO_REFRESHING` wait
+  and retry (harmless on main: main never sends that code).
+- `apps/web/src/components/ServiceStatus.jsx` (one app-wide notice while waiting),
+  `apps/web/src/app/Root.jsx` (mounts it).
+- `apps/web/src/lib/session-ended.js`, `features/auth/auth-context.jsx`, `LoginPage.jsx`,
+  `EmployeeLoginPage.jsx`: when a session ends without the user signing out, the sign-in page
+  says so. (The demo wording mentions the nightly reset; main shows "Your session ended".)
+
+**Demo only (do not port):** `apps/api/src/demo/daily-reset.js` now runs the reseed as one child
+process with a 200 MB heap cap. On the 512 MB free plan the old two-process reseed could run out
+of memory, restart the service and start the reset again (B02 "keeps refreshing", B07).
+
+## 2. Products a hospital doesn't use do not exist for it: port
+
+Owner decision: **not purchased** and **cancelled ("we don't use it")** = invisible;
+**suspended / expired / grace period** = visible but view only; **active / trial** = full use.
+
+- `apps/api/src/modules/subscriptions/access.js`: `visible` is false for `none` and `cancelled`
+  (`INVISIBLE_STATUSES`).
+- `apps/api/src/modules/subscriptions/gate.js`: an invisible product leaves its router
+  (`next('router')`), so **every route of it answers 404, reads included**, while shared routes
+  (`/branches`, `/auth/me`, …) keep working. Read-only behaviour for suspended is unchanged.
+- `apps/api/src/modules/patient-accounts/index.js`: the patient website does not find a hospital
+  that has no hospital product (same message as a wrong code).
+- `apps/web/src/app/App.jsx` (`RequirePermission`): opening a hidden product's page goes home,
+  with no "no access" hint.
+- `apps/web/src/platform/ProductsCard.jsx`: each status says what users will see
+  ("Not purchased (hidden)", "Suspended (view only)", …).
+- Tests: `apps/api/tests/integration/entitlement-gate.test.js`.
+
+New products later (transport, …): add the product row, then give each menu item its `product`
+in `apps/web/src/app/navigation.js` and gate its API router with `withProductGate`.
+
+## 3. Tighter roles: port
+
+Owner decisions: admin = everything except owner-only powers; clinic manager = clinic only;
+the owner approves loans above HR's limit.
+
+- `permissions.js`: new owner-only permissions `owner.dashboard` and `agreements.manage`;
+  `payroll.approve` is owner-only. `organization_admin` = all except those three.
+  `OWNER_ONLY_ROLES` now also holds `organization_admin` (an admin cannot create admins).
+  Clinic manager loses `employees.read`, `attendance.read`, `leave.read`, `tasks.*`,
+  `shift_requests.*` (keeps `users.read` to link a doctor to a login).
+- `users.routes.js`: an admin can no longer disable or reset the password of another admin
+  (protects against a peer account takeover).
+- `analytics/index.js` (owner dashboard needs `owner.dashboard`),
+  `agreements/routes.js` (list needs `agreements.manage`).
+- Loans and advances (report B09): `hr-claims/service.js`, `hr-claims/loans.js`: HR approves up
+  to its limit; the owner approves any amount. Web `features/claims/ClaimsPages.jsx`
+  ("Needs owner approval" badge, owner can decide), `LoanPages.jsx` (wording).
+- Also checked, no change needed: every staff route has a permission check or a scoped query
+  (team leaders and managers see only their own team; nobody decides their own request).
+- Tests: `tests/security-and-vulnerability.test.js`, `tests/integration/loans-finance.test.js`,
+  `tests/integration/agreements.test.js`.
+
+**Tell the hospitals on main:** existing admins lose the owner dashboard, payroll approval and
+agreements; clinic managers lose HR pages. Make sure each hospital has an owner account.
+
+## 4. Grouped menu, phone layout, check-in button, "Waiting for me": port
+
+- `apps/web/src/app/navigation.js` (new): the whole menu in one place, in groups (Overview,
+  Clinic, My work, Staff, Money, Settings), each page once, each role only what it uses, each
+  product only when used. Also `homePath()` (first page per role) and `approvalSources()`.
+- `apps/web/src/app/AppLayout.jsx` (rewritten): collapsible groups, a Menu button and slide-in
+  menu on phones, a short header (account menu with theme, password, sign out), breadcrumbs and
+  a Back button on inner pages (B11). The technical status card is gone (B04).
+- `features/approvals/*` (new) + route `/approvals`: everything waiting for this person's
+  decision, with counts (M04).
+- `features/attendance/CheckInButton.jsx` (new) + `geo.js`: Check in / Check out in the header
+  on every page for every employee: location check, then the code. **On main the code arrives
+  by SMS**; the demo shows it in the window only because `SMS_DEMO_CODES` is on there.
+- `components/ui.jsx` (`Card`): wide tables scroll inside the card; no page is wider than a
+  phone (checked for every role at 390 px).
+- `features/dashboard/DashboardPage.jsx`: short welcome with sections, only for roles without a
+  main page.
+- Page guards: `/users` needs `users.manage`, `/branches` `branches.manage`, `/owner`
+  `owner.dashboard`, `/agreements` `agreements.manage` (also in `mgt/MgtApp.jsx`,
+  `mgt/MgtLayout.jsx`).
+- Tests: `apps/web/src/app/navigation.test.js` and updated web tests.
+
+## 5. Report data and date fixes: port
+
+| Report        | Fix                                                                                                                                                 | Files                                                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Owner request | Tasks: start date and deadline not before today; deadline not before start (API + date pickers). Editing keeps an already-stored past date.         | `tasks/calc.js` (`taskDateError`), `tasks/routes.js`, `features/tasks/TasksPages.jsx`                       |
+| B08           | "Today" in the organization's time zone (IST), not UTC, for tasks and the owner dashboard; the web uses the local date                              | `tasks/routes.js`, `analytics/index.js`, `features/tasks/format.js`                                         |
+| B05           | New employee filter `working` = active + on notice, used by the Employees list, task assignment, messages and the employee form                     | `hr-employees/index.js`, `EmployeesPage.jsx`, `TasksPages.jsx`, `MessagesPages.jsx`, `EmployeeFormPage.jsx` |
+| B06           | Owner dashboard uses the Tasks page's own calculation (`summarizeTasks`) and the six-month table's "days worked"                                    | `analytics/index.js`                                                                                        |
+| B15           | In review and Cancelled shown apart; cancelled no longer "open"                                                                                     | `analytics/index.js`, `OwnerDashboardPage.jsx`, `TasksPages.jsx`                                            |
+| B16           | Leave shows "Cancelled by employee", so the parts add up                                                                                            | same                                                                                                        |
+| B12           | Instalment hint shows the last instalment that takes the remaining paise                                                                            | `ClaimsPages.jsx`                                                                                           |
+| B13, B19      | Tiles size to their content; whole rupees when there are no paise (₹80,000)                                                                         | `OwnerDashboardPage.jsx`, `features/payroll/format.js`                                                      |
+| B14, B20      | Plain labels: "Overtime starts after a full day plus (minutes)" with the result in hours; "Ignore a repeat tap within (seconds)"                    | `AdminAttendancePages.jsx`                                                                                  |
+| B18           | PT state is a choice of the states that have a professional-tax rule (no invented list); a visible Save button                                      | `features/payroll/StatutoryPage.jsx`                                                                        |
+| M02, M05      | Owner dashboard "Clinic" section: today's patients from the live queue, the month's totals and doctor-wise numbers (only with the hospital product) | `OwnerDashboardPage.jsx`                                                                                    |
+| M10           | "Print / save as PDF" on the owner dashboard, with print styles                                                                                     | `OwnerDashboardPage.jsx`, `styles/index.css`                                                                |
+| "Payroll ₹0"  | The owner dashboard shows a calculated run waiting for approval, separately from approved pay                                                       | `analytics/index.js`, `OwnerDashboardPage.jsx`                                                              |
+
+Tests: `tests/task-calc.test.js`, `tests/integration/tasks.test.js`,
+`tests/integration/task-review.test.js` (overdue tasks are now made by aging the deadline in the
+database: the API rightly refuses past dates), `lib/money.test.js`.
+
+## 6. Demo data: demo only (do not port)
+
+`apps/api/scripts/seed-demo.js` and `demo-seed-more.js`: six months of attendance with approved
+payroll, a busy morning (people checked in today), varied reasons, Christmas and a hospital
+holiday this month, overtime threshold fixed (it was 17 hours), tasks aged after creation.
+
+## Report items with no code change
+
+- **B01** ("Change your gender" task): not in the seed data; a visitor typed it on the live demo.
+  It disappears at the next nightly reset.
+- **B10** (links "point to the API address"): not a bug. The demo is one Render service named
+  `healthos-demo2-api` that serves the website too, so the address contains "api"; opening a link
+  in a new tab works. On main the website has its own address.
+- **B17** (payroll pages slow): every payroll call answers in under 20 ms on a normal database.
+  On the demo the delay is the free hosting waking up (Render free plan, Neon free compute
+  pausing after a few idle minutes). Not an issue on the Oracle deployment.
+
+## Not done in this round (owner decision: a later phase)
+
+Billing and GST receipts, clinic revenue on the owner dashboard (M01, M03), WhatsApp/email daily
+summary (M06), appointment reminders (M07), pharmacy stock (M08), lab reports (M09).

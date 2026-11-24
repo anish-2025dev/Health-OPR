@@ -226,6 +226,9 @@ try {
   await page('manager', manager, 'Team shift requests', '/shift-requests?status=pending&limit=200');
 
   // ---------------------------------------------------------------- owner
+  // The second owner and the admins (every role has two logins).
+  await page('owner2', await staff('owner2'), 'Owner dashboard', `/analytics/owner?month=${month}`);
+  await page('admin2', await staff('admin2'), 'Users', '/users', 18);
   const owner = await staff('owner');
   await page('owner', owner, 'Owner dashboard', `/analytics/owner?month=${month}`);
   await page('owner', owner, 'Audit log', '/audit-logs', 10);

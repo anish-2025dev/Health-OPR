@@ -34,23 +34,46 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 **Demo password:** the `DEMO_PASSWORD` set on the Render service (never stored in this repository).
 It opens only this demo.
 
+## How the app is organised (new on 24 Nov)
+
+- **Each role lands on its own page:** the owner on the **Owner dashboard**, HR, managers and
+  team leaders on **Waiting for me**, reception and the clinic manager on **Clinic today**,
+  doctors and nurses on **My queue**, payroll on **Payroll**, employees on **My attendance**.
+- **The menu is grouped** (Overview, Clinic, My work, Staff, Money, Settings); click a group to
+  open it. Each role sees only its own pages. On a phone, tap **Menu** at the top left.
+- **Waiting for me** lists everything this person can decide (leave, corrections, shift and
+  profile changes, task reviews, loans, payouts, payroll), with counts on the menu.
+- **Check in / Check out** is at the top of every page for anyone who is also an employee. Tap it:
+  the phone's location is checked, then a code is shown **in the window** (demo only; the real
+  product sends it by SMS). Tap **Use this code**, then **Confirm**. Checking out within a minute
+  of checking in is refused (repeat-tap rule).
+- Inner pages have **← Back** and a breadcrumb.
+- **Products:** a hospital sees only the products it uses. In the platform console set a product
+  to **Not purchased** or **Not used / cancelled** and it disappears completely for that hospital;
+  **Suspended** keeps it visible but view only.
+
+Two logins of the **same role** on two browsers show the same data; roles differ:
+the admin has **no** owner dashboard, payroll approval or agreements; the clinic manager has **no**
+employee, attendance or leave pages.
+
 ## Every role has 2 or more logins
 
-| Role                      | Logins                                                                                | Their job in the demo                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Platform team (Suntek)    | `platform@demo2.test`, `platform2@demo2.test`                                         | Onboard hospitals, suspend/reactivate, products and trials, audit log       |
-| Owner / admin             | `owner@demo2.test`, `admin@demo2.test`                                                | Everything: dashboards, approve payroll, users & roles, loan limits, audit  |
-| Clinic manager            | `clinic@demo2.test`, `clinic2@demo2.test`                                             | Doctors, schedules, doctor leave, privacy requests, clinic analytics        |
-| Receptionist              | `reception@demo2.test`, `reception2@demo2.test`                                       | Register patients, book, walk-ins, check in, call next, waiting-room view   |
-| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                |
-| Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue and patient lookup, own leave/attendance/advances                     |
-| HR manager                | `hr@demo2.test`, `hr2@demo2.test`                                                     | Employees, leave, attendance, **approve loans & advances**, tasks, requests |
-| Payroll manager           | `payroll@demo2.test`, `payroll2@demo2.test`                                           | Salaries, last month's payslips, this month's run (waiting for approval)    |
-| Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team    |
-| Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                       |
-| Finance                   | `finance@demo2.test`, `finance2@demo2.test`                                           | **Payouts**: pay approved advances and loans                                |
-| Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips          |
-| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                              |
+| Role                      | Logins                                                                                | Their job in the demo                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Platform team (Suntek)    | `platform@demo2.test`, `platform2@demo2.test`                                         | Onboard hospitals, suspend/reactivate, products and trials, audit log              |
+| Owner                     | `owner@demo2.test`, `owner2@demo2.test`                                               | Owner dashboard (clinic, staff, money), approve payroll and big loans, agreements  |
+| Admin                     | `admin@demo2.test`, `admin2@demo2.test`                                               | Runs everything (users, branches, setup, all modules) except the owner-only powers |
+| Clinic manager            | `clinic@demo2.test`, `clinic2@demo2.test`                                             | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics |
+| Receptionist              | `reception@demo2.test`, `reception2@demo2.test`                                       | Register patients, book, walk-ins, check in, call next, waiting-room view          |
+| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                       |
+| Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue and patient lookup, own leave/attendance/advances                            |
+| HR manager                | `hr@demo2.test`, `hr2@demo2.test`                                                     | Employees, leave, attendance, **approve loans & advances**, tasks, requests        |
+| Payroll manager           | `payroll@demo2.test`, `payroll2@demo2.test`                                           | Salaries, last month's payslips, this month's run (waiting for approval)           |
+| Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team           |
+| Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                              |
+| Finance                   | `finance@demo2.test`, `finance2@demo2.test`                                           | **Payouts**: pay approved advances and loans                                       |
+| Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                 |
+| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                     |
 
 All emails end in `@demo2.test`.
 
@@ -82,7 +105,7 @@ Managers, doctors and nurses sign in with their email; the others with their mob
 Also for most of them: attendance (last month + 2 weeks, with late, half day, absent and overtime),
 attendance corrections, insurance claims, tasks, payslips, shift-change and profile-change requests.
 
-**Mark attendance** checks the phone's location against the branch (central Bengaluru, 100 m). To try
+**Check in** (top of every page, or **My attendance**) checks the phone's location against the branch (central Bengaluru, 100 m). To try
 it anywhere: as the owner, open **Branches** and set the location to where you are (or widen the
 radius).
 
@@ -205,6 +228,6 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
 - `npm run demo:check-pages --workspace apps/api -- --slug demo2` signs in as every role and every
-  employee and fails if a page would be empty (175 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (177 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
