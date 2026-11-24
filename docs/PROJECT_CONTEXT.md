@@ -55,6 +55,11 @@ owner's go-live work (§12, §16).
   and the stored claim). A claim key used by another employee now returns `409
 IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keeps PostgreSQL's
   `fsync`/`synchronous_commit`/`full_page_writes` on in the Oracle stack.
+- **QA Q6 API contract (2026-11-24):** `docs/openapi/healthos.yaml` (OpenAPI 3.1, 24 critical
+  operations). `tests/integration/contract.test.js` validates every response of the critical flows
+  against it (ajv) and fails if a documented path disappears; Redocly lints it and Newman runs
+  `qa/newman` (112 assertions: auth, 401/403/404, idempotency, money as strings) against the
+  E2E-seeded API in `qa.yml`, both from images pinned by digest.
 - **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
   Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
   development with `docker-compose.yml`. All Render and Neon configuration was removed from the

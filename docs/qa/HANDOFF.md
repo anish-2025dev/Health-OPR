@@ -118,7 +118,7 @@ parallel claim retries got a 500 (and a claim key could return another employee'
 | Phase | Scope                                                                                                                   |
 | ----- | ----------------------------------------------------------------------------------------------------------------------- |
 | Q5    | Transactions and concurrency: **done** (section 5)                                                                      |
-| Q6    | API black-box tests: an OpenAPI specification plus a Postman collection run by Newman                                   |
+| Q6    | API contract: **done** (OpenAPI for the critical flows, contract test, Newman in `qa.yml`)                              |
 | Q7    | Performance: k6 smoke, load, stress and spike tests, run against staging. Baseline first; the owner sets the thresholds |
 | Q8    | Runtime security: OWASP ZAP baseline and an authenticated API scan against the local stack or staging                   |
 | Q9    | Reports and a release gate: one summary per run, kept reports, and one required "QA gate" job                           |

@@ -54,3 +54,4 @@ trivy-images/
 .trivy/tests/result.json
 sonar-report/
 .scannerwork/
+qa/newman/report/

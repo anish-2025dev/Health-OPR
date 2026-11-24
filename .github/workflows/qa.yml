@@ -115,3 +115,33 @@ jobs:
           PROVE_URL: postgres://healthos_admin:change-me-dev-only@localhost:5432/healthos_pgtap_test
           TESTS_DIR: /tests
         run: npm run qa:db-tests
+
+  # Q6: the API contract. The OpenAPI description (docs/openapi/healthos.yaml) is linted with Redocly,
+  # and the Postman collection (qa/newman) calls the running API from outside with Newman: sign-in,
+  # 401/403/404 cases, booking and claim idempotency, money as strings. Both tools run from images
+  # pinned by digest. The schema check of every response is in ci.yml (contract.test.js).
+  api-contract:
+    name: API contract (OpenAPI lint, Newman black-box run)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Lint the OpenAPI description
+        run: npm run qa:openapi-lint
+      - name: Start PostgreSQL and Redis with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait
+      - run: npm ci
+      - name: Seed the E2E database, start the API and run the collection
+        run: npm run qa:newman
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: newman-report
+          path: qa/newman/report
+          retention-days: 14

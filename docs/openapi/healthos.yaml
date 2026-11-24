@@ -1,0 +1,1014 @@
+openapi: 3.1.0
+info:
+  title: Suntek HealthOS API (critical flows)
+  version: 1.0.0
+  description: |
+    The API contract for the critical flows (QA Q6): sign-in, patients, doctors and slots, booking with
+    idempotency, the queue, leave, financial requests and payroll runs. The full endpoint list is in
+    `docs/api.md`; this file grows as more endpoints are described.
+
+    The contract is enforced by tests:
+    - `apps/api/tests/integration/contract.test.js` runs these flows on the real API and validates
+      every response against the schemas below, and fails if a path here no longer exists.
+    - `qa/newman/healthos.postman_collection.json` (`npm run qa:newman`) calls the running API from
+      outside, including the 401 and cross-hospital 404 cases.
+
+    Schemas list the fields clients rely on. A response may add fields (backward compatible); removing
+    or renaming a listed field, or changing its type, breaks the contract. Money is a string, never a
+    JSON number. Fictional examples only.
+servers:
+  - url: /api/v1
+security:
+  - bearer: []
+
+tags:
+  - name: health
+    description: Liveness and readiness probes (public)
+  - name: auth
+    description: Staff and employee sign-in, and the current session
+  - name: patients
+    description: Patient registration and records (Suntek-OPR)
+  - name: clinic
+    description: Doctors, slots, appointments and the queue (Suntek-OPR)
+  - name: leave
+    description: Leave balances, requests and approvals (Suntek-HRS)
+  - name: claims
+    description: Employee financial requests (Suntek-HRS)
+  - name: payroll
+    description: Payroll runs (Suntek-HRS)
+
+paths:
+  /health:
+    get:
+      tags: [health]
+      operationId: health
+      summary: Liveness
+      security: []
+      responses:
+        '200':
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: { const: ok }
+  /health/ready:
+    get:
+      tags: [health]
+      operationId: healthReady
+      summary: Readiness (PostgreSQL and Redis)
+      security: []
+      responses:
+        '200':
+          description: Ready
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Readiness' }
+        '503':
+          description: A dependency is down
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Readiness' }
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: staffLogin
+      summary: Staff sign-in with email and password
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200':
+          description: Signed in; a refresh cookie is also set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/employee/request-otp:
+    post:
+      tags: [auth]
+      operationId: employeeRequestOtp
+      summary: Send a sign-in code to an employee's mobile
+      description: The answer is the same whether or not the number is registered.
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company, mobile]
+              properties:
+                company: { type: string, description: Hospital code (slug) }
+                mobile: { type: string, description: 10-digit Indian mobile number }
+      responses:
+        '202':
+          description: A code was sent if the number is registered
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, expiresInSeconds]
+                properties:
+                  message: { type: string }
+                  expiresInSeconds: { type: integer }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/employee/verify-otp:
+    post:
+      tags: [auth]
+      operationId: employeeVerifyOtp
+      summary: Exchange the code for an access token
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Csrf'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [company, mobile, code]
+              properties:
+                company: { type: string }
+                mobile: { type: string }
+                code: { type: string, pattern: '^\d{6}$' }
+      responses:
+        '200':
+          description: Signed in
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessToken' }
+        '400': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: me
+      summary: The signed-in user, organization, roles, permissions and products
+      responses:
+        '200':
+          description: The session
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Session' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /patients:
+    get:
+      tags: [patients]
+      operationId: listPatients
+      summary: Search patients
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: phone, in: query, schema: { type: string } }
+        - { name: status, in: query, schema: { enum: [active, inactive, merged, all] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0 } }
+      responses:
+        '200':
+          description: A page of patients
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, total, limit, offset]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PatientSummary' } }
+                  total: { type: integer }
+                  limit: { type: integer }
+                  offset: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [patients]
+      operationId: registerPatient
+      summary: Register a patient at reception
+      description: Needs a published privacy notice (`409 NOTICE_NOT_PUBLISHED` otherwise).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [fullName, branchId, phone, privacyNoticeAcknowledged]
+              properties:
+                fullName: { type: string, minLength: 2, maxLength: 200 }
+                dateOfBirth: { type: [string, 'null'], format: date }
+                gender: { enum: [female, male, other, undisclosed, null] }
+                email: { type: [string, 'null'], format: email }
+                address: { type: [string, 'null'], maxLength: 500 }
+                branchId: { type: string, format: uuid }
+                phone: { type: string }
+                relationship: { type: string }
+                privacyNoticeAcknowledged: { const: true }
+                consents:
+                  type: object
+                  properties:
+                    whatsappService: { type: boolean }
+                    smsService: { type: boolean }
+                    marketing: { type: boolean }
+                confirmNotDuplicate: { type: boolean }
+      responses:
+        '201':
+          description: Registered
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /patients/{id}:
+    get:
+      tags: [patients]
+      operationId: getPatient
+      summary: One patient, with contacts and consents
+      description: Another hospital's patient is `404`, never `403` (its existence is not revealed).
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: The patient
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Patient' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /doctors:
+    get:
+      tags: [clinic]
+      operationId: listDoctors
+      summary: Doctors in the caller's branches
+      responses:
+        '200':
+          description: Doctors
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Doctor' } }
+        '401': { $ref: '#/components/responses/Error' }
+  /doctors/{id}/slots:
+    get:
+      tags: [clinic]
+      operationId: doctorSlots
+      summary: A doctor's slots on a local date, with how many are booked
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: Slots
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [date, timeOff, slots]
+                properties:
+                  date: { type: string, format: date }
+                  timeOff: { type: [string, 'null'] }
+                  slots: { type: array, items: { $ref: '#/components/schemas/Slot' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /appointments:
+    get:
+      tags: [clinic]
+      operationId: listAppointments
+      summary: Appointments on a date
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: doctorId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: Appointments
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [clinic]
+      operationId: bookAppointment
+      summary: Book a slot and issue its queue token
+      description: |
+        With an `Idempotency-Key`, a repeat of the same request returns the original booking with
+        `200` (also while the first request is still running); a key used for another patient or
+        doctor is `409 IDEMPOTENCY_KEY_REUSED`.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, doctorId, slotStart]
+              properties:
+                patientId: { type: string, format: uuid }
+                doctorId: { type: string, format: uuid }
+                slotStart: { type: string, format: date-time }
+                overbook: { type: boolean }
+      responses:
+        '201':
+          description: Booked
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '200':
+          description: Replay of an earlier request with the same Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Appointment' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /queue:
+    get:
+      tags: [clinic]
+      operationId: getQueue
+      summary: A doctor's queue for a date (today by default)
+      parameters:
+        - { name: doctorId, in: query, required: true, schema: { type: string, format: uuid } }
+        - { name: date, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: The queue
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Queue' }
+        '401': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+  /queue/walk-ins:
+    post:
+      tags: [clinic]
+      operationId: addWalkIn
+      summary: Register a walk-in for today and issue the next token
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, doctorId]
+              properties:
+                patientId: { type: string, format: uuid }
+                doctorId: { type: string, format: uuid }
+                priority: { type: integer }
+                priorityReason: { type: string }
+      responses:
+        '201':
+          description: Queued
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueEntry' }
+        '200':
+          description: Replay of an earlier request with the same Idempotency-Key
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/QueueEntry' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /me/leave/balances:
+    get:
+      tags: [leave]
+      operationId: myLeaveBalances
+      summary: The signed-in employee's leave balances for the leave year
+      responses:
+        '200':
+          description: Balances
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [year, range, balances]
+                properties:
+                  year: { type: integer }
+                  range: { $ref: '#/components/schemas/DateRange' }
+                  balances: { type: array, items: { $ref: '#/components/schemas/LeaveBalance' } }
+        '401': { $ref: '#/components/responses/Error' }
+  /me/leave/requests:
+    get:
+      tags: [leave]
+      operationId: myLeaveRequests
+      summary: The signed-in employee's leave requests
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaveRequestList' }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [leave]
+      operationId: applyForLeave
+      summary: Apply for leave
+      description: The balance can never be overdrawn, even by parallel requests (`409 INSUFFICIENT_BALANCE`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [leaveTypeId, startDate, endDate]
+              properties:
+                leaveTypeId: { type: string, format: uuid }
+                startDate: { type: string, format: date }
+                endDate: { type: string, format: date }
+                startHalf: { type: boolean }
+                endHalf: { type: boolean }
+                reason: { type: string }
+      responses:
+        '201':
+          description: Requested
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaveRequest' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /leave/requests:
+    get:
+      tags: [leave]
+      operationId: leaveRequestsToDecide
+      summary: Leave requests the caller can see or decide
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaveRequestList' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /leave/requests/{id}/approve:
+    post:
+      tags: [leave]
+      operationId: approveLeave
+      summary: Approve a leave request (the next level, or final)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                comment: { type: string }
+      responses:
+        '200':
+          description: The updated request
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LeaveRequest' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /me/claims:
+    get:
+      tags: [claims]
+      operationId: myClaims
+      summary: The signed-in employee's financial requests
+      responses:
+        '200':
+          description: Requests
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Claim' } }
+        '401': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [claims]
+      operationId: submitClaim
+      summary: Submit a financial request (claim, loan, salary advance)
+      description: |
+        With `idempotencyKey`, a retry returns the original request (also while the first is still
+        running); a key another employee used is `409 IDEMPOTENCY_KEY_REUSED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [claimType, purpose]
+              properties:
+                claimType: { enum: [insurance, salary_advance, loan, other] }
+                requestedAmount: { $ref: '#/components/schemas/Paise' }
+                purpose: { type: string, minLength: 3, maxLength: 1000 }
+                durationMonths: { type: integer, minimum: 1, maximum: 60 }
+                idempotencyKey: { type: string, maxLength: 100 }
+      responses:
+        '201':
+          description: Submitted (or the original, for a retry)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Claim' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /payroll/runs:
+    get:
+      tags: [payroll]
+      operationId: listPayrollRuns
+      summary: Payroll runs
+      responses:
+        '200':
+          description: Runs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PayrollRun' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [payroll]
+      operationId: createPayrollRun
+      summary: Create a draft payroll run for a month
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [month]
+              properties:
+                month: { type: string, pattern: '^\d{4}-\d{2}$' }
+                branchId: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PayrollRun' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+  /payroll/runs/{id}/calculate:
+    post:
+      tags: [payroll]
+      operationId: calculatePayrollRun
+      summary: Calculate (or recalculate) a run that is not approved
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Calculated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [employees, warnings]
+                properties:
+                  employees: { type: integer }
+                  warnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Staff or employee access token from `/auth/login` or `/auth/employee/verify-otp`.
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$' }
+    Csrf:
+      name: X-Requested-With
+      in: header
+      required: true
+      description: Required on cookie-bearing auth requests from browsers (CSRF defence).
+      schema: { const: healthos-web }
+
+  responses:
+    Error:
+      description: An error, in the common envelope
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Uuid: { type: string, format: uuid }
+    NullableUuid: { type: [string, 'null'], format: uuid }
+    Timestamp: { type: string, format: date-time }
+    NullableTimestamp: { type: [string, 'null'], format: date-time }
+    Paise:
+      description: Money in paise, as a string of digits (never a JSON number)
+      type: [string, 'null']
+      pattern: '^\d+$'
+    Rupees:
+      description: Money in rupees with two decimals, as a string (never a JSON number)
+      type: string
+      pattern: '^-?\d+\.\d{2}$'
+    DateRange:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date }
+        end: { type: string, format: date }
+    NamedRef:
+      type: object
+      required: [id, name]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, pattern: '^[A-Z][A-Z0-9_]*$' }
+            message: { type: string }
+            requestId: { type: string }
+            correlationId: { type: string }
+            product: { type: string }
+            details:
+              type: array
+              items:
+                type: object
+                required: [field, message]
+                properties:
+                  field: { type: string }
+                  message: { type: string }
+    Readiness:
+      type: object
+      required: [status, dependencies]
+      properties:
+        status: { enum: [ok, degraded] }
+        dependencies: { type: object, additionalProperties: { type: string } }
+    AccessToken:
+      type: object
+      required: [accessToken, expiresIn]
+      properties:
+        accessToken: { type: string, minLength: 20 }
+        expiresIn: { type: integer, description: Seconds }
+    Session:
+      type: object
+      required: [user, organization, roles, permissions, branchIds, products]
+      properties:
+        user:
+          type: object
+          required: [id, fullName]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            email: { type: [string, 'null'] }
+            fullName: { type: string }
+            mustChangePassword: { type: boolean }
+        organization:
+          type: object
+          required: [id, name, slug, timezone]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            name: { type: string }
+            slug: { type: string }
+            timezone: { type: string }
+        roles:
+          type: array
+          items:
+            type: object
+            required: [role]
+            properties:
+              role: { type: string }
+              branchId: { $ref: '#/components/schemas/NullableUuid' }
+              label: { type: string }
+        permissions: { type: array, items: { type: string } }
+        branchIds:
+          description: null means every branch
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/Uuid' }
+        employee: { type: [object, 'null'] }
+        products:
+          type: array
+          items:
+            type: object
+            required: [product, status, writable, readOnly]
+            properties:
+              product: { type: string }
+              name: { type: string }
+              status: { type: string }
+              writable: { type: boolean }
+              readOnly: { type: boolean }
+
+    PatientSummary:
+      type: object
+      required: [id, patientNumber, fullName, status, contacts, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        patientNumber: { type: string }
+        fullName: { type: string }
+        dateOfBirth: { type: [string, 'null'], format: date }
+        gender: { enum: [female, male, other, undisclosed, null] }
+        email: { type: [string, 'null'] }
+        address: { type: [string, 'null'] }
+        status: { enum: [active, inactive, merged] }
+        mergedIntoPatientId: { $ref: '#/components/schemas/NullableUuid' }
+        registrationSource: { type: string }
+        registeredBranch: { oneOf: [{ $ref: '#/components/schemas/NamedRef' }, { type: 'null' }] }
+        contacts:
+          type: array
+          items:
+            type: object
+            required: [linkId, contactId, phone, relationship, authorizationStatus]
+            properties:
+              linkId: { $ref: '#/components/schemas/Uuid' }
+              contactId: { $ref: '#/components/schemas/Uuid' }
+              phone: { type: string, pattern: '^\+\d{8,15}$' }
+              phoneVerified: { type: boolean }
+              relationship: { type: string }
+              authorizationStatus: { type: string }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+    Patient:
+      allOf:
+        - $ref: '#/components/schemas/PatientSummary'
+        - type: object
+          required: [consents]
+          properties:
+            consents:
+              type: object
+              required: [privacy_notice]
+              properties:
+                privacy_notice: { $ref: '#/components/schemas/Consent' }
+              additionalProperties: { $ref: '#/components/schemas/Consent' }
+
+    Consent:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+        capturedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        channel: { type: [string, 'null'] }
+        noticeVersion: { type: [string, 'null'] }
+
+    Doctor:
+      type: object
+      required: [id, displayName, branch, status]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        displayName: { type: string }
+        specialization: { type: [string, 'null'] }
+        branch: { $ref: '#/components/schemas/NamedRef' }
+        consultationMinutes: { type: integer }
+        bookingWindowDays: { type: integer }
+        onlineBookingEnabled: { type: boolean }
+        status: { type: string }
+    Slot:
+      type: object
+      required: [start, end, time, capacity, booked, available]
+      properties:
+        start: { $ref: '#/components/schemas/Timestamp' }
+        end: { $ref: '#/components/schemas/Timestamp' }
+        time: { type: string, pattern: '^\d{2}:\d{2}$' }
+        capacity: { type: integer }
+        booked: { type: integer }
+        available: { type: boolean }
+    PersonRef:
+      type: object
+      required: [id, fullName]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        fullName: { type: string }
+        patientNumber: { type: string }
+    Appointment:
+      type: object
+      required: [id, date, slotStart, slotEnd, status, source, patient, doctor, branch, queue]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        date: { type: string, format: date }
+        slotStart: { $ref: '#/components/schemas/Timestamp' }
+        slotEnd: { $ref: '#/components/schemas/Timestamp' }
+        status: { type: string }
+        source: { enum: [reception, portal, whatsapp] }
+        cancelReason: { type: [string, 'null'] }
+        patient: { $ref: '#/components/schemas/PersonRef' }
+        doctor:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            displayName: { type: string }
+        branch: { $ref: '#/components/schemas/NamedRef' }
+        queue:
+          type: [object, 'null']
+          required: [entryId, token, status]
+          properties:
+            entryId: { $ref: '#/components/schemas/Uuid' }
+            token: { type: integer, minimum: 1 }
+            status: { type: string }
+            trackingCode: { type: string }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+    QueueEntry:
+      type: object
+      required: [id, token, kind, status, priority, patient, doctorId, date]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        token: { type: integer, minimum: 1 }
+        kind: { enum: [appointment, walk_in] }
+        status: { type: string }
+        priority: { type: integer }
+        priorityReason: { type: [string, 'null'] }
+        patient: { $ref: '#/components/schemas/PersonRef' }
+        doctorId: { $ref: '#/components/schemas/Uuid' }
+        date: { type: string, format: date }
+        slotStart: { $ref: '#/components/schemas/NullableTimestamp' }
+        appointmentId: { $ref: '#/components/schemas/NullableUuid' }
+        trackingCode: { type: string }
+        checkedInAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        calledAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        startedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        completedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+    Queue:
+      type: object
+      required: [doctor, date, isToday, nowServingToken, counts, entries]
+      properties:
+        doctor:
+          type: object
+          required: [id, displayName]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            displayName: { type: string }
+            branchName: { type: string }
+        date: { type: string, format: date }
+        isToday: { type: boolean }
+        nowServingToken: { type: [integer, 'null'] }
+        averageConsultationMinutes: { type: number }
+        counts: { type: object, additionalProperties: { type: integer } }
+        entries: { type: array, items: { $ref: '#/components/schemas/QueueEntry' } }
+
+    LeaveBalance:
+      type: object
+      required: [type, accrued, used, pending, available]
+      properties:
+        type:
+          type: object
+          required: [id, name, code]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            name: { type: string }
+            code: { type: string }
+            isPaid: { type: boolean }
+        accrued: { type: number }
+        adjusted: { type: number }
+        used: { type: number }
+        pending: { type: number }
+        available: { type: number }
+    LeaveRequest:
+      type: object
+      required: [id, employee, leaveType, startDate, endDate, days, status, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        employee:
+          type: object
+          required: [id, fullName]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            fullName: { type: string }
+            employeeNumber: { type: string }
+        leaveType:
+          type: object
+          required: [id, name, code]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            name: { type: string }
+            code: { type: string }
+            isPaid: { type: boolean }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        startHalf: { type: boolean }
+        endHalf: { type: boolean }
+        days: { type: number, exclusiveMinimum: 0 }
+        reason: { type: [string, 'null'] }
+        status: { type: string }
+        approvalLevel: { type: integer }
+        approvalLevels: { type: integer }
+        decidedBy: { type: [string, 'null'] }
+        decidedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+    LeaveRequestList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/LeaveRequest' } }
+
+    Claim:
+      type: object
+      required:
+        [
+          id,
+          claimType,
+          purpose,
+          status,
+          requestedAmount,
+          approvedAmount,
+          repaidAmount,
+          outstandingAmount,
+          employee,
+          createdAt,
+        ]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        claimType: { enum: [insurance, salary_advance, loan, other] }
+        purpose: { type: string }
+        status: { type: string }
+        requestedAmount: { $ref: '#/components/schemas/Paise' }
+        approvedAmount: { $ref: '#/components/schemas/Paise' }
+        repaidAmount: { $ref: '#/components/schemas/Paise' }
+        outstandingAmount: { $ref: '#/components/schemas/Paise' }
+        repaymentComplete: { type: boolean }
+        employee:
+          type: object
+          required: [id, fullName]
+          properties:
+            id: { $ref: '#/components/schemas/Uuid' }
+            fullName: { type: string }
+            employeeNumber: { type: string }
+        decidedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+
+    Warning:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        employeeId: { $ref: '#/components/schemas/NullableUuid' }
+    PayrollRun:
+      type: object
+      required: [id, period, status, warnings, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        period:
+          type: object
+          required: [start, end, label]
+          properties:
+            start: { type: string, format: date }
+            end: { type: string, format: date }
+            label: { type: string }
+        branchId: { $ref: '#/components/schemas/NullableUuid' }
+        status: { enum: [draft, calculated, approved] }
+        warnings: { type: array, items: { $ref: '#/components/schemas/Warning' } }
+        engineVersion: { type: [string, 'null'] }
+        calculatedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        approvedAt: { $ref: '#/components/schemas/NullableTimestamp' }
+        totals:
+          type: object
+          required: [employees, gross, deductions, net]
+          properties:
+            employees: { type: integer }
+            gross: { $ref: '#/components/schemas/Rupees' }
+            deductions: { $ref: '#/components/schemas/Rupees' }
+            net: { $ref: '#/components/schemas/Rupees' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
