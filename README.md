@@ -214,6 +214,9 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
 | `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
 | `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
+| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
+| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
+| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
 | `make lint`                                              | ESLint and Prettier checks                                                                        |
 | `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
 | `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |

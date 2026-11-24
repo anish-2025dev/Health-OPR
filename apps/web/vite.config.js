@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
         provider: 'v8',
         include: ['src/**/*.{js,jsx}'],
         exclude: ['src/**/*.test.{js,jsx}', 'src/test/**'],
-        reporter: ['text-summary', 'json-summary', 'html'],
+        reporter: ['text-summary', 'json-summary', 'html', 'lcov'],
         reportsDirectory: 'coverage',
         // Floors a little below the measured level so coverage cannot quietly drop. QA Q2
         // (2026-11-23) raised it from about 40% to 80.8% lines with screen tests replaying responses

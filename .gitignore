@@ -48,3 +48,9 @@ deploy/oracle/state/
 
 # E2E seed output (ids of the throwaway database)
 e2e/.state/
+
+# Trivy and SonarQube reports (QA Q3)
+trivy-images/
+.trivy/tests/result.json
+sonar-report/
+.scannerwork/

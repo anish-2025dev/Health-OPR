@@ -60,6 +60,13 @@ compose() {
     docker compose --project-directory "$DEPLOY_DIR" -f "$DEPLOY_DIR/docker-compose.yml" "$@"
 }
 
+# The web image runs Caddy as uid/gid 10001 (web.Dockerfile). Before a start, hand the certificate
+# volumes back to that user, in case an older image that ran as root wrote to them (a rollback, or a
+# server first set up before QA Q3). Harmless for an image that still runs as root.
+web_volumes_owner() {
+  compose run --rm --no-deps --user 0 --entrypoint chown web -R 10001:10001 /data /config
+}
+
 # Runs a command inside the db container as the PostgreSQL superuser (local socket, password from
 # the container's own environment, so it never appears in a process list on the host).
 db_exec() {

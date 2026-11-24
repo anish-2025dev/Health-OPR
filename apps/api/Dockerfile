@@ -8,6 +8,12 @@ COPY apps/web/package.json apps/web/
 RUN npm ci --workspace apps/api --include-workspace-root=false --omit=dev
 
 FROM node:22-alpine
+# Security fixes for the OS packages, and no npm/npx/corepack at runtime: the API, migrations and the
+# health check only run `node`, and the npm bundled in the base image carries its own vulnerable
+# dependencies (Trivy image scan, QA Q3).
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 WORKDIR /repo
 COPY --from=deps /repo/node_modules ./node_modules
