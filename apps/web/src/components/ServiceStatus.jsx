@@ -18,7 +18,7 @@ export function ServiceStatus() {
         className="h-3 w-3 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent"
         aria-hidden="true"
       />
-      Loading fresh demo data. This takes 1 to 3 minutes; the page continues on its own.
+      Loading fresh sample data. This takes 1 to 3 minutes; the page continues on its own.
     </div>
   );
 }

@@ -23,13 +23,13 @@ export function DemoLogins({ onPick }) {
   if (!DEMO_MODE) return null;
   return (
     <section
-      aria-label="Demo logins"
+      aria-label="Quick sign-in"
       className="mt-6 rounded-[18px] border-2 border-dashed border-brand-600 bg-brand-50 p-4"
     >
-      <p className="font-display text-sm font-bold text-brand-900">Demo logins</p>
+      <p className="font-display text-sm font-bold text-brand-900">Quick sign-in</p>
       <p className="mt-1 text-xs text-ink-600">
-        Pick a role to fill the email, then type the demo password. All data is fictional and resets
-        every night.
+        Pick a role to fill the email, then type the shared password. All data is fictional and
+        resets every night.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         {STAFF.map(([label, user]) => (

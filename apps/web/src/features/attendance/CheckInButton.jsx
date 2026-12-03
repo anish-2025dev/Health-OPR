@@ -155,13 +155,13 @@ function CheckInDialog({ today, onClose }) {
             <p className="text-sm text-ink-700">
               Location confirmed ({Math.round(challenge.distanceM)} m from the branch).{' '}
               {challenge.demoCode
-                ? 'Demo: no SMS is sent, your code is below.'
+                ? 'No SMS is sent here; your code is below.'
                 : `Enter the code sent to ${challenge.sentTo}.`}
             </p>
             {challenge.demoCode && (
               <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-brand-600 bg-brand-50 px-4 py-3">
                 <span>
-                  <span className="block text-xs text-ink-500">Your code (demo)</span>
+                  <span className="block text-xs text-ink-500">Your code</span>
                   <span className="font-mono text-2xl font-bold tracking-widest text-ink-900">
                     {challenge.demoCode}
                   </span>

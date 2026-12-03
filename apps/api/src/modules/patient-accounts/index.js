@@ -201,7 +201,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
             throw new AppError(
               503,
               'DEMO_NUMBERS_ONLY',
-              'This is a demo, so no SMS is sent. Use a demo number that starts with 90000 00 (for example 90000 00300).',
+              'No SMS is sent here. Use a sample number that starts with 90000 00 (for example 90000 00300).',
             );
           }
           throw new AppError(
@@ -381,7 +381,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
       throw new AppError(
         403,
         'DEMO_NUMBER',
-        'Demo numbers can only be used with the demo hospital.',
+        'Sample numbers can only be used with the sample hospital.',
       );
     }
     const contact = await withTenant(db, org.id, async (trx) => {

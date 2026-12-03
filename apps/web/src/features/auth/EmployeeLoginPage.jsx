@@ -85,7 +85,7 @@ export function EmployeeLoginPage() {
           {sessionEnded && !error && (
             <Alert tone="amber">
               {DEMO_MODE
-                ? 'Your session ended because the demo data was refreshed (every night at 03:00 IST). Please sign in again.'
+                ? 'Your session ended because the sample data was refreshed (every night at 03:00 IST). Please sign in again.'
                 : 'Your session ended. Please sign in again.'}
             </Alert>
           )}

@@ -15,7 +15,7 @@ async function staffLogin(page, email) {
 
 /** The demo code panel shows the 6-digit code instead of an SMS (demo numbers only). */
 async function demoCode(page) {
-  const panel = page.getByText(/Demo mode, so no SMS is sent/);
+  const panel = page.getByText(/No SMS is sent here/);
   await expect(panel).toBeVisible();
   return (await panel.textContent()).match(/(\d{6})/)[1];
 }

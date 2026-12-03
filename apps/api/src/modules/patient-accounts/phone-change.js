@@ -84,7 +84,7 @@ export function registerPhoneChangeRoutes(router, { db, config, sms, rateLimitSt
       demoCodesEnabled(config) &&
       (allCodesOnScreen(config) || isDemoNumber(phone) || isDemoNumber(req.patient.phone))
     ) {
-      throw new AppError(403, 'DEMO_NUMBER', 'Numbers cannot be changed on demo accounts.');
+      throw new AppError(403, 'DEMO_NUMBER', 'Numbers cannot be changed on sample accounts.');
     }
     await db.transaction(async (trx) => {
       await asSystem(trx);

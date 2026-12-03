@@ -136,8 +136,7 @@ export function demoMaintenance(handler) {
         JSON.stringify({
           error: {
             code: 'DEMO_REFRESHING',
-            message:
-              'The demo is being refreshed with fresh data. Please try again in a few minutes.',
+            message: 'Fresh sample data is being loaded. Please try again in a few minutes.',
           },
         }),
       );

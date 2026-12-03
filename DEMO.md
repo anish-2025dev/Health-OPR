@@ -26,7 +26,7 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 
 | Who                              | Where             | How                                                                   |
 | -------------------------------- | ----------------- | --------------------------------------------------------------------- |
-| Staff (every role below)         | `/login`          | Email + the demo password. The **Demo logins** box fills the email.   |
+| Staff (every role below)         | `/login`          | Email + the demo password. The **Quick sign-in** box fills the email. |
 | Employees                        | `/employee-login` | Company code `sunrise`, mobile number, then the code shown on screen  |
 | Patients                         | `/patient/`       | Mobile number, then the code shown on screen; hospital code `sunrise` |
 | Platform team (separate sign-in) | `/platform`       | Email + the demo password                                             |

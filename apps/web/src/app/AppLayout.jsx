@@ -199,7 +199,7 @@ export function AppLayout() {
           </button>
           {DEMO_MODE && (
             <span className="hidden rounded-full bg-warning-100 px-2.5 py-0.5 text-xs font-medium text-warning-800 lg:inline">
-              Demo · fictional data · resets nightly
+              Sample data · resets nightly
             </span>
           )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
