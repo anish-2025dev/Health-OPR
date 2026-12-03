@@ -7,6 +7,7 @@ This file is the authoritative engineering constitution for the **Suntek Multi-P
 ## 1. Project Purpose & Canonical Architecture
 
 Suntek is a **multi-tenant, multi-product B2B SaaS ecosystem** governed by a single **Umbrella Control Plane** and **Shared Identity/OIDC Platform (`ES256`)**, supporting both:
+
 1. **First-Party Integrated SaaS Products** (e.g., `Suntek-HRS`, `HealthOS / Suntek-OPR`, and future Retail/Manufacturing apps) sharing a unified customer workspace shell with real-time entitlement enforcement.
 2. **Standalone / External Apps** (desktop POS, mobile, external web apps) integrating via OIDC Authorization Code + PKCE (`S256`), signed short-lived Entitlement Leases, and HMAC-signed webhooks.
 
@@ -18,17 +19,17 @@ Suntek is a **multi-tenant, multi-product B2B SaaS ecosystem** governed by a sin
 
 Do not read the entire repo or guess conventions. Always inspect the relevant specification before editing:
 
-| Area | Canonical Reference | Focus |
-| :--- | :--- | :--- |
-| **Master Architecture** | `docs/architecture/SUNTEK_UMBRELLA_MASTER_ARCHITECTURE_V4.pdf` | End-to-end HLD/LLD, DDL, security model, SLOs, portability |
-| **Decisions (ADRs)** | `docs/adr/README.md` | Approved departures, trade-offs, and invariants |
-| **Control Plane & Billing** | `services/umbrella-api/AGENTS.md` | Product catalog, 7-state toggle, agreements, Razorpay/Stripe webhooks |
-| **Identity & Gateway** | `services/identity-api/AGENTS.md` | OIDC PKCE `S256`, `ES256` Vault/HSM JWKS, multi-tab refresh, mTLS assertions |
-| **Suntek-HRS** | `products/suntek-hrs/AGENTS.md` | Payroll (`BigInt`), statutory rules, attendance/geofence, leaves |
-| **HealthOS (OPR)** | `products/healthos/AGENTS.md` | OPD/IPD queues, clinical/lab/pharmacy, isolated Patient Portal & WhatsApp |
-| **Shared Packages** | `packages/AGENTS.md` | Acyclic SDKs (`contracts`, `tenant-db`, `entitlement-guard`, `telemetry-sdk`, `ui`) |
-| **Security & Standards** | `docs/standards/README.md` | Threat models, PII redaction, error codes, migration rules |
-| **Public Audit Records** | `docs/audit/` | Versioned verification gates, concurrency/RLS audit logs |
+| Area                        | Canonical Reference                                            | Focus                                                                               |
+| :-------------------------- | :------------------------------------------------------------- | :---------------------------------------------------------------------------------- |
+| **Master Architecture**     | `docs/architecture/SUNTEK_UMBRELLA_MASTER_ARCHITECTURE_V4.pdf` | End-to-end HLD/LLD, DDL, security model, SLOs, portability                          |
+| **Decisions (ADRs)**        | `docs/adr/README.md`                                           | Approved departures, trade-offs, and invariants                                     |
+| **Control Plane & Billing** | `services/umbrella-api/AGENTS.md`                              | Product catalog, 7-state toggle, agreements, Razorpay/Stripe webhooks               |
+| **Identity & Gateway**      | `services/identity-api/AGENTS.md`                              | OIDC PKCE `S256`, `ES256` Vault/HSM JWKS, multi-tab refresh, mTLS assertions        |
+| **Suntek-HRS**              | `products/suntek-hrs/AGENTS.md`                                | Payroll (`BigInt`), statutory rules, attendance/geofence, leaves                    |
+| **HealthOS (OPR)**          | `products/healthos/AGENTS.md`                                  | OPD/IPD queues, clinical/lab/pharmacy, isolated Patient Portal & WhatsApp           |
+| **Shared Packages**         | `packages/AGENTS.md`                                           | Acyclic SDKs (`contracts`, `tenant-db`, `entitlement-guard`, `telemetry-sdk`, `ui`) |
+| **Security & Standards**    | `docs/standards/README.md`                                     | Threat models, PII redaction, error codes, migration rules                          |
+| **Public Audit Records**    | `docs/audit/`                                                  | Versioned verification gates, concurrency/RLS audit logs                            |
 
 ---
 
@@ -53,12 +54,14 @@ Never jump straight into edits. Before creating or modifying any code, config, o
 ## 4. Non-Negotiable Architecture, Security & Code Rules
 
 ### Isolation & Tenancy
+
 - **Isolated Product Planes:** Umbrella (`umbrella_db`), Identity, `Suntek-HRS` (`hrs_db`), `HealthOS` (`opr_db`), and future products MUST keep separate PostgreSQL databases, separate DB credentials, separate API/worker runtimes, separate Redis ACL namespaces, and separate storage buckets/prefixes.
 - **Zero Cross-Product Coupling:** Zero cross-DB foreign keys, zero cross-product SQL joins, zero direct imports between `products/*`. Cross-plane workflows communicate strictly via versioned HTTP (`mTLS` + signed assertions) or Outbox/Redis Streams contracts.
 - **Zero-Bypass PostgreSQL RLS:** Every tenant-owned table MUST use `ENABLE + FORCE ROW LEVEL SECURITY` scoped by `organization_id = NULLIF(current_setting('app.current_organization_id', true), '')::uuid` via transaction-local `set_config(..., true)`. Runtime roles MUST be `NOSUPERUSER NOBYPASSRLS NOCREATEROLE` and MUST NOT own tables. **NEVER** create an `app.rls_bypass` GUC or session-level `SET`.
 - **Least-Privilege Role Separation:** Tenant self-service queries (`umbrella_tenant_svc`, `suntek_app`) are strictly RLS-bound; Umbrella cross-org control tasks run under separate least-privilege control-plane DB roles (`umbrella_control_svc`, `umbrella_auth_svc`, `umbrella_worker_svc`) on non-PII tables only.
 
 ### Identity, Cryptography & Gateway Trust
+
 - **HSM-Portable Cryptography (`ES256`):** Standardize on ECDSA P-256 (`ES256`) so private signing keys remain non-exportable inside **OCI Vault** and **Azure Key Vault (`EC-HSM`)**. Reject `alg=none` and algorithm substitution. Maintain overlap rotation (`kid`) in `/.well-known/jwks.json`.
 - **Short-Lived Tokens & Authoritative Revocation:** Access tokens (`5–15m` TTL) MUST carry `iss`, `sub` (opaque), `aud`, `sid`, `jti`, `org_id`, `membership_version`, `iat`, `nbf`, `exp`. Redis `revoked:sid:*` TTL MUST exceed `max_access_ttl + clock_skew + safety_margin`.
 - **RFC 9700 Multi-Tab Safe Refresh:** Pair browser Web Locks (`navigator.locks` + `BroadcastChannel`) single-flight coordination with server-side family rotation and replay revocation.
@@ -67,6 +70,7 @@ Never jump straight into edits. Before creating or modifying any code, config, o
 - **Identity vs Contact vs Patient:** Phone/email are mutable verified contact attributes, not immutable identities. Patient Portal (`apps/patient-portal-web`) has its own OIDC client, audience, cookie, and bundle — zero staff/admin UI code and never auto-merge patients by phone number alone.
 
 ### Entitlements, Outbox & Lifecycle
+
 - **Single-Toggle ACID State Machine:** Subscriptions move atomically inside `SELECT ... FOR UPDATE` checking `expectedVersion` (`409 VERSION_CONFLICT`), writing `subscriptions` + `subscription_history` + `audit_events` + `outbox_events` in one transaction.
 - **Fail-Closed Mutations & Worker Commits:** Stale/unreachable entitlement snapshots fail closed (`403`/`503`) on all mutating endpoints and background worker commits.
 - **Non-Blocking Outbox & Redis Streams:** Outbox Relay leases batches with `FOR UPDATE SKIP LOCKED`, commits leases, publishes outside the DB transaction using `XADD stream:umbrella-events *` (never passing UUIDs as Stream IDs), moves exhausted poison events to `'dead'`, and relies on consumer `processed_events(consumer_name, event_id)` deduplication.
@@ -74,6 +78,7 @@ Never jump straight into edits. Before creating or modifying any code, config, o
 - **Dynamic Telemetry Allow-List (Zero Hardcoded Product Enums):** Never hardcode product or metric enums in ingestion validators. Enforce `.strict()` finite non-negative integer structure and validate `(product_id, metric_key)` dynamically against `telemetry_metric_catalog`.
 
 ### Code Craft & Cloud Portability
+
 - **Stack & Layering:** Strict TypeScript (`noImplicitAny`, `strictNullChecks`, `exactOptionalPropertyTypes`), Node `22 LTS`, React `19`, PostgreSQL `18`, Redis `7.4`/Valkey. Backend modules follow `routes (Zod schema) -> service (domain logic & transactions) -> repository (parameterized SQL)`.
 - **Exact Money & Time:** Money MUST use `bigint` minor units (paise) or PostgreSQL `NUMERIC` (decimal/string in JS) — **zero floats**. Timestamps MUST use UTC `timestamptz`.
 - **Cloud Adapter Isolation:** Domain code MUST use `IObjectStore`, `ISigner`, `ISecretProvider`, `IPaymentGateway`, and `IEventTransport`. Documented OCI Object Storage S3 quirks (`requestChecksumCalculation: "WHEN_REQUIRED"`, OCI native lifecycle policies, fixed CORS) stay encapsulated inside the adapter.
@@ -99,12 +104,15 @@ No feature, API route, worker, UI workflow, or bug fix is complete until all rel
 ## 6. Mandatory Git Workflow & GitHub Actions CI/CD
 
 ### Git Branching Rule
+
 - **Branch Strategy:** `feature/*` or `fix/*` -> `dev` -> `main` (PR only).
 - **HARD RULE — PR BASE IS ALWAYS `dev`, NEVER `main`:** Every feature/fix PR MUST specify `--base dev` (`gh pr create --base dev ...`). Direct pushes to `main` are blocked; `main` receives only promoted release PRs from `dev` after staging verification.
 - **Conventional Commits Required:** `feat(scope): ...`, `fix(scope): ...`, `perf(scope): ...`, `security(scope): ...`, `migration(scope): ...`, `test(scope): ...`, `ci(scope): ...`.
 
 ### Mandatory GitHub Actions Pipeline (`.github/workflows/ci.yml`)
+
 No PR may merge to `dev` or `main` unless ALL 7 GitHub Actions gates pass cleanly (`branch protection` enforced):
+
 1. **`lint-format-typecheck`**: ESLint, Prettier `--check`, `tsc --noEmit`, dependency boundary check (banning cross-product or cyclic imports).
 2. **`unit-and-contracts`**: Full unit suite + OpenAPI `3.1` / manifest schema / event contract validation.
 3. **`db-migrations-and-rls`**: Clean `postgres:18` container; run all migrations; assert `FORCE ROW LEVEL SECURITY` on all tenant tables; run triggers & cross-tenant RLS negative suite.
@@ -132,16 +140,20 @@ No PR may merge to `dev` or `main` unless ALL 7 GitHub Actions gates pass cleanl
 ## 8. Self-Learning Loop & Definition of Done
 
 ### Definition of Done
+
 A task is complete ONLY when:
+
 1. Scalability impact, error handling, observability (`traceId` / redacted structured logs), and rollback path are verified.
 2. New/updated automated tests cover happy paths, edge cases, tenant RLS, concurrency, and failure modes — and were executed and observed passing after the final edit.
 3. All GitHub Actions parity checks pass cleanly (`lint`, `format:check`, `typecheck`, `test`, `test:integration`, `build`).
 4. Related docs, `.env.example` placeholders, OpenAPI specs, or ADRs are updated cleanly (never commit real secrets).
 
 ### Self-Learning Rule
+
 Whenever the user corrects you, or you catch a subtle bug or assumption failure: **before moving on, append a concise one-line preventive rule under `## Lessons` below** so the mistake can never recur.
 
 ## Lessons
+
 - Never use `Ed25519`/`EdDSA` for KMS/Vault-backed JWT signing when targeting Azure Key Vault or OCI Vault: neither managed Vault natively supports `Ed25519`; standardize on `ES256` (`ECDSA P-256`).
 - Never pass a random UUID as a Redis Streams `XADD` message ID: Streams require monotonic `<ms>-<seq>` or `*`; let Redis assign `*` and deduplicate consumers using `event_id` in `processed_events`.
 - Never require a per-tab client `op_id` for refresh rotation without browser `navigator.locks` + `BroadcastChannel` single-flight coordination, or concurrent open tabs will false-trigger token-family revocation.
