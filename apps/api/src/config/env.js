@@ -96,7 +96,14 @@ const schema = z
       .enum(['true', 'false', ''])
       .default('')
       .transform((v) => v === 'true'),
-    DEMO_HOSPITAL_CODE: z.string().trim().toLowerCase().default(''),
+    // The demo hospital code changed from demo2 to sunrise on 2026-12-03: an old value still set on
+    // the Render service is read as the new code, so the data reloads as sunrise without a manual step.
+    DEMO_HOSPITAL_CODE: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .default('')
+      .transform((v) => (v === 'demo2' ? 'sunrise' : v)),
     // DEMO2 DEPLOYMENT ONLY (branch demo2, never main). Show every sign-in code on screen, for any
     // number, when no real SMS provider is configured (SMS_PROVIDER=console).
     DEMO_ALL_CODES: z

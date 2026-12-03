@@ -21,6 +21,13 @@ describe('loadConfig', () => {
     expect(config.ACCESS_TOKEN_EXPIRE_MINUTES).toBe(15);
   });
 
+  it('reads the old demo hospital code demo2 as sunrise', () => {
+    expect(loadConfig({ DEMO_HOSPITAL_CODE: 'demo2' }).DEMO_HOSPITAL_CODE).toBe('sunrise');
+    expect(loadConfig({ DEMO_HOSPITAL_CODE: ' Demo2 ' }).DEMO_HOSPITAL_CODE).toBe('sunrise');
+    expect(loadConfig({ DEMO_HOSPITAL_CODE: 'sunrise' }).DEMO_HOSPITAL_CODE).toBe('sunrise');
+    expect(loadConfig({ DEMO_HOSPITAL_CODE: 'other' }).DEMO_HOSPITAL_CODE).toBe('other');
+  });
+
   it('is immutable', () => {
     expect(Object.isFrozen(loadConfig({}))).toBe(true);
   });

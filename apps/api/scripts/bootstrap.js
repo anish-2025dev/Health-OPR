@@ -65,7 +65,7 @@ try {
   }
 
   if (wantsDemo) {
-    const code = wantsDemo.trim().toLowerCase();
+    const code = loadConfig().DEMO_HOSPITAL_CODE;
     const exists = await withSystem(db, (trx) =>
       trx('organizations').where({ slug: code }).first('id'),
     );
