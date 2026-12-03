@@ -179,7 +179,7 @@ jobs:
             export DATABASE_URL="${base%/*}/demo_seed_$d"
             npx knex --knexfile knexfile.js migrate:latest > /dev/null
             echo "::group::seed, clock +$d days"
-            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-demo.js --slug demo2
+            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-demo.js --slug sunrise
             echo "::endgroup::"
           done
 
@@ -192,7 +192,7 @@ jobs:
           DEMO_PASSWORD: ci-only-demo-password
         run: |
           base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
-          DATABASE_URL="${base%/*}/demo_seed_0" npm run demo:check-pages -- --slug demo2
+          DATABASE_URL="${base%/*}/demo_seed_0" npm run demo:check-pages -- --slug sunrise
 
   secrets:
     name: Secret scan

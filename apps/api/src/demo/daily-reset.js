@@ -21,7 +21,9 @@ import { pauseBackgroundJobs } from '../core/jobs.js';
 
 const RESET_HOUR_IST = 3;
 /** platform_audit_logs action written by scripts/seed-demo.js as its very last step. */
-export const DEMO_SEED_COMPLETED = 'demo.seed_completed';
+export const DEMO_SEED_COMPLETED = 'seed.completed';
+/** The same record's name before 2026-12-03 (still recognised, to find the earlier hospital code). */
+const LEGACY_SEED_COMPLETED = 'demo.seed_completed';
 /**
  * Version of the demo data. Raise it whenever the seed changes: at the next start (deploy) the
  * demo reloads itself instead of keeping yesterday's data until 03:00 IST.
@@ -53,6 +55,7 @@ export function decide({
   databaseName,
   organizations,
   seedComplete = true,
+  seededCodes = [],
   now = new Date(),
 }) {
   if (!config.DEMO_RESET_DAILY) return { action: 'none', reason: 'DEMO_RESET_DAILY is off' };
@@ -63,7 +66,11 @@ export function decide({
   }
   if (organizations.length === 0) return { action: 'seed', reason: 'empty database' };
 
-  const demo = organizations.find((o) => o.slug === config.DEMO_HOSPITAL_CODE);
+  // The demo hospital under its current code, or one the seed script created under an earlier code
+  // (seededCodes: slugs from its completion records, which a real database never has).
+  const demo =
+    organizations.find((o) => o.slug === config.DEMO_HOSPITAL_CODE) ??
+    organizations.find((o) => seededCodes.includes(o.slug));
   if (!demo) {
     return { action: 'refuse', reason: 'organizations exist but the demo hospital does not' };
   }
@@ -73,6 +80,9 @@ export function decide({
   );
   if (older.length > 0) {
     return { action: 'refuse', reason: 'organizations older than the demo hospital exist' };
+  }
+  if (demo.slug !== config.DEMO_HOSPITAL_CODE) {
+    return { action: 'reset', reason: 'the demo hospital code changed' };
   }
   // A seed that stopped part-way leaves the demo without some logins and data (e.g. no platform
   // console login, which showed as a 401 on /platform): start again instead of waiting a day.
@@ -166,11 +176,21 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
             ),
           )
         : false;
+      const seededCodes = hasOrgTable
+        ? (
+            await withSystem(trx, (t) =>
+              t('platform_audit_logs')
+                .whereIn('action', [DEMO_SEED_COMPLETED, LEGACY_SEED_COMPLETED])
+                .select(t.raw("metadata->>'slug' AS slug")),
+            )
+          ).map((r) => r.slug)
+        : [];
       const { action, reason } = decide({
         config,
         databaseName: dbRows[0].name,
         organizations,
         seedComplete,
+        seededCodes,
         now,
       });
       if (action === 'refuse') {

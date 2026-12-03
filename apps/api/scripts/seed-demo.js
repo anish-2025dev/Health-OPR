@@ -2,7 +2,7 @@
 /**
  * Creates a complete DEMO hospital with fictional data, so you can try every screen locally.
  *
- *   npm run seed:demo                 # organization code "demo-clinic"
+ *   npm run seed:demo                 # organization code "sunrise"
  *   npm run seed:demo -- --slug other # another demo organization
  *
  * - Development by default. On a deployed server (staging/production) it runs only with
@@ -35,7 +35,7 @@ import { seedMore } from './demo-seed-more.js';
 
 const { values } = parseArgs({
   options: {
-    slug: { type: 'string', default: 'demo-clinic' },
+    slug: { type: 'string', default: 'sunrise' },
     'allow-deployed': { type: 'boolean', default: false },
   },
 });

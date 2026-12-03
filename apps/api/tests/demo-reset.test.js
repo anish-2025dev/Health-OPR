@@ -85,6 +85,36 @@ describe('demo2 nightly reset: safety (never wipes real data)', () => {
     ).toBe('refuse');
   });
 
+  it('reloads a demo hospital the seed created under an earlier code', () => {
+    const renamed = [
+      org('old-code', '2026-11-21T22:00:00Z'),
+      org('visitor', '2026-11-21T23:00:00Z'),
+    ];
+    expect(
+      decide({
+        config,
+        databaseName: 'healthos_demo',
+        organizations: renamed,
+        seededCodes: ['old-code'],
+        now,
+      }).action,
+    ).toBe('reset');
+    // Without the seed's completion record it is treated as real data.
+    expect(
+      decide({ config, databaseName: 'healthos_demo', organizations: renamed, now }).action,
+    ).toBe('refuse');
+    // A real organization older than the earlier demo hospital still blocks the reset.
+    expect(
+      decide({
+        config,
+        databaseName: 'healthos_demo',
+        organizations: [org('city-hospital', '2026-01-01T00:00:00Z'), ...renamed],
+        seededCodes: ['old-code'],
+        now,
+      }).action,
+    ).toBe('refuse');
+  });
+
   it('refuses without a demo hospital code', () => {
     expect(
       decide({

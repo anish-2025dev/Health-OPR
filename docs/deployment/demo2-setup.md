@@ -63,9 +63,10 @@ needs a paid plan.
 
    No website addresses: the service knows its own.
 
-3. Click **Apply**. The first deploy installs, creates the tables and loads the demo hospital `demo2`.
+3. Click **Apply**. The first deploy installs and creates the tables; when the server starts it loads
+   the demo hospital `sunrise` (a few minutes; the site answers "being refreshed" meanwhile).
 4. Open the service's address (shown at the top of `healthos-demo2-api` in Render) and sign in as
-   `owner@demo2.test` with your `DEMO_PASSWORD`. Platform console: `/platform`. Patient website:
+   `owner@sunrise.test` with your `DEMO_PASSWORD`. Platform console: `/platform`. Patient website:
    `/patient/`.
 
 **Moving from the old three-service demo:** sync the Blueprint (or let the next push deploy). The
@@ -89,8 +90,13 @@ data:
 - `DEMO_DATABASE_NAME` equals the name of the connected database;
 - the database is empty, or holds the demo hospital plus only hospitals created after it.
 
+**Changing the hospital code.** Set `DEMO_HOSPITAL_CODE` and `VITE_DEMO_HOSPITAL_CODE` to the new
+code and deploy. At startup the reset finds the hospital the seed created under the old code (from
+its `seed.completed` record, or `demo.seed_completed` from before 2026-12-03) and reloads everything under the new code; the same safety rules
+apply. On 2026-12-03 the code changed from `demo2` to `sunrise` (logins `@sunrise.test`).
+
 If a seed stops part-way (for example the server restarted mid-seed), the demo has no
-`demo.seed_completed` record in `platform_audit_logs`, and the next check (at startup or within 15
+`seed.completed` record in `platform_audit_logs`, and the next check (at startup or within 15
 minutes) wipes and seeds again instead of waiting for the next night. The platform-console logins
 are created first, before any hospital data, so a failed seed can no longer leave `/platform`
 returning 401 while hospital logins work. (Until 2026-11-23 the seed failed every Friday: a leave
@@ -100,7 +106,7 @@ did not retry.)
 **What gets loaded:** `apps/api/scripts/seed-demo.js` (the demo hospital, its people and history)
 and `apps/api/scripts/demo-seed-more.js` (every other scenario, more hospitals, and a count per
 module with demo minimums). Run it locally on an empty database with
-`npm run seed:demo -- --slug demo2`. It is idempotent per hospital code: it refuses to run when the
+`npm run seed:demo -- --slug sunrise`. It is idempotent per hospital code: it refuses to run when the
 code already exists, so running it twice never duplicates data. CI job `demo-seed` runs it for every
 day of the week with no Redis and no SMS/WhatsApp keys.
 

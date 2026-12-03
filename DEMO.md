@@ -24,12 +24,15 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 
 ## How to sign in
 
-| Who                              | Where             | How                                                                 |
-| -------------------------------- | ----------------- | ------------------------------------------------------------------- |
-| Staff (every role below)         | `/login`          | Email + the demo password. The **Demo logins** box fills the email. |
-| Employees                        | `/employee-login` | Company code `demo2`, mobile number, then the code shown on screen  |
-| Patients                         | `/patient/`       | Mobile number, then the code shown on screen; hospital code `demo2` |
-| Platform team (separate sign-in) | `/platform`       | Email + the demo password                                           |
+| Who                              | Where             | How                                                                   |
+| -------------------------------- | ----------------- | --------------------------------------------------------------------- |
+| Staff (every role below)         | `/login`          | Email + the demo password. The **Demo logins** box fills the email.   |
+| Employees                        | `/employee-login` | Company code `sunrise`, mobile number, then the code shown on screen  |
+| Patients                         | `/patient/`       | Mobile number, then the code shown on screen; hospital code `sunrise` |
+| Platform team (separate sign-in) | `/platform`       | Email + the demo password                                             |
+
+**Hospital code:** `sunrise` (Sunrise Hospital). Every staff email ends in `@sunrise.test`. Until
+3 Dec 2026 the code was `demo2` and the emails ended in `@demo2.test`; those no longer work.
 
 **Demo password:** the `DEMO_PASSWORD` set on the Render service (never stored in this repository).
 It opens only this demo.
@@ -60,22 +63,31 @@ employee, attendance or leave pages.
 
 | Role                      | Logins                                                                                | Their job in the demo                                                              |
 | ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform team (Suntek)    | `platform@demo2.test`, `platform2@demo2.test`                                         | Onboard hospitals, suspend/reactivate, products and trials, audit log              |
-| Owner                     | `owner@demo2.test`, `owner2@demo2.test`                                               | Owner dashboard (clinic, staff, money), approve payroll and big loans, agreements  |
-| Admin                     | `admin@demo2.test`, `admin2@demo2.test`                                               | Runs everything (users, branches, setup, all modules) except the owner-only powers |
-| Clinic manager            | `clinic@demo2.test`, `clinic2@demo2.test`                                             | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics |
-| Receptionist              | `reception@demo2.test`, `reception2@demo2.test`                                       | Register patients, book, walk-ins, check in, call next, waiting-room view          |
+| Platform team (Suntek)    | `platform@sunrise.test`, `platform2@sunrise.test`                                     | Onboard hospitals, suspend/reactivate, products and trials, audit log              |
+| Owner                     | `owner@sunrise.test`, `owner2@sunrise.test`                                           | Owner dashboard (clinic, staff, money), approve payroll and big loans, agreements  |
+| Admin                     | `admin@sunrise.test`, `admin2@sunrise.test`                                           | Runs everything (users, branches, setup, all modules) except the owner-only powers |
+| Clinic manager            | `clinic@sunrise.test`, `clinic2@sunrise.test`                                         | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics |
+| Receptionist              | `reception@sunrise.test`, `reception2@sunrise.test`                                   | Register patients, book, walk-ins, check in, call next, waiting-room view          |
 | Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                       |
 | Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue and patient lookup, own leave/attendance/advances                            |
-| HR manager                | `hr@demo2.test`, `hr2@demo2.test`                                                     | Employees, leave, attendance, **approve loans & advances**, tasks, requests        |
-| Payroll manager           | `payroll@demo2.test`, `payroll2@demo2.test`                                           | Salaries, last month's payslips, this month's run (waiting for approval)           |
+| HR manager                | `hr@sunrise.test`, `hr2@sunrise.test`                                                 | Employees, leave, attendance, **approve loans & advances**, tasks, requests        |
+| Payroll manager           | `payroll@sunrise.test`, `payroll2@sunrise.test`                                       | Salaries, last month's payslips, this month's run (waiting for approval)           |
 | Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team           |
 | Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                              |
-| Finance                   | `finance@demo2.test`, `finance2@demo2.test`                                           | **Payouts**: pay approved advances and loans                                       |
+| Finance                   | `finance@sunrise.test`, `finance2@sunrise.test`                                       | **Payouts**: pay approved advances and loans                                       |
 | Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                 |
 | Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                     |
 
-All emails end in `@demo2.test`.
+All emails end in `@sunrise.test`.
+
+**Full names in the data.** Doctors: Dr. Kavya Iyer, Dr. Arjun Menon, Dr. Meera Pillai, Dr. Rahul
+Verma. Staff: Meena Kulkarni, Vikram Reddy, Nisha Thomas, Pooja Shetty, Ravi Kumar, Sara George,
+Divya Nair, Imran Sheikh, Leela Joshi, Kiran Patil, Farhan Qureshi, Anita Fernandes, Suresh Naidu,
+Rekha Hegde. Logins without an employee record carry their role as the name (Hospital Owner,
+Hospital Admin, Clinic Manager, Receptionist, HR Manager, Payroll Manager, Finance Officer, Platform
+Admin, each with a "Two"). Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
+Gopal Krishnan; Neha Gupta; Arun Mishra; Zoya Ansari; Manoj, Sunita and Aarav Patel; Harish Bhat;
+Meenal Desai; Tanvi Chopra (and Aasha Rao, the possible duplicate).
 
 ## Employees: 16 people, each with leave history, an advance and a loan
 
@@ -83,24 +95,24 @@ Every employee has **at least 3 leave requests** (one taken and approved, one wa
 some also cancelled one themselves) and **one salary advance and one loan** in different stages.
 Managers, doctors and nurses sign in with their email; the others with their mobile.
 
-| Sign in                | Name      | Team (decides their leave)   | Leave                                     | Advance / loan                                                  |
-| ---------------------- | --------- | ---------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
-| `9000000102`           | Ravi      | Nursing (Vikram)             | approved ×2, pending, rejected, cancelled | 2 advances **paid** (instalments recovered); loan **pending**   |
-| `9000000103`           | Sara      | Nursing (Vikram)             | approved, pending ×2, rejected            | advance **rejected**; loan approved, **awaiting payout**        |
-| `9000000108`           | Divya     | Nursing (Vikram)             | approved ×2, pending, rejected            | advance **pending**, advance **awaiting payout**; loan **paid** |
-| `9000000104`           | Imran     | Front office (Meena)         | approved, pending, rejected ×2, cancelled | advance **awaiting payout**; loan **paid**, loan **rejected**   |
-| `9000000106`           | Leela     | Front office (Meena)         | approved, pending ×2, rejected            | advance **paid**; 2 loans **pending**                           |
-| `9000000107`           | Kiran     | Front office (Meena)         | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
-| `9000000114`           | Anita     | Pharmacy (Farhan), on notice | approved, pending ×2, rejected            | advance **awaiting payout**; loan **rejected**                  |
-| `9000000116`           | Rekha     | Laboratory (Suresh)          | approved, pending ×2, rejected, cancelled | advance **rejected**; loan **awaiting payout**                  |
-| `teamlead2@demo2.test` | Farhan    | Pharmacy (Meena)             | approved, pending ×2, rejected, cancelled | advance **pending**; loan **paid**                              |
-| `teamlead@demo2.test`  | Suresh    | Laboratory (Vikram)          | approved, pending ×2, rejected            | advance **paid**; loan **pending**                              |
-| `manager@demo2.test`   | Meena     | Front office (HR)            | approved, pending, rejected, cancelled    | advance **pending**; loan **paid**                              |
-| `manager2@demo2.test`  | Vikram    | Nursing (HR)                 | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
-| `doctor@demo2.test`    | Dr. Kavya | Clinical (HR)                | approved, pending, rejected               | advance **paid**; loan **pending**                              |
-| `doctor2@demo2.test`   | Dr. Arjun | Clinical (HR)                | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
-| `nurse@demo2.test`     | Nisha     | Nursing (Vikram)             | approved, pending, rejected               | advance **pending**; loan **paid**                              |
-| `nurse2@demo2.test`    | Pooja     | Nursing (Vikram)             | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
+| Sign in                  | Name      | Team (decides their leave)   | Leave                                     | Advance / loan                                                  |
+| ------------------------ | --------- | ---------------------------- | ----------------------------------------- | --------------------------------------------------------------- |
+| `9000000102`             | Ravi      | Nursing (Vikram)             | approved ×2, pending, rejected, cancelled | 2 advances **paid** (instalments recovered); loan **pending**   |
+| `9000000103`             | Sara      | Nursing (Vikram)             | approved, pending ×2, rejected            | advance **rejected**; loan approved, **awaiting payout**        |
+| `9000000108`             | Divya     | Nursing (Vikram)             | approved ×2, pending, rejected            | advance **pending**, advance **awaiting payout**; loan **paid** |
+| `9000000104`             | Imran     | Front office (Meena)         | approved, pending, rejected ×2, cancelled | advance **awaiting payout**; loan **paid**, loan **rejected**   |
+| `9000000106`             | Leela     | Front office (Meena)         | approved, pending ×2, rejected            | advance **paid**; 2 loans **pending**                           |
+| `9000000107`             | Kiran     | Front office (Meena)         | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
+| `9000000114`             | Anita     | Pharmacy (Farhan), on notice | approved, pending ×2, rejected            | advance **awaiting payout**; loan **rejected**                  |
+| `9000000116`             | Rekha     | Laboratory (Suresh)          | approved, pending ×2, rejected, cancelled | advance **rejected**; loan **awaiting payout**                  |
+| `teamlead2@sunrise.test` | Farhan    | Pharmacy (Meena)             | approved, pending ×2, rejected, cancelled | advance **pending**; loan **paid**                              |
+| `teamlead@sunrise.test`  | Suresh    | Laboratory (Vikram)          | approved, pending ×2, rejected            | advance **paid**; loan **pending**                              |
+| `manager@sunrise.test`   | Meena     | Front office (HR)            | approved, pending, rejected, cancelled    | advance **pending**; loan **paid**                              |
+| `manager2@sunrise.test`  | Vikram    | Nursing (HR)                 | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
+| `doctor@sunrise.test`    | Dr. Kavya | Clinical (HR)                | approved, pending, rejected               | advance **paid**; loan **pending**                              |
+| `doctor2@sunrise.test`   | Dr. Arjun | Clinical (HR)                | approved, pending, rejected, cancelled    | advance **rejected**; loan **awaiting payout**                  |
+| `nurse@sunrise.test`     | Nisha     | Nursing (Vikram)             | approved, pending, rejected               | advance **pending**; loan **paid**                              |
+| `nurse2@sunrise.test`    | Pooja     | Nursing (Vikram)             | approved, pending, rejected               | advance **awaiting payout**; loan **rejected**                  |
 
 Also for most of them: attendance (last month + 2 weeks, with late, half day, absent and overtime),
 attendance corrections, insurance claims, tasks, payslips, shift-change and profile-change requests.
@@ -201,7 +213,7 @@ clinic manager (`clinic@`).
 
 ### 9. Platform console (Suntek team)
 
-**Data:** 5 hospitals: Sunrise Hospital (`demo2`, active), Green Valley (both products),
+**Data:** 5 hospitals: Sunrise Hospital (`sunrise`, active), Green Valley (both products),
 Lakeside (**suspended**, payment overdue), Hilltop (owner **not signed in yet**, fresh invite link),
 Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (shown on screen).
 
@@ -227,7 +239,7 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
 
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
-- `npm run demo:check-pages --workspace apps/api -- --slug demo2` signs in as every role and every
+- `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
   employee and fails if a page would be empty (177 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.

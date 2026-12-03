@@ -69,7 +69,11 @@ try {
     const exists = await withSystem(db, (trx) =>
       trx('organizations').where({ slug: code }).first('id'),
     );
-    if (exists) info(`demo hospital "${code}" already exists; left unchanged`);
+    if (loadConfig().DEMO_RESET_DAILY)
+      info(
+        'DEMO_RESET_DAILY is on: the server creates or reloads the demo hospital when it starts',
+      );
+    else if (exists) info(`demo hospital "${code}" already exists; left unchanged`);
     else if (!env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 12)
       warn('DEMO_PASSWORD (12+ characters) is required to create the demo hospital');
     else {

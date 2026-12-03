@@ -60,9 +60,9 @@ services:
       - key: LOCAL_STORAGE_DIR
         value: /tmp/healthos-demo-uploads
       # The demo hospital: code, and the password for all of its demo logins, including the platform
-      # console logins platform@demo2.test and platform2@demo2.test (12+ characters).
+      # console logins platform@sunrise.test and platform2@sunrise.test (12+ characters).
       - key: DEMO_HOSPITAL_CODE
-        value: demo2
+        value: sunrise
       - key: DEMO_PASSWORD
         sync: false
       # Nightly reset. DEMO_DATABASE_NAME must be the demo database's name (e.g. healthos_demo):
@@ -82,4 +82,4 @@ services:
       - key: VITE_DEMO_MODE
         value: 'true'
       - key: VITE_DEMO_HOSPITAL_CODE
-        value: demo2
+        value: sunrise

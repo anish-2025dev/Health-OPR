@@ -4,7 +4,7 @@
  * DEMO_PASSWORD, employees with an on-screen code) and calls the same API the web page calls, then
  * checks a minimum number of records. Exits non-zero if any page would be empty.
  *
- *   npm run demo:check-pages --workspace apps/api -- --slug demo2
+ *   npm run demo:check-pages --workspace apps/api -- --slug sunrise
  *
  * Read-only: it only signs in and reads (sign-ins create sessions, nothing else).
  */
@@ -18,7 +18,7 @@ import { createMemorySms } from '../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../src/integrations/whatsapp/index.js';
 import { localDate } from '../src/modules/clinic/calc.js';
 
-const { values } = parseArgs({ options: { slug: { type: 'string', default: 'demo2' } } });
+const { values } = parseArgs({ options: { slug: { type: 'string', default: 'sunrise' } } });
 const slug = values.slug;
 const domain = `${slug}.test`;
 const password = process.env.DEMO_PASSWORD;
