@@ -122,21 +122,21 @@ export async function seedMore(ctx) {
     await as('reception', async () => {
       // More bookings today (only future slots exist, so late in the day there may be none).
       for (const [patient, doctor] of [
-        ['Fatima Demo', doctors.A],
-        ['Gopal Demo', doctors.A],
-        ['Neha Demo', doctors.B],
-        ['Manoj Demo', doctors.C],
-        ['Tanvi Demo', doctors.D],
+        ['Fatima Khan', doctors.A],
+        ['Gopal Krishnan', doctors.A],
+        ['Neha Gupta', doctors.B],
+        ['Manoj Patel', doctors.C],
+        ['Tanvi Chopra', doctors.D],
       ])
         await book(patient, doctor, today);
       // Walk-ins, one with priority (elderly patient).
       const walkIns = [];
       for (const [patient, priority] of [
-        ['Harish Demo', 2],
-        ['Meenal Demo', 0],
-        ['Arun Demo', 0],
-        ['Priya Demo', 1],
-        ['Sunita Demo', 0],
+        ['Harish Bhat', 2],
+        ['Meenal Desai', 0],
+        ['Arun Mishra', 0],
+        ['Priya Sharma', 1],
+        ['Sunita Patel', 0],
       ]) {
         walkIns.push(
           await call('POST', '/queue/walk-ins', {
@@ -168,9 +168,13 @@ export async function seedMore(ctx) {
     await as('reception', async () => {
       const plan = [
         // Patients with no booking with that doctor today (one active visit per doctor per day).
-        [doctors.B, ['Zoya Demo', 'Aarav Demo', 'Meenal Demo', 'Arun Demo'], ['complete', 'start']],
-        [doctors.C, ['Priya Demo', 'Fatima Demo', 'Harish Demo'], ['complete', 'call']],
-        [doctors.D, ['Gopal Demo', 'Neha Demo', 'Rohit Demo'], ['start']],
+        [
+          doctors.B,
+          ['Zoya Ansari', 'Aarav Patel', 'Meenal Desai', 'Arun Mishra'],
+          ['complete', 'start'],
+        ],
+        [doctors.C, ['Priya Sharma', 'Fatima Khan', 'Harish Bhat'], ['complete', 'call']],
+        [doctors.D, ['Gopal Krishnan', 'Neha Gupta', 'Rohit Sharma'], ['start']],
       ];
       for (const [doctor, people, moves] of plan) {
         const entries = [];
@@ -198,18 +202,18 @@ export async function seedMore(ctx) {
       const next = [d1, workday(addDays(d1, 1)), workday(addDays(d1, 2))];
       const made = [];
       for (const [i, [patient, doctor]] of [
-        ['Asha Demo', doctors.A],
-        ['Kabir Demo', doctors.B],
-        ['Zoya Demo', doctors.B],
-        ['Rohit Demo', doctors.A],
-        ['Aarav Demo', doctors.B],
-        ['Sunita Demo', doctors.A],
-        ['Fatima Demo', doctors.A],
-        ['Harish Demo', doctors.B],
-        ['Tanvi Demo', doctors.A],
-        ['Meenal Demo', doctors.B],
-        ['Manoj Demo', doctors.A],
-        ['Gopal Demo', doctors.B],
+        ['Asha Rao', doctors.A],
+        ['Kabir Rao', doctors.B],
+        ['Zoya Ansari', doctors.B],
+        ['Rohit Sharma', doctors.A],
+        ['Aarav Patel', doctors.B],
+        ['Sunita Patel', doctors.A],
+        ['Fatima Khan', doctors.A],
+        ['Harish Bhat', doctors.B],
+        ['Tanvi Chopra', doctors.A],
+        ['Meenal Desai', doctors.B],
+        ['Manoj Patel', doctors.A],
+        ['Gopal Krishnan', doctors.B],
       ].entries()) {
         const date = next[i % 3];
         const { slots } = await call('GET', `/doctors/${doctor.id}/slots?date=${date}`);
@@ -253,15 +257,15 @@ export async function seedMore(ctx) {
     await as('clinic', async () => {
       const make = (patient, requestType, details) =>
         call('POST', '/privacy/requests', { patientId: P[patient], requestType, details });
-      await make('Gopal Demo', 'access', 'Wants a copy of all visit records held about him.');
+      await make('Gopal Krishnan', 'access', 'Wants a copy of all visit records held about him.');
       const correction = await make(
-        'Neha Demo',
+        'Neha Gupta',
         'correction',
         'Date of birth on file is wrong; ID shown at the desk.',
       );
       await call('PATCH', `/privacy/requests/${correction.id}`, { status: 'in_progress' });
       const grievance = await make(
-        'Arun Demo',
+        'Arun Mishra',
         'grievance',
         'Received an appointment reminder on an old number.',
       );
@@ -269,7 +273,7 @@ export async function seedMore(ctx) {
         status: 'completed',
         resolution: 'Old number removed after verifying the patient. Apology sent.',
       });
-      await make('Harish Demo', 'nomination', 'Nominates his daughter to act for him.');
+      await make('Harish Bhat', 'nomination', 'Nominates his daughter to act for him.');
     });
   });
 
@@ -339,7 +343,7 @@ export async function seedMore(ctx) {
     const year = Number(today.slice(0, 4));
     await as('hr', async () => {
       await call('POST', '/leave/adjustments', {
-        employeeId: E('Ravi Demo'),
+        employeeId: E('Ravi Kumar'),
         leaveTypeId: leaveTypes.CL.id,
         year,
         days: 3,
@@ -347,7 +351,7 @@ export async function seedMore(ctx) {
         reason: 'Carried forward from last year',
       });
       await call('POST', '/leave/adjustments', {
-        employeeId: E('Sara Demo'),
+        employeeId: E('Sara George'),
         leaveTypeId: leaveTypes.SL.id,
         year,
         days: -1,
@@ -401,19 +405,19 @@ export async function seedMore(ctx) {
     const made = {};
     await as('hr', async () => {
       for (const [key, title, who, priority, days, review] of [
-        ['fire', 'Complete fire-safety training', 'Ravi Demo', 'high', 5, true],
-        ['stock', 'Count pharmacy stock for month end', 'Farhan Demo', 'medium', 3, false],
-        ['reg', 'Update the patient registration desk guide', 'Imran Demo', 'low', 10, true],
-        ['bmw', 'Bio-medical waste log check', 'Suresh Demo', 'critical', 1, true],
-        ['crash', 'Restock the emergency crash cart', 'Sara Demo', 'high', 2, true],
-        ['qc', 'Calibrate the lab analyser', 'Rekha Demo', 'medium', 7, false],
-        ['feedback', 'Collect patient feedback forms', 'Leela Demo', 'low', 6, false],
-        ['roster', 'Prepare next month nursing roster', 'Vikram Demo', 'medium', 8, false],
-        ['audit', 'Hand-hygiene audit, ward 2', 'Divya Demo', 'high', -2, false],
+        ['fire', 'Complete fire-safety training', 'Ravi Kumar', 'high', 5, true],
+        ['stock', 'Count pharmacy stock for month end', 'Farhan Qureshi', 'medium', 3, false],
+        ['reg', 'Update the patient registration desk guide', 'Imran Sheikh', 'low', 10, true],
+        ['bmw', 'Bio-medical waste log check', 'Suresh Naidu', 'critical', 1, true],
+        ['crash', 'Restock the emergency crash cart', 'Sara George', 'high', 2, true],
+        ['qc', 'Calibrate the lab analyser', 'Rekha Hegde', 'medium', 7, false],
+        ['feedback', 'Collect patient feedback forms', 'Leela Joshi', 'low', 6, false],
+        ['roster', 'Prepare next month nursing roster', 'Vikram Reddy', 'medium', 8, false],
+        ['audit', 'Hand-hygiene audit, ward 2', 'Divya Nair', 'high', -2, false],
       ]) {
         made[key] = await call('POST', '/tasks', {
           title,
-          description: 'Demo task (fictional).',
+          description: 'Please complete this task by the due date.',
           assignedToEmployeeId: E(who),
           priority,
           // Dates cannot be in the past (owner rule 2026-11-24): created as of today, then aged
@@ -534,7 +538,7 @@ export async function seedMore(ctx) {
     await as('finance', async () => {
       await call('POST', `/hr/claims/${advance.id}/payout`, {
         paidOn: pastWorkday(today, 2),
-        reference: 'NEFT-DEMO-0001',
+        reference: 'NEFT-SRH-0001',
       });
     });
     // A second salary advance, approved, with the payout scheduled (Finance → Payouts to make).
@@ -576,7 +580,7 @@ export async function seedMore(ctx) {
     await as('finance2', () =>
       call('POST', `/hr/claims/${loan.id}/payout`, {
         paidOn: pastWorkday(today, 20),
-        reference: 'NEFT-DEMO-0002',
+        reference: 'NEFT-SRH-0002',
       }),
     );
     await as('hr', async () => {
@@ -592,7 +596,7 @@ export async function seedMore(ctx) {
     const a = await ask(
       'Sara',
       '9000000103',
-      { emergencyContactName: 'Rafiq Demo', emergencyContactPhone: '9000000301' },
+      { emergencyContactName: 'Rafiq Sheikh', emergencyContactPhone: '9000000301' },
       'New emergency contact',
     );
     const b = await ask(
@@ -601,7 +605,7 @@ export async function seedMore(ctx) {
       { other: 'Please change my mobile to 90000 00399 (old SIM lost).' },
       'Lost SIM card',
     );
-    await ask('Divya', '9000000108', { fullName: 'Divya R. Demo' }, 'Name as on new ID card');
+    await ask('Divya', '9000000108', { fullName: 'Divya R. Nair' }, 'Name as on new ID card');
     await as('hr', async () => {
       await call('POST', `/hr/profile-requests/${a.id}/decide`, { status: 'approved' });
       await call('POST', `/hr/profile-requests/${b.id}/decide`, {
@@ -645,7 +649,7 @@ export async function seedMore(ctx) {
     });
     await ask('Divya', '9000000108', {
       requestType: 'swap',
-      swapWithEmployeeId: E('Sara Demo'),
+      swapWithEmployeeId: E('Sara George'),
       effectiveFrom: workday(addDays(today, 2)),
       reason: 'Swap with Sara for a family function',
     });
@@ -673,7 +677,7 @@ export async function seedMore(ctx) {
         category: 'general',
         title: 'Pharmacy stock count',
         body: 'Month-end stock count on the last working day, 6 pm.',
-        audience: { type: 'employees', employeeIds: [E('Farhan Demo'), E('Anita Demo')] },
+        audience: { type: 'employees', employeeIds: [E('Farhan Qureshi'), E('Anita Fernandes')] },
       });
     });
   });
@@ -685,21 +689,21 @@ export async function seedMore(ctx) {
       if (month === prev) return;
       const run = await call('POST', '/payroll/runs', { month });
       await call('POST', `/payroll/runs/${run.id}/adjustments`, {
-        employeeId: E('Ravi Demo'),
+        employeeId: E('Ravi Kumar'),
         kind: 'earning',
         label: 'Night-duty allowance',
         amount: '1500',
         reason: 'Covered four night shifts',
       });
       await call('POST', `/payroll/runs/${run.id}/adjustments`, {
-        employeeId: E('Kiran Demo'),
+        employeeId: E('Kiran Patil'),
         kind: 'deduction',
         label: 'Uniform recovery',
         amount: '450',
         reason: 'Second uniform set',
       });
       await call('POST', `/payroll/runs/${run.id}/adjustments`, {
-        employeeId: E('Kavya Demo'),
+        employeeId: E('Kavya Iyer'),
         kind: 'earning',
         label: 'Performance bonus',
         amount: '5000',
@@ -713,7 +717,9 @@ export async function seedMore(ctx) {
   // ---------------------------------------------------------------- employee status changes
   await section('employee statuses', async () => {
     await as('hr', async () => {
-      await call('PATCH', `/hr/employees/${E('Anita Demo')}`, { employmentStatus: 'on_notice' });
+      await call('PATCH', `/hr/employees/${E('Anita Fernandes')}`, {
+        employmentStatus: 'on_notice',
+      });
     });
   });
 
@@ -727,23 +733,23 @@ export async function seedMore(ctx) {
     const hhmm = (m) =>
       `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
     const planned = [
-      ['Meena Demo', 8 * 60 + 52],
-      ['Vikram Demo', 8 * 60 + 47],
-      ['Kavya Demo', 8 * 60 + 58],
-      ['Arjun Demo', 9 * 60 + 3],
-      ['Nisha Demo', 8 * 60 + 55],
-      ['Imran Demo', 9 * 60 + 24], // late
-      ['Leela Demo', 8 * 60 + 59],
-      ['Farhan Demo', 9 * 60 + 1],
-      ['Suresh Demo', 9 * 60 + 38], // late
-      ['Rekha Demo', 8 * 60 + 56],
+      ['Meena Kulkarni', 8 * 60 + 52],
+      ['Vikram Reddy', 8 * 60 + 47],
+      ['Kavya Iyer', 8 * 60 + 58],
+      ['Arjun Menon', 9 * 60 + 3],
+      ['Nisha Thomas', 8 * 60 + 55],
+      ['Imran Sheikh', 9 * 60 + 24], // late
+      ['Leela Joshi', 8 * 60 + 59],
+      ['Farhan Qureshi', 9 * 60 + 1],
+      ['Suresh Naidu', 9 * 60 + 38], // late
+      ['Rekha Hegde', 8 * 60 + 56],
     ];
     await as('hr', async () => {
       for (const [i, [name, at]] of planned.entries()) {
         const checkIn = hhmm(Math.min(at, now - 15 - i));
         await call('PUT', `/attendance/employees/${E(name)}/days/${today}`, {
           checkIn,
-          reason: 'Demo data: checked in this morning',
+          reason: 'Checked in this morning',
         });
       }
     });
@@ -753,16 +759,16 @@ export async function seedMore(ctx) {
   // Whoever the presenter signs in as, each "my ..." page shows at least one record.
   await section('employee self-service coverage', async () => {
     const people = [
-      ['Ravi Demo', '9000000102'],
-      ['Sara Demo', '9000000103'],
-      ['Divya Demo', '9000000108'],
-      ['Imran Demo', '9000000104'],
-      ['Leela Demo', '9000000106'],
-      ['Kiran Demo', '9000000107'],
-      ['Farhan Demo', '9000000113'],
-      ['Anita Demo', '9000000114'],
-      ['Suresh Demo', '9000000115'],
-      ['Rekha Demo', '9000000116'],
+      ['Ravi Kumar', '9000000102'],
+      ['Sara George', '9000000103'],
+      ['Divya Nair', '9000000108'],
+      ['Imran Sheikh', '9000000104'],
+      ['Leela Joshi', '9000000106'],
+      ['Kiran Patil', '9000000107'],
+      ['Farhan Qureshi', '9000000113'],
+      ['Anita Fernandes', '9000000114'],
+      ['Suresh Naidu', '9000000115'],
+      ['Rekha Hegde', '9000000116'],
     ];
     const evening = (await as('hr', () => call('GET', '/shifts'))).data?.find((x) =>
       x.name.startsWith('Evening'),
@@ -852,22 +858,22 @@ export async function seedMore(ctx) {
   // Decided by the reporting manager (or team leader); people with no manager by HR.
   const ALL_EMPLOYEES = [
     // [name, mobile, who decides their leave]
-    ['Meena Demo', '9000000101', 'hr'],
-    ['Vikram Demo', '9000000109', 'hr'],
-    ['Kavya Demo', '9000000105', 'hr'],
-    ['Arjun Demo', '9000000112', 'hr2'],
-    ['Nisha Demo', '9000000110', 'manager2'],
-    ['Pooja Demo', '9000000111', 'manager2'],
-    ['Ravi Demo', '9000000102', 'manager2'],
-    ['Sara Demo', '9000000103', 'manager2'],
-    ['Divya Demo', '9000000108', 'manager2'],
-    ['Imran Demo', '9000000104', 'manager'],
-    ['Leela Demo', '9000000106', 'manager'],
-    ['Kiran Demo', '9000000107', 'manager'],
-    ['Farhan Demo', '9000000113', 'manager'],
-    ['Anita Demo', '9000000114', 'teamlead2'],
-    ['Suresh Demo', '9000000115', 'manager2'],
-    ['Rekha Demo', '9000000116', 'teamlead'],
+    ['Meena Kulkarni', '9000000101', 'hr'],
+    ['Vikram Reddy', '9000000109', 'hr'],
+    ['Kavya Iyer', '9000000105', 'hr'],
+    ['Arjun Menon', '9000000112', 'hr2'],
+    ['Nisha Thomas', '9000000110', 'manager2'],
+    ['Pooja Shetty', '9000000111', 'manager2'],
+    ['Ravi Kumar', '9000000102', 'manager2'],
+    ['Sara George', '9000000103', 'manager2'],
+    ['Divya Nair', '9000000108', 'manager2'],
+    ['Imran Sheikh', '9000000104', 'manager'],
+    ['Leela Joshi', '9000000106', 'manager'],
+    ['Kiran Patil', '9000000107', 'manager'],
+    ['Farhan Qureshi', '9000000113', 'manager'],
+    ['Anita Fernandes', '9000000114', 'teamlead2'],
+    ['Suresh Naidu', '9000000115', 'manager2'],
+    ['Rekha Hegde', '9000000116', 'teamlead'],
   ];
   // Employees with a staff login (managers, doctors, nurses, team leaders) use it for "My ...".
   const STAFF_OF = {
@@ -1028,7 +1034,7 @@ export async function seedMore(ctx) {
       await as(finance, () =>
         call('POST', `/hr/claims/${claim.id}/payout`, {
           paidOn: pastWorkday(today, 35 + i),
-          reference: `NEFT-DEMO-${String(100 + i).padStart(4, '0')}`,
+          reference: `NEFT-SRH-${String(100 + i).padStart(4, '0')}`,
         }),
       );
       const instalment = (BigInt(amount) / BigInt(months)).toString();
@@ -1085,7 +1091,7 @@ export async function seedMore(ctx) {
     const year = Number(today.slice(0, 4));
     function foundationDay() {
       for (let d = addDays(today, 2); d.slice(0, 7) === today.slice(0, 7); d = addDays(d, 1))
-        if (dayOfWeek(d) !== 0 && d !== holiday) return [[d, 'Hospital foundation day (demo)']];
+        if (dayOfWeek(d) !== 0 && d !== holiday) return [[d, 'Hospital foundation day']];
       return [];
     }
     await as('hr', async () => {
@@ -1121,14 +1127,10 @@ export async function seedMore(ctx) {
           ownerName,
           ownerEmail: `owner@${code}.${domain}`,
         });
-      const active = await onboard('Green Valley Clinic (demo)', 'greenvalley', 'Anil Owner Demo');
-      const suspended = await onboard(
-        'Lakeside Nursing Home (demo)',
-        'lakeside',
-        'Bina Owner Demo',
-      );
-      const pending = await onboard('Hilltop Eye Care (demo)', 'hilltop', 'Chetan Owner Demo');
-      const trial = await onboard('Riverside Diagnostics (demo)', 'riverside', 'Deepa Owner Demo');
+      const active = await onboard('Green Valley Clinic', 'greenvalley', 'Anil Sethi');
+      const suspended = await onboard('Lakeside Nursing Home', 'lakeside', 'Bina Mathew');
+      const pending = await onboard('Hilltop Eye Care', 'hilltop', 'Chetan Kamath');
+      const trial = await onboard('Riverside Diagnostics', 'riverside', 'Deepa Sinha');
       const idOf = (o) => o.organization?.id ?? o.id;
       const ownerOf = async (o) => {
         const detail = await call('GET', `/platform/organizations/${idOf(o)}`);
@@ -1140,14 +1142,14 @@ export async function seedMore(ctx) {
           status,
           reason,
         });
-      await sub(active, 'SUNTEK_MGT', 'active', 'Signed annual plan (demo)');
-      await sub(active, 'SUNTEK_OPS', 'active', 'Signed annual plan (demo)');
+      await sub(active, 'SUNTEK_MGT', 'active', 'Signed annual plan');
+      await sub(active, 'SUNTEK_OPS', 'active', 'Signed annual plan');
       await call('PUT', `/platform/organizations/${idOf(trial)}/subscriptions/SUNTEK_OPS`, {
         status: 'trial',
         expiresAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
-        reason: '30-day trial (demo)',
+        reason: '30-day trial',
       });
-      await sub(suspended, 'SUNTEK_MGT', 'active', 'Signed plan (demo)');
+      await sub(suspended, 'SUNTEK_MGT', 'active', 'Signed plan');
       // Owner invites: a new one-time link for the hospital still onboarding.
       const pendingOwner = await ownerOf(pending);
       if (pendingOwner)
@@ -1155,7 +1157,7 @@ export async function seedMore(ctx) {
           userId: pendingOwner,
         });
       await call('POST', `/platform/organizations/${idOf(suspended)}/suspend`, {
-        reason: 'Payment overdue by 60 days (demo)',
+        reason: 'Payment overdue by 60 days',
       });
     });
   });

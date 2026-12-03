@@ -196,12 +196,12 @@ read them under **Messages**.
 ### 8. Patient privacy (DPDP)
 
 **Data:** access (open), nomination (open), correction (in progress), grievance (completed); a
-possible duplicate patient (**Aasha Demo**) in **Patient privacy → Duplicate review**. Handled by the
+possible duplicate patient (**Aasha Rao**) in **Patient privacy → Duplicate review**. Handled by the
 clinic manager (`clinic@`).
 
 ### 9. Platform console (Suntek team)
 
-**Data:** 5 hospitals: Sunrise Demo Hospital (`demo2`, active), Green Valley (both products),
+**Data:** 5 hospitals: Sunrise Hospital (`demo2`, active), Green Valley (both products),
 Lakeside (**suspended**, payment overdue), Hilltop (owner **not signed in yet**, fresh invite link),
 Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (shown on screen).
 

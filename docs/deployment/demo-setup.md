@@ -61,7 +61,7 @@ Everything below is done in a web browser. You need free accounts on **GitHub**,
 ## Step 3: Check the first deploy
 
 1. Render → **healthos-demo-api** → **Logs**. Near the end of the build you should see
-   `Demo hospital created: Sunrise Demo Hospital (hospital code: demo-hospital)`.
+   `Demo hospital created: Sunrise Hospital (hospital code: demo-hospital)`.
 2. Open `https://healthos-demo-api.onrender.com/api/v1/health/ready` (use the real API address). It
    should show `"status":"ok"`.
 

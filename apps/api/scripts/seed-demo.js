@@ -75,9 +75,9 @@ const password = passwordFromEnv || generateTemporaryPassword();
 const passwordHash = await hashPassword(password);
 const domain = `${slug}.test`;
 const created = await createOrganizationWithOwner(db, {
-  name: 'Sunrise Demo Hospital',
+  name: 'Sunrise Hospital',
   slug,
-  owner: { email: `owner@${domain}`, fullName: 'Demo Owner' },
+  owner: { email: `owner@${domain}`, fullName: 'Hospital Owner' },
   branch: { name: 'Main Branch', code: 'MAIN' },
   passwordHash,
 });
@@ -92,8 +92,8 @@ const platformEmail = `platform@${domain}`;
 const platformEmail2 = `platform2@${domain}`;
 await withSystem(db, async (trx) => {
   for (const [email, name] of [
-    [platformEmail, 'Demo Platform Admin'],
-    [platformEmail2, 'Demo Platform Admin Two'],
+    [platformEmail, 'Platform Admin'],
+    [platformEmail2, 'Platform Admin Two'],
   ]) {
     await trx('platform_admins')
       .insert({ email, full_name: name, password_hash: passwordHash, must_change_password: false })
@@ -115,7 +115,7 @@ await withSystem(db, async (trx) => {
       organization_id: org,
       product_id: p.id,
       status: 'active',
-      reason: 'Demo organization',
+      reason: 'Annual plan',
     })),
   );
 });
@@ -154,7 +154,7 @@ try {
   const branchId = created.branch.id;
   // Example coordinates (central Bengaluru). Change them under Branches to your real location.
   await call('PATCH', `/branches/${branchId}`, {
-    address: 'Demo address, Bengaluru',
+    address: '14 Residency Road, Bengaluru',
     location: { latitude: 12.9716, longitude: 77.5946 },
     geofenceRadiusM: 100,
   });
@@ -163,31 +163,31 @@ try {
   const staff = {};
   for (const [key, name, role] of [
     // A second owner (partner) and two admins: every role has at least two logins.
-    ['owner2', 'Demo Owner Two', 'organization_owner'],
-    ['admin', 'Demo Admin', 'organization_admin'],
-    ['admin2', 'Demo Admin Two', 'organization_admin'],
-    ['clinic', 'Demo Clinic Manager', 'clinic_manager'],
-    ['clinic2', 'Demo Clinic Manager Two', 'clinic_manager'],
-    ['reception', 'Demo Receptionist', 'receptionist'],
-    ['reception2', 'Demo Receptionist Two', 'receptionist'],
-    ['doctor', 'Dr. Kavya Demo', 'doctor'],
-    ['doctor2', 'Dr. Arjun Demo', 'doctor'],
-    ['doctor3', 'Dr. Meera Demo', 'doctor'],
-    ['doctor4', 'Dr. Rahul Demo', 'doctor'],
-    ['nurse', 'Nisha Demo', 'nurse'],
-    ['nurse2', 'Pooja Demo', 'nurse'],
-    ['hr', 'Demo HR Manager', 'hr_manager'],
-    ['hr2', 'Demo HR Manager Two', 'hr_manager'],
-    ['payroll', 'Demo Payroll Manager', 'payroll_manager'],
-    ['payroll2', 'Demo Payroll Manager Two', 'payroll_manager'],
-    ['manager', 'Meena Demo', 'department_manager'],
-    ['manager2', 'Vikram Demo', 'department_manager'],
+    ['owner2', 'Hospital Owner Two', 'organization_owner'],
+    ['admin', 'Hospital Admin', 'organization_admin'],
+    ['admin2', 'Hospital Admin Two', 'organization_admin'],
+    ['clinic', 'Clinic Manager', 'clinic_manager'],
+    ['clinic2', 'Clinic Manager Two', 'clinic_manager'],
+    ['reception', 'Receptionist', 'receptionist'],
+    ['reception2', 'Receptionist Two', 'receptionist'],
+    ['doctor', 'Dr. Kavya Iyer', 'doctor'],
+    ['doctor2', 'Dr. Arjun Menon', 'doctor'],
+    ['doctor3', 'Dr. Meera Pillai', 'doctor'],
+    ['doctor4', 'Dr. Rahul Verma', 'doctor'],
+    ['nurse', 'Nisha Thomas', 'nurse'],
+    ['nurse2', 'Pooja Shetty', 'nurse'],
+    ['hr', 'HR Manager', 'hr_manager'],
+    ['hr2', 'HR Manager Two', 'hr_manager'],
+    ['payroll', 'Payroll Manager', 'payroll_manager'],
+    ['payroll2', 'Payroll Manager Two', 'payroll_manager'],
+    ['manager', 'Meena Kulkarni', 'department_manager'],
+    ['manager2', 'Vikram Reddy', 'department_manager'],
     // Team leaders see only the people who report to them (Suresh: lab, Farhan: pharmacy).
-    ['teamlead', 'Suresh Demo', 'team_leader'],
-    ['teamlead2', 'Farhan Demo', 'team_leader'],
+    ['teamlead', 'Suresh Naidu', 'team_leader'],
+    ['teamlead2', 'Farhan Qureshi', 'team_leader'],
     // Finance records payouts of approved claims and salary advances.
-    ['finance', 'Demo Finance Officer', 'finance_manager'],
-    ['finance2', 'Demo Finance Officer Two', 'finance_manager'],
+    ['finance', 'Finance Officer', 'finance_manager'],
+    ['finance2', 'Finance Officer Two', 'finance_manager'],
   ]) {
     const [u] = await withTenant(db, org, (trx) =>
       trx('users')
@@ -232,7 +232,7 @@ try {
   });
   const today = localDate('Asia/Kolkata');
   const holiday = addDays(today, 10);
-  await call('POST', '/holidays', { date: holiday, name: 'Demo festival holiday' });
+  await call('POST', '/holidays', { date: holiday, name: 'Festival holiday' });
   // The first working day on or after `date` (demo employees have Sunday off), so leave requests
   // never fall entirely on week-offs or the holiday, whatever day the seed runs.
   const workday = (date) => {
@@ -244,23 +244,23 @@ try {
   // ---- employees (fictional; mobiles in the +91 90000 00xxx range)
   // [name, mobile, designation, department, reports to, staff login key or null]
   const people = [
-    ['Meena Demo', '9000000101', 'Manager', 'Front Office', null, 'manager'],
-    ['Vikram Demo', '9000000109', 'Manager', 'Nursing', null, 'manager2'],
-    ['Kavya Demo', '9000000105', 'Doctor', 'Clinical', null, 'doctor'],
-    ['Arjun Demo', '9000000112', 'Doctor', 'Clinical', null, 'doctor2'],
-    ['Nisha Demo', '9000000110', 'Staff Nurse', 'Nursing', 'Vikram Demo', 'nurse'],
-    ['Pooja Demo', '9000000111', 'Staff Nurse', 'Nursing', 'Vikram Demo', 'nurse2'],
+    ['Meena Kulkarni', '9000000101', 'Manager', 'Front Office', null, 'manager'],
+    ['Vikram Reddy', '9000000109', 'Manager', 'Nursing', null, 'manager2'],
+    ['Kavya Iyer', '9000000105', 'Doctor', 'Clinical', null, 'doctor'],
+    ['Arjun Menon', '9000000112', 'Doctor', 'Clinical', null, 'doctor2'],
+    ['Nisha Thomas', '9000000110', 'Staff Nurse', 'Nursing', 'Vikram Reddy', 'nurse'],
+    ['Pooja Shetty', '9000000111', 'Staff Nurse', 'Nursing', 'Vikram Reddy', 'nurse2'],
     // Employees who sign in with company code + mobile + code:
-    ['Ravi Demo', '9000000102', 'Staff Nurse', 'Nursing', 'Vikram Demo', null],
-    ['Sara Demo', '9000000103', 'Staff Nurse', 'Nursing', 'Vikram Demo', null],
-    ['Divya Demo', '9000000108', 'Staff Nurse', 'Nursing', 'Vikram Demo', null],
-    ['Imran Demo', '9000000104', 'Receptionist', 'Front Office', 'Meena Demo', null],
-    ['Leela Demo', '9000000106', 'Receptionist', 'Front Office', 'Meena Demo', null],
-    ['Kiran Demo', '9000000107', 'Receptionist', 'Front Office', 'Meena Demo', null],
-    ['Farhan Demo', '9000000113', 'Pharmacist', 'Pharmacy', 'Meena Demo', 'teamlead2'],
-    ['Anita Demo', '9000000114', 'Pharmacist', 'Pharmacy', 'Farhan Demo', null],
-    ['Suresh Demo', '9000000115', 'Lab Technician', 'Laboratory', 'Vikram Demo', 'teamlead'],
-    ['Rekha Demo', '9000000116', 'Lab Technician', 'Laboratory', 'Suresh Demo', null],
+    ['Ravi Kumar', '9000000102', 'Staff Nurse', 'Nursing', 'Vikram Reddy', null],
+    ['Sara George', '9000000103', 'Staff Nurse', 'Nursing', 'Vikram Reddy', null],
+    ['Divya Nair', '9000000108', 'Staff Nurse', 'Nursing', 'Vikram Reddy', null],
+    ['Imran Sheikh', '9000000104', 'Receptionist', 'Front Office', 'Meena Kulkarni', null],
+    ['Leela Joshi', '9000000106', 'Receptionist', 'Front Office', 'Meena Kulkarni', null],
+    ['Kiran Patil', '9000000107', 'Receptionist', 'Front Office', 'Meena Kulkarni', null],
+    ['Farhan Qureshi', '9000000113', 'Pharmacist', 'Pharmacy', 'Meena Kulkarni', 'teamlead2'],
+    ['Anita Fernandes', '9000000114', 'Pharmacist', 'Pharmacy', 'Farhan Qureshi', null],
+    ['Suresh Naidu', '9000000115', 'Lab Technician', 'Laboratory', 'Vikram Reddy', 'teamlead'],
+    ['Rekha Hegde', '9000000116', 'Lab Technician', 'Laboratory', 'Suresh Naidu', null],
   ];
   const emp = {};
   for (const [name, mobile, d, dp, manager, login] of people) {
@@ -309,35 +309,35 @@ try {
       await call('PUT', `/attendance/employees/${emp[name].id}/days/${date}`, {
         checkIn,
         checkOut,
-        reason: 'Demo data',
+        reason: 'Attendance register entry',
       });
     }
   }
 
   // ---- doctors and hours
   const doctorA = await call('POST', '/doctors', {
-    displayName: 'Dr. Kavya Demo',
+    displayName: 'Dr. Kavya Iyer',
     specialization: 'General physician',
     branchId,
     userId: staff.doctor,
     consultationMinutes: 10,
   });
   const doctorB = await call('POST', '/doctors', {
-    displayName: 'Dr. Arjun Demo',
+    displayName: 'Dr. Arjun Menon',
     specialization: 'Paediatrics',
     branchId,
     userId: staff.doctor2,
     consultationMinutes: 12,
   });
   const doctorC = await call('POST', '/doctors', {
-    displayName: 'Dr. Meera Demo',
+    displayName: 'Dr. Meera Pillai',
     specialization: 'Gynaecology',
     branchId,
     userId: staff.doctor3,
     consultationMinutes: 15,
   });
   const doctorD = await call('POST', '/doctors', {
-    displayName: 'Dr. Rahul Demo',
+    displayName: 'Dr. Rahul Verma',
     specialization: 'Orthopaedics',
     branchId,
     userId: staff.doctor4,
@@ -382,10 +382,10 @@ try {
 
   // ---- privacy notice (placeholder)
   const notice = await call('POST', '/privacy/notices', {
-    version: 'DEMO-1',
-    title: 'How we use your information (demo placeholder)',
+    version: 'v1',
+    title: 'How we use your information (placeholder)',
     content:
-      'DEMO PLACEHOLDER — NOT LEGAL TEXT.\n\nReplace this with a privacy notice written with your legal adviser. It should explain what personal data you collect, why, how long you keep it, who you share it with, and how patients can access, correct or erase their data or raise a grievance.',
+      'PLACEHOLDER — NOT LEGAL TEXT.\n\nReplace this with a privacy notice written with your legal adviser. It should explain what personal data you collect, why, how long you keep it, who you share it with, and how patients can access, correct or erase their data or raise a grievance.',
   });
   await call('POST', `/privacy/notices/${notice.id}/publish`);
 
@@ -412,30 +412,30 @@ try {
     });
     patients[fullName] = p.id;
   };
-  await register('Asha Demo', '1988-04-12', '9000000201', 'self', 'female');
-  await register('Kabir Demo', '2016-09-01', '9000000201', 'child', 'male');
-  await register('Rohit Demo', '1979-01-23', '9000000202', 'self', 'male');
-  await register('Fatima Demo', '1995-07-30', '9000000203', 'self', 'female');
-  await register('Gopal Demo', '1950-11-05', '9000000204', 'self', 'male');
-  await register('Lata Demo', '1960-02-14', '9000000201', 'parent', 'female');
-  await register('Priya Demo', '1983-06-21', '9000000202', 'spouse', 'female');
-  await register('Neha Demo', '1993-08-19', '9000000205', 'self', 'female');
-  await register('Arun Demo', '1971-12-02', '9000000206', 'self', 'male');
+  await register('Asha Rao', '1988-04-12', '9000000201', 'self', 'female');
+  await register('Kabir Rao', '2016-09-01', '9000000201', 'child', 'male');
+  await register('Rohit Sharma', '1979-01-23', '9000000202', 'self', 'male');
+  await register('Fatima Khan', '1995-07-30', '9000000203', 'self', 'female');
+  await register('Gopal Krishnan', '1950-11-05', '9000000204', 'self', 'male');
+  await register('Lata Rao', '1960-02-14', '9000000201', 'parent', 'female');
+  await register('Priya Sharma', '1983-06-21', '9000000202', 'spouse', 'female');
+  await register('Neha Gupta', '1993-08-19', '9000000205', 'self', 'female');
+  await register('Arun Mishra', '1971-12-02', '9000000206', 'self', 'male');
   // More patients: every age group, a third family, and different message consents.
   const smsOnly = { whatsappService: false, smsService: true, marketing: false };
   const noMessages = { whatsappService: false, smsService: false, marketing: false };
   const allConsents = { whatsappService: true, smsService: true, marketing: true };
-  await register('Zoya Demo', '2023-03-15', '9000000207', 'self', 'female', smsOnly);
-  await register('Manoj Demo', '1985-10-09', '9000000208', 'self', 'male', allConsents);
-  await register('Sunita Demo', '1987-01-30', '9000000208', 'spouse', 'female', allConsents);
-  await register('Aarav Demo', '2012-06-18', '9000000208', 'child', 'male', allConsents);
-  await register('Harish Demo', '1945-04-25', '9000000210', 'self', 'male', noMessages);
-  await register('Meenal Demo', '2001-09-12', '9000000211', 'self', 'female', smsOnly);
-  await register('Tanvi Demo', '1998-12-05', '9000000212', 'self', 'female');
+  await register('Zoya Ansari', '2023-03-15', '9000000207', 'self', 'female', smsOnly);
+  await register('Manoj Patel', '1985-10-09', '9000000208', 'self', 'male', allConsents);
+  await register('Sunita Patel', '1987-01-30', '9000000208', 'spouse', 'female', allConsents);
+  await register('Aarav Patel', '2012-06-18', '9000000208', 'child', 'male', allConsents);
+  await register('Harish Bhat', '1945-04-25', '9000000210', 'self', 'male', noMessages);
+  await register('Meenal Desai', '2001-09-12', '9000000211', 'self', 'female', smsOnly);
+  await register('Tanvi Chopra', '1998-12-05', '9000000212', 'self', 'female');
   // Lata was added "online" by her daughter: she waits for the hospital's check (Patient privacy).
   await withTenant(db, org, (trx) =>
     trx('contact_patient_links')
-      .where({ organization_id: org, patient_id: patients['Lata Demo'] })
+      .where({ organization_id: org, patient_id: patients['Lata Rao'] })
       .update({
         authorization_status: 'pending',
         authorized_at: null,
@@ -444,7 +444,7 @@ try {
       }),
   );
   // A look-alike registration for the duplicate review list (never merged automatically).
-  await register('Aasha Demo', '1988-04-12', '9000000209', 'self', 'female');
+  await register('Aasha Rao', '1988-04-12', '9000000209', 'self', 'female');
 
   // ---- today's bookings (future slots only)
   const book = async (patient, doctor) => {
@@ -457,9 +457,9 @@ try {
         slotStart: slot.start,
       });
   };
-  await book('Asha Demo', doctorA);
-  await book('Rohit Demo', doctorA);
-  await book('Kabir Demo', doctorB);
+  await book('Asha Rao', doctorA);
+  await book('Rohit Sharma', doctorA);
+  await book('Kabir Rao', doctorB);
 
   // ---- two weeks of past visits for the analytics screens (direct inserts, clearly synthetic)
   await withTenant(db, org, async (trx) => {
@@ -548,7 +548,7 @@ try {
       await call('PUT', `/attendance/employees/${emp[name].id}/days/${date}`, {
         checkIn,
         checkOut,
-        reason: 'Demo data',
+        reason: 'Attendance register entry',
       });
     }
   }
@@ -590,7 +590,7 @@ try {
         return call('PUT', `/attendance/employees/${emp[name].id}/days/${date}`, {
           checkIn,
           checkOut,
-          reason: 'Demo data',
+          reason: 'Attendance register entry',
         });
       }),
     );
@@ -617,10 +617,10 @@ try {
     displayOrder: 3,
   });
   const basicPay = {
-    'Kavya Demo': '60000',
-    'Arjun Demo': '55000',
-    'Meena Demo': '32000',
-    'Vikram Demo': '34000',
+    'Kavya Iyer': '60000',
+    'Arjun Menon': '55000',
+    'Meena Kulkarni': '32000',
+    'Vikram Reddy': '34000',
   };
   for (const [name, , designation] of people) {
     await call('POST', '/payroll/structures', {
@@ -752,7 +752,7 @@ try {
       category: 'performance',
       title: 'Thank you for covering the evening shift',
       body: 'Great teamwork this week. Thank you, Ravi.',
-      audience: { type: 'employees', employeeIds: [emp['Ravi Demo'].id] },
+      audience: { type: 'employees', employeeIds: [emp['Ravi Kumar'].id] },
     }),
   );
 
@@ -794,7 +794,7 @@ try {
   const web = config.FRONTEND_URL.replace(/\/$/, '');
   const patientSite = config.PATIENT_SITE_URL.replace(/\/$/, '');
   console.log(`
-Demo hospital created: Sunrise Demo Hospital (hospital code: ${slug})
+Demo hospital created: Sunrise Hospital (hospital code: ${slug})
 Every login below uses ${passwordFromEnv ? 'the DEMO_PASSWORD you set' : `this password (shown once):  ${password}`}
 
 PLATFORM CONSOLE (your team)   ${web}/platform
