@@ -31,8 +31,7 @@ Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-
 | Patients                         | `/patient/`       | Mobile number, then the code shown on screen; hospital code `sunrise` |
 | Platform team (separate sign-in) | `/platform`       | Email + the demo password                                             |
 
-**Hospital code:** `sunrise` (Sunrise Hospital). Every staff email ends in `@sunrise.test`. Until
-3 Dec 2026 the code was `demo2` and the emails ended in `@demo2.test`; those no longer work.
+**Hospital code:** `sunrise` (Sunrise Hospital). Every staff email ends in `@sunrise.test`.
 
 **Demo password:** the `DEMO_PASSWORD` set on the Render service (never stored in this repository).
 It opens only this demo.
