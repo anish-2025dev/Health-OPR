@@ -1,0 +1,9 @@
+flowchart TB
+  A[JWT valid, kid known, aud matches product] --> B[Session not revoked]
+  B --> C[Membership active in token org]
+  C --> D[Organization active]
+  D --> E[Product entitlement visible and writable for method]
+  E --> F[Product permission from membership roles]
+  F --> G[ABAC: branch scope, department scope, own record, own queue]
+  G --> H[withTenant org: RLS forced]
+  H --> I[Handler]

@@ -1,0 +1,22 @@
+{
+  "id": "0193b7f0-6c1e-7c1a-9d1e-2b4f5a6c7d8e",
+  "type": "hrs.leave.approved",
+  "version": 1,
+  "occurredAt": "2026-12-01T09:12:44.120Z",
+  "organizationId": "8f3c2a1e-0000-4000-8000-000000000001",
+  "producer": "hrs",
+  "aggregateType": "leave_request",
+  "aggregateId": "5d1e9a2b-0000-4000-8000-000000000002",
+  "aggregateVersion": 3,
+  "correlationId": "req-7f2c",
+  "causationId": "cmd-approve-5d1e",
+  "payload": {
+    "leaveRequestId": "5d1e9a2b-0000-4000-8000-000000000002",
+    "employeeId": "a3b4c5d6-0000-4000-8000-000000000003",
+    "membershipId": null,
+    "userId": "b7c8d9e0-0000-4000-8000-000000000004",
+    "from": "2026-12-03",
+    "to": "2026-12-04",
+    "halfDay": null
+  }
+}

@@ -1,0 +1,19 @@
+gantt
+  title Final roadmap (indicative, one engineer + AI agents)
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  section Fix
+  0a Verified defects            :p0a, 2026-12-01, 10d
+  0b Port demo2 fixes, branch policy :p0b, after p0a, 7d
+  section Go-live safety
+  1 PITR, MFA, keys, digest deploys, observability :p1, after p0b, 21d
+  section Reliability
+  2 Worker, queue, outbox, replicas, load tests :p2, after p1, 21d
+  section Structure
+  3 Module boundaries, repositories, lint :p3, after p2, 28d
+  4 Schemas, roles, remove cross-product FK :p4, after p3, 21d
+  section Platform
+  5 Identity, memberships, JWKS, entitlements, lifecycle :p5, after p4, 38d
+  6 Shell and product UI packages :p6, after p3, 32d
+  section On evidence gate
+  7 Per-product processes :p7, after p5, 18d

@@ -1,0 +1,56 @@
+flowchart TB
+  subgraph Shared["Shared kernel (de facto)"]
+    audit
+    staffaccess[staff-access]
+    authentication
+    subscriptions
+    agreements
+    organizations
+  end
+  subgraph HRSmod["HRS"]
+    att[hr-attendance]
+    leave[hr-leave]
+    pay[hr-payroll]
+    stat[hr-statutory]
+    claims[hr-claims]
+    emp[hr-employees]
+    org[org-structure]
+    tasks
+    messages
+    reminders
+  end
+  subgraph OPRmod["OPR"]
+    patients
+    clinic
+    pacc[patient-accounts]
+    wa[whatsapp]
+    notif[notifications]
+  end
+  platform
+  analytics
+  att <--> leave
+  att <--> pay
+  leave --> pay
+  pay --> claims
+  stat --> pay
+  org --> att
+  leave --> messages
+  pay --> messages
+  tasks --> messages
+  reminders --> messages
+  patients --> clinic
+  patients <--> pacc
+  wa --> clinic
+  wa --> patients
+  wa --> notif
+  notif --> patients
+  authentication <--> staffaccess
+  authentication --> subscriptions
+  platform --> authentication
+  platform --> subscriptions
+  platform --> agreements
+  platform --> organizations
+  analytics -. SQL reads both products .-> HRSmod
+  analytics -. SQL reads both products .-> OPRmod
+  authentication -. SQL reads employees .-> HRSmod
+  clinic -. SQL reads departments .-> HRSmod

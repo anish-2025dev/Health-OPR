@@ -1,0 +1,23 @@
+id,source,claim,status_on_main_f4c738e,evidence,final_severity,risk_id,phase
+V-01,B W-04,Branch-scoped payroll users see/act on org-wide runs,Verified-main,"apps/api/src/modules/hr-payroll/routes.js:125,712-713,775-804,1113",High,FR-02,0a
+V-02,B W-04,Statutory CSV has no branch scope,Verified-main,"apps/api/src/modules/hr-statutory/routes.js:114,399-412",High,FR-02,0a
+V-03,B W-11,Org-wide and branch payroll runs coexist for one month (double pay),Verified-main,migrations/20261110000005_payroll.js:143; hr-payroll/service.js:149-155,High,FR-03,0a
+V-04,B W-03,Invite token logged in request path,Verified-main,apps/api/src/modules/authentication/auth.routes.js:179; apps/api/src/app.js (pino serializer),High,FR-04,0a
+V-05,B W-02,Webhook rawBody missing on /api/v1/ops/webhooks/,Verified-main,apps/api/src/app.js:66,Medium,FR-06,0a
+V-06,B W-12,Leave decide reads before lock (TOCTOU),Verified-main,apps/api/src/modules/hr-leave/routes.js:517-523,Medium,FR-05,0a
+V-07,B W-05,Branch HR reads all sent messages,Verified-main,apps/api/src/modules/messages/index.js:283-285,Medium,FR-02,0a
+V-08,B W-05,Tasks without branch visible across branches,Verified-main,apps/api/src/modules/tasks/service.js:14-15,Low-Medium,FR-02,0a
+V-09,B W-10,Patient bundle imports staff QueuePages,Verified-main,apps/web/src/patient/PatientApp.jsx:24,Medium,FR-06,0a
+V-10,B W-01,Standalone platform build lacks default export,Verified-main,apps/web/src/platform/PlatformApp.jsx:591; app/Root.jsx:22,Low,FR-06,0a
+V-11,B W-09,Patient detail crash after status change,"Disputed (stale view, no crash in TanStack v5)",apps/web/src/features/patients/PatientsPages.jsx:389,Low,FR-06,0a
+V-12,B W-12,Booking idempotency race 500,Fixed-main (QA Q5),apps/api/src/modules/clinic/service.js:65,Closed,-,-
+V-13,B W-12,Self-cancel leave skips payroll lock,"Verified-main, limited (only before start)",apps/api/src/modules/hr-leave/routes.js:326-363,Low,FR-05,0a
+V-14,A F-06 / B W-06,Platform tokens lack sid,Verified-main,"apps/api/src/modules/platform/index.js:42-69,216-233",Medium,FR-09,1
+V-15,A F-30 / B W-06,Login lockout counter race,Verified-main,apps/api/src/modules/authentication/auth.service.js (login),Low-Medium,FR-05,0a
+V-16,B W-08,OTP issue cooldown race,Verified-main,apps/api/src/modules/otp/index.js:98-126,Low-Medium,FR-05,0a
+V-17,B W-07,Employee-only OTP account can get staff roles,Reported (plausible),apps/api/src/modules/staff-access/users.routes.js; authentication/employee-login.js:141,Medium,FR-05,0a
+V-18,B W-11,"Payroll maths: partial-month LOP, half-day paid leave, one-time policy, statutory proration",Reported,apps/api/src/modules/hr-payroll/engine.js; service.js:114-124; hr-statutory/calc.js:125-130,High until disproved,FR-03,0a
+V-19,B,8 module cycles,Verified-main,import scan,Low,FR-14,3
+V-20,A vs B,Table count 67 vs 73,B correct (73),migrations,-,-,-
+V-21,C2,Demo2 has no tenant checks / identity layer,Disputed,core/db.js withTenant; forced RLS,-,-,-
+V-22,A F-01/F-02,demo2 fixes missing on main,Verified-main,staff-access/permissions.js:187; subscriptions/gate.js,High,FR-01,0b

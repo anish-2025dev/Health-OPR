@@ -1,0 +1,31 @@
+flowchart LR
+  subgraph Internet
+    USERS[Staff, patients, operators]
+    META[Meta webhooks]
+  end
+  subgraph OCI["Oracle Cloud India region"]
+    subgraph VM1["App VM"]
+      CADDY[Caddy]
+      API1[api replica 1]
+      API2[api replica 2]
+      WRK[worker]
+      RED[(Redis)]
+      PG[(PostgreSQL 17 primary)]
+    end
+    BKT[(Object Storage: claims, wal, backups)]
+  end
+  OBS[Telemetry backend]
+  USERS --> CADDY
+  META --> CADDY
+  CADDY --> API1
+  CADDY --> API2
+  API1 --> PG
+  API2 --> PG
+  WRK --> PG
+  API1 --> RED
+  API2 --> RED
+  PG -- WAL archive --> BKT
+  API1 --> BKT
+  WRK --> BKT
+  API1 -.-> OBS
+  WRK -.-> OBS

@@ -1,0 +1,68 @@
+flowchart TB
+  subgraph Edge
+    CADDY[Caddy reverse proxy: TLS, static sites, path routing, rate-limit backstop]
+  end
+  subgraph Frontends
+    SHELL[Staff shell app: shared nav + HRS and OPR product packages]
+    PAT[Patient website]
+    CON[Operator console - own origin]
+  end
+  subgraph Runtime["API runtime (one image, per-process PRODUCT_MODE)"]
+    GW[HTTP composition: /identity /platform /hrs /opr /patient]
+    subgraph CP[Platform control plane]
+      TEN[Tenants and onboarding]
+      CAT[Product catalog]
+      SUB[Subscriptions and entitlements]
+      BILL[Billing adapter]
+      PAUD[Central audit]
+    end
+    subgraph ID[Identity]
+      IDN[Identities and credentials]
+      MEM[Memberships and roles]
+      SES[Sessions and tokens - JWKS]
+      MFA[MFA and step-up]
+    end
+    subgraph HRSB[HRS bounded context]
+      HAPI[HRS API]
+    end
+    subgraph OPRB[OPR bounded context]
+      OAPI[OPR API]
+    end
+  end
+  subgraph Workers["Worker processes"]
+    REL[Outbox relay]
+    JOB[Job runner: per-product queues, schedules]
+    NOT[Notification delivery: SMS, WhatsApp]
+  end
+  subgraph Data["PostgreSQL cluster"]
+    S1[(schema platform)]
+    S2[(schema identity)]
+    S3[(schema hrs)]
+    S4[(schema opr)]
+    S5[(schema messaging: outbox, inbox, jobs)]
+  end
+  OBJ[(Object storage: files, WAL archive, backups)]
+  OBS[Telemetry backend: metrics, logs, traces]
+  SHELL --> CADDY
+  PAT --> CADDY
+  CON --> CADDY
+  CADDY --> GW
+  GW --> CP
+  GW --> ID
+  GW --> HAPI
+  GW --> OAPI
+  CP --> S1
+  ID --> S2
+  HAPI --> S3
+  OAPI --> S4
+  CP --> S5
+  HAPI --> S5
+  OAPI --> S5
+  ID --> S5
+  REL --> S5
+  JOB --> S5
+  NOT --> S5
+  NOT --> PROV[MSG91, Meta WhatsApp]
+  HAPI --> OBJ
+  Runtime --> OBS
+  Workers --> OBS

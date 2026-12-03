@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant B as Browser (staff shell)
+  participant I as Identity
+  participant P as Platform (entitlements)
+  participant H as HRS API
+  B->>I: POST /identity/sessions {email, password}
+  I-->>B: 200 mfa_required + challenge (owners, admins, platform)
+  B->>I: POST /identity/sessions/mfa {code}
+  I-->>B: Set-Cookie id_session (HttpOnly, Secure, SameSite=Strict) and memberships list
+  B->>I: POST /identity/tokens {organizationId}
+  I->>P: entitlements(org) (cached)
+  I-->>B: access JWT {sub=identity, org, mid=membership, sid, ent_v, kid} 10 min
+  B->>H: GET /hrs/employees (Bearer)
+  H->>H: verify JWT via JWKS, check session not revoked (cached 30 s), load HRS context
+  H-->>B: 200
+  Note over B,I: Switching organization = POST /identity/tokens with another org, no new password

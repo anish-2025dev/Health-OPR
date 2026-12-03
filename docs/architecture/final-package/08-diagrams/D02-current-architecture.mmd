@@ -1,0 +1,34 @@
+flowchart LR
+  subgraph Clients
+    S[Staff and employee browser]
+    P[Patient browser]
+    O[Operator browser /platform]
+    WA[WhatsApp user]
+  end
+  subgraph VM["Oracle VM (one per environment) — Docker Compose"]
+    C[Caddy: TLS, static sites, /api proxy]
+    subgraph API["API container (Node 22, Express 5) — one process"]
+      AUTH[auth, staff-access, organizations, branches, audit]
+      HRS[HRS router /mgt and root]
+      OPR[OPR router /ops and root]
+      PLAT[platform router /platform]
+      JOBS[setInterval jobs: WhatsApp sweep, expiry warnings, file retention, task reminders]
+    end
+    MIG[migrate one-shot]
+    PG[(PostgreSQL 17, one schema, RLS forced)]
+    R[(Redis: rate limits only)]
+  end
+  MSG91[MSG91 SMS]
+  META[Meta WhatsApp Cloud API]
+  S3[(S3-compatible object storage: claim files, backups)]
+  S --> C
+  P --> C
+  O --> C
+  C --> API
+  WA --> META --> OPR
+  API --> PG
+  API --> R
+  MIG --> PG
+  API --> MSG91
+  API --> META
+  API --> S3

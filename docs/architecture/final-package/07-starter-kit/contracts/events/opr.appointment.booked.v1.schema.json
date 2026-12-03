@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suntek.internal/contracts/events/opr.appointment.booked.v1.schema.json",
+  "title": "opr.appointment.booked v1 payload",
+  "description": "Written to the outbox inside the booking transaction; the worker sends the consent-aware confirmation (WhatsApp, then SMS). Dedupe key: (event id, channel).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["appointmentId", "patientId", "doctorId", "branchId", "slotStart", "source"],
+  "properties": {
+    "appointmentId": { "type": "string", "format": "uuid" },
+    "patientId": { "type": "string", "format": "uuid" },
+    "doctorId": { "type": "string", "format": "uuid" },
+    "branchId": { "type": "string", "format": "uuid" },
+    "slotStart": { "type": "string", "format": "date-time" },
+    "source": { "enum": ["reception", "portal", "whatsapp"] }
+  }
+}

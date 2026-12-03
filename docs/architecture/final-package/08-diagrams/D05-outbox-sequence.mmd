@@ -1,0 +1,16 @@
+sequenceDiagram
+  participant U as HR manager
+  participant H as HRS API
+  participant DB as PostgreSQL
+  participant W as Worker relay
+  participant O as OPR consumer
+  U->>H: POST /hrs/leave/{id}/approve (Idempotency-Key)
+  H->>DB: BEGIN, update leave_requests, insert outbox hrs.leave.approved.v1, COMMIT
+  H-->>U: 200 approved
+  loop every second or on NOTIFY
+    W->>DB: SELECT … FROM outbox WHERE published_at IS NULL FOR UPDATE SKIP LOCKED
+    W->>DB: insert messaging.jobs per subscriber, mark published
+  end
+  W->>O: deliver job (event id e1)
+  O->>DB: BEGIN, insert inbox (opr, e1) on conflict do nothing, if new create doctor_time_off and flag clashing bookings, COMMIT
+  O-->>W: done (or error → backoff → dead letter after N)

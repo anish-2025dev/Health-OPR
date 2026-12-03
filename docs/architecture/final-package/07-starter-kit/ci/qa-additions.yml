@@ -1,0 +1,33 @@
+# Jobs to merge into .github/workflows/qa.yml (proposed, not executed).
+# Keep heavy jobs off the per-push fast path (owner decision 2026-11-23).
+  boundaries:
+    name: Module boundaries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4   # pin by SHA like the rest of the workflow
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx depcruise apps/api/src apps/web/src --config tools/depcruise.config.cjs
+
+  patient-bundle-isolation:
+    name: Patient bundle contains no staff code
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run build:patient --workspace apps/web
+      - run: "! grep -rlE 'QueuePages|PayrollPages|EmployeesPage' apps/web/dist-patient/assets"
+
+  load-nightly:
+    name: k6 load (staging, nightly)
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - run: k6 run tests/load/queue-polling.js
+        env:
+          BASE_URL: ${{ secrets.STAGING_URL }}
+          STAFF_TOKEN: ${{ secrets.STAGING_LOAD_TOKEN }}

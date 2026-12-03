@@ -1,0 +1,37 @@
+erDiagram
+  IDENTITIES ||--o{ CREDENTIALS : has
+  IDENTITIES ||--o{ MFA_FACTORS : has
+  IDENTITIES ||--o{ SESSIONS : opens
+  IDENTITIES ||--o{ MEMBERSHIPS : holds
+  ORGANIZATIONS ||--o{ MEMBERSHIPS : grants
+  MEMBERSHIPS ||--o{ MEMBERSHIP_ROLES : has
+  MEMBERSHIPS ||--o| HRS_EMPLOYEES : "linked by membership_id"
+  MEMBERSHIPS ||--o| OPR_DOCTORS : "linked by membership_id"
+  IDENTITIES {
+    uuid id PK
+    citext email "unique, nullable"
+    text mobile_e164 "unique when verified, nullable"
+    text status "active, locked, disabled, erased"
+    timestamptz created_at
+  }
+  MEMBERSHIPS {
+    uuid id PK
+    uuid identity_id FK
+    uuid organization_id
+    text status "invited, active, suspended, ended"
+    uuid[] branch_scope "null = all branches"
+  }
+  MEMBERSHIP_ROLES {
+    uuid membership_id FK
+    text product "platform, hrs, opr"
+    text role_key "owner, hr_manager, receptionist"
+    uuid branch_id "nullable"
+  }
+  SESSIONS {
+    uuid id PK
+    uuid identity_id FK
+    uuid family_id
+    text token_hash
+    timestamptz expires_at
+    timestamptz revoked_at
+  }

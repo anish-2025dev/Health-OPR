@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://suntek.internal/contracts/events/envelope.schema.json",
+  "title": "Suntek event envelope v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "version", "occurredAt", "organizationId", "producer", "aggregateType", "aggregateId", "aggregateVersion", "payload"],
+  "properties": {
+    "id": { "type": "string", "format": "uuid", "description": "Event id; consumers dedupe on (consumer, id)" },
+    "type": { "type": "string", "pattern": "^(platform|identity|hrs|opr)\\.[a-z_]+\\.[a-z_]+$" },
+    "version": { "type": "integer", "minimum": 1 },
+    "occurredAt": { "type": "string", "format": "date-time" },
+    "organizationId": { "type": "string", "format": "uuid" },
+    "producer": { "enum": ["platform", "identity", "hrs", "opr"] },
+    "aggregateType": { "type": "string" },
+    "aggregateId": { "type": "string", "format": "uuid" },
+    "aggregateVersion": { "type": "integer", "minimum": 1, "description": "Monotonic per aggregate; consumers ignore versions <= last applied" },
+    "correlationId": { "type": "string", "maxLength": 64 },
+    "causationId": { "type": "string", "maxLength": 64 },
+    "payload": { "type": "object", "description": "Identifiers and business facts only. Never medical details, OTPs, bank details, PAN/Aadhaar/UAN or free text." }
+  }
+}

@@ -1,0 +1,22 @@
+gantt
+  title Prioritized implementation roadmap (indicative)
+  dateFormat YYYY-MM-DD
+  axisFormat %d %b
+  section Stabilize
+  P0 Port demo2 fixes, branch protection, docs banners :p0, 2026-12-01, 7d
+  section Go-live safety
+  P1 PITR, image promotion, MFA, observability, OTP hardening :p1, after p0, 21d
+  section Reliability
+  P2 Worker, job queue, outbox, notifications :p2, after p1, 21d
+  section Code boundaries
+  P3 Module layout, repositories, boundary lint, cycles :p3, after p2, 28d
+  section Data ownership
+  P4 Schemas, roles, cross-schema FK removal :p4, after p3, 21d
+  section Identity
+  P5 Global identity, memberships, token v2, RLS without bypass :p5, after p4, 35d
+  section Control plane
+  P6 Entitlements service, provisioning events, billing adapter :p6, after p5, 28d
+  section Frontend
+  P7 Shell, product packages, design system, console origin :p7, after p3, 35d
+  section Optional
+  P8 Per-product processes and deploys (on trigger) :p8, after p6, 21d
