@@ -13,9 +13,9 @@ const on = (alias, column, from) =>
   };
 
 const scoped = (q, column, branchIds) => (branchIds === null ? q : q.whereIn(column, branchIds));
+// "Today" is the branch-local date: (now() AT TIME ZONE br.timezone)::date, written inline below
+// because the raw-SQL scanner rejects any interpolation (stock expiry is a calendar date at the branch).
 const like = (q) => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-/** The branch's local date (stock expiry is a calendar date at the branch). */
-const BRANCH_TODAY = '(now() AT TIME ZONE br.timezone)::date';
 
 // ------------------------------------------------------------------------------------ items
 /** Stock per item: on hand, usable (unexpired), expired, and the next expiry date. */
@@ -23,11 +23,11 @@ const stockByItem = (trx, org) =>
   trx.raw(
     `(SELECT b.item_id,
         sum(b.qty_on_hand)::int AS total_qty,
-        coalesce(sum(b.qty_on_hand) FILTER (WHERE b.expiry_date > ${BRANCH_TODAY}), 0)::int
+        coalesce(sum(b.qty_on_hand) FILTER (WHERE b.expiry_date > (now() AT TIME ZONE br.timezone)::date), 0)::int
           AS usable_qty,
-        coalesce(sum(b.qty_on_hand) FILTER (WHERE b.expiry_date <= ${BRANCH_TODAY}), 0)::int
+        coalesce(sum(b.qty_on_hand) FILTER (WHERE b.expiry_date <= (now() AT TIME ZONE br.timezone)::date), 0)::int
           AS expired_qty,
-        min(b.expiry_date) FILTER (WHERE b.qty_on_hand > 0 AND b.expiry_date > ${BRANCH_TODAY})
+        min(b.expiry_date) FILTER (WHERE b.qty_on_hand > 0 AND b.expiry_date > (now() AT TIME ZONE br.timezone)::date)
           AS next_expiry,
         count(*) FILTER (WHERE b.qty_on_hand > 0)::int AS batches_in_stock
       FROM inventory_batches b
@@ -45,7 +45,7 @@ const itemsQuery = (trx, org) =>
     .select(
       'i.*',
       'br.name as branch_name',
-      trx.raw(`${BRANCH_TODAY} AS today`),
+      trx.raw(`(now() AT TIME ZONE br.timezone)::date AS today`),
       trx.raw('coalesce(s.total_qty, 0) AS total_qty'),
       trx.raw('coalesce(s.usable_qty, 0) AS usable_qty'),
       trx.raw('coalesce(s.expired_qty, 0) AS expired_qty'),
@@ -68,7 +68,7 @@ export function listItems(trx, org, { branchId, q, status, days, limit }, branch
   }
   if (status === 'out') query.whereRaw('coalesce(s.usable_qty, 0) = 0');
   if (status === 'expiring') {
-    query.whereRaw(`s.next_expiry <= ${BRANCH_TODAY} + ?::int`, [days]);
+    query.whereRaw(`s.next_expiry <= (now() AT TIME ZONE br.timezone)::date + ?::int`, [days]);
   }
   return scoped(query, 'i.branch_id', branchIds);
 }
@@ -145,14 +145,14 @@ export function listExpiringBatches(trx, org, { branchId, days }, branchIds) {
     .join('branches as br', on('br', 'branch_id', 'b'))
     .where('b.organization_id', org)
     .where('b.qty_on_hand', '>', 0)
-    .whereRaw(`b.expiry_date <= ${BRANCH_TODAY} + ?::int`, [days])
+    .whereRaw(`b.expiry_date <= (now() AT TIME ZONE br.timezone)::date + ?::int`, [days])
     .select(
       'b.*',
       'i.name as item_name',
       'i.strength as item_strength',
       'i.unit as item_unit',
       'br.name as branch_name',
-      trx.raw(`${BRANCH_TODAY} AS today`),
+      trx.raw(`(now() AT TIME ZONE br.timezone)::date AS today`),
     )
     .orderBy([{ column: 'b.expiry_date' }, { column: 'i.name' }]);
   if (branchId) query.where('b.branch_id', branchId);
