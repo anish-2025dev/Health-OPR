@@ -81,6 +81,12 @@ export const NAV_GROUPS = [
         show: has('pharmacy.read'),
       },
       {
+        to: '/lab',
+        label: 'Lab & radiology',
+        product: 'SUNTEK_OPS',
+        show: has('lab.read'),
+      },
+      {
         to: '/doctors',
         label: 'Doctors',
         product: 'SUNTEK_OPS',
@@ -311,7 +317,7 @@ export function approvalSources(a) {
 /**
  * The first page after sign-in is each role's main page (owner request 2026-11-24: no extra click).
  * Owner: owner dashboard; anyone with decisions to make: "Waiting for me"; payroll, finance and
- * clinic staff (a pharmacist: the pharmacy): their work page; employees: their attendance.
+ * clinic staff (a pharmacist: the pharmacy; a lab technician: the lab): their work page; employees: their attendance.
  * Otherwise a short welcome page.
  */
 export function homePath(auth) {
@@ -325,6 +331,7 @@ export function homePath(auth) {
     '/clinic',
     '/reception',
     '/pharmacy',
+    '/lab',
     '/my-attendance',
   ])
     if (has(to)) return to;

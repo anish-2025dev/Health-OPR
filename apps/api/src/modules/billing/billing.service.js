@@ -694,3 +694,37 @@ export async function addLineToOpenBill(
   });
   return { billId: bill.id, billNumber: bill.bill_number, lineId: line.id, replayed: false };
 }
+
+/**
+ * For other modules (P5 lab order cancelled), INSIDE their own tenant transaction: removes the line
+ * billed for `sourceRef` when its bill is still a draft. A finalized, paid or cancelled bill never
+ * changes, so its line stays (the bill is corrected through billing: cancel an unpaid bill, or a
+ * refund outside this system). Returns { removed, billId, billNumber, billStatus } (billId null when
+ * no line carries the reference, for example it was removed by hand earlier).
+ */
+export async function removeLineBySource(trx, { organizationId, sourceRef, actorUserId, reason }) {
+  const org = organizationId;
+  const found = await repo.findLineBySource(trx, org, sourceRef);
+  if (!found) return { removed: false, billId: null, billNumber: null, billStatus: null };
+  const bill = await repo.findBill(trx, org, found.bill_id, { lock: true });
+  const line = await repo.findLineBySource(trx, org, sourceRef);
+  const out = { billId: bill.id, billNumber: bill.bill_number, billStatus: bill.status };
+  if (!line || !isEditable(bill)) return { removed: false, ...out };
+  await repo.deleteLine(trx, org, line.id);
+  await retotal(trx, org, bill.id);
+  await recordAudit(trx, {
+    organizationId: org,
+    actorUserId,
+    action: 'billing.line_removed',
+    entityType: 'patient_bill',
+    entityId: bill.id,
+    reason: reason ?? null,
+    metadata: {
+      lineId: line.id,
+      category: line.category,
+      lineTotal: line.line_total,
+      source: sourceRef,
+    },
+  });
+  return { removed: true, ...out };
+}

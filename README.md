@@ -53,6 +53,11 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   expired write-offs in an append-only ledger; dispensing to a patient takes the batch that expires
   first (never an expired one), can never oversell, and adds the charge with GST to the patient's
   bill. Low-stock and expiry alerts.
+- **Lab & radiology:** a test catalogue (lab tests with result fields and reference ranges,
+  radiology studies); doctors and the front desk order tests, each added to the patient's bill; lab
+  technicians collect samples, enter results (abnormal values flagged in words and colour) or a typed
+  radiology report, and release them. Released results never change; the front desk sees the
+  status only.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.
