@@ -51,12 +51,12 @@ const suffix = () => randomUUID().slice(0, 8);
 export async function createTenant(
   db,
   label = 'org',
-  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'] } = {},
+  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'], slug } = {},
 ) {
   const s = suffix();
   const result = await createOrganizationWithOwner(db, {
     name: `Test ${label} ${s}`,
-    slug: `${label}-${s}`.toLowerCase(),
+    slug: slug ?? `${label}-${s}`.toLowerCase(),
     owner: { email: `owner-${label}-${s}@example.test`, fullName: `Owner ${label}` },
     branch: { name: 'Main', code: 'MAIN' },
     passwordHash: await hashPassword(PASSWORD),
