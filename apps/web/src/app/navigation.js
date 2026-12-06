@@ -69,6 +69,12 @@ export const NAV_GROUPS = [
         show: has('ipd.read'),
       },
       {
+        to: '/billing',
+        label: 'Billing & payments',
+        product: 'SUNTEK_OPS',
+        show: has('billing.read'),
+      },
+      {
         to: '/doctors',
         label: 'Doctors',
         product: 'SUNTEK_OPS',

@@ -14,6 +14,8 @@ import {
 import { PrivacyPage } from '@/features/patients/PrivacyPage';
 import { DoctorsPage } from '@/features/clinic/DoctorsPage';
 import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
+import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
+import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -131,6 +133,38 @@ export function OpsAppContent() {
           element={
             <RequirePermission permission="ipd.read">
               <AdmissionsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/bills/:id"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/bills/:id/print"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillPrintPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/tax-rules"
+          element={
+            <RequirePermission permission="billing.read">
+              <TaxRulesPage />
             </RequirePermission>
           }
         />

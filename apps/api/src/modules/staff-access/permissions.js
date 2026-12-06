@@ -44,6 +44,13 @@ export const PERMISSIONS = Object.freeze({
   // Admission notes and discharge summaries are clinical text: clinical staff only, never the
   // front desk (roadmap §7 invariant "Reception never sees clinical notes").
   IPD_NOTES: 'ipd.notes',
+  // HMS P3: patient bills and payments. Taking money is separate from preparing the bill.
+  BILLING_READ: 'billing.read', // bills, lines, payments and the tax rules in force
+  BILLING_MANAGE: 'billing.manage', // open a bill, add/remove lines on a draft, finalize, cancel
+  BILLING_PAY: 'billing.pay', // record a payment
+  // GST rates are data (owner decision 2026-12-06): only an owner or admin drafts, approves or
+  // ends a tax rule.
+  TAX_RULES_MANAGE: 'tax_rules.manage',
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -104,6 +111,9 @@ export const ROLES = Object.freeze({
       P.IPD_READ,
       P.IPD_MANAGE,
       P.IPD_NOTES,
+      P.BILLING_READ,
+      P.BILLING_MANAGE,
+      P.BILLING_PAY,
     ],
   },
   hr_manager: {
@@ -175,6 +185,9 @@ export const ROLES = Object.freeze({
       P.QUEUE_MANAGE,
       P.IPD_READ,
       P.IPD_MANAGE,
+      P.BILLING_READ,
+      P.BILLING_MANAGE,
+      P.BILLING_PAY,
     ],
   },
   doctor: {
@@ -188,6 +201,7 @@ export const ROLES = Object.freeze({
       P.IPD_READ,
       P.IPD_MANAGE,
       P.IPD_NOTES,
+      P.BILLING_READ,
     ],
   },
   nurse: {

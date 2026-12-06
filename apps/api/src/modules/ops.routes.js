@@ -15,6 +15,7 @@ import { analyticsRouter } from './analytics/index.js';
 import { branchesRouter } from './branches/index.js';
 import { encountersRouter } from './encounters/index.js';
 import { ipdRouter } from './ipd/index.js';
+import { billingRouter } from './billing/index.js';
 
 /**
  * Suntek-OPR (Hospital Management & Operations) Domain Router.
@@ -29,6 +30,7 @@ import { ipdRouter } from './ipd/index.js';
  * - Patient portal (/patient, /patient-auth, /public/clinics)
  * - Clinic operational analytics
  * - Encounters (visits) and inpatient care: wards, beds, admissions, transfers, discharge
+ * - Patient billing and payments, with GST rules as effective-dated data
  */
 export function createOpsRouter({
   db,
@@ -53,6 +55,7 @@ export function createOpsRouter({
   router.use('/queue', authenticate, queueRouter({ db }));
   router.use('/encounters', authenticate, encountersRouter({ db }));
   router.use('/ipd', authenticate, ipdRouter({ db }));
+  router.use('/billing', authenticate, billingRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 

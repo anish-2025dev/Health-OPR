@@ -176,6 +176,35 @@ try {
   }
   await page('clinic', clinic, 'Beds under maintenance', '/ipd/beds?status=maintenance');
 
+  // ---------------------------------------------------------------- billing & payments (HMS P3)
+  for (const [role, token] of [
+    ['clinic', clinic],
+    ['reception', reception],
+    ['doctor', doctor],
+  ]) {
+    await page(role, token, 'Tax rules', '/billing/tax-rules', 6);
+    await page(role, token, 'All bills', '/billing/bills?status=all', 9);
+    await page(role, token, 'Open bills', '/billing/bills?status=open', 5);
+    await page(role, token, 'Paid bills', '/billing/bills?status=paid', 3);
+  }
+  await page('reception', reception, 'Part-paid bills', '/billing/bills?status=partially_paid');
+  await page('reception', reception, 'Cancelled bills', '/billing/bills?status=cancelled');
+  const billList = (
+    await call(reception, 'GET', '/billing/bills?status=all').catch(() => ({ data: [] }))
+  ).data;
+  for (const b of billList.slice(0, 3)) {
+    await page(
+      'reception',
+      reception,
+      `Bill ${b.billNumber} lines`,
+      `/billing/bills/${b.id}`,
+      1,
+      (x) => x?.lines?.length ?? 0,
+    );
+  }
+  const billingOwner = await staff('owner');
+  await page('owner', billingOwner, 'Tax rules (owner)', '/billing/tax-rules', 6);
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);

@@ -45,6 +45,10 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
 - **Doctors and appointments:** weekly hours, days off, slots, online booking window.
 - **Admissions & beds:** wards and beds, a colour-and-word bed board, admit, move to another bed and
   discharge; a bed can never be given to two patients, and a patient is admitted only once at a time.
+- **Billing & payments:** patient bills with consultation, diagnostic, bed, procedure, pharmacy and
+  other charges; GST from effective-dated tax rules entered and approved by the owner (no rate is
+  built in); finalize, cancel, cash/card/UPI payments that can never exceed the bill, and a printable
+  bill.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.
