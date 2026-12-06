@@ -161,6 +161,21 @@ try {
   for (const d of doctors.slice(0, 2))
     await page('clinic', clinic, `Hours: ${d.displayName}`, `/doctors/${d.id}/schedule`);
 
+  // ---------------------------------------------------------------- admissions & beds (HMS P2)
+  const nurse = await staff('nurse');
+  for (const [role, token] of [
+    ['clinic', clinic],
+    ['reception', reception],
+    ['doctor', doctor],
+    ['nurse', nurse],
+  ]) {
+    await page(role, token, 'Wards', '/ipd/wards', 3);
+    await page(role, token, 'Bed board', '/ipd/beds', 12);
+    await page(role, token, 'In hospital now', '/ipd/admissions?status=admitted', 3);
+    await page(role, token, 'Discharged', '/ipd/admissions?status=discharged', 2);
+  }
+  await page('clinic', clinic, 'Beds under maintenance', '/ipd/beds?status=maintenance');
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);
