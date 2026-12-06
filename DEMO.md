@@ -233,6 +233,24 @@ Admissions & beds** (`/admissions`).
 4. **Clinic manager** (`clinic@`): everything above plus **Ward and bed setup** (add a ward, add
    beds) and **Put under maintenance / Mark as free** on a free bed.
 
+### 11. Billing & payments (reception → clinic manager → owner)
+
+**Data:** GST rules for every charge type, approved by the owner with the owner's **sample rates**
+(consultation, diagnostics, bed and procedure 0 %, pharmacy 12 %, other 18 %; source "Demo sample
+(owner 2026-12-06); verify with a tax adviser"). 9 bills: **drafts** for the patients in hospital
+(Harish ICU, Gopal, Sunita) with bed, procedure, medicine and test charges; **paid** (Arun after
+discharge, Asha OPD, Tanvi with a follow-up discount line), **part paid** (Meenal), **unpaid** (Fatima)
+and one **cancelled** (Neha). Menu **Clinic → Billing & payments** (`/billing`).
+
+1. **Receptionist** (`reception@`): open Harish's draft → **Add a charge** (pick _Pharmacy_: GST 12 %
+   is added from the rule) → **Finalize bill** → **Record a payment** (cash, card or UPI; more than
+   the balance is refused). **Printable view** → _Print / save as PDF_. **New bill** for an OPD
+   patient; a second bill for the same patient while one is open points to the open one.
+2. **Clinic manager** (`clinic@`): the same; reads **Tax rules** but cannot change them.
+3. **Doctor** (`doctor@`): reads bills only. **Nurse** (`nurse@`): no billing menu.
+4. **Owner** (`owner@`): **Tax rules** → add a draft rule with its source, **Approve**, or **End
+   rule** on a date. Bills already made keep the rate they were billed at.
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -260,7 +278,7 @@ Admissions & beds** (`/admissions`).
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (210 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (228 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands

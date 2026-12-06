@@ -51,6 +51,11 @@ export const DEMO_MINIMUMS = {
   beds: 12,
   ipd_admissions: 6,
   encounters: 6,
+  // HMS P3: the owner's sample GST rules (6 categories) and 9 bills in every state, with payments.
+  tax_rules: 6,
+  patient_bills: 9,
+  bill_line_items: 20,
+  bill_payments: 5,
 };
 
 const PLATFORM_WIDE = [
@@ -1230,6 +1235,207 @@ export async function seedMore(ctx) {
           .where({ organization_id: org, id: admission.encounterId })
           .update({ started_at: admittedAt, ...(endedAt ? { ended_at: endedAt } : {}) });
       });
+    }
+  });
+
+  // ---------------------------------------------------------------- billing and payments (HMS P3)
+  await section('tax rules, bills and payments', async () => {
+    // GST rates are data. These are the owner's sample rates (decision 2026-12-06), to be verified
+    // with a tax adviser before real use; they apply from the start of the financial year.
+    const fyStart = (() => {
+      const d = addDays(today, -30);
+      const year = Number(d.slice(0, 4)) - (Number(d.slice(5, 7)) < 4 ? 1 : 0);
+      return `${year}-04-01`;
+    })();
+    const source = 'Demo sample (owner 2026-12-06); verify with a tax adviser';
+    const rates = [
+      ['consultation', '0'],
+      ['diagnostic', '0'],
+      ['bed', '0'],
+      ['procedure', '0'],
+      ['pharmacy', '12'],
+      ['other', '18'],
+    ];
+    await as('owner', async () => {
+      for (const [category, ratePercent] of rates) {
+        const rule = await call('POST', '/billing/tax-rules', {
+          category,
+          ratePercent,
+          effectiveFrom: fyStart,
+          sourceReference: source,
+        });
+        await call('POST', `/billing/tax-rules/${rule.id}/approve`);
+      }
+    });
+
+    const admissions = await as('clinic', () => call('GET', '/ipd/admissions?status=all&limit=50'));
+    const stayOf = (name) =>
+      admissions.data.find((a) => a.patient.fullName === name && a.status !== 'transferred');
+    const branchId = doctors.A.branch.id;
+    const line = (category, description, unitPrice, quantity = '1', daysAgo = 0) => ({
+      category,
+      description,
+      unitPrice,
+      quantity,
+      serviceDate: addDays(today, -daysAgo),
+    });
+    // [patient, inpatient?, lines, end state, payments [amount, method, reference], login, days ago]
+    const bills = [
+      [
+        'Harish Bhat',
+        true,
+        [
+          line('bed', 'ICU bed (per day)', '4500', '3', 3),
+          line('procedure', 'Central line insertion', '3500', '1', 3),
+          line('pharmacy', 'IV antibiotics (3 days)', '840.50', '3', 2),
+          line('diagnostic', 'Arterial blood gas', '900', '2', 2),
+        ],
+        'draft',
+        [],
+        'reception',
+        3,
+      ],
+      [
+        'Gopal Krishnan',
+        true,
+        [
+          line('bed', 'General ward bed (per day)', '1500', '2', 2),
+          line('consultation', 'Physician round', '600', '2', 1),
+        ],
+        'draft',
+        [],
+        'reception',
+        2,
+      ],
+      [
+        'Sunita Patel',
+        true,
+        [line('bed', 'Private room (per day)', '3000', '1', 1)],
+        'draft',
+        [],
+        'clinic',
+        1,
+      ],
+      [
+        'Arun Mishra',
+        true,
+        [
+          line('bed', 'General ward bed (per day)', '1500', '4', 6),
+          line('consultation', 'Physician round', '600', '4', 5),
+          line('pharmacy', 'Discharge medicines', '420', '1', 2),
+          line('other', 'Medical records copy', '150', '1', 2),
+        ],
+        'finalized',
+        [
+          ['5000', 'cash', null],
+          ['4047.40', 'upi', 'UPI-48213907'],
+        ],
+        'reception',
+        6,
+      ],
+      [
+        'Meenal Desai',
+        true,
+        [
+          line('bed', 'Private room (per day)', '3000', '3', 4),
+          line('diagnostic', 'Complete blood count', '450', '1', 4),
+          line('other', 'Attendant meals', '250', '3', 2),
+        ],
+        'finalized',
+        [['6000', 'card', 'CARD-7731']],
+        'clinic',
+        4,
+      ],
+      [
+        'Asha Rao',
+        false,
+        [
+          line('consultation', 'OPD consultation', '500', '1', 1),
+          line('diagnostic', 'Thyroid profile', '800', '1', 1),
+        ],
+        'finalized',
+        [['1300', 'upi', 'UPI-30019245']],
+        'reception',
+        1,
+      ],
+      [
+        'Fatima Khan',
+        false,
+        [line('consultation', 'OPD consultation', '700', '1', 0)],
+        'finalized',
+        [],
+        'reception',
+        0,
+      ],
+      [
+        'Neha Gupta',
+        false,
+        [
+          line('consultation', 'OPD consultation', '500', '1', 2),
+          line('pharmacy', 'Antacid tablets', '95', '2', 2),
+        ],
+        'cancelled',
+        [],
+        'reception',
+        2,
+      ],
+      [
+        'Tanvi Chopra',
+        false,
+        [
+          line('consultation', 'OPD consultation', '700', '1', 1),
+          line('pharmacy', 'Vitamin D3 sachets', '60', '4', 1),
+          line('consultation', 'Follow-up discount', '-200', '1', 1),
+        ],
+        'finalized',
+        [['768.80', 'cash', null]],
+        'reception',
+        1,
+      ],
+    ];
+    const DAY = 86_400_000;
+    for (const [patient, inpatient, lines, state, payments, login, ago] of bills) {
+      const stay = inpatient ? stayOf(patient) : null;
+      const bill = await as(login, async () => {
+        const opened = await call(
+          'POST',
+          '/billing/bills',
+          stay
+            ? { patientId: P[patient], admissionId: stay.id }
+            : { patientId: P[patient], branchId },
+        );
+        for (const l of lines) await call('POST', `/billing/bills/${opened.id}/lines`, l);
+        if (state === 'finalized') await call('POST', `/billing/bills/${opened.id}/finalize`);
+        if (state === 'cancelled') {
+          await call('POST', `/billing/bills/${opened.id}/cancel`, {
+            reason: 'Opened twice; charges billed on the next visit',
+          });
+        }
+        return opened;
+      });
+      for (const [i, [amount, method, reference]] of payments.entries()) {
+        await as('reception', () =>
+          call(
+            'POST',
+            `/billing/bills/${bill.id}/payments`,
+            { amount, method, reference },
+            { 'Idempotency-Key': `seed-pay-${bill.id.slice(0, 8)}-${i}` },
+          ),
+        );
+      }
+      // Spread the bills over the past days (the API stamps "now"). Demo data only; lines and
+      // payments are append-only and keep today's time.
+      const openedAt = new Date(Date.now() - ago * DAY - 2 * 3_600_000);
+      await withSystem(db, (trx) =>
+        trx('patient_bills')
+          .where({ organization_id: org, id: bill.id })
+          .update({
+            created_at: openedAt,
+            ...(state === 'finalized'
+              ? { finalized_at: new Date(openedAt.getTime() + 3_600_000) }
+              : {}),
+          }),
+      );
     }
   });
 
