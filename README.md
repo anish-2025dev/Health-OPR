@@ -43,6 +43,8 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
 - **Privacy:** versioned privacy notices, separate consent for WhatsApp, SMS and marketing (each can be
   withdrawn), and data requests (access, correction, erasure, grievance).
 - **Doctors and appointments:** weekly hours, days off, slots, online booking window.
+- **Admissions & beds:** wards and beds, a colour-and-word bed board, admit, move to another bed and
+  discharge; a bed can never be given to two patients, and a patient is admitted only once at a time.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.

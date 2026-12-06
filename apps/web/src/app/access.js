@@ -20,7 +20,15 @@ export const productVisible = (a, code) => {
   return Boolean(productInfo(a, code)?.visible);
 };
 
-const OPS_PATHS = ['/clinic', '/reception', '/patients', '/doctors', '/privacy', '/messaging'];
+const OPS_PATHS = [
+  '/clinic',
+  '/reception',
+  '/patients',
+  '/doctors',
+  '/privacy',
+  '/messaging',
+  '/admissions',
+];
 const MGT_PATHS = [
   '/my-',
   '/attendance',

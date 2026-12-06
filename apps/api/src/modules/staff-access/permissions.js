@@ -38,6 +38,12 @@ export const PERMISSIONS = Object.freeze({
   APPOINTMENTS_READ: 'appointments.read',
   APPOINTMENTS_MANAGE: 'appointments.manage', // book, cancel, walk-ins, any queue in branch scope
   QUEUE_MANAGE: 'queue.manage', // check in, call, start, complete (doctors: their own queue only)
+  // HMS P2: wards, beds, admissions, transfers and discharge (roadmap §7).
+  IPD_READ: 'ipd.read',
+  IPD_MANAGE: 'ipd.manage', // admit, transfer, discharge, bed status, add wards and beds
+  // Admission notes and discharge summaries are clinical text: clinical staff only, never the
+  // front desk (roadmap §7 invariant "Reception never sees clinical notes").
+  IPD_NOTES: 'ipd.notes',
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -95,6 +101,9 @@ export const ROLES = Object.freeze({
       P.APPOINTMENTS_READ,
       P.APPOINTMENTS_MANAGE,
       P.QUEUE_MANAGE,
+      P.IPD_READ,
+      P.IPD_MANAGE,
+      P.IPD_NOTES,
     ],
   },
   hr_manager: {
@@ -164,6 +173,8 @@ export const ROLES = Object.freeze({
       P.APPOINTMENTS_READ,
       P.APPOINTMENTS_MANAGE,
       P.QUEUE_MANAGE,
+      P.IPD_READ,
+      P.IPD_MANAGE,
     ],
   },
   doctor: {
@@ -174,6 +185,9 @@ export const ROLES = Object.freeze({
       P.PATIENTS_READ,
       P.APPOINTMENTS_READ,
       P.QUEUE_MANAGE,
+      P.IPD_READ,
+      P.IPD_MANAGE,
+      P.IPD_NOTES,
     ],
   },
   nurse: {
@@ -184,6 +198,8 @@ export const ROLES = Object.freeze({
       P.PATIENTS_READ,
       P.APPOINTMENTS_READ,
       P.QUEUE_MANAGE,
+      P.IPD_READ,
+      P.IPD_NOTES,
     ],
   },
   // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no

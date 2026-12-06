@@ -21,7 +21,15 @@ const MGT = [
   'org-structure',
   'otp',
 ];
-const OPS = ['clinic', 'patients', 'patient-accounts', 'whatsapp', 'notifications'];
+const OPS = [
+  'clinic',
+  'patients',
+  'patient-accounts',
+  'whatsapp',
+  'notifications',
+  'encounters',
+  'ipd',
+];
 
 function importsOf(dir) {
   const out = [];
