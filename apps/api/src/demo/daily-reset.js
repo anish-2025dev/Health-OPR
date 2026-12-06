@@ -28,7 +28,7 @@ const LEGACY_SEED_COMPLETED = 'demo.seed_completed';
  * Version of the demo data. Raise it whenever the seed changes: at the next start (deploy) the
  * demo reloads itself instead of keeping yesterday's data until 03:00 IST.
  */
-export const DEMO_SEED_VERSION = '2026-12-06-p6';
+export const DEMO_SEED_VERSION = '2026-12-06-p7';
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const LOCK_KEY = 72_031_103; // any constant; only this job uses it
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../scripts');

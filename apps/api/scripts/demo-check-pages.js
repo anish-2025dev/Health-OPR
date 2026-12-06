@@ -344,6 +344,92 @@ try {
     );
   }
 
+  // ---------------------------------------------------------------- consultations (HMS P7)
+  const doctor2 = await staff('doctor2');
+  for (const [role, token] of [
+    ['doctor', doctor],
+    ['doctor2', doctor2],
+  ]) {
+    await page(role, token, 'Consultations worklist', '/clinical/worklist', 1, (x) =>
+      x?.doctor ? (x.queue?.length ?? 0) + (x.inpatients?.length ?? 0) : 0,
+    );
+    await page(role, token, 'My notes', '/clinical/notes?mine=true', 2);
+    await page(role, token, 'My drafts', '/clinical/notes?mine=true&status=draft', 1);
+  }
+  for (const [role, token] of [
+    ['doctor', doctor],
+    ['clinic', clinic],
+    ['nurse', nurse],
+    ['owner', billingOwner],
+  ]) {
+    await page(role, token, 'Signed notes', '/clinical/notes?status=signed', 4);
+  }
+  const signedNotes =
+    (await call(doctor, 'GET', '/clinical/notes?status=signed').catch(() => ({ data: [] }))).data ??
+    [];
+  for (const n of signedNotes) {
+    await page(
+      'nurse',
+      nurse,
+      `Note of ${n.patient.fullName}`,
+      `/clinical/notes/${n.id}`,
+      1,
+      (x) => (x?.status === 'signed' ? 1 : 0),
+    );
+  }
+  let withAddenda = 0;
+  for (const n of signedNotes) {
+    const full = await call(doctor, 'GET', `/clinical/notes/${n.id}`).catch(() => null);
+    if (full?.addenda?.length) withAddenda += 1;
+  }
+  results.push({
+    role: 'doctor',
+    label: 'Signed note with an addendum',
+    n: withAddenda,
+    min: 1,
+    ok: withAddenda >= 1,
+  });
+  await page('pharmacy', pharmacy, 'Prescriptions to dispense', '/clinical/prescriptions', 2);
+  await page(
+    'pharmacy',
+    pharmacy,
+    'Prescription lines dispensed',
+    '/clinical/prescriptions?status=all',
+    1,
+    (x) => (x?.data ?? []).flatMap((rx) => rx.items).filter((i) => !i.pending).length,
+  );
+  const harishId = signedNotes.find((n) => n.patient.fullName === 'Harish Bhat')?.patient.id;
+  if (harishId) {
+    await page(
+      'doctor',
+      doctor,
+      'Patient history (Harish)',
+      `/clinical/patients/${harishId}/timeline`,
+      4,
+      (x) => Object.values(x?.sections ?? {}).filter((v) => v.length > 0).length,
+    );
+    await page(
+      'reception',
+      reception,
+      'Patient history without notes',
+      `/clinical/patients/${harishId}/timeline`,
+      1,
+      (x) => (x?.sections && !x.sections.notes && !x.sections.prescriptions ? 1 : 0),
+    );
+  }
+  // Refusals: the front desk and the lab never read consultation notes.
+  for (const [role, token] of [
+    ['reception', reception],
+    ['lab', lab],
+  ]) {
+    try {
+      await call(token, 'GET', '/clinical/notes');
+      results.push({ role, label: 'Notes refused', n: 1, min: 0, ok: false, error: 'not refused' });
+    } catch {
+      results.push({ role, label: 'Notes refused', n: 0, min: 0, ok: true });
+    }
+  }
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);
