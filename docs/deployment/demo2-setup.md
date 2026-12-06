@@ -110,23 +110,36 @@ module with demo minimums). Run it locally on an empty database with
 code already exists, so running it twice never duplicates data. CI job `demo-seed` runs it for every
 day of the week with no Redis and no SMS/WhatsApp keys.
 
-To switch the reset off, set `DEMO_RESET_DAILY` to `false` on the API.
+While the reset is on, the shared logins are protected (`apps/api/src/demo/protection.js`): the
+demo hospital's staff logins and the `@sunrise.test` console logins cannot change their password and
+are never locked by wrong passwords, their roles and status cannot be changed, and the console cannot
+suspend, reactivate, re-plan, change the SMS fallback of, or create owner links for the demo
+hospital (`403 DEMO_PROTECTED`). Hospitals created by visitors are not affected.
+
+To switch the reset off, set `DEMO_RESET_DAILY` to `false` on the API (this also lifts the
+protection).
+
+CI job **Demo deploy rehearsal (as on Render)** runs render.yaml's build and start commands with its
+settings (and the old code `demo2`, which must load `sunrise`) against a fresh TLS database, then
+`apps/api/scripts/demo-rehearsal-check.js` and `demo:check-pages`. A blueprint test fails when a
+render.yaml value is missing from that job.
 
 ## Keeping the demo up to date with `main`
 
-The demo shows what is on `main` plus the demo-only changes. To bring new features in:
+The demo shows what is on `main` plus the demo-only changes. **Never merge `main` into `demo2`**
+(owner, 2026-12-06): it would delete `demo2`'s Render and demo files. A fix from `main` is
+cherry-picked onto a feature branch and comes in through a pull request into `demo2`:
 
 ```bash
-git checkout demo2
-git merge main          # never the other way round
-git push origin demo2
+git checkout -b feature/port-<topic> demo2
+git cherry-pick -x <commit on main>
+git push origin feature/port-<topic>   # then open a pull request into demo2
 ```
 
 **Never open a pull request from `demo2` into `main`.** `main` is the product (final deployment on
 Oracle Cloud) and must never contain the demo setup. On 2026-11-23 PR #32 merged `demo2` into `main`
-by mistake and was reverted by PR #33 (`f7c0370`). `demo2` recorded that revert with
-`git merge -s ours` (so the revert is "already merged" here and never deletes the demo files);
-a plain `git merge main` is safe again.
+by mistake and was reverted by PR #33 (`f7c0370`). What to port the other way is listed in
+`CHANGES-FOR-MAIN.md`.
 
 The demo-only changes are small and live in: `render.yaml`, `DEMO.md`, this guide,
 `apps/api/src/demo/`, the `DEMO_*` settings in `apps/api/src/config/env.js` and `core/demo.js`,

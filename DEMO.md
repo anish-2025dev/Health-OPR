@@ -233,6 +233,10 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
 - Real **SMS** delivery: codes are shown on screen instead.
 - Uploaded claim files sit on the server's temporary disk and disappear on restart.
 - Not built yet: recruitment, performance reviews.
+- Changing a shared login: the Sunrise Hospital logins and `platform@`/`platform2@` cannot change
+  their password, wrong passwords never lock them, their roles and status cannot be changed, and the
+  console cannot suspend, re-plan or reconfigure Sunrise Hospital (message: create your own hospital
+  in the platform console). A hospital you create in the console has none of these limits.
 
 ## Checks that keep the demo full
 
@@ -242,3 +246,5 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
   employee and fails if a page would be empty (177 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
+- CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands
+  and settings), then checks the three websites, the owner and console sign-ins and every page.
