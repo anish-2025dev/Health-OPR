@@ -278,6 +278,30 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
     expect(content.match(/npm run db:migrate/g)).toHaveLength(1);
   });
 
+  it('CI rehearses the demo deploy with every literal value from render.yaml', () => {
+    const blueprint = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
+    const ci = fs.readFileSync(path.resolve(here, '../../../.github/workflows/ci.yml'), 'utf8');
+    const job = ci.match(/^ {2}demo-rehearsal:\n[\s\S]*?(?=^ {2}[a-z][\w-]*:\n)/m)?.[0] ?? '';
+    expect(job).toContain('name: Demo deploy rehearsal (as on Render)');
+    const literals = [...blueprint.matchAll(/- key: (\w+)\n\s+value: (.*)/g)].map((m) => [
+      m[1],
+      m[2].trim(),
+    ]);
+    expect(literals.length).toBeGreaterThan(10);
+    // The hospital code is set to the legacy value on purpose (proves demo2 is read as sunrise).
+    const legacy = { DEMO_HOSPITAL_CODE: 'demo2', VITE_DEMO_HOSPITAL_CODE: 'demo2' };
+    for (const [key, value] of literals) {
+      const set = job.match(new RegExp(`^ {6}${key}: (.*)$`, 'm'))?.[1].trim();
+      expect(set, `${key} is set by the rehearsal job`).toBe(legacy[key] ?? value);
+    }
+    // Build and start come from render.yaml itself; the secrets are CI-only stand-ins.
+    expect(job).toMatch(/awk '\/buildCommand: >-\//);
+    expect(job).toMatch(/startCommand: \/\/p' render\.yaml/);
+    for (const key of ['DATABASE_URL', 'DATABASE_MIGRATION_URL']) expect(job).toContain(`${key}=`);
+    for (const key of ['DEMO_DATABASE_NAME', 'DEMO_PASSWORD', 'APP_SECRET_KEY', 'PORT'])
+      expect(job).toMatch(new RegExp(`^ {6}${key}: `, 'm'));
+  });
+
   it('render.decoupled.yaml defines standalone decoupled topology', () => {
     const decoupledPath = path.resolve(here, '../../../render.decoupled.yaml');
     expect(fs.existsSync(decoupledPath)).toBe(true);
