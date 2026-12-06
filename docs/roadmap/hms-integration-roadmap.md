@@ -42,6 +42,19 @@
 >   (catalogue) instead of `diagnostics.read/order/manage`; receptionists order (owner decision
 >   2026-12-06); lab technicians process and release but do not order. Ordering bills a
 >   `diagnostic` line to the open bill. See `docs/api.md` "Lab and radiology".
+> - **P6 nursing station (done 2026-12-06 on `demo2` with fictional data, migration 38; port to
+>   main only after a legal/DPDP review):** module `nursing` (`/nursing/*`, web `/nursing`).
+>   `nursing_observations` belongs to an admission (composite FK with patient and branch; no
+>   `encounter_id` column: the encounter comes from the admission) and adds respiratory rate, pain
+>   score, blood sugar and intake/output to §5; readings only while `admitted`, append-only with
+>   corrections (`corrects_id` + reason) instead of editable rows. Instead of fixed CHECK ranges as
+>   "physiological ranges", the CHECKs are typing-error bounds only, and when a reading is low or high
+>   is per-organization data (`vital_alert_ranges`, owner decision: no thresholds in code, no
+>   early-warning score). §6 changes: `GET /nursing/patients`, `GET|POST
+/nursing/admissions/:id/observations`, `POST /nursing/observations/:id/correct`, `GET|PUT
+/nursing/ranges` instead of `GET|POST /nursing/observations`. §7 changes: `nursing.read/record/manage`
+>   instead of `nursing.read/manage`; doctors read only; nurses read and record; managers set ranges.
+>   Outpatient (OPD) vitals are not built. See `docs/api.md` "Nursing station".
 
 # Health-OPR (`demo2`) — Detailed Architecture & Feature Integration Roadmap
 

@@ -18,6 +18,7 @@ import { ipdRouter } from './ipd/index.js';
 import { billingRouter } from './billing/index.js';
 import { pharmacyRouter } from './pharmacy/index.js';
 import { labRouter } from './lab/index.js';
+import { nursingRouter } from './nursing/index.js';
 
 /**
  * Suntek-OPR (Hospital Management & Operations) Domain Router.
@@ -35,6 +36,7 @@ import { labRouter } from './lab/index.js';
  * - Patient billing and payments, with GST rules as effective-dated data
  * - Pharmacy batch inventory and dispensing (FEFO; each dispense is billed)
  * - Lab and radiology orders (each billed), sample collection, results and release
+ * - Nursing station: vital signs and observations of admitted patients, alert ranges as data
  */
 export function createOpsRouter({
   db,
@@ -62,6 +64,7 @@ export function createOpsRouter({
   router.use('/billing', authenticate, billingRouter({ db }));
   router.use('/pharmacy', authenticate, pharmacyRouter({ db }));
   router.use('/lab', authenticate, labRouter({ db }));
+  router.use('/nursing', authenticate, nursingRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 

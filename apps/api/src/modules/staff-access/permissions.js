@@ -65,6 +65,11 @@ export const PERMISSIONS = Object.freeze({
   LAB_PROCESS: 'lab.process', // collect the sample, start, enter results
   LAB_RELEASE: 'lab.release', // release a result (final)
   LAB_MANAGE: 'lab.manage', // add and change tests in the catalogue
+  // HMS P6: nursing station. Readings and nursing notes are clinical: never the front desk.
+  // Alert ranges are the organization's own data, set by its clinical team (nursing.manage).
+  NURSING_READ: 'nursing.read', // ward patients, readings, flags, notes, alert ranges
+  NURSING_RECORD: 'nursing.record', // record readings and notes, correct a reading (append-only)
+  NURSING_MANAGE: 'nursing.manage', // set the vital-sign alert ranges
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -137,6 +142,9 @@ export const ROLES = Object.freeze({
       P.LAB_PROCESS,
       P.LAB_RELEASE,
       P.LAB_MANAGE,
+      P.NURSING_READ,
+      P.NURSING_RECORD,
+      P.NURSING_MANAGE,
     ],
   },
   hr_manager: {
@@ -232,6 +240,7 @@ export const ROLES = Object.freeze({
       P.LAB_READ,
       P.LAB_RESULTS,
       P.LAB_ORDER,
+      P.NURSING_READ,
     ],
   },
   nurse: {
@@ -247,6 +256,8 @@ export const ROLES = Object.freeze({
       P.PHARMACY_READ,
       P.LAB_READ,
       P.LAB_RESULTS,
+      P.NURSING_READ,
+      P.NURSING_RECORD,
     ],
   },
   // Pharmacist (HMS P4, migration 36): stock and dispensing. PATIENTS_READ is the minimum needed to

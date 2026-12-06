@@ -46,6 +46,8 @@ import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
 import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
 import { LabPage } from '@/features/lab/LabPage';
 import { LabOrderPage } from '@/features/lab/LabOrderPage';
+import { NursingPage } from '@/features/nursing/NursingPage';
+import { NursingChartPage } from '@/features/nursing/NursingChartPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -420,6 +422,22 @@ export function App() {
           element={
             <RequirePermission permission="lab.read">
               <LabOrderPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="nursing"
+          element={
+            <RequirePermission permission="nursing.read">
+              <NursingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="nursing/admissions/:id"
+          element={
+            <RequirePermission permission="nursing.read">
+              <NursingChartPage />
             </RequirePermission>
           }
         />

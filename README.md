@@ -58,6 +58,10 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   technicians collect samples, enter results (abnormal values flagged in words and colour) or a typed
   radiology report, and release them. Released results never change; the front desk sees the
   status only.
+- **Nursing station:** nurses record vital signs, intake/output and notes for admitted patients;
+  readings outside the hospital's own alert ranges (set by its clinical team) are flagged in words and
+  colour, with a per-stay chart and trend. Readings are never edited: a correction is a new entry with
+  a reason.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.
