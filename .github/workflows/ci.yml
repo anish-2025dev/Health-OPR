@@ -241,7 +241,6 @@ jobs:
           cp .env.example .env
           docker compose up -d --wait postgres
           app_url=$(grep '^DATABASE_URL=' .env | cut -d= -f2-)
-          rm .env # Render has no .env file: every value comes from the environment above
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=pg.rehearsal.internal \
             -addext subjectAltName=DNS:pg.rehearsal.internal \
             -keyout "$RUNNER_TEMP/pg.key" -out "$RUNNER_TEMP/pg.crt"
@@ -261,6 +260,9 @@ jobs:
           echo "::add-mask::$url"
           echo "DATABASE_URL=$url" >> "$GITHUB_ENV"
           echo "DATABASE_MIGRATION_URL=$url" >> "$GITHUB_ENV"
+          # Render has no .env file: every value comes from the environment. Removed only now,
+          # because docker compose reads POSTGRES_PASSWORD from it in the commands above.
+          rm .env
 
       - name: Build as on Render (render.yaml buildCommand)
         run: |

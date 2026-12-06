@@ -15,4 +15,6 @@ regexes = [
   '''HealthOS-Demo-2026''',
   # Environment variable NAMES in render.yaml ("- key: SOME_NAME"); values are never stored there.
   '''key:\s*[A-Z][A-Z0-9_]+''',
+  # Browser storage name in the owner's prototype (docs/reference/healthos-integrated-v2.1.html).
+  '''healthos_integrated_v21''',
 ]
