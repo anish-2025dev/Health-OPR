@@ -88,15 +88,27 @@ export async function submitClaim(trx, orgId, employeeId, data) {
   if (!emp) throw notFound('Active employee not found');
   await assertRequestAllowed(trx, orgId, data.claimType);
 
-  if (data.idempotencyKey) {
+  // A retry with the same key returns the original claim, but only to the employee who sent it.
+  const replay = async () => {
     const existing = await trx('employee_claims')
       .where({ organization_id: orgId, idempotency_key: data.idempotencyKey })
-      .first('id');
-    if (existing) {
-      return getClaimById(trx, orgId, existing.id);
+      .first('id', 'employee_id');
+    if (!existing) return null;
+    if (existing.employee_id !== employeeId) {
+      throw conflict(
+        'IDEMPOTENCY_KEY_REUSED',
+        'This request key was already used for another request',
+      );
     }
+    return getClaimById(trx, orgId, existing.id);
+  };
+  if (data.idempotencyKey) {
+    const earlier = await replay();
+    if (earlier) return earlier;
   }
 
+  // ON CONFLICT DO NOTHING waits for a parallel insert with the same key; if that one commits,
+  // no row comes back and the committed claim is returned instead of a unique-violation 500 (QA Q5).
   const [row] = await trx('employee_claims')
     .insert({
       organization_id: orgId,
@@ -113,7 +125,14 @@ export async function submitClaim(trx, orgId, employeeId, data) {
       idempotency_key: data.idempotencyKey || null,
       status: 'pending',
     })
+    .onConflict(['organization_id', 'idempotency_key'])
+    .ignore()
     .returning('*');
+  if (!row) {
+    const committed = await replay();
+    if (committed) return committed;
+    throw conflict('CONFLICT', 'Please try again');
+  }
 
   await recordAudit(trx, {
     organizationId: orgId,
