@@ -56,6 +56,7 @@ const HANDLER_CHECKED = {
   'GET /api/v1/auth/me': { check: 'own account', open: ANY },
   'POST /api/v1/auth/change-password': { check: 'own account + current password', open: [] },
   'GET /api/v1/organizations/current': { check: 'own organization only', open: ANY },
+  'GET /api/v1/me/profile': { check: 'own linked employee record only', open: [], employee: true },
   'POST /api/v1/agreements/:id/accept': { check: 'organization_owner role', open: [] },
   'GET /api/v1/hr/claims/loan-settings': { check: 'owner or claims.read', open: ['hr_manager'] },
   'PUT /api/v1/hr/claims/loan-settings': { check: 'organization_owner role', open: [] },

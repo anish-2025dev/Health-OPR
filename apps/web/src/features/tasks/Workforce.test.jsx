@@ -121,7 +121,7 @@ describe('employee self-service pages', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My tasks');
     expect(nav).toHaveTextContent('Loans & advances');
-    expect(nav).toHaveTextContent('Shift & profile changes');
+    expect(nav).toHaveTextContent('My profile & shifts');
     expect(nav).not.toHaveTextContent('Owner dashboard');
     expect(nav).not.toHaveTextContent('Change requests');
   });

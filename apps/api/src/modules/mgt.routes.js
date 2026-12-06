@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { withProductGate } from './subscriptions/gate.js';
 import { orgStructureRouters } from './org-structure/index.js';
-import { employeesRouter } from './hr-employees/index.js';
+import { employeesRouter, selfProfileRouter } from './hr-employees/index.js';
 import { hrDeviceRouter, selfDeviceRouter } from './device/index.js';
 import { claimsRouter, selfClaimsRouter } from './hr-claims/index.js';
 import {
@@ -61,6 +61,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/me/tasks', authenticate, selfTasksRouter({ db }));
   router.use('/me/claims', authenticate, selfClaimsRouter({ db, storage }));
   router.use('/me/device', authenticate, selfDeviceRouter({ db }));
+  router.use('/me/profile', authenticate, selfProfileRouter({ db }));
   router.use('/me/profile-requests', authenticate, selfProfileRequestsRouter({ db }));
   router.use('/me/shift-requests', authenticate, selfShiftRequestsRouter({ db }));
   router.use('/me', authenticate, selfAttendanceRouter({ db, otp }));
