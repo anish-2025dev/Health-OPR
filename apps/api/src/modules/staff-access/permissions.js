@@ -51,6 +51,11 @@ export const PERMISSIONS = Object.freeze({
   // GST rates are data (owner decision 2026-12-06): only an owner or admin drafts, approves or
   // ends a tax rule.
   TAX_RULES_MANAGE: 'tax_rules.manage',
+  // HMS P4: pharmacy stock and dispensing. Dispensing adds a pharmacy charge to the patient's open
+  // bill (owner decision 2026-12-06) without needing billing permissions.
+  PHARMACY_READ: 'pharmacy.read', // items, batches, stock ledger, alerts, dispenses
+  PHARMACY_MANAGE: 'pharmacy.manage', // add/edit items, receive stock, adjust, mark expired
+  PHARMACY_DISPENSE: 'pharmacy.dispense', // dispense to a patient (FEFO, billed)
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -114,6 +119,9 @@ export const ROLES = Object.freeze({
       P.BILLING_READ,
       P.BILLING_MANAGE,
       P.BILLING_PAY,
+      P.PHARMACY_READ,
+      P.PHARMACY_MANAGE,
+      P.PHARMACY_DISPENSE,
     ],
   },
   hr_manager: {
@@ -202,6 +210,7 @@ export const ROLES = Object.freeze({
       P.IPD_MANAGE,
       P.IPD_NOTES,
       P.BILLING_READ,
+      P.PHARMACY_READ,
     ],
   },
   nurse: {
@@ -214,7 +223,28 @@ export const ROLES = Object.freeze({
       P.QUEUE_MANAGE,
       P.IPD_READ,
       P.IPD_NOTES,
+      P.PHARMACY_READ,
     ],
+  },
+  // Pharmacist (HMS P4, migration 36): stock and dispensing. PATIENTS_READ is the minimum needed to
+  // find the patient being dispensed to (search and the administrative record; no clinical notes,
+  // no appointments, no bills, no HR data).
+  pharmacist: {
+    label: 'Pharmacist',
+    permissions: [
+      P.BRANCHES_READ,
+      P.HOLIDAYS_READ,
+      P.PATIENTS_READ,
+      P.PHARMACY_READ,
+      P.PHARMACY_MANAGE,
+      P.PHARMACY_DISPENSE,
+    ],
+  },
+  // Lab technician (migration 36): the role exists now with patient look-up only; lab orders and
+  // results arrive with HMS P5.
+  lab_technician: {
+    label: 'Lab technician',
+    permissions: [P.BRANCHES_READ, P.HOLIDAYS_READ, P.PATIENTS_READ],
   },
   // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no
   // unapproved requests, HR files, payroll or patient data, and cannot change HR decisions.

@@ -49,6 +49,10 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   other charges; GST from effective-dated tax rules entered and approved by the owner (no rate is
   built in); finalize, cancel, cash/card/UPI payments that can never exceed the bill, and a printable
   bill.
+- **Pharmacy:** medicines with batches and expiry dates, receive stock, stock-count adjustments and
+  expired write-offs in an append-only ledger; dispensing to a patient takes the batch that expires
+  first (never an expired one), can never oversell, and adds the charge with GST to the patient's
+  bill. Low-stock and expiry alerts.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.

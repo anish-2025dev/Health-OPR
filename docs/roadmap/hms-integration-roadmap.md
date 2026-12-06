@@ -19,6 +19,17 @@
 >   §5/§6 below: a bill is a `draft` that collects lines (each with a tax-rate snapshot), is then
 >   `finalized` (immutable) and paid (`partially_paid`/`paid`) or `cancelled` (instead of `void`);
 >   see `docs/api.md` "Patient billing and payments".
+> - **P4 pharmacy (done 2026-12-06, migration 36, not 36 "billing_and_pharmacy" of §5):**
+>   `inventory_items` (per branch, `reorder_level`, `sale_price`), `inventory_batches` (`batch_no`,
+>   `expiry_date`, `qty_on_hand` ≥ 0), a `pharmacy_dispenses` header (Idempotency-Key, bill and bill
+>   line) and append-only `inventory_movements` (`receive`/`dispense`/`adjust`/`expire`/`return`,
+>   signed `qty_change`, `qty_after`). Instead of the generic `POST /pharmacy/batches/:id/move` of §6
+>   there are `receive`, `adjust` (reason), `expire` and `POST /pharmacy/dispenses` (FEFO across
+>   batches, never expired, billed to the patient's open bill in the same transaction: owner
+>   decision 2026-12-06). §7 changes: nurses read only (no `pharmacy.manage`); new
+>   `pharmacy.dispense`; new roles `pharmacist` (all pharmacy permissions + `patients.read`) and
+>   `lab_technician` (patient look-up only until P5). See `docs/api.md` "Pharmacy inventory and
+>   dispensing".
 
 # Health-OPR (`demo2`) — Detailed Architecture & Feature Integration Roadmap
 
