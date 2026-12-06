@@ -19,7 +19,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:mgt": "vitest run src/features/employees/csv.test.js src/features/employees/Employees.test.jsx src/features/leave/Leave.test.jsx src/features/attendance/Attendance.test.jsx src/features/tasks/Workforce.test.jsx src/lib/money.test.js",
-    "test:ops": "vitest run src/app/Surfaces.test.jsx src/features/ipd/Admissions.test.jsx src/features/billing/Billing.test.jsx",
+    "test:ops": "vitest run src/app/Surfaces.test.jsx src/features/ipd/Admissions.test.jsx src/features/billing/Billing.test.jsx src/features/pharmacy/Pharmacy.test.jsx",
     "test:platform": "vitest run src/app/App.test.jsx src/platform/ProductsCard.test.jsx src/features/agreements/Agreements.test.jsx src/app/Products.test.jsx",
     "test:coverage": "vitest run --coverage"
   },

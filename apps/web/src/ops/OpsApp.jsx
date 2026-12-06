@@ -16,6 +16,8 @@ import { DoctorsPage } from '@/features/clinic/DoctorsPage';
 import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
 import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
+import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
+import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -38,6 +40,19 @@ function RequirePermission({ permission, allow, children }) {
         access.
       </p>
     </div>
+  );
+}
+
+/** Clinic overview; a pharmacist (no clinic queue) lands on the pharmacy instead. */
+function OpsHome() {
+  const auth = useAuth();
+  if (!auth.can('appointments.read') && !auth.can('queue.manage') && auth.can('pharmacy.read')) {
+    return <Navigate to="/pharmacy" replace />;
+  }
+  return (
+    <RequirePermission allow={(a) => a.can('appointments.read') || a.can('queue.manage')}>
+      <ClinicDashboardPage />
+    </RequirePermission>
   );
 }
 
@@ -80,14 +95,7 @@ export function OpsAppContent() {
         }
       />
       <Route element={<RequireAuth />}>
-        <Route
-          index
-          element={
-            <RequirePermission allow={(a) => a.can('appointments.read') || a.can('queue.manage')}>
-              <ClinicDashboardPage />
-            </RequirePermission>
-          }
-        />
+        <Route index element={<OpsHome />} />
         <Route
           path="clinic"
           element={
@@ -165,6 +173,22 @@ export function OpsAppContent() {
           element={
             <RequirePermission permission="billing.read">
               <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/items/:id"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyItemPage />
             </RequirePermission>
           }
         />

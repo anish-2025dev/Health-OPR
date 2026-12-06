@@ -29,6 +29,7 @@ const OPS_PATHS = [
   '/messaging',
   '/admissions',
   '/billing',
+  '/pharmacy',
 ];
 const MGT_PATHS = [
   '/my-',

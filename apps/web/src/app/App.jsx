@@ -42,6 +42,8 @@ import { DoctorsPage } from '@/features/clinic/DoctorsPage';
 import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
 import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
+import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
+import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -384,6 +386,22 @@ export function App() {
           element={
             <RequirePermission permission="billing.read">
               <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/items/:id"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyItemPage />
             </RequirePermission>
           }
         />

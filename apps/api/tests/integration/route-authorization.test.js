@@ -374,6 +374,45 @@ describe('route authorization (S-6)', () => {
     ]);
   });
 
+  it('HMS P4: pharmacy routes need pharmacy.*; pharmacists dispense, doctors and nurses read', () => {
+    const pharmacy = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/pharmacy/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(pharmacy.length).toBeGreaterThanOrEqual(10);
+    for (const [route, g] of pharmacy) {
+      const expected = route.startsWith('GET ')
+        ? ['pharmacy.read']
+        : route === 'POST /api/v1/pharmacy/dispenses'
+          ? ['pharmacy.dispense']
+          : ['pharmacy.manage'];
+      expect(g, route).toEqual(expected);
+    }
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner', 'pharmacist'];
+    expect(holders('pharmacy.dispense')).toEqual(managers);
+    expect(holders('pharmacy.manage')).toEqual(managers);
+    expect(holders('pharmacy.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+    // A pharmacist looks patients up to dispense, and holds nothing of billing, clinic or HR.
+    expect([...ROLES.pharmacist.permissions].sort()).toEqual(
+      [
+        'branches.read',
+        'holidays.read',
+        'patients.read',
+        'pharmacy.dispense',
+        'pharmacy.manage',
+        'pharmacy.read',
+      ].sort(),
+    );
+    // Lab technicians exist from migration 36; their lab permissions arrive with HMS P5.
+    expect([...ROLES.lab_technician.permissions].sort()).toEqual(
+      ['branches.read', 'holidays.read', 'patients.read'].sort(),
+    );
+  });
+
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));
     const stale = [...Object.keys(HANDLER_CHECKED), ...Object.keys(PUBLIC)].filter(
