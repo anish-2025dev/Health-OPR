@@ -191,15 +191,28 @@ function ShiftRequestForm({ currentShiftId, onDone }) {
   );
 }
 
-function ProfileRequestForm({ onDone }) {
+/** The fields of `GET /me/profile` an employee can ask HR to change (the form is pre-filled). */
+const EDITABLE = ['fullName', 'email', 'emergencyContactName', 'emergencyContactPhone'];
+
+/** Only what differs from the current profile (plus free text) is sent. */
+function changedFields(values, initial) {
+  const changes = {};
+  for (const key of EDITABLE) {
+    const v = (values[key] ?? '').trim();
+    if (v && v !== (initial[key] ?? '')) changes[key] = v;
+  }
+  const other = (values.other ?? '').trim();
+  if (other) changes.other = other;
+  return changes;
+}
+
+function ProfileRequestForm({ initial, onDone }) {
   const queryClient = useQueryClient();
-  const [values, setValues] = useState({});
-  const [reason, setReason] = useState('');
-  const changes = Object.fromEntries(
-    Object.entries(values)
-      .map(([k, v]) => [k, v.trim()])
-      .filter(([, v]) => v),
+  const [values, setValues] = useState(() =>
+    Object.fromEntries(EDITABLE.map((k) => [k, initial[k] ?? ''])),
   );
+  const [reason, setReason] = useState('');
+  const changes = changedFields(values, initial);
   const submit = useMutation({
     mutationFn: () =>
       apiFetch('/me/profile-requests', {
@@ -207,6 +220,7 @@ function ProfileRequestForm({ onDone }) {
         body: { changes, reason: reason.trim() },
       }),
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['me', 'profile'] });
       queryClient.invalidateQueries({ queryKey: ['me', 'profile-requests'] });
       onDone();
     },
@@ -220,7 +234,8 @@ function ProfileRequestForm({ onDone }) {
       }}
     >
       <p className="text-sm text-ink-600 sm:col-span-2">
-        Fill in only what should change. HR checks every request before anything is updated.
+        Correct only what is wrong; unchanged details are not sent. HR checks every request before
+        anything is updated.
       </p>
       {Object.entries(PROFILE_FIELDS).map(([key, f]) => (
         <div key={key} className={key === 'other' ? 'sm:col-span-2' : ''}>
@@ -258,6 +273,21 @@ function ProfileRequestForm({ onDone }) {
   );
 }
 
+const words = (v) => (v ? v.charAt(0).toUpperCase() + v.slice(1).replace(/_/g, ' ') : '—');
+
+function Details({ rows }) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      {rows.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-ink-500">{label}</dt>
+          <dd className="break-words text-ink-900">{value || '—'}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function ChangesList({ changes }) {
   return (
     <ul className="text-xs text-ink-600">
@@ -270,7 +300,7 @@ function ChangesList({ changes }) {
   );
 }
 
-/** Employee self-service: shift (SRS §8), profile changes (§7.2) and registered device (§3.2). */
+/** Employee self-service: own profile (roadmap 8b), shift (SRS §8), profile changes (§7.2), device (§3.2). */
 export function MyRequestsPage() {
   const [form, setForm] = useState(null);
   const current = useQuery({
@@ -286,12 +316,101 @@ export function MyRequestsPage() {
     queryFn: () => apiFetch('/me/profile-requests'),
   });
   const device = useQuery({ queryKey: ['me', 'device'], queryFn: () => apiFetch('/me/device') });
+  const profile = useQuery({ queryKey: ['me', 'profile'], queryFn: () => apiFetch('/me/profile') });
+  const p = profile.data;
   const shift = current.data?.currentShift;
 
   return (
     <>
-      <PageHeader title="My shift & profile" description="Your shift, change requests and device" />
+      <PageHeader
+        title="My profile & shifts"
+        description="Your details, shift, change requests and device"
+      />
       <div className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-2">
+          <Card
+            title="Personal & contact"
+            actions={
+              p &&
+              form !== 'profile' && (
+                <Button size="sm" onClick={() => setForm('profile')}>
+                  Request change
+                </Button>
+              )
+            }
+          >
+            {profile.isPending && <Spinner />}
+            <ErrorMessage error={profile.error} />
+            {p && form === 'profile' && (
+              <div className="mb-4 rounded-lg bg-ink-50 p-3">
+                <ProfileRequestForm initial={p} onDone={() => setForm(null)} />
+              </div>
+            )}
+            {p && form !== 'profile' && (
+              <Details
+                rows={[
+                  ['Full name', p.fullName],
+                  ['Mobile (sign-in)', p.mobile],
+                  ['Email', p.email],
+                  ['Emergency contact', p.emergencyContactName],
+                  ['Emergency phone', p.emergencyContactPhone],
+                ]}
+              />
+            )}
+            <h3 className="mb-1 mt-4 text-sm font-semibold text-ink-700">Your change requests</h3>
+            <ErrorMessage error={profileRequests.error} />
+            {profileRequests.data?.data.length === 0 && (
+              <p className="text-sm text-ink-500">No profile requests yet.</p>
+            )}
+            <ul className="divide-y divide-ink-100 text-sm">
+              {profileRequests.data?.data.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
+                  <span>
+                    <ChangesList changes={r.changes} />
+                    <span className="block text-xs text-ink-500">{r.reason}</span>
+                    <DecisionLine r={r} />
+                  </span>
+                  <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
+                </li>
+              ))}
+            </ul>
+          </Card>
+          <Card title="Work & employment">
+            {profile.isPending && <Spinner />}
+            {p && (
+              <>
+                <Details
+                  rows={[
+                    ['Employee ID', p.employeeNumber],
+                    ['Branch', p.branch?.name],
+                    ['Department', p.department?.name],
+                    ['Designation', p.designation?.name],
+                    ['Reporting manager', p.reportingManager?.name],
+                    [
+                      'Shift',
+                      p.shift
+                        ? `${p.shift.name} · ${hhmm(p.shift.startTime)}–${hhmm(p.shift.endTime)}`
+                        : 'No shift assigned',
+                    ],
+                    [
+                      'Weekly off',
+                      p.weeklyOffDays?.length
+                        ? p.weeklyOffDays.map((d) => DAYS[d]).join(', ')
+                        : 'none',
+                    ],
+                    ['Employment type', words(p.employmentType)],
+                    ['Status', words(p.employmentStatus)],
+                    ['Joining date', fmtDate(p.joiningDate)],
+                    ...(p.exitDate ? [['Exit date', fmtDate(p.exitDate)]] : []),
+                  ]}
+                />
+                <p className="mt-3 text-xs text-ink-500">
+                  HR manages work and employment details. Ask HR if something here is wrong.
+                </p>
+              </>
+            )}
+          </Card>
+        </div>
         <div className="grid gap-6 lg:grid-cols-2">
           <Card title="My shift">
             {current.isPending && <Spinner />}
@@ -367,39 +486,6 @@ export function MyRequestsPage() {
                 <span>
                   <span className="font-medium">{SHIFT_REQUEST_TYPES[r.requestType]}</span> ·{' '}
                   {shiftRequestSummary(r)}
-                  <span className="block text-xs text-ink-500">{r.reason}</span>
-                  <DecisionLine r={r} />
-                </span>
-                <Badge tone={REQUEST_TONE[r.status]}>{r.status}</Badge>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card
-          title="Profile change requests"
-          actions={
-            form !== 'profile' && (
-              <Button size="sm" onClick={() => setForm('profile')}>
-                Request a change
-              </Button>
-            )
-          }
-        >
-          {form === 'profile' && (
-            <div className="mb-4 rounded-lg bg-ink-50 p-3">
-              <ProfileRequestForm onDone={() => setForm(null)} />
-            </div>
-          )}
-          <ErrorMessage error={profileRequests.error} />
-          {profileRequests.data?.data.length === 0 && (
-            <p className="text-sm text-ink-500">No profile requests yet.</p>
-          )}
-          <ul className="divide-y divide-ink-100 text-sm">
-            {profileRequests.data?.data.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-start justify-between gap-2 py-2">
-                <span>
-                  <ChangesList changes={r.changes} />
                   <span className="block text-xs text-ink-500">{r.reason}</span>
                   <DecisionLine r={r} />
                 </span>

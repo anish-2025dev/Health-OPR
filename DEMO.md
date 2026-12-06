@@ -191,6 +191,8 @@ sees everyone.
 permanent (rejected), swap (pending). Profile changes pending/approved/rejected. Tasks in every state:
 pending, in progress, on hold, **waiting for review**, completed, returned for rework, cancelled,
 overdue, with comments. HR (`hr@`) reviews; managers decide shift requests for their team.
+Every employee login opens **My profile & shifts** (`/my-requests`): their own details, with
+**Request change** pre-filled (only changed fields go to HR); work details are read-only.
 
 ### 6. Payroll
 

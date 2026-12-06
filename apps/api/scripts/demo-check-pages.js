@@ -103,6 +103,8 @@ const from = new Date(Date.parse(`${today}T00:00:00Z`) - 14 * 86_400_000)
   .slice(0, 10);
 
 const results = [];
+/** `GET /me/profile` returns one record: the login's own employee (needs a name and a branch). */
+const ownProfile = (body) => (body?.id && body.fullName && body.branch?.name ? 1 : 0);
 async function page(role, token, label, path, min = 1, measure = count) {
   try {
     const n = measure(await call(token, 'GET', path));
@@ -258,6 +260,7 @@ try {
     await page(name, t, 'My messages', '/me/messages');
     await page(name, t, 'My shift requests', '/me/shift-requests');
     await page(name, t, 'My profile requests', '/me/profile-requests');
+    await page(name, t, 'My profile', '/me/profile', 1, ownProfile);
   }
   // Employees with a staff login (managers, doctors, nurses) have their own leave and advances too.
   for (const [name, key] of [
@@ -271,6 +274,7 @@ try {
     const t = await staff(key);
     await page(name, t, 'My leave', '/me/leave/requests', 3);
     await page(name, t, 'My claims and advances', '/me/claims', 2);
+    await page(name, t, 'My profile', '/me/profile', 1, ownProfile);
   }
 } finally {
   server.close();

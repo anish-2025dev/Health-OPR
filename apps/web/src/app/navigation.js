@@ -92,7 +92,7 @@ export const NAV_GROUPS = [
       },
       {
         to: '/my-requests',
-        label: 'Shift & profile changes',
+        label: 'My profile & shifts',
         product: 'SUNTEK_MGT',
         show: isEmployee,
       },

@@ -19,7 +19,7 @@ const MGT_NAV = [
   { to: '/my-leave', label: 'My leave', show: (a) => Boolean(a.me.employee) },
   { to: '/my-payslips', label: 'My payslips', show: (a) => Boolean(a.me.employee) },
   { to: '/my-claims', label: 'My financial requests', show: (a) => Boolean(a.me.employee) },
-  { to: '/my-requests', label: 'My shift & profile', show: (a) => Boolean(a.me.employee) },
+  { to: '/my-requests', label: 'My profile & shifts', show: (a) => Boolean(a.me.employee) },
   {
     to: '/my-messages',
     label: 'My messages',

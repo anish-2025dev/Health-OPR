@@ -391,3 +391,5 @@ export function employeesRouter({ db }) {
 
   return router;
 }
+
+export { selfProfileRouter } from './self-profile.routes.js';
