@@ -33,6 +33,7 @@ const OPS_PATHS = [
   '/lab',
   '/nursing',
   '/consultations',
+  '/intelligence',
 ];
 const MGT_PATHS = [
   '/my-',

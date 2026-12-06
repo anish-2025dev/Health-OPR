@@ -70,6 +70,22 @@
 >   their own notes; owners, admins and clinic managers read only (not `R / M`); nurses read;
 >   pharmacists see prescriptions only; reception and lab none. No diagnosis or dose rules in code.
 >   See `docs/api.md` "Clinical consultations".
+>
+> - **P8 hospital intelligence (done 2026-12-06, no migration):** module `intelligence` mounted as
+>   `GET /analytics/intelligence` in the Suntek-OPR router only (§3.2 done without a separate
+>   `analytics/ops.routes.js`: the module has its own router; an HR-only organization gets 404).
+>   §6 "Ops Analytics" changes: permission **`intelligence.read`** (owner, admin, clinic manager)
+>   instead of `appointments.read`/`owner.dashboard`, and each section also needs its module's read
+>   permission (`ipd.read`, `lab.read`, `billing.read`, `pharmacy.read`, `nursing.read`,
+>   `clinical.read`); figures as in `docs/api.md` "Hospital intelligence" (beds and occupancy,
+>   admissions and length of stay, lab orders by status with median turnaround, billed/collected/
+>   outstanding paise, low stock and expiry, out-of-range readings as counts, signed notes). §8.1
+>   cards on `OwnerDashboardPage` (only when `SUNTEK_OPS` is visible) and "Clinic today", plus a
+>   page `/intelligence` with a branch filter; no chart library (inline bars).
+>
+> **Build status (2026-12-06):** P0–P8 are built on `demo2`. P0–P7 are pull requests #68–#75; the
+> P8 pull request (`feature/hms-p8-intelligence`) is to be opened. Porting to `main`: see
+> `CHANGES-FOR-MAIN.md` §8.
 
 # Health-OPR (`demo2`) — Detailed Architecture & Feature Integration Roadmap
 

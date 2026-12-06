@@ -23,6 +23,8 @@ import {
   trackingUrl,
   waitText,
 } from './format';
+import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { productVisible } from '@/app/access';
 
 const REFRESH_MS = 5000;
 const newKey = () =>
@@ -571,6 +573,7 @@ export function QueueDisplayPage() {
 
 // ------------------------------------------------------------------ clinic dashboard (Phase 7)
 export function ClinicDashboardPage() {
+  const auth = useAuth();
   const summary = useQuery({
     queryKey: ['queue-summary'],
     queryFn: () => apiFetch('/queue/summary'),
@@ -616,6 +619,12 @@ export function ClinicDashboardPage() {
           </div>
         ))}
       </div>
+      {/* Hospital figures (HMS P8): hospital product in use and the dashboard permission held. */}
+      {productVisible(auth, 'SUNTEK_OPS') && auth.can('intelligence.read') && (
+        <div className="mb-6">
+          <IntelligenceSummaryCard />
+        </div>
+      )}
       <Card title="Doctors">
         {summary.isPending && <Spinner />}
         <ErrorMessage error={summary.error} />

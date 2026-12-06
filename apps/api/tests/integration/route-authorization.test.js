@@ -506,6 +506,19 @@ describe('route authorization (S-6)', () => {
     );
   });
 
+  it('HMS P8: the intelligence dashboard needs intelligence.read (owners, admins, clinic managers)', () => {
+    const intel = routes
+      .filter((r) => productAlias(r.path) === '/api/v1/analytics/intelligence')
+      .map((r) => r.guards.filter((g) => typeof g === 'string' && g.includes('.')));
+    expect(intel.length).toBeGreaterThanOrEqual(1);
+    for (const g of intel) expect(g).toEqual(['intelligence.read']);
+    const holders = Object.entries(ROLES)
+      .filter(([, r]) => r.permissions.includes('intelligence.read'))
+      .map(([k]) => k)
+      .sort();
+    expect(holders).toEqual(['clinic_manager', 'organization_admin', 'organization_owner']);
+  });
+
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));
     const stale = [...Object.keys(HANDLER_CHECKED), ...Object.keys(PUBLIC)].filter(
