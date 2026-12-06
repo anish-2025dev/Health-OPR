@@ -237,6 +237,54 @@ try {
     await page('pharmacy', pharmacy, `${m.name} ledger`, `/pharmacy/items/${m.id}/movements`, 1);
   }
 
+  // ---------------------------------------------------------------- lab and radiology (HMS P5)
+  const lab = await staff('lab');
+  const lab2 = await staff('lab2');
+  for (const [role, token] of [
+    ['lab', lab],
+    ['lab2', lab2],
+    ['clinic', clinic],
+    ['doctor', doctor],
+    ['nurse', nurse],
+  ]) {
+    await page(role, token, 'Lab tests', '/lab/tests', 20);
+    await page(role, token, 'Lab worklist', '/lab/orders', 8);
+    await page(role, token, 'Released lab results', '/lab/orders?status=released', 5);
+    await page(role, token, 'All lab orders', '/lab/orders?status=all', 15);
+  }
+  // The front desk follows the status of every order but never sees result values.
+  await page(
+    'reception',
+    reception,
+    'Lab orders (status only)',
+    '/lab/orders?status=all',
+    15,
+    (x) =>
+      (x?.data ?? []).filter((o) => o.result === undefined && o.abnormalCount === undefined).length,
+  );
+  await page('lab', lab, 'Patient search', '/patients?q=Rao', 2);
+  const released = (
+    await call(lab, 'GET', '/lab/orders?status=released&kind=lab').catch(() => ({ data: [] }))
+  ).data;
+  for (const o of released.slice(0, 3)) {
+    await page(
+      'lab',
+      lab,
+      `${o.test.name} result (${o.patient.fullName})`,
+      `/lab/orders/${o.id}`,
+      1,
+      (x) => x?.result?.values?.length ?? 0,
+    );
+  }
+  await page(
+    'lab',
+    lab,
+    'Abnormal results flagged',
+    '/lab/orders?status=all',
+    4,
+    (x) => (x?.data ?? []).filter((o) => o.abnormalCount > 0).length,
+  );
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);

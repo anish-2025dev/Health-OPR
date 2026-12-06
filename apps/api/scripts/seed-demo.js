@@ -191,6 +191,9 @@ try {
     // Pharmacists keep the medicine stock and dispense to patients (HMS P4).
     ['pharmacy', 'Deepa Varghese', 'pharmacist'],
     ['pharmacy2', 'Rahim Siddiqui', 'pharmacist'],
+    // Lab technicians collect samples, enter and release results (HMS P5).
+    ['lab', 'Joseph Mathew', 'lab_technician'],
+    ['lab2', 'Lakshmi Das', 'lab_technician'],
   ]) {
     const [u] = await withTenant(db, org, (trx) =>
       trx('users')
@@ -816,6 +819,7 @@ STAFF (email + password)       ${web}/login
   Team leaders         teamlead@${domain} (Suresh: Rekha)  teamlead2@${domain} (Farhan: Anita)
   Finance              finance@${domain}  finance2@${domain}
   Pharmacists          pharmacy@${domain} (Deepa)  pharmacy2@${domain} (Rahim)
+  Lab technicians      lab@${domain} (Joseph)  lab2@${domain} (Lakshmi)
   Department managers  manager@${domain} (Meena: Imran, Leela, Kiran, Farhan)
                        manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja, Suresh)
 

@@ -61,6 +61,12 @@ export const DEMO_MINIMUMS = {
   inventory_batches: 26,
   inventory_movements: 40,
   pharmacy_dispenses: 10,
+  // HMS P5: 15 lab and 5 radiology tests; 17 orders in every status, some results abnormal.
+  diagnostic_tests: 20,
+  diagnostic_test_parameters: 40,
+  diagnostic_orders: 15,
+  diagnostic_results: 9,
+  diagnostic_result_values: 20,
 };
 
 const PLATFORM_WIDE = [
@@ -1783,6 +1789,299 @@ export async function seedMore(ctx) {
           { 'Idempotency-Key': `seed-disp-${i}-${medicine.replace(/\W/g, '')}` },
         ),
       );
+    }
+  });
+
+  // ---------------------------------------------------------------- lab and radiology (HMS P5)
+  await section('lab tests, orders and results', async () => {
+    const branchId = doctors.A.branch.id;
+    // Reference ranges are sample values for training, plausible but not from a laboratory.
+    const SAMPLE = 'Sample reference ranges for training; verify with the laboratory before use';
+    const n = (name, unit, refLow, refHigh) => ({
+      name,
+      unit,
+      refLow,
+      refHigh,
+      refText:
+        refLow && refHigh ? `${refLow}–${refHigh}` : refHigh ? `≤ ${refHigh}` : `≥ ${refLow}`,
+    });
+    const txt = (name, refText) => ({ name, valueType: 'text', refText });
+    // [code, name, sample, price, parameters]
+    const labTests = [
+      [
+        'CBC',
+        'Complete blood count',
+        'Blood (EDTA)',
+        '350',
+        [
+          n('Haemoglobin', 'g/dL', '13.0', '17.0'),
+          n('Total WBC count', '10^3/µL', '4.0', '11.0'),
+          n('Platelet count', '10^3/µL', '150', '410'),
+          n('RBC count', '10^6/µL', '4.5', '5.5'),
+          n('Haematocrit', '%', '40', '50'),
+        ],
+      ],
+      [
+        'FBS',
+        'Fasting blood sugar',
+        'Blood (fluoride)',
+        '120',
+        [n('Glucose, fasting', 'mg/dL', '70', '99')],
+      ],
+      [
+        'PPBS',
+        'Post-prandial blood sugar',
+        'Blood (fluoride)',
+        '120',
+        [n('Glucose, 2 hours', 'mg/dL', '70', '139')],
+      ],
+      [
+        'HBA1C',
+        'HbA1c (glycated haemoglobin)',
+        'Blood (EDTA)',
+        '450',
+        [n('HbA1c', '%', '4.0', '5.6')],
+      ],
+      [
+        'LIPID',
+        'Lipid profile',
+        'Serum (fasting)',
+        '600',
+        [
+          n('Total cholesterol', 'mg/dL', null, '200'),
+          n('Triglycerides', 'mg/dL', null, '150'),
+          n('HDL cholesterol', 'mg/dL', '40', null),
+          n('LDL cholesterol', 'mg/dL', null, '100'),
+        ],
+      ],
+      [
+        'LFT',
+        'Liver function tests',
+        'Serum',
+        '650',
+        [
+          n('Total bilirubin', 'mg/dL', '0.2', '1.2'),
+          n('ALT (SGPT)', 'U/L', '7', '56'),
+          n('AST (SGOT)', 'U/L', '10', '40'),
+          n('Alkaline phosphatase', 'U/L', '44', '147'),
+          n('Albumin', 'g/dL', '3.5', '5.0'),
+        ],
+      ],
+      [
+        'KFT',
+        'Kidney function tests',
+        'Serum',
+        '600',
+        [
+          n('Urea', 'mg/dL', '15', '40'),
+          n('Creatinine', 'mg/dL', '0.6', '1.2'),
+          n('Uric acid', 'mg/dL', '3.5', '7.2'),
+          n('Sodium', 'mmol/L', '135', '145'),
+          n('Potassium', 'mmol/L', '3.5', '5.1'),
+        ],
+      ],
+      [
+        'URINE-RE',
+        'Urine routine examination',
+        'Urine',
+        '200',
+        [
+          txt('Colour', 'Pale yellow'),
+          txt('Appearance', 'Clear'),
+          n('pH', null, '4.5', '8.0'),
+          n('Specific gravity', null, '1.005', '1.030'),
+          txt('Protein', 'Nil'),
+          txt('Sugar', 'Nil'),
+          n('Pus cells', '/hpf', '0', '5'),
+        ],
+      ],
+      [
+        'TFT',
+        'Thyroid profile (T3, T4, TSH)',
+        'Serum',
+        '700',
+        [
+          n('T3', 'ng/dL', '80', '200'),
+          n('T4', 'µg/dL', '5.1', '14.1'),
+          n('TSH', 'µIU/mL', '0.4', '4.0'),
+        ],
+      ],
+      [
+        'ESR',
+        'Erythrocyte sedimentation rate',
+        'Blood (citrate)',
+        '150',
+        [n('ESR', 'mm/h', '0', '20')],
+      ],
+      ['CRP', 'C-reactive protein', 'Serum', '400', [n('CRP', 'mg/L', '0', '5')]],
+      ['DENGUE-NS1', 'Dengue NS1 antigen', 'Serum', '600', [txt('NS1 antigen', 'Negative')]],
+      [
+        'WIDAL',
+        'Widal test',
+        'Serum',
+        '250',
+        [txt('S. Typhi O', 'Below 1:80'), txt('S. Typhi H', 'Below 1:160')],
+      ],
+      ['VITD', 'Vitamin D (25-OH)', 'Serum', '1200', [n('25-OH vitamin D', 'ng/mL', '30', '100')]],
+      [
+        'MALARIA',
+        'Malaria antigen (rapid)',
+        'Blood (EDTA)',
+        '350',
+        [txt('P. falciparum', 'Negative'), txt('P. vivax', 'Negative')],
+      ],
+    ];
+    const radiologyTests = [
+      ['XR-CHEST', 'X-ray chest PA view', 'xray', '450'],
+      ['XR-KNEE', 'X-ray knee AP and lateral', 'xray', '500'],
+      ['USG-ABD', 'Ultrasound abdomen and pelvis', 'ultrasound', '1200'],
+      ['CT-HEAD', 'CT head (plain)', 'ct', '2800'],
+      ['MRI-LS', 'MRI lumbar spine', 'mri', '6500'],
+    ];
+    const tests = {};
+    await as('clinic', async () => {
+      for (const [code, name, sampleType, price, parameters] of labTests) {
+        tests[code] = await call('POST', '/lab/tests', {
+          code,
+          name,
+          kind: 'lab',
+          sampleType,
+          price,
+          description: SAMPLE,
+          parameters,
+        });
+      }
+      for (const [code, name, modality, price] of radiologyTests) {
+        tests[code] = await call('POST', '/lab/tests', {
+          code,
+          name,
+          kind: 'radiology',
+          modality,
+          price,
+        });
+      }
+    });
+
+    const admissions = await as('clinic', () => call('GET', '/ipd/admissions?status=all&limit=50'));
+    const inHospital = (name) =>
+      admissions.data.find((a) => a.patient.fullName === name && a.status === 'admitted')?.id;
+    // [orderer, patient, codes, priority, final status, lab values or [findings, impression]]
+    // A value written { value, abnormal: true } is a text result marked abnormal.
+    const orders = [
+      [
+        'doctor',
+        'Harish Bhat',
+        ['CBC'],
+        'urgent',
+        'released',
+        ['10.8', '14.2', '180', '4.1', '33'],
+      ],
+      ['doctor', 'Harish Bhat', ['KFT'], 'urgent', 'resulted', ['48', '1.6', '6.1', '138', '4.2']],
+      ['doctor2', 'Gopal Krishnan', ['LIPID'], 'routine', 'released', ['238', '190', '36', '152']],
+      ['doctor2', 'Gopal Krishnan', ['HBA1C'], 'routine', 'released', ['7.4']],
+      [
+        'reception',
+        'Asha Rao',
+        ['CBC'],
+        'routine',
+        'released',
+        ['13.8', '7.2', '260', '4.8', '42'],
+      ],
+      ['doctor', 'Fatima Khan', ['TFT'], 'routine', 'in_progress'],
+      ['doctor', 'Rohit Sharma', ['FBS'], 'routine', 'sample_collected'],
+      ['reception', 'Tanvi Chopra', ['URINE-RE'], 'routine', 'ordered'],
+      ['doctor', 'Manoj Patel', ['LFT'], 'urgent', 'resulted', ['2.4', '88', '72', '120', '3.9']],
+      [
+        'doctor2',
+        'Neha Gupta',
+        ['DENGUE-NS1'],
+        'urgent',
+        'released',
+        [{ value: 'Positive', abnormal: true }],
+      ],
+      ['reception', 'Sunita Patel', ['VITD'], 'routine', 'ordered'],
+      [
+        'doctor',
+        'Kabir Rao',
+        ['XR-CHEST'],
+        'routine',
+        'released',
+        [
+          'Lung fields are clear. No consolidation or effusion. Cardiac silhouette and domes of diaphragm are normal. Bony thorax intact.',
+          'No active cardiopulmonary disease.',
+        ],
+      ],
+      [
+        'doctor2',
+        'Zoya Ansari',
+        ['USG-ABD'],
+        'routine',
+        'resulted',
+        [
+          'Liver normal in size with mildly increased echogenicity. Gall bladder, pancreas, spleen and both kidneys normal. No free fluid.',
+          'Grade I fatty liver.',
+        ],
+      ],
+      ['doctor', 'Arun Mishra', ['CT-HEAD'], 'urgent', 'in_progress'],
+      ['reception', 'Tanvi Chopra', ['ESR'], 'routine', 'cancelled'],
+      ['reception', 'Priya Sharma', ['CBC', 'CRP'], 'routine', 'ordered'],
+    ];
+    const STEPS = {
+      lab: ['collect', 'start', 'result', 'release'],
+      radiology: ['start', 'result', 'release'],
+    };
+    const REACHED = {
+      collect: 'sample_collected',
+      start: 'in_progress',
+      result: 'resulted',
+      release: 'released',
+    };
+    for (const [i, [login, patient, codes, priority, status, data]] of orders.entries()) {
+      const admissionId = inHospital(patient);
+      const placed = await as(login, () =>
+        call(
+          'POST',
+          '/lab/orders',
+          {
+            patientId: P[patient],
+            ...(admissionId ? { admissionId } : { branchId }),
+            testIds: codes.map((c) => tests[c].id),
+            priority,
+          },
+          { 'Idempotency-Key': `seed-lab-${i}-${codes.join('-')}` },
+        ),
+      );
+      const tech = i % 2 ? 'lab2' : 'lab';
+      for (const o of placed.data) {
+        if (status === 'cancelled') {
+          await as(login, () =>
+            call('POST', `/lab/orders/${o.id}/cancel`, {
+              reason: 'Patient will come back fasting tomorrow',
+            }),
+          );
+          continue;
+        }
+        for (const step of STEPS[o.kind]) {
+          if (status === 'ordered') break;
+          if (step === 'result') {
+            const test = tests[o.test.code];
+            const body =
+              o.kind === 'radiology'
+                ? { findings: data[0], impression: data[1] }
+                : {
+                    values: test.parameters.map((prm, k) =>
+                      typeof data[k] === 'object'
+                        ? { parameterId: prm.id, ...data[k] }
+                        : { parameterId: prm.id, value: data[k] },
+                    ),
+                  };
+            await as(tech, () => call('PUT', `/lab/orders/${o.id}/result`, body));
+          } else {
+            await as(tech, () => call('POST', `/lab/orders/${o.id}/${step}`));
+          }
+          if (REACHED[step] === status) break;
+        }
+      }
     }
   });
 
