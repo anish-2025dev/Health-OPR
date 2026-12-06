@@ -299,7 +299,7 @@ See [`docs/requirements/employee-messages.md`](requirements/employee-messages.md
 ## Analytics
 
 Each product serves only its own figures: Suntek-HRS mounts `/analytics/workforce` and
-`/analytics/owner`; Suntek-OPR mounts `/analytics/clinic`. With `PRODUCT_MODE=all` (the pilot) all three
+`/analytics/owner`; Suntek-OPR mounts `/analytics/clinic` and `/analytics/intelligence` (HMS P8). With `PRODUCT_MODE=all` (the pilot) all three
 answer as before; an Ops-only API returns `404` for workforce and owner figures.
 
 | Endpoint                                 | Permission                           | Returns                                                                                                                           |
@@ -307,6 +307,35 @@ answer as before; an Ops-only API returns `404` for workforce and owner figures.
 | `GET /analytics/workforce?month=YYYY-MM` | `employees.read` + `attendance.read` | Headcount, joiners/exits, attendance totals, late arrivals, overtime, by department, leave by type                                |
 | `GET /analytics/clinic?from=&to=`        | `appointments.read`                  | Bookings, seen, no-show rate, average wait/consultation, per day, per doctor, by booking channel, arrivals by hour, new patients  |
 | `GET /analytics/owner?month=YYYY-MM`     | `organization.manage` (owner/admin)  | Employees, attendance (month), tasks, leave, financial requests, payroll of **approved** runs starting that month (paise strings) |
+
+### Hospital intelligence (HMS P8)
+
+`GET /analytics/intelligence?branchId=&from=YYYY-MM-DD&to=YYYY-MM-DD` (Suntek-OPR only, so an
+HR-only organization or deployment gets `404`; read-only, so it still answers while the hospital
+product is suspended or expired). Permission **`intelligence.read`** (organization owner, admin,
+clinic manager). Read-only aggregates of the P2–P7 data in the caller's branch scope; no new tables.
+
+- **Sections by permission:** each section is computed and returned only when the caller also holds
+  that module's read permission: `ipd` (`ipd.read`), `diagnostics` (`lab.read`), `billing`
+  (`billing.read`), `pharmacy` (`pharmacy.read`), `nursing` (`nursing.read`), `clinical`
+  (`clinical.read`). `sections` lists those returned.
+- **Scope:** `branchId` (optional) narrows to one branch; a branch of another organization or outside
+  the caller's branches is `404`. Without it: every branch in the caller's scope.
+- **Period:** `from`/`to` optional; default the last 30 days ending today (organization time zone).
+  At most 366 days, `from` ≤ `to` (`400` otherwise). Unknown query keys are refused (`400`).
+- **Today / this month** are branch-local dates (each record against its own branch's time zone).
+  Open figures (beds, inpatients, pending orders, outstanding, stock, drafts) are as of now.
+
+| Section       | Fields                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `ipd`         | `beds` {`total`, `occupied`, `available`, `maintenance`, `occupancyPercent`} (beds of active wards; occupancy = occupied ÷ beds not in maintenance, one decimal, `null` without beds in service), `inpatients`, `admissionsToday`, `dischargesToday`, `admissionsInPeriod` (a transfer is not a new admission), `dischargesInPeriod`, `averageLengthOfStayDays` (stays discharged in the period, admission to discharge) |
+| `diagnostics` | `pending` (ordered, sample collected, in progress, resulted), `pendingUrgent`, `orderedToday`, `byStatus` (orders placed in the period, every status), `releasedInPeriod`, `medianTurnaroundHours` (ordered → released, releases in the period; `null` when none)                                                                                                                                                        |
+| `billing`     | `today`, `monthToDate`, `period`: {`billedPaise` (finalized, part-paid and paid bills by finalization date; drafts and cancelled never), `collectedPaise` (payments by receipt date)}; `outstandingPaise` and `outstandingBills` (finalized and part-paid, now); `openDraftBills`; `byCategory` [{`category`, `lines`, `billedPaise`}] for the period. Money is integer paise as strings.                                |
+| `pharmacy`    | `lowStockItems` (active items whose unexpired stock is below the reorder level, as in the pharmacy alerts), `outOfStockItems`, `expiryWindowDays` (60, the pharmacy alerts' window), `batchesExpiringSoon`, `expiredBatchesOnShelf`, `expiredUnitsOnShelf`, `dispensesToday`, `dispensesInPeriod`                                                                                                                        |
+| `nursing`     | `windowHours` (24), `readings` (current readings, corrections replace the corrected one), `readingsOutOfRange` (at least one vital outside the organization's `vital_alert_ranges`), `patientsOutOfRange`. **Counts only**: no values, names or ranges.                                                                                                                                                                  |
+| `clinical`    | `signedToday`, `signedInPeriod`, `draftsPending` (counts only; no note text)                                                                                                                                                                                                                                                                                                                                             |
+
+Also returned: `generatedAt`, `period` {`from`, `to`, `days`}, `branch` (`{id, name}` or `null`).
 
 ## Tasks, financial requests, shift and profile changes, devices
 

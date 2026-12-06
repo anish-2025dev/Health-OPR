@@ -33,6 +33,7 @@ import {
 } from '@/features/clinic/QueuePages';
 import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
+import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { Spinner } from '@/components/ui';
 import { OpsLayout } from './OpsLayout';
 
@@ -205,6 +206,14 @@ export function OpsAppContent() {
           element={
             <RequirePermission permission="billing.read">
               <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="intelligence"
+          element={
+            <RequirePermission permission="intelligence.read">
+              <IntelligencePage />
             </RequirePermission>
           }
         />

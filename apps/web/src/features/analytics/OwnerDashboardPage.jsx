@@ -7,6 +7,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { currentMonth, monthLabel } from '@/features/attendance/format';
 import { productVisible } from '@/app/access';
+import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
 
 function Tiles({ items }) {
   return (
@@ -191,6 +192,12 @@ export function OwnerDashboardPage() {
       {usesClinic && (
         <div className="mb-6">
           <ClinicSection month={month} />
+        </div>
+      )}
+      {/* Hospital figures (HMS P8) only for hospitals that use the hospital product. */}
+      {usesClinic && auth.can('intelligence.read') && (
+        <div className="mb-6">
+          <IntelligenceSummaryCard />
         </div>
       )}
       {usesHr && data.isPending && <Spinner />}

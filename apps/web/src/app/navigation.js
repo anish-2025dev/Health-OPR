@@ -24,6 +24,12 @@ export const NAV_GROUPS = [
         show: has('owner.dashboard'),
       },
       {
+        to: '/intelligence',
+        label: 'Hospital intelligence',
+        product: 'SUNTEK_OPS',
+        show: has('intelligence.read'),
+      },
+      {
         to: '/approvals',
         label: 'Waiting for me',
         product: null,

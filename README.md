@@ -75,6 +75,11 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   WhatsApp, see which family members are registered, and choose who a booking is for. Confirmations
   go by WhatsApp or SMS, following each patient's consent.
 - **Clinic dashboard and analytics:** visits, no-shows, waiting times, busiest hours, per doctor.
+- **Hospital intelligence:** for owners, admins and clinic managers, one page (and a card on the
+  owner dashboard and "Clinic today") with bed occupancy, admissions and length of stay, pending lab
+  orders and turnaround, money billed, collected and still outstanding, low stock and expiry, and
+  counts of out-of-range vital readings, per branch and period. Each part appears only to people
+  allowed to see that module.
 
 **For HR and staff**
 

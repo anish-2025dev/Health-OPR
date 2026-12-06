@@ -78,6 +78,9 @@ export const PERMISSIONS = Object.freeze({
   CLINICAL_WRITE: 'clinical.write', // start a consultation, edit own drafts, add addenda to own notes
   CLINICAL_SIGN: 'clinical.sign', // sign own notes (then immutable)
   PRESCRIPTIONS_READ: 'prescriptions.read', // signed prescriptions (pharmacy), no note text
+  // HMS P8: the hospital intelligence dashboard (aggregates only, read-only). Each section of it
+  // also needs that module's read permission (ipd.read, lab.read, billing.read, ...).
+  INTELLIGENCE_READ: 'intelligence.read',
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -168,6 +171,7 @@ export const ROLES = Object.freeze({
       P.NURSING_MANAGE,
       P.CLINICAL_READ,
       P.PRESCRIPTIONS_READ,
+      P.INTELLIGENCE_READ,
     ],
   },
   hr_manager: {

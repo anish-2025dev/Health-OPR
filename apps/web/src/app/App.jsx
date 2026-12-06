@@ -61,6 +61,7 @@ import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
@@ -417,6 +418,14 @@ export function App() {
           element={
             <RequirePermission permission="billing.read">
               <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="intelligence"
+          element={
+            <RequirePermission permission="intelligence.read">
+              <IntelligencePage />
             </RequirePermission>
           }
         />
