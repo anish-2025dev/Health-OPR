@@ -28,6 +28,7 @@ const OPS_NAV = [
   { to: '/admissions', label: 'Admissions & beds', permission: 'ipd.read' },
   { to: '/billing', label: 'Billing & payments', permission: 'billing.read' },
   { to: '/pharmacy', label: 'Pharmacy', permission: 'pharmacy.read' },
+  { to: '/lab', label: 'Lab & radiology', permission: 'lab.read' },
   { to: '/doctors', label: 'Doctors', permission: 'appointments.read' },
   { to: '/privacy', label: 'Patient privacy', permission: 'patients.manage' },
   { to: '/messaging', label: 'WhatsApp & SMS', permission: 'organization.manage' },

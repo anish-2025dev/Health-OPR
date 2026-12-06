@@ -18,6 +18,8 @@ import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/B
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
 import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
 import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
+import { LabPage } from '@/features/lab/LabPage';
+import { LabOrderPage } from '@/features/lab/LabOrderPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -43,12 +45,12 @@ function RequirePermission({ permission, allow, children }) {
   );
 }
 
-/** Clinic overview; a pharmacist (no clinic queue) lands on the pharmacy instead. */
+/** Clinic overview; a pharmacist or lab technician (no clinic queue) lands on their own page. */
 function OpsHome() {
   const auth = useAuth();
-  if (!auth.can('appointments.read') && !auth.can('queue.manage') && auth.can('pharmacy.read')) {
-    return <Navigate to="/pharmacy" replace />;
-  }
+  const clinic = auth.can('appointments.read') || auth.can('queue.manage');
+  if (!clinic && auth.can('pharmacy.read')) return <Navigate to="/pharmacy" replace />;
+  if (!clinic && auth.can('lab.read')) return <Navigate to="/lab" replace />;
   return (
     <RequirePermission allow={(a) => a.can('appointments.read') || a.can('queue.manage')}>
       <ClinicDashboardPage />
@@ -189,6 +191,22 @@ export function OpsAppContent() {
           element={
             <RequirePermission permission="pharmacy.read">
               <PharmacyItemPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab/orders/:id"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabOrderPage />
             </RequirePermission>
           }
         />

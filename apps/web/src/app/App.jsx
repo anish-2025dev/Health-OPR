@@ -44,6 +44,8 @@ import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/B
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
 import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
 import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
+import { LabPage } from '@/features/lab/LabPage';
+import { LabOrderPage } from '@/features/lab/LabOrderPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -402,6 +404,22 @@ export function App() {
           element={
             <RequirePermission permission="pharmacy.read">
               <PharmacyItemPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab/orders/:id"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabOrderPage />
             </RequirePermission>
           }
         />

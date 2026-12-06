@@ -56,6 +56,15 @@ export const PERMISSIONS = Object.freeze({
   PHARMACY_READ: 'pharmacy.read', // items, batches, stock ledger, alerts, dispenses
   PHARMACY_MANAGE: 'pharmacy.manage', // add/edit items, receive stock, adjust, mark expired
   PHARMACY_DISPENSE: 'pharmacy.dispense', // dispense to a patient (FEFO, billed)
+  // HMS P5: lab and radiology. Ordering adds a diagnostic charge to the patient's open bill (owner
+  // decision 2026-12-06). Result values, findings and abnormal flags are clinical (lab.results):
+  // the front desk orders and follows the status only.
+  LAB_READ: 'lab.read', // test catalogue, orders and their status
+  LAB_RESULTS: 'lab.results', // result values, abnormal flags, radiology findings
+  LAB_ORDER: 'lab.order', // order tests for a patient (billed), cancel before sample collection
+  LAB_PROCESS: 'lab.process', // collect the sample, start, enter results
+  LAB_RELEASE: 'lab.release', // release a result (final)
+  LAB_MANAGE: 'lab.manage', // add and change tests in the catalogue
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -122,6 +131,12 @@ export const ROLES = Object.freeze({
       P.PHARMACY_READ,
       P.PHARMACY_MANAGE,
       P.PHARMACY_DISPENSE,
+      P.LAB_READ,
+      P.LAB_RESULTS,
+      P.LAB_ORDER,
+      P.LAB_PROCESS,
+      P.LAB_RELEASE,
+      P.LAB_MANAGE,
     ],
   },
   hr_manager: {
@@ -196,6 +211,9 @@ export const ROLES = Object.freeze({
       P.BILLING_READ,
       P.BILLING_MANAGE,
       P.BILLING_PAY,
+      // Walk-in tests (owner decision 2026-12-06); status only, never result values.
+      P.LAB_READ,
+      P.LAB_ORDER,
     ],
   },
   doctor: {
@@ -211,6 +229,9 @@ export const ROLES = Object.freeze({
       P.IPD_NOTES,
       P.BILLING_READ,
       P.PHARMACY_READ,
+      P.LAB_READ,
+      P.LAB_RESULTS,
+      P.LAB_ORDER,
     ],
   },
   nurse: {
@@ -224,6 +245,8 @@ export const ROLES = Object.freeze({
       P.IPD_READ,
       P.IPD_NOTES,
       P.PHARMACY_READ,
+      P.LAB_READ,
+      P.LAB_RESULTS,
     ],
   },
   // Pharmacist (HMS P4, migration 36): stock and dispensing. PATIENTS_READ is the minimum needed to
@@ -240,11 +263,20 @@ export const ROLES = Object.freeze({
       P.PHARMACY_DISPENSE,
     ],
   },
-  // Lab technician (migration 36): the role exists now with patient look-up only; lab orders and
-  // results arrive with HMS P5.
+  // Lab technician (migration 36, permissions HMS P5): collects samples, enters and releases
+  // results. Does not order tests (doctors and the front desk do) or change the catalogue.
+  // PATIENTS_READ to identify the patient; no bills, appointments or HR data.
   lab_technician: {
     label: 'Lab technician',
-    permissions: [P.BRANCHES_READ, P.HOLIDAYS_READ, P.PATIENTS_READ],
+    permissions: [
+      P.BRANCHES_READ,
+      P.HOLIDAYS_READ,
+      P.PATIENTS_READ,
+      P.LAB_READ,
+      P.LAB_RESULTS,
+      P.LAB_PROCESS,
+      P.LAB_RELEASE,
+    ],
   },
   // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no
   // unapproved requests, HR files, payroll or patient data, and cannot change HR decisions.

@@ -30,6 +30,18 @@
 >   `pharmacy.dispense`; new roles `pharmacist` (all pharmacy permissions + `patients.read`) and
 >   `lab_technician` (patient look-up only until P5). See `docs/api.md` "Pharmacy inventory and
 >   dispensing".
+> - **P5 lab and radiology (done 2026-12-06, migration 37, not 35 "clinical_and_diagnostics" of
+>   §5):** module `lab` (`/lab/*`, web `/lab`) instead of `diagnostics`; the product module row
+>   `diagnostics` is set active. A `diagnostic_tests` catalogue with result parameters and
+>   reference ranges replaces the free-text `modality`/`test_name`; `diagnostic_orders` (one test
+>   each) run `ordered → sample_collected → in_progress → resulted → released` (radiology skips the
+>   sample) or `cancelled` before collection, instead of `ordered → sample_collected → completed`;
+>   results live in `diagnostic_results`/`diagnostic_result_values` (flag computed from the range)
+>   instead of `result_summary`. Released results are immutable. §7 changes: permissions
+>   `lab.read/order/process/release` plus `lab.results` (values; never reception) and `lab.manage`
+>   (catalogue) instead of `diagnostics.read/order/manage`; receptionists order (owner decision
+>   2026-12-06); lab technicians process and release but do not order. Ordering bills a
+>   `diagnostic` line to the open bill. See `docs/api.md` "Lab and radiology".
 
 # Health-OPR (`demo2`) — Detailed Architecture & Feature Integration Roadmap
 

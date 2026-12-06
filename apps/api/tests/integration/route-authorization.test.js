@@ -407,9 +407,48 @@ describe('route authorization (S-6)', () => {
         'pharmacy.read',
       ].sort(),
     );
-    // Lab technicians exist from migration 36; their lab permissions arrive with HMS P5.
+  });
+
+  it('HMS P5: lab routes need lab.*; front desk orders, lab technicians process and release', () => {
+    const lab = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/lab/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(lab.length).toBeGreaterThanOrEqual(12);
+    const expectedFor = (route) => {
+      if (route.startsWith('GET ')) return ['lab.read'];
+      if (route.includes('/lab/tests')) return ['lab.manage'];
+      if (route === 'POST /api/v1/lab/orders' || route.endsWith('/cancel')) return ['lab.order'];
+      if (route.endsWith('/release')) return ['lab.release'];
+      return ['lab.process'];
+    };
+    for (const [route, g] of lab) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    expect(holders('lab.manage')).toEqual(managers);
+    expect(holders('lab.order')).toEqual([...managers, 'doctor', 'receptionist'].sort());
+    expect(holders('lab.process')).toEqual([...managers, 'lab_technician'].sort());
+    expect(holders('lab.release')).toEqual([...managers, 'lab_technician'].sort());
+    // Result values are clinical: never the front desk.
+    expect(holders('lab.results')).toEqual(
+      [...managers, 'doctor', 'lab_technician', 'nurse'].sort(),
+    );
+    expect(holders('lab.read')).toEqual(
+      [...managers, 'doctor', 'lab_technician', 'nurse', 'receptionist'].sort(),
+    );
     expect([...ROLES.lab_technician.permissions].sort()).toEqual(
-      ['branches.read', 'holidays.read', 'patients.read'].sort(),
+      [
+        'branches.read',
+        'holidays.read',
+        'lab.process',
+        'lab.read',
+        'lab.release',
+        'lab.results',
+        'patients.read',
+      ].sort(),
     );
   });
 

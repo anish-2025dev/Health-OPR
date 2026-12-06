@@ -75,6 +75,7 @@ employee, attendance or leave pages.
 | Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                              |
 | Finance                   | `finance@sunrise.test`, `finance2@sunrise.test`                                       | **Payouts**: pay approved advances and loans                                       |
 | Pharmacist                | `pharmacy@` Deepa, `pharmacy2@` Rahim                                                 | **Pharmacy**: stock, receive batches, dispense to patients (billed), alerts        |
+| Lab technician            | `lab@` Joseph, `lab2@` Lakshmi                                                        | **Lab & radiology**: collect samples, enter and release results (no ordering)      |
 | Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                 |
 | Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                     |
 
@@ -85,7 +86,7 @@ Verma. Staff: Meena Kulkarni, Vikram Reddy, Nisha Thomas, Pooja Shetty, Ravi Kum
 Divya Nair, Imran Sheikh, Leela Joshi, Kiran Patil, Farhan Qureshi, Anita Fernandes, Suresh Naidu,
 Rekha Hegde. Logins without an employee record carry their role as the name (Hospital Owner,
 Hospital Admin, Clinic Manager, Receptionist, HR Manager, Payroll Manager, Finance Officer, Platform
-Admin, each with a "Two"). Pharmacists: Deepa Varghese, Rahim Siddiqui. Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
+Admin, each with a "Two"). Pharmacists: Deepa Varghese, Rahim Siddiqui. Lab technicians: Joseph Mathew, Lakshmi Das. Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
 Gopal Krishnan; Neha Gupta; Arun Mishra; Zoya Ansari; Manoj, Sunita and Aarav Patel; Harish Bhat;
 Meenal Desai; Tanvi Chopra (and Aasha Rao, the possible duplicate).
 
@@ -270,6 +271,33 @@ Tanvi, Manoj, Neha), each billed as a pharmacy line with 12 % GST on the patient
 2. **Receptionist** (`reception@`): open that bill under **Billing & payments**: the medicine line
    with 12 % GST is there. No pharmacy menu.
 3. **Doctor / nurse**: read stock and alerts only. **Clinic manager**: everything a pharmacist does.
+
+### 13. Lab and radiology (doctor or reception → lab technician)
+
+**Data:** 15 lab tests (complete blood count, sugar, HbA1c, lipid profile, liver and kidney
+function, urine routine, thyroid, ESR, CRP, dengue NS1, Widal, vitamin D, malaria) with result
+fields and **sample reference ranges** (plausible, for training only), and 5 radiology studies
+(X-ray chest and knee, ultrasound abdomen, CT head, MRI lumbar spine). 17 orders in every status:
+_Ordered_ (Tanvi, Sunita, Priya: CBC and CRP), _Sample collected_ (Rohit), _In progress_ (Fatima,
+Arun's CT), _Result entered_ (Harish's kidney tests, Manoj's liver tests, Zoya's ultrasound),
+_Released_ (Harish's CBC, Gopal's lipid profile and HbA1c, Asha's CBC, Neha's dengue NS1, Kabir's
+chest X-ray) and one _Cancelled_ (Tanvi's ESR; its charge left her draft bill). Harish's orders
+belong to his admission. Abnormal values: Harish (low haemoglobin, high WBC, high urea and
+creatinine), Gopal (high cholesterol and HbA1c, low HDL), Manoj (high bilirubin and enzymes),
+Neha (NS1 positive). Every test ordered is a `diagnostic` line (0 % GST) on the patient's open bill.
+Menu **Clinic → Lab & radiology** (`/lab`); a lab technician lands there after sign-in.
+
+1. **Doctor** (`doctor@`) or **receptionist** (`reception@`): **New order** → find a patient, tick
+   tests, priority → the message names the bill they were added to. Cancel an order before its
+   sample is collected (the charge leaves a draft bill; on a finalized bill it stays and the page
+   says so).
+2. **Lab technician** (`lab@`): **Worklist** (urgent first; status and priority in words) → open an
+   order → **Collect sample** → **Start** → enter values (the flag shows as _Low_ / _High_ /
+   _Normal_ while typing) or a radiology report (findings and impression) → **Release result**. A
+   released result cannot be changed.
+3. **Receptionist**: sees each order's status but never the values ("Result values are shown to
+   clinical and lab staff only"). **Doctor / nurse**: read results. **Clinic manager**: everything,
+   including the **Test catalogue** (add tests, result fields and ranges, prices).
 
 ## A 15-minute tour
 
