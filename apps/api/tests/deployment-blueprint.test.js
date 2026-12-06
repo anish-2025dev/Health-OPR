@@ -302,6 +302,73 @@ describe('Blueprint Files Infrastructure as Code Integrity', () => {
       expect(job).toMatch(new RegExp(`^ {6}${key}: `, 'm'));
   });
 
+  it('the Oracle demo (deploy/oracle/demo, branch demo_for_oracle) sets every render.yaml variable', () => {
+    const root = path.resolve(here, '../../..');
+    const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+    const blueprint = read('render.yaml');
+    const compose = read('deploy/oracle/demo/docker-compose.yml');
+    const unquote = (v) => v.trim().replace(/^'(.*)'$/, '$1');
+    // Render-only settings, with the reason they have no counterpart on the VM.
+    const renderOnly = {
+      NODE_VERSION: 'the image pins node:22 (api.Dockerfile)',
+      DATABASE_MIGRATION_URL: "Neon's direct URL; the VM's database has one direct connection",
+    };
+    const keys = [...blueprint.matchAll(/- key: (\w+)\n\s+(value|sync|generateValue): (.*)/g)];
+    expect(keys.length).toBeGreaterThan(15);
+    // The API's runtime variables (x-api-env) and the websites' build arguments (migrate.build.args).
+    const runtime = compose.match(/^x-api-env: &api-env\n((?: {2}.*\n|\n)+)/m)?.[1] ?? '';
+    const buildArgs = compose.match(/^ {6}args:\n((?: {8}.*\n)+)/m)?.[1] ?? '';
+    for (const [, key, kind, raw] of keys) {
+      if (renderOnly[key]) {
+        expect(compose, `${key} is Render-only`).not.toMatch(new RegExp(`^\\s+${key}:`, 'm'));
+        continue;
+      }
+      const block = key.startsWith('VITE_') ? buildArgs : runtime;
+      const set = block.match(new RegExp(`^ +${key}: (.*)$`, 'm'))?.[1];
+      expect(set, `${key} is set in deploy/oracle/demo/docker-compose.yml`).toBeDefined();
+      if (kind === 'value') expect(unquote(set), key).toBe(unquote(raw));
+      // Secrets and per-deployment values come from the VM's .env, never from the file itself.
+      else expect(set, `${key} comes from .env`).toMatch(/\$\{[A-Z_]+/);
+    }
+    // The reset guard names the database the API connects to.
+    expect(runtime).toMatch(/DEMO_DATABASE_NAME: \$\{POSTGRES_DB:-healthos_demo\}/);
+    expect(runtime).toMatch(
+      /DATABASE_URL: .*@db:5432\/\$\{POSTGRES_DB:-healthos_demo\}\?sslmode=verify-full/,
+    );
+    expect(runtime).toMatch(/FRONTEND_URL: https:\/\/\$\{DEMO_DOMAIN/);
+
+    // The image builds both websites as render.yaml's buildCommand does, with the same VITE_* values.
+    const dockerfile = read('deploy/oracle/demo/api.Dockerfile');
+    expect(dockerfile).toContain('VITE_BASE_PATH=/patient/ npm run build:patient');
+    for (const [, key, , raw] of keys.filter(
+      ([, k, kind]) => k.startsWith('VITE_') && kind === 'value',
+    ))
+      expect(dockerfile, key).toContain(`ARG ${key}=${unquote(raw)}`);
+
+    // One HTTPS address, everything to the API; geolocation allowed for attendance; no second CSP.
+    const caddy = read('deploy/oracle/demo/Caddyfile');
+    expect(caddy).toMatch(/\{\$DEMO_DOMAIN\} \{[\s\S]*reverse_proxy api:4000/);
+    expect(caddy).toContain('geolocation=(self)');
+    expect(caddy).toMatch(/^\s+\?Content-Security-Policy /m);
+
+    // Placeholders only: the secrets are generated on the VM by scripts/init-env.sh.
+    const example = read('deploy/oracle/demo/.env.example');
+    for (const key of [
+      'APP_SECRET_KEY',
+      'POSTGRES_PASSWORD',
+      'POSTGRES_APP_PASSWORD',
+      'DEMO_PASSWORD',
+    ])
+      expect(example).toMatch(new RegExp(`^${key}=$`, 'm'));
+    const gitignore = read('.gitignore');
+    expect(gitignore).toContain('deploy/oracle/demo/secrets/');
+
+    // CI runs on the branch and starts the stack.
+    const ci = read('.github/workflows/ci.yml');
+    expect(ci).toMatch(/branches: \[[^\]]*demo_for_oracle/);
+    expect(ci).toContain('docker compose -f deploy/oracle/demo/docker-compose.yml config');
+  });
+
   it('render.decoupled.yaml defines standalone decoupled topology', () => {
     const decoupledPath = path.resolve(here, '../../../render.decoupled.yaml');
     expect(fs.existsSync(decoupledPath)).toBe(true);

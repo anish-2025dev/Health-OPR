@@ -43,3 +43,6 @@ dump.rdb
 # Oracle VM deployment: generated database certificates and backups stay on the server
 deploy/oracle/secrets/
 deploy/oracle/backups/
+# Oracle demo VM (branch demo_for_oracle): its .env (covered by `.env` above too) and database certificates
+deploy/oracle/demo/.env
+deploy/oracle/demo/secrets/

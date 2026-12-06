@@ -1,0 +1,31 @@
+# DEMO ONLY (branch demo_for_oracle). Caddy obtains and renews the HTTPS certificate for the one demo
+# address (Let's Encrypt) and passes EVERYTHING to the API, which serves the API, the staff app (/),
+# the platform console (/platform) and the patient website (/patient/) itself, exactly as on Render.
+{
+	email {$ACME_EMAIL}
+	servers {
+		# Only Caddy (on this server) is in front of the API, so trust no forwarded headers from outside.
+		trusted_proxies static private_ranges
+	}
+}
+
+{$DEMO_DOMAIN} {
+	encode zstd gzip
+	header {
+		# Applied when the response is written, after the API's own headers.
+		defer
+		# The API already sends these through helmet (the same headers the demo sends on Render).
+		# `?` only fills them in when a response has none (for example Caddy's own 502 page), so a
+		# response never carries two Content-Security-Policy headers.
+		?Content-Security-Policy "default-src 'self'; base-uri 'self'; font-src 'self' https: data:; form-action 'self'; frame-ancestors 'self'; img-src 'self' data:; object-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' https: 'unsafe-inline'; upgrade-insecure-requests"
+		?Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		?X-Content-Type-Options nosniff
+		?X-Frame-Options SAMEORIGIN
+		?Referrer-Policy no-referrer
+		# helmet sends no Permissions-Policy. Geolocation stays allowed for this site only: employees
+		# need it to mark attendance.
+		Permissions-Policy "camera=(), microphone=(), geolocation=(self)"
+		-Server
+	}
+	reverse_proxy api:4000
+}
