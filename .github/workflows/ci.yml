@@ -194,6 +194,96 @@ jobs:
           base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
           DATABASE_URL="${base%/*}/demo_seed_0" npm run demo:check-pages -- --slug sunrise
 
+  # DEMO2 ONLY: builds and starts the demo exactly as Render does (render.yaml's build command, start
+  # command and environment), then checks the websites, the demo logins and every demo page. The
+  # database gets a non-local name and TLS like Neon, so APP_ENV=production validation runs unchanged.
+  demo-rehearsal:
+    name: Demo deploy rehearsal (as on Render)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # render.yaml's literal values (tests/deployment-blueprint.test.js checks every key is here).
+      NODE_VERSION: '22'
+      APP_ENV: production
+      LOG_LEVEL: info
+      SMS_PROVIDER: console
+      SMS_DEMO_CODES: 'true'
+      DEMO_ALL_CODES: 'true'
+      WHATSAPP_PROVIDER: ''
+      STORAGE_PROVIDER: local
+      LOCAL_STORAGE_DIR: /tmp/healthos-demo-uploads
+      # The pre-2026-12-03 code: proves an old value on the Render service still loads `sunrise`.
+      DEMO_HOSPITAL_CODE: demo2
+      DEMO_RESET_DAILY: 'true'
+      DEMO_SERVE_WEB: 'true'
+      VITE_API_BASE_URL: /api/v1
+      VITE_PATIENT_PATH: /patient
+      VITE_DEMO_MODE: 'true'
+      VITE_DEMO_HOSPITAL_CODE: demo2
+      # CI stand-ins for render.yaml's sync:false and generated values (never real secrets).
+      PORT: '10000'
+      # Render's address is https; the server itself listens on plain http behind Render's proxy.
+      RENDER_EXTERNAL_URL: https://localhost:10000
+      DEMO_DATABASE_NAME: demo_rehearsal
+      DEMO_PASSWORD: ci-only-demo-password
+      APP_SECRET_KEY: ci-only-rehearsal-secret-key-0123456789-abcdefghijklmnop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: PostgreSQL with TLS under a non-local name (like Neon), one fresh database
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres
+          app_url=$(grep '^DATABASE_URL=' .env | cut -d= -f2-)
+          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=pg.rehearsal.internal \
+            -addext subjectAltName=DNS:pg.rehearsal.internal \
+            -keyout "$RUNNER_TEMP/pg.key" -out "$RUNNER_TEMP/pg.crt"
+          docker compose cp "$RUNNER_TEMP/pg.crt" postgres:/var/lib/postgresql/rehearsal.crt
+          docker compose cp "$RUNNER_TEMP/pg.key" postgres:/var/lib/postgresql/rehearsal.key
+          docker compose exec -T -u root postgres sh -c \
+            'chown postgres:postgres /var/lib/postgresql/rehearsal.* && chmod 600 /var/lib/postgresql/rehearsal.key'
+          admin() { docker compose exec -T postgres psql -U healthos_admin -d healthos -v ON_ERROR_STOP=1 "$@"; }
+          admin -c "ALTER SYSTEM SET ssl_cert_file = '/var/lib/postgresql/rehearsal.crt'" \
+            -c "ALTER SYSTEM SET ssl_key_file = '/var/lib/postgresql/rehearsal.key'" \
+            -c "ALTER SYSTEM SET ssl = on" -c "SELECT pg_reload_conf()"
+          admin -c "CREATE DATABASE $DEMO_DATABASE_NAME OWNER healthos_app"
+          echo "127.0.0.1 pg.rehearsal.internal" | sudo tee -a /etc/hosts
+          host="${app_url#*@}"; creds="${app_url%%@*}"
+          url="$creds@pg.rehearsal.internal:${host#*:}"
+          url="${url%/*}/$DEMO_DATABASE_NAME?sslmode=require&sslrootcert=$RUNNER_TEMP/pg.crt"
+          echo "::add-mask::$url"
+          echo "DATABASE_URL=$url" >> "$GITHUB_ENV"
+          echo "DATABASE_MIGRATION_URL=$url" >> "$GITHUB_ENV"
+          # Render has no .env file: every value comes from the environment. Removed only now,
+          # because docker compose reads POSTGRES_PASSWORD from it in the commands above.
+          rm .env
+
+      - name: Build as on Render (render.yaml buildCommand)
+        run: |
+          build=$(awk '/buildCommand: >-/{f=1;next} f&&!/^      /{f=0} f{sub(/^ +/,"");printf "%s ",$0}' render.yaml)
+          test -n "$build"
+          echo "$build"
+          bash -ec "$build"
+
+      - name: Start as on Render (render.yaml startCommand) and check the demo
+        run: |
+          start=$(sed -n 's/^ *startCommand: //p' render.yaml)
+          echo "$start"
+          nohup bash -c "$start" > "$RUNNER_TEMP/server.log" 2>&1 &
+          node apps/api/scripts/demo-rehearsal-check.js --url "http://localhost:$PORT" --slug sunrise
+          grep -rlq sunrise apps/web/dist/assets
+          npm run demo:check-pages --workspace apps/api -- --slug sunrise
+
+      - name: Server log on failure
+        if: failure()
+        run: tail -200 "$RUNNER_TEMP/server.log" || true
+
   secrets:
     name: Secret scan
     runs-on: ubuntu-latest

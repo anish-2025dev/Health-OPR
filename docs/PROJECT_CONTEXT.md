@@ -2,8 +2,9 @@
 
 > **You are on the `demo2` branch: the client demo** (owner request 2026-11-22). It is `main` plus a few
 > demo-only changes (free Render blueprint, codes on screen for any number, no SMS/WhatsApp keys,
-> nightly reset to fresh fictional data, demo logins box). It is **never merged into `main`**; bring
-> `main` in with `git merge main`. Guide: `docs/deployment/demo2-setup.md`, logins: `DEMO.md`.
+> nightly reset to fresh fictional data, demo logins box). It is **never merged into `main`**, and
+> `main` is **never merged into `demo2`**: a fix from `main` is cherry-picked in a pull request.
+> Guide: `docs/deployment/demo2-setup.md`, logins: `DEMO.md`.
 >
 > 2026-11-23: PR #32 (demo2 → main) was merged by mistake and reverted on `main` by PR #33; `demo2`
 > records the revert with `git merge -s ours` and now includes PR #31 (brand rename). The demo seed
@@ -40,6 +41,28 @@
 > in the header** (location + code; demo shows the code); task start/deadline not before today
 > (IST); owner dashboard numbers unified with their pages and a Clinic section; demo seed has six
 > months of history; the nightly reseed runs with a heap cap (free-plan out-of-memory loop).
+>
+> 2026-12-03: the demo hospital code is **`sunrise`** (Sunrise Hospital, logins `@sunrise.test`) and
+> no seeded name, record or on-screen text says "demo". An old `DEMO_HOSPITAL_CODE` /
+> `VITE_DEMO_HOSPITAL_CODE` of `demo2` is read as `sunrise` (`config/env.js`, `web/src/lib/demo.js`),
+> so the Render service reloads as `sunrise` without a manual step.
+>
+> 2026-12-06: audit of the branch before new features (`docs/audit/DEMO2_AUDIT_2026-12-06.md`) and
+> the **HMS integration roadmap** (`docs/roadmap/hms-integration-roadmap.md`, phases P0–P7; porting
+> record in `CHANGES-FOR-MAIN.md` §8). Owner decisions: clinical notes and nursing vitals are built
+> on `demo2` with fictional data (P6/P7); GST rates are **data** (effective-dated, per category,
+> never constants; demo sample rates consultation/diagnostic/bed/procedure 0 %, pharmacy 12 %, other
+> 18 %, to be verified with a tax adviser); new staff roles `pharmacist` and `lab_technician`;
+> dispensing medicine adds a pharmacy line to the patient's open bill (opening one if none). Each
+> phase is a **feature branch `feature/hms-pN-...` and a pull request into `demo2`**. A future branch
+> `demo_for_oracle` = `demo2` plus the Oracle deployment files; both are kept working. No other
+> branch is touched. P0: `main`'s Q5 race fixes, the `minimatch` advisory, **shared-login
+> protection** (`src/demo/protection.js`, only with `DEMO_RESET_DAILY`: the demo hospital's logins
+> and `@sunrise.test` console logins cannot change password, are never locked, keep their roles and
+> status; the console cannot suspend, re-plan or reconfigure the demo hospital, answer
+> `403 DEMO_PROTECTED`; visitors' own hospitals are unaffected) and CI job **Demo deploy rehearsal
+> (as on Render)** (render.yaml's build, start and environment, then `scripts/demo-rehearsal-check.js` and
+> `demo:check-pages`).
 
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
@@ -48,8 +71,9 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
-**Last updated 2026-11-22** after PRs #2–#27 were merged into `main` (commit `0ee3bc6`): every
-section was re-checked against the code. All planned build phases are merged; what remains is the
+**Last updated 2026-12-06** on `demo2` (HMS phase P0; see the banner above). Before that, 2026-11-22
+after PRs #2–#27 were merged into `main` (commit `0ee3bc6`): every section was re-checked against the
+code. All planned build phases are merged; what remains is the
 owner's go-live work (§12, §16).
 
 ### Existing application status (verified current state vs history)
@@ -60,8 +84,9 @@ owner's go-live work (§12, §16).
   the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
   blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, WhatsApp
   switched off (`WHATSAPP_PROVIDER` empty, owner 2026-11-23; the WhatsApp retry job then does not
-  start), nightly 03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**; it takes
-  `main` with `git merge main`. Guide on that branch: `docs/deployment/demo2-setup.md`.
+  start), nightly 03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**, and
+  `main` is never merged into it: fixes from `main` are cherry-picked in a pull request. Guide on that
+  branch: `docs/deployment/demo2-setup.md`.
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
