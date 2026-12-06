@@ -430,6 +430,84 @@ try {
     }
   }
 
+  // ---------------------------------------------------------------- hospital intelligence (HMS P8)
+  // Only figures that do not depend on the time of day of the seed (today's figures can be 0).
+  const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
+  const positive = (paise) => (paise && BigInt(paise) > 0n ? 1 : 0);
+  for (const [role, token] of [
+    ['owner', billingOwner],
+    ['clinic', clinic],
+  ]) {
+    const intel = '/analytics/intelligence';
+    await page(role, token, 'Intelligence sections', intel, 6, (x) => x?.sections?.length ?? 0);
+    await page(role, token, 'Intelligence: beds', intel, 12, (x) => x?.ipd?.beds.total ?? 0);
+    await page(role, token, 'Intelligence: occupied beds', intel, 1, (x) => x?.ipd?.beds.occupied);
+    await page(role, token, 'Intelligence: lab orders', intel, 5, (x) =>
+      sum(x?.diagnostics?.byStatus),
+    );
+    await page(role, token, 'Intelligence: billed in period', intel, 1, (x) =>
+      positive(x?.billing?.period.billedPaise),
+    );
+    await page(
+      role,
+      token,
+      'Intelligence: billing categories',
+      intel,
+      3,
+      (x) => (x?.billing?.byCategory ?? []).length,
+    );
+    await page(role, token, 'Intelligence: low stock', intel, 1, (x) => x?.pharmacy?.lowStockItems);
+    await page(
+      role,
+      token,
+      'Intelligence: expiring batches',
+      intel,
+      1,
+      (x) => x?.pharmacy?.batchesExpiringSoon,
+    );
+    await page(role, token, 'Intelligence: nursing figures', intel, 1, (x) => (x?.nursing ? 1 : 0));
+    await page(
+      role,
+      token,
+      'Intelligence: signed notes',
+      intel,
+      1,
+      (x) => x?.clinical?.signedInPeriod,
+    );
+  }
+  const ownBranches = (await call(clinic, 'GET', '/branches').catch(() => ({ data: [] }))).data;
+  for (const b of ownBranches ?? []) {
+    await page(
+      'clinic',
+      clinic,
+      `Intelligence: ${b.name}`,
+      `/analytics/intelligence?branchId=${b.id}`,
+      1,
+      (x) => (x?.branch?.id === b.id ? x.ipd.beds.total : 0),
+    );
+  }
+  // Refusals: the dashboard is for owners, admins and clinic managers only.
+  for (const [role, token] of [
+    ['reception', reception],
+    ['nurse', nurse],
+    ['pharmacy', pharmacy],
+    ['lab', lab],
+  ]) {
+    try {
+      await call(token, 'GET', '/analytics/intelligence');
+      results.push({
+        role,
+        label: 'Intelligence refused',
+        n: 1,
+        min: 0,
+        ok: false,
+        error: 'not refused',
+      });
+    } catch {
+      results.push({ role, label: 'Intelligence refused', n: 0, min: 0, ok: true });
+    }
+  }
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);

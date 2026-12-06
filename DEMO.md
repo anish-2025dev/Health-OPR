@@ -342,6 +342,21 @@ dose or interaction checks: everything clinical is typed by the doctor.
 4. `doctor2@` reads Dr. Kavya's signed notes but cannot edit or sign them. The owner and clinic
    manager read notes but never write them. Reception and the lab: no consultation notes.
 
+### 16. Hospital intelligence (owner, admin, clinic manager)
+
+**Data:** nothing extra: the figures are counted from the wards, admissions, bills, pharmacy stock,
+lab orders, nursing readings and consultation notes above (fictional).
+
+1. **Owner** (`owner@`) or **clinic manager** (`clinic@`): menu **Overview → Hospital
+   intelligence** (`/intelligence`): occupied beds and occupancy, pending lab orders, money
+   collected this month, outstanding bills, low stock items and out-of-range vital readings (counts
+   only), then beds and admissions, lab orders by status with the median order-to-release time,
+   billed and collected (today, this month, the chosen period) with a breakdown by category,
+   pharmacy, nursing station and consultation counts. Filter by branch and dates.
+2. The same headline cards are on the **Owner dashboard** and on **Clinic today** (`/clinic`) for
+   the clinic manager, with a **Details** link.
+3. Reception, nurses, doctors, the pharmacy, the lab and HR do not get this page (the API refuses).
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -350,7 +365,7 @@ dose or interaction checks: everything clinical is typed by the doctor.
 4. `teamlead@` answers Rekha's leave; `manager2@` approves Sara's leave.
 5. `9000000106` requests an advance → `hr@` approves it → `finance@` records the payout.
 6. `payroll@` opens last month's payslips; `owner@` approves this month's payroll.
-7. `owner@`: **Owner dashboard**, **Analytics**, **Audit log**; switch light/dark theme.
+7. `owner@`: **Owner dashboard**, **Hospital intelligence**, **Analytics**, **Audit log**; switch light/dark theme.
 8. `platform@` at `/platform`: reactivate Lakeside, onboard a new hospital.
 
 ## What the demo cannot show
