@@ -1,4 +1,24 @@
-# Changes made on `demo2` (2026-11-24) to bring to `main`
+# Changes made on `demo2` to bring to `main`
+
+`demo2` is the client demo; `main` is the product. Features are built and shown on `demo2` first,
+then ported to `main` by cherry-picking **only the product commits**. This file is the porting
+record: every round lists what to port and what is demo only.
+
+| Round                                  | Status on `demo2`       | Port to `main`                         |
+| -------------------------------------- | ----------------------- | -------------------------------------- |
+| 1. 2026-11-24 test report and requests | done                    | **not ported yet** (sections 1–5b)     |
+| 2. 2026-12-03 no "demo" wording        | done                    | nothing to port (demo only, section 7) |
+| 3. 2026-12 HMS integration             | planned, phase by phase | each phase listed in section 8         |
+
+**Commit rule from round 3 on:** product changes and demo-only changes never share a commit.
+Product commits start with `demo2(port):`, demo-only commits (seed data, `DEMO.md`, Render, demo
+switches) with `demo2(demo-only):`. List all port commits of a round with:
+
+```bash
+git log --reverse --format='%h %s' origin/main..origin/demo2 --grep='^demo2(port):'
+```
+
+# Round 1: 2026-11-24
 
 This round fixed the owner's test report (`Suntek_Test_Report.xlsx`, 24 Nov) and the owner's
 requests of the same day. It was built and tested on `demo2` (Render + Neon, fictional data).
@@ -177,3 +197,51 @@ holiday this month, overtime threshold fixed (it was 17 hours), tasks aged after
 
 Billing and GST receipts, clinic revenue on the owner dashboard (M01, M03), WhatsApp/email daily
 summary (M06), appointment reminders (M07), pharmacy stock (M08), lab reports (M09).
+
+# Round 2: 2026-12-03 (demo only, nothing to port)
+
+## 7. No "demo" wording anywhere in the demo
+
+All of it is demo-only and must **not** be ported:
+
+- Seed data (`scripts/seed-demo.js`, `demo-seed-more.js`): fictional surnames instead of "Demo",
+  Sunrise Hospital, hospital code `sunrise`, logins `@sunrise.test`.
+- `render.yaml`, `apps/web/src/lib/demo.js`, `apps/api/src/config/env.js`: hospital code `sunrise`;
+  an old `demo2` value is read as `sunrise`.
+- `apps/api/src/demo/daily-reset.js`: completion record `seed.completed`; the reset reloads a
+  hospital the seed made under an earlier code. `scripts/bootstrap.js` leaves seeding to the reset.
+- Demo-only screens (`DemoPanel.jsx`, `DemoCode.jsx`, `ServiceStatus.jsx`, the banner in
+  `AppLayout.jsx`) and the demo code messages say "sample data" / "Quick sign-in".
+
+**Check when porting round 1:** `ServiceStatus.jsx`, `LoginPage.jsx`, `EmployeeLoginPage.jsx` and
+`CheckInButton.jsx` are ported in round 1 and their demo wording changed in round 2. On `main` keep
+the product wording (for example "Your session ended").
+
+# Round 3: 2026-12 HMS integration (in progress)
+
+## 8. Hospital modules and employee profile
+
+Source: `docs/roadmap/hms-integration-roadmap.md` (owner, 2026-12-06), from the prototype
+`docs/reference/healthos-integrated-v2.1.html`. Built one phase at a time, each with its plan
+approved first (`AGENTS.md`). Fill in the commits when a phase lands.
+
+| Phase | Content                                                                                  | Migration | Port to `main`                                  | Commits |
+| ----- | ---------------------------------------------------------------------------------------- | --------- | ----------------------------------------------- | ------- |
+| P0    | Q5 race fixes from `main` (bookings, claims) · `minimatch` advisory · shared-login guard | —         | Q5: already on main · advisory: yes · guard: no |         |
+| P1    | Employee **My profile** (`GET /me/profile`, view + inline change request)                | —         | yes                                             |         |
+| P2    | Encounters, wards, beds, **admissions and discharge**                                    | 33, 34    | yes                                             |         |
+| P3    | **Billing and payments** (bills, line items, payments; no GST until rates are given)     | 35        | yes                                             |         |
+| P4    | **Pharmacy and stock** (items, batches, movements, low stock, expiry)                    | 36        | yes                                             |         |
+| P5    | **Lab and radiology orders** (order, sample, complete; no report files)                  | 37        | yes                                             |         |
+| P6    | **Nursing vitals**                                                                       | 38        | after owner sign-off (clinical data)            |         |
+| P7    | **Clinical consultations** (diagnosis, prescription, notes)                              | 39        | after owner sign-off and legal review           |         |
+| P8    | Hospital intelligence cards, menu, permissions overview                                  | —         | yes                                             |         |
+| each  | Demo records for the phase, `DEMO_MINIMUMS`, `DEMO_SEED_VERSION`, `DEMO.md`              | —         | **no** (demo only)                              |         |
+
+Migration numbers are the next free ones on both branches (both end at 32 on 2026-12-06). If
+`main` adds a migration first, renumber the ported file before merging so the order is the same
+everywhere.
+
+**Port checklist for every phase:** cherry-pick its `demo2(port):` commits onto a branch from
+`main`; run every check in `AGENTS.md`; copy the phase's lines from `docs/PROJECT_CONTEXT.md`,
+`docs/api.md` and `README.md`; open a pull request into `main` for the owner.

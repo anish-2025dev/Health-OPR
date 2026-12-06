@@ -1,0 +1,528 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HealthOS | Integrated Hospital Management Demo</title>
+<style>
+:root{--bg:#f3f6fb;--nav:#101d35;--blue:#2563eb;--ink:#17243a;--muted:#718096;--line:#e5eaf2;--green:#15966a;--red:#dc5555;--card:#fff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px Arial,sans-serif;color:var(--ink)}
+.app{display:flex;min-height:100vh}
+.side{width:240px;background:var(--nav);color:#fff;padding:22px 14px;flex-shrink:0}
+.brand{font-size:23px;font-weight:800;padding:5px 12px 25px}
+.brand span{color:#54d6e8}
+.side small{display:block;color:#8fa2c1;padding:12px 12px 7px;text-transform:uppercase;font-size:10px;letter-spacing:1px}
+.nav{display:block;width:100%;border:0;background:none;color:#c4d0e2;text-align:left;padding:12px;border-radius:8px;cursor:pointer;font-size:13px;margin:2px 0}
+.nav:hover,.nav.active{background:#263b60;color:#fff}
+.side .foot{margin-top:35px;padding:12px;color:#9eb0c9;font-size:11px;line-height:1.6}
+.main{flex:1;min-width:0}
+.top{height:65px;background:white;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px}
+.top strong{font-size:15px}
+.top span{color:var(--muted);font-size:12px}
+.content{padding:26px;max-width:1500px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:24px;margin:0 0 7px}
+h2{font-size:17px;margin:0 0 16px}
+h3{font-size:14px;margin:0 0 12px}
+.sub{color:var(--muted);margin:0 0 22px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:18px}
+.grid.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px;min-width:0}
+.stat{font-size:27px;font-weight:800;margin:9px 0 4px}
+.muted{color:var(--muted);font-size:12px}
+.tag{display:inline-block;padding:5px 8px;border-radius:20px;background:#eaf2ff;color:#245bc4;font-size:11px}
+.tag.green{background:#e5f7ef;color:#16835c}
+.tag.orange{background:#fff3dc;color:#a56b0c}
+.tag.red{background:#ffeded;color:#c44c4c}
+button,.btn{border:0;background:var(--blue);color:white;border-radius:7px;padding:10px 14px;cursor:pointer;font-size:12px;font-weight:600}
+button.secondary{background:#eaf0fa;color:#26436f}
+button.dark{background:#263b60}
+button.danger{background:#c84d4d}
+button:disabled{opacity:.5;cursor:not-allowed}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #dce3ee;border-radius:7px;background:white;font:13px Arial;color:var(--ink)}
+textarea{min-height:75px;resize:vertical}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.field label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+.field.full{grid-column:1/-1}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{text-align:left;color:#718096;background:#f7f9fc;font-weight:600}
+td,th{padding:12px 10px;border-bottom:1px solid var(--line)}
+td{vertical-align:middle}
+.tablewrap{overflow-x:auto}
+.empty{text-align:center;color:var(--muted);padding:25px}
+.flow{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 20px}
+.step{background:#eef3fb;border:1px solid #dce6f5;border-radius:8px;padding:10px 12px;font-size:11px}
+.step b{display:block;color:#245bc4;margin-bottom:4px}
+.notice{padding:12px 14px;background:#eef6ff;border-left:3px solid var(--blue);border-radius:5px;color:#375578;font-size:12px;line-height:1.6;margin-bottom:16px}
+.roadmap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.road{padding:15px;border:1px solid var(--line);border-radius:9px;background:white}
+.road h3{margin-bottom:8px}
+.road ul{padding-left:17px;line-height:1.9;color:#58677c;font-size:12px}
+.bar{height:8px;background:#edf1f6;border-radius:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--blue);border-radius:10px}
+@media(max-width:900px){.side{width:190px}.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:650px){.app{display:block}.side{width:100%;padding:12px}.brand{padding:5px 8px 12px}.side small,.side .foot{display:none}.nav{display:inline-block;width:auto;padding:9px}.top{padding:0 14px}.content{padding:16px}.grid,.grid.two,.roadmap{grid-template-columns:1fr}.form{grid-template-columns:1fr}.field.full{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="side">
+  <div class="brand">Health<span>OS</span></div>
+  <small>Hospital overview</small>
+  <button class="nav active" data-page="dashboard">▦ Dashboard</button>
+  <small>Patient journey</small>
+  <button class="nav" data-page="patients">♙ Patients & Registration</button>
+  <button class="nav" data-page="clinical">✚ Clinical Management</button>
+  <button class="nav" data-page="diagnostics">⌕ Lab & Radiology</button>
+  <button class="nav" data-page="admissions">▤ Admission & Beds</button>
+  <button class="nav" data-page="nursing">♡ Nursing Station</button>
+  <small>Money flow</small>
+  <button class="nav" data-page="billing">₹ Billing & Payments</button>
+  <small>Hospital operations</small>
+  <button class="nav" data-page="pharmacy">▣ Pharmacy & Stock</button>
+  <button class="nav" data-page="staff">♧ Staff & HRMS Flow</button>
+  <button class="nav" data-page="intelligence">◫ Intelligence</button>
+  <small>Product</small>
+  <button class="nav" data-page="roadmap">☷ Features & Roadmap</button>
+  <button class="nav" data-page="settings">⚙ Settings</button>
+  <div class="foot">HealthOS Integrated Demo<br>SunTek Technology LLP<br><br>Demo data only · v2.1</div>
+</aside>
+
+<main class="main">
+<header class="top"><strong id="heading">Hospital Dashboard</strong><span>DEMO HOSPITAL &nbsp; | &nbsp; Administrator</span></header>
+<div class="content">
+
+<section class="page active" id="dashboard">
+<h1>Hospital Dashboard</h1>
+<p class="sub">A unified view of patient care, hospital operations, revenue and workforce.</p>
+<div class="grid">
+ <div class="card"><div class="muted">Total patients</div><div class="stat" id="sPatients">0</div><span class="tag">Registered</span></div>
+ <div class="card"><div class="muted">Today's OPD</div><div class="stat" id="sOPD">0</div><span class="tag green">Appointments / visits</span></div>
+ <div class="card"><div class="muted">Occupied beds</div><div class="stat" id="sBeds">0</div><span class="tag orange">Current admissions</span></div>
+ <div class="card"><div class="muted">Recorded revenue</div><div class="stat" id="sRevenue">₹0</div><span class="tag green">Demo payments</span></div>
+</div>
+<div class="grid two">
+ <div class="card"><h2>Patient journey</h2><div class="flow">
+  <div class="step"><b>01</b>Registration</div><div class="step"><b>02</b>Token & Queue</div><div class="step"><b>03</b>Consultation</div><div class="step"><b>04</b>Diagnostics</div><div class="step"><b>05</b>Admission</div><div class="step"><b>06</b>Nursing</div><div class="step"><b>07</b>Billing</div><div class="step"><b>08</b>Discharge</div>
+ </div><button onclick="go('patients')">Start patient journey →</button></div>
+ <div class="card"><h2>Hospital activity</h2><div id="activity" class="muted">No activity recorded yet.</div></div>
+</div>
+<div class="card"><h2>Today's patient queue</h2><div class="tablewrap"><table><thead><tr><th>Token</th><th>Patient</th><th>Department</th><th>Status</th></tr></thead><tbody id="queueTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="patients">
+<h1>Patients & Registration</h1><p class="sub">Register patients, generate UHID, and manage appointments and queue.</p>
+<div class="grid two">
+ <div class="card"><h2>New patient registration</h2>
+ <form id="patientForm" class="form">
+  <div class="field"><label>Patient full name *</label><input name="name" required placeholder="Patient name"></div>
+  <div class="field"><label>Age</label><input name="age" type="number" min="0" placeholder="Age"></div>
+  <div class="field"><label>Gender</label><select name="gender"><option>Male</option><option>Female</option><option>Other</option></select></div>
+  <div class="field"><label>Mobile number</label><input name="phone" placeholder="Mobile number"></div>
+  <div class="field"><label>Department</label><select name="department"><option>General Medicine</option><option>Cardiology</option><option>Orthopaedics</option><option>Paediatrics</option><option>Gynaecology</option><option>Radiology</option><option>Emergency</option></select></div>
+  <div class="field"><label>Visit type</label><select name="visit"><option>OPD</option><option>Emergency</option><option>IPD</option></select></div>
+  <div class="field full"><label>Address</label><input name="address" placeholder="Address"></div>
+  <div class="field full"><button type="submit">Register patient & generate UHID</button></div>
+ </form></div>
+ <div class="card"><h2>Patient journey status</h2><div id="patientSummary" class="muted">Register a patient to begin.</div><div class="actions"><button class="secondary" onclick="go('clinical')">Open clinical</button><button class="secondary" onclick="go('billing')">Open billing</button></div></div>
+</div>
+<div class="card"><h2>Patient directory</h2><input id="patientSearch" placeholder="Search by name, UHID or mobile number..." oninput="render()"><div class="tablewrap"><table><thead><tr><th>UHID</th><th>Name</th><th>Age / Gender</th><th>Department</th><th>Visit</th><th>Action</th></tr></thead><tbody id="patientTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="clinical">
+<h1>Clinical Management</h1><p class="sub">Doctor consultation, diagnosis, clinical notes and e-prescription preview.</p>
+<div class="notice">Demo clinical records are illustrative only. This is not a live medical record system and must not be used for patient treatment.</div>
+<div class="card"><h2>Record consultation</h2><form id="clinicalForm" class="form">
+ <div class="field"><label>Patient</label><select name="patient" id="clinicalPatient" required></select></div>
+ <div class="field"><label>Doctor</label><input name="doctor" required placeholder="Doctor name"></div>
+ <div class="field"><label>Diagnosis</label><input name="diagnosis" required placeholder="Diagnosis"></div>
+ <div class="field"><label>Medicine / prescription</label><input name="medicine" placeholder="Medicine and dosage"></div>
+ <div class="field full"><label>Clinical notes</label><textarea name="notes" placeholder="Symptoms, examination and advice"></textarea></div>
+ <div class="field full"><button>Save consultation</button></div>
+</form></div>
+<div class="card"><h2>Consultation records</h2><div class="tablewrap"><table><thead><tr><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th>Prescription</th><th>Date</th></tr></thead><tbody id="clinicalTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="diagnostics">
+<h1>Lab & Radiology</h1><p class="sub">Create diagnostic orders and update their workflow status.</p>
+<div class="card"><h2>New diagnostic order</h2><form id="testForm" class="form">
+ <div class="field"><label>Patient</label><select name="patient" id="testPatient" required></select></div>
+ <div class="field"><label>Test type</label><select name="type"><option>Blood Test</option><option>Urine Test</option><option>X-Ray</option><option>CT Scan</option><option>MRI</option><option>Ultrasound</option><option>ECG</option></select></div>
+ <div class="field"><label>Test name</label><input name="test" required placeholder="e.g. CBC"></div>
+ <div class="field"><label>Ordered by</label><input name="doctor" placeholder="Doctor name"></div>
+ <div class="field full"><button>Create diagnostic order</button></div>
+</form></div>
+<div class="card"><h2>Diagnostic worklist</h2><div class="tablewrap"><table><thead><tr><th>Patient</th><th>Test</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody id="testTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="admissions">
+<h1>Admission & Bed Management</h1><p class="sub">Manage IPD admissions, wards, bed allocation and discharge workflow.</p>
+<div class="grid">
+ <div class="card"><div class="muted">Total demo beds</div><div class="stat">12</div></div>
+ <div class="card"><div class="muted">Occupied</div><div class="stat" id="occupied">0</div></div>
+ <div class="card"><div class="muted">Available</div><div class="stat" id="available">12</div></div>
+ <div class="card"><div class="muted">Discharged</div><div class="stat" id="discharged">0</div></div>
+</div>
+<div class="card"><h2>Admit patient</h2><form id="admitForm" class="form">
+ <div class="field"><label>Patient</label><select name="patient" id="admitPatient" required></select></div>
+ <div class="field"><label>Ward</label><select name="ward"><option>General Ward</option><option>ICU</option><option>Private Room</option><option>Emergency</option></select></div>
+ <div class="field"><label>Bed</label><select name="bed" id="bedSelect"></select></div>
+ <div class="field"><label>Consultant</label><input name="doctor" placeholder="Consultant name"></div>
+ <div class="field full"><button>Admit patient</button></div>
+</form></div>
+<div class="card"><h2>Bed status & admissions</h2><div class="tablewrap"><table><thead><tr><th>Bed</th><th>Patient</th><th>Ward</th><th>Status</th><th>Action</th></tr></thead><tbody id="bedTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="nursing">
+<h1>Nursing Station</h1><p class="sub">Demo nursing workflow for vitals, observations and medication administration records.</p>
+<div class="notice">Clinical observations entered here are sample data. Validate all clinical workflows with qualified hospital staff before production use.</div>
+<div class="card"><h2>Add nursing observation</h2><form id="nursingForm" class="form">
+ <div class="field"><label>Patient</label><select name="patient" id="nursingPatient" required></select></div>
+ <div class="field"><label>Recorded by</label><input name="nurse" placeholder="Nurse name" required></div>
+ <div class="field"><label>Blood pressure</label><input name="bp" placeholder="e.g. 120/80"></div>
+ <div class="field"><label>Pulse (bpm)</label><input name="pulse" placeholder="e.g. 78"></div>
+ <div class="field"><label>Temperature °C</label><input name="temp" placeholder="e.g. 37"></div>
+ <div class="field"><label>SpO₂ %</label><input name="spo2" placeholder="e.g. 98"></div>
+ <div class="field full"><label>Observation / medication note</label><textarea name="note"></textarea></div>
+ <div class="field full"><button>Save observation</button></div>
+</form></div>
+<div class="card"><h2>Nursing records</h2><div class="tablewrap"><table><thead><tr><th>Patient</th><th>Nurse</th><th>BP</th><th>Pulse</th><th>Temp</th><th>SpO₂</th><th>Note</th></tr></thead><tbody id="nursingTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="billing">
+<h1>Billing & Payments</h1><p class="sub">OPD/IPD billing, charges, deposits, payments and outstanding balances.</p>
+<div class="grid two">
+ <div class="card"><h2>Create patient bill</h2><form id="billForm" class="form">
+  <div class="field full"><label>Patient</label><select name="patient" id="billPatient" required></select></div>
+  <div class="field"><label>Charge description</label><input name="description" required placeholder="Consultation / test / room"></div>
+  <div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="1" required></div>
+  <div class="field"><label>Payment mode</label><select name="mode"><option>UPI</option><option>Cash</option><option>Card</option><option>Bank Transfer</option></select></div>
+  <div class="field"><label>Payment status</label><select name="status"><option>Paid</option><option>Pending</option></select></div>
+  <div class="field full"><button>Create bill</button></div>
+ </form></div>
+ <div class="card"><h2>Revenue summary</h2><div class="muted">Recorded paid amounts</div><div class="stat" id="paidTotal">₹0</div><div class="muted">Outstanding amount</div><div class="stat" id="pendingTotal">₹0</div><div class="muted">All amounts are demo transactions.</div></div>
+</div>
+<div class="card"><h2>Billing ledger</h2><div class="tablewrap"><table><thead><tr><th>Bill ID</th><th>Patient</th><th>Description</th><th>Amount</th><th>Mode</th><th>Status</th><th>Action</th></tr></thead><tbody id="billTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="pharmacy">
+<h1>Pharmacy & Inventory</h1><p class="sub">Demo medicine stock, batch quantities, expiry tracking and stock alerts.</p>
+<div class="card"><h2>Add stock item</h2><form id="stockForm" class="form">
+ <div class="field"><label>Medicine / item</label><input name="name" required placeholder="Item name"></div>
+ <div class="field"><label>Batch number</label><input name="batch" placeholder="Batch"></div>
+ <div class="field"><label>Quantity</label><input name="qty" type="number" min="0" required></div>
+ <div class="field"><label>Expiry date</label><input name="expiry" type="date"></div>
+ <div class="field full"><button>Add inventory item</button></div>
+</form></div>
+<div class="card"><h2>Inventory list</h2><div class="tablewrap"><table><thead><tr><th>Item</th><th>Batch</th><th>Quantity</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="stockTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="staff">
+<h1>Staff & HRMS Flow</h1><p class="sub">Connect hospital workload with workforce scheduling, attendance and payroll workflows.</p>
+<div class="notice">The HRMS integration shown here is simulated. The actual Business HRMS backend, employee records, authentication and payroll are not connected.</div>
+<div class="grid two">
+ <div class="card"><h2>Add staff member</h2><form id="staffForm" class="form">
+  <div class="field"><label>Staff name</label><input name="name" required></div>
+  <div class="field"><label>Department</label><select name="dept"><option>Doctor</option><option>Nursing</option><option>Laboratory</option><option>Radiology</option><option>Pharmacy</option><option>Administration</option><option>Billing</option></select></div>
+  <div class="field"><label>Shift</label><select name="shift"><option>Morning</option><option>Evening</option><option>Night</option></select></div>
+  <div class="field"><label>Role</label><input name="role" placeholder="Role / designation"></div>
+  <div class="field full"><button>Add staff</button></div>
+ </form></div>
+ <div class="card"><h2>Workforce summary</h2><div class="muted">Total staff</div><div class="stat" id="staffTotal">0</div><div class="muted">Attendance marked</div><div class="stat" id="attendanceTotal">0</div><div class="muted">Overtime hours recorded</div><div class="stat" id="otTotal">0</div></div>
+</div>
+<div class="card"><h2>Staff roster & attendance</h2><div class="tablewrap"><table><thead><tr><th>Staff</th><th>Department</th><th>Role</th><th>Shift</th><th>Attendance</th><th>OT hours</th><th>Actions</th></tr></thead><tbody id="staffTable"></tbody></table></div></div>
+</section>
+
+<section class="page" id="intelligence">
+<h1>Hospital Intelligence</h1><p class="sub">Operational reporting across patient volume, revenue, occupancy and workforce.</p>
+<div class="grid">
+ <div class="card"><div class="muted">Patients registered</div><div class="stat" id="iPatients">0</div></div>
+ <div class="card"><div class="muted">Paid revenue</div><div class="stat" id="iRevenue">₹0</div></div>
+ <div class="card"><div class="muted">Low stock items</div><div class="stat" id="iStock">0</div></div>
+ <div class="card"><div class="muted">Staff members</div><div class="stat" id="iStaff">0</div></div>
+</div>
+<div class="grid two">
+ <div class="card"><h2>Revenue status</h2><div id="revenueBreakdown"></div></div>
+ <div class="card"><h2>Bed occupancy</h2><div id="occupancyBreakdown"></div></div>
+</div>
+<div class="card"><h2>Workforce distribution</h2><div id="staffBreakdown"></div></div>
+</section>
+
+<section class="page" id="roadmap">
+<h1>HealthOS Features & Roadmap</h1><p class="sub">The original walkthrough's feature categories, with the integrated demo capabilities shown separately.</p>
+<div class="notice"><b>Important:</b> Status labels describe this demonstration's scope, not production readiness or completed integrations.</div>
+<div class="roadmap">
+ <div class="road"><span class="tag green">Interactive demo</span><h3>Core workflows</h3><ul>
+  <li>Patient registration and UHID</li><li>Patient directory</li><li>Clinical consultation</li><li>Diagnostic orders</li><li>Bed allocation</li><li>Nursing observations</li><li>Billing and demo payments</li><li>Staff roster and attendance</li><li>Basic inventory</li><li>Operational dashboard</li>
+ </ul></div>
+ <div class="road"><span class="tag orange">Requires validation</span><h3>Hospital deployment</h3><ul>
+  <li>Doctor and nursing workflows</li><li>IPD and discharge management</li><li>HRMS connection</li><li>Management dashboards</li><li>Role-based access</li><li>Audit trail and backups</li><li>Hospital-specific billing rules</li><li>Multi-branch setup</li>
+ </ul></div>
+ <div class="road"><span class="tag">Planned / integration</span><h3>Extended platform</h3><ul>
+  <li>ABHA / ABDM integration</li><li>Pharmacy dispensing</li><li>Lab and radiology systems</li><li>OT and emergency workflows</li><li>Patient and doctor apps</li><li>SMS / WhatsApp notifications</li><li>Online payment gateway</li><li>AI-assisted reporting</li>
+ </ul></div>
+</div>
+</section>
+
+<section class="page" id="settings">
+<h1>Settings & Demo Controls</h1><p class="sub">Configure the demonstration and manage sample data.</p>
+<div class="card"><h2>Hospital profile</h2><div class="form">
+ <div class="field"><label>Hospital name</label><input value="Demo Hospital"></div>
+ <div class="field"><label>Facility type</label><select><option>Multi-speciality hospital</option><option>Clinic</option><option>Diagnostic centre</option></select></div>
+ <div class="field"><label>Demo currency</label><input value="INR (₹)" disabled></div>
+ <div class="field"><label>Application version</label><input value="HealthOS Integrated Demo 2.1" disabled></div>
+</div></div>
+<div class="card"><h2>Data management</h2><p class="muted">All records are stored locally in this browser using localStorage. Reset will permanently clear this demo's records in this browser.</p><div class="actions"><button class="danger" onclick="resetDemo()">Reset all demo data</button></div></div>
+<div class="card"><h2>Production readiness checklist</h2><ul class="muted" style="line-height:2">
+ <li>Secure backend and database</li><li>Authentication and role-based permissions</li><li>Tenant and hospital data isolation</li><li>Encryption, backups and audit logs</li><li>Clinical safety and workflow validation</li><li>Real HRMS and external system integrations</li><li>Security testing and legal/compliance review</li>
+</ul></div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script>
+const KEY='healthos_integrated_v21';
+const blank=()=>({patients:[],clinical:[],tests:[],beds:[],nursing:[],bills:[],stock:[],staff:[],activity:[],discharged:0,seq:1});
+let db;
+try{
+ db=JSON.parse(localStorage.getItem(KEY))||blank();
+}catch(e){db=blank()}
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'₹'+Number(n||0).toLocaleString('en-IN');
+const patient=id=>db.patients.find(p=>p.id===id);
+const pname=id=>patient(id)?.name||'Unknown';
+const id=prefix=>prefix+'-'+String(db.seq++).padStart(4,'0');
+
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(db));
+ render();
+}
+function log(message){
+ db.activity.unshift({message,time:new Date().toLocaleString()});
+ db.activity=db.activity.slice(0,8);
+}
+function opts(target){
+ $(target).innerHTML=db.patients.map(p=>`<option value="${p.id}">${esc(p.name)} (${p.uhid})</option>`).join('')||'<option value="">Register a patient first</option>';
+}
+function go(page){
+ document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===page));
+ document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===page));
+ const nav=document.querySelector(`[data-page="${page}"]`);
+ $('heading').textContent=nav?nav.textContent.trim():'HealthOS';
+ render();
+}
+document.querySelectorAll('.nav').forEach(n=>n.addEventListener('click',()=>go(n.dataset.page)));
+
+function render(){
+ const paid=db.bills.filter(b=>b.status==='Paid').reduce((s,b)=>s+b.amount,0);
+ const pending=db.bills.filter(b=>b.status==='Pending').reduce((s,b)=>s+b.amount,0);
+ const occupied=db.beds.length;
+
+ $('sPatients').textContent=db.patients.length;
+ $('sOPD').textContent=db.patients.filter(p=>p.visit==='OPD').length;
+ $('sBeds').textContent=occupied+'/12';
+ $('sRevenue').textContent=money(paid);
+
+ $('activity').innerHTML=db.activity.length?db.activity.map(a=>`<p>• ${esc(a.message)}<br><small>${esc(a.time)}</small></p>`).join(''):'No activity recorded yet.';
+
+ $('queueTable').innerHTML=db.patients.slice(-8).reverse().map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.name)}</td><td>${esc(p.department)}</td><td><span class="tag">${esc(p.visit)}</span></td></tr>`).join('')||'<tr><td colspan="4" class="empty">No patients registered</td></tr>';
+
+ $('patientTable').innerHTML=db.patients.filter(p=>(p.name+p.uhid+p.phone).toLowerCase().includes(($('patientSearch')?.value||'').toLowerCase())).map(p=>`<tr><td>${p.uhid}</td><td>${esc(p.name)}</td><td>${esc(p.age)} / ${esc(p.gender)}</td><td>${esc(p.department)}</td><td>${esc(p.visit)}</td><td><button class="secondary" onclick="selectPatient('${p.id}')">Select</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No patient records</td></tr>';
+
+ const latest=db.patients.at(-1);
+ $('patientSummary').innerHTML=latest?`<p><b>${esc(latest.name)}</b></p><p>UHID: ${latest.uhid}</p><p>Department: ${esc(latest.department)}</p><p>Visit: ${esc(latest.visit)}</p>`:'Register a patient to begin.';
+
+ ['clinicalPatient','testPatient','admitPatient','nursingPatient','billPatient'].forEach(opts);
+
+ $('clinicalTable').innerHTML=db.clinical.map(c=>`<tr><td>${esc(pname(c.patient))}</td><td>${esc(c.doctor)}</td><td>${esc(c.diagnosis)}</td><td>${esc(c.medicine)}</td><td>${esc(c.date)}</td></tr>`).join('')||emptyRow(5);
+
+ $('testTable').innerHTML=db.tests.map(t=>`<tr><td>${esc(pname(t.patient))}</td><td>${esc(t.test)}</td><td>${esc(t.type)}</td><td>${esc(t.status)}</td><td><button class="secondary" onclick="completeTest('${t.id}')">Mark completed</button></td></tr>`).join('')||emptyRow(5);
+
+ $('occupied').textContent=occupied;
+ $('available').textContent=12-occupied;
+ $('discharged').textContent=db.discharged;
+
+ $('bedSelect').innerHTML=Array.from({length:12},(_,i)=>'B'+String(i+1).padStart(2,'0')).filter(b=>!db.beds.some(x=>x.bed===b)).map(b=>`<option>${b}</option>`).join('')||'<option>No beds available</option>';
+
+ $('bedTable').innerHTML=Array.from({length:12},(_,i)=>'B'+String(i+1).padStart(2,'0')).map(b=>{
+  let x=db.beds.find(z=>z.bed===b);
+  return `<tr><td>${b}</td><td>${x?esc(pname(x.patient)):'—'}</td><td>${x?esc(x.ward):'—'}</td><td>${x?'<span class="tag orange">Occupied</span>':'<span class="tag green">Available</span>'}</td><td>${x?`<button class="secondary" onclick="discharge('${x.id}')">Discharge</button>`:'—'}</td></tr>`;
+ }).join('');
+
+ $('nursingTable').innerHTML=db.nursing.map(n=>`<tr><td>${esc(pname(n.patient))}</td><td>${esc(n.nurse)}</td><td>${esc(n.bp)}</td><td>${esc(n.pulse)}</td><td>${esc(n.temp)}</td><td>${esc(n.spo2)}</td><td>${esc(n.note)}</td></tr>`).join('')||emptyRow(7);
+
+ $('paidTotal').textContent=money(paid);
+ $('pendingTotal').textContent=money(pending);
+
+ $('billTable').innerHTML=db.bills.map(b=>`<tr><td>${b.id}</td><td>${esc(pname(b.patient))}</td><td>${esc(b.description)}</td><td>${money(b.amount)}</td><td>${esc(b.mode)}</td><td><span class="tag ${b.status==='Paid'?'green':'orange'}">${b.status}</span></td><td>${b.status==='Pending'?`<button class="secondary" onclick="payBill('${b.id}')">Record payment</button>`:'—'}</td></tr>`).join('')||emptyRow(7);
+
+ $('stockTable').innerHTML=db.stock.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.batch)}</td><td>${s.qty}</td><td>${esc(s.expiry||'—')}</td><td>${s.qty<10?'<span class="tag red">Low stock</span>':'<span class="tag green">In stock</span>'}</td><td><button class="secondary" onclick="addStock('${s.id}')">+10 stock</button></td></tr>`).join('')||emptyRow(6);
+
+ $('staffTotal').textContent=db.staff.length;
+ $('attendanceTotal').textContent=db.staff.filter(s=>s.attendance).length;
+ $('otTotal').textContent=db.staff.reduce((a,s)=>a+s.ot,0);
+
+ $('staffTable').innerHTML=db.staff.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.dept)}</td><td>${esc(s.role)}</td><td>${esc(s.shift)}</td><td>${s.attendance?'<span class="tag green">Present</span>':'<span class="tag orange">Not marked</span>'}</td><td>${s.ot}</td><td><button class="secondary" onclick="attendance('${s.id}')">Attendance</button> <button class="secondary" onclick="overtime('${s.id}')">+ OT</button></td></tr>`).join('')||emptyRow(7);
+
+ $('iPatients').textContent=db.patients.length;
+ $('iRevenue').textContent=money(paid);
+ $('iStock').textContent=db.stock.filter(s=>s.qty<10).length;
+ $('iStaff').textContent=db.staff.length;
+
+ $('revenueBreakdown').innerHTML=`<p>Paid <b>${money(paid)}</b></p><div class="bar"><i style="width:${paid+pending?paid/(paid+pending)*100:0}%"></i></div><p>Pending <b>${money(pending)}</b></p><div class="bar"><i style="width:${paid+pending?pending/(paid+pending)*100:0}%"></i></div>`;
+
+ $('occupancyBreakdown').innerHTML=`<p>${occupied} of 12 beds occupied</p><div class="bar"><i style="width:${occupied/12*100}%"></i></div><p>${12-occupied} beds available</p>`;
+
+ const groups={};
+ db.staff.forEach(s=>groups[s.dept]=(groups[s.dept]||0)+1);
+ $('staffBreakdown').innerHTML=Object.entries(groups).map(([k,v])=>`<p>${esc(k)} · ${v} staff</p><div class="bar"><i style="width:${v/(db.staff.length||1)*100}%"></i></div>`).join('')||'No staff records.';
+}
+
+function emptyRow(n){
+ return `<tr><td colspan="${n}" class="empty">No records available</td></tr>`;
+}
+function selectPatient(pid){
+ ['clinicalPatient','testPatient','admitPatient','nursingPatient','billPatient'].forEach(x=>$(x).value=pid);
+ go('clinical');
+}
+
+$('patientForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ let p={...f,id:id('P'),uhid:'HOS-'+String(db.seq).padStart(6,'0')};
+ db.patients.push(p);
+ log('Registered patient '+p.name+' · '+p.uhid);
+ e.target.reset();
+ save();
+ $('patientSummary').textContent='Patient registered: '+p.uhid;
+};
+
+$('clinicalForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.clinical.unshift({...f,id:id('CL'),date:new Date().toLocaleDateString()});
+ log('Consultation recorded for '+pname(f.patient));
+ e.target.reset();
+ save();
+};
+
+$('testForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.tests.unshift({...f,id:id('LAB'),status:'Ordered'});
+ log('Diagnostic order created for '+pname(f.patient));
+ e.target.reset();
+ save();
+};
+
+function completeTest(x){
+ let t=db.tests.find(t=>t.id===x);
+ if(t){t.status='Completed';log('Diagnostic order completed: '+t.test);save()}
+}
+
+$('admitForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ if(db.beds.length>=12||db.beds.some(b=>b.bed===f.bed))return alert('Selected bed is unavailable');
+ db.beds.push({...f,id:id('IPD')});
+ log('Admitted '+pname(f.patient)+' to '+f.bed);
+ e.target.reset();
+ save();
+};
+
+function discharge(x){
+ let b=db.beds.find(b=>b.id===x);
+ if(!b)return;
+ if(!confirm('Discharge '+pname(b.patient)+' from '+b.bed+'?'))return;
+ db.beds=db.beds.filter(b=>b.id!==x);
+ db.discharged++;
+ log('Discharged '+pname(b.patient));
+ save();
+}
+
+$('nursingForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.nursing.unshift(f);
+ log('Nursing observation recorded for '+pname(f.patient));
+ e.target.reset();
+ save();
+};
+
+$('billForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.bills.unshift({...f,id:id('BILL'),amount:Number(f.amount)});
+ log('Bill created for '+pname(f.patient)+' · '+money(f.amount));
+ e.target.reset();
+ save();
+};
+
+function payBill(x){
+ let b=db.bills.find(b=>b.id===x);
+ if(b&&confirm('Record payment of '+money(b.amount)+'?')){
+  b.status='Paid';
+  log('Payment recorded for '+b.id);
+  save();
+ }
+}
+
+$('stockForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.stock.unshift({...f,id:id('ST'),qty:Number(f.qty)});
+ log('Inventory item added: '+f.name);
+ e.target.reset();
+ save();
+};
+
+function addStock(x){
+ let s=db.stock.find(s=>s.id===x);
+ if(s){s.qty+=10;log('Stock replenished: '+s.name);save()}
+}
+
+$('staffForm').onsubmit=e=>{
+ e.preventDefault();
+ let f=Object.fromEntries(new FormData(e.target));
+ db.staff.push({...f,id:id('EMP'),attendance:false,ot:0});
+ log('Staff member added: '+f.name);
+ e.target.reset();
+ save();
+};
+
+function attendance(x){
+ let s=db.staff.find(s=>s.id===x);
+ if(s){s.attendance=!s.attendance;log('Attendance updated for '+s.name);save()}
+}
+
+function overtime(x){
+ let s=db.staff.find(s=>s.id===x);
+ if(s){
+  let v=prompt('Enter overtime hours to add:','2');
+  if(v!==null&&Number(v)>0){
+   s.ot+=Number(v);
+   log('Overtime updated for '+s.name);
+   save();
+  }
+ }
+}
+
+function resetDemo(){
+ if(confirm('Delete all HealthOS demo records from this browser?')){
+  db=blank();
+  save();
+  go('dashboard');
+ }
+}
+render();
+</script>
+</body>
+</html>
