@@ -13,6 +13,8 @@ import { appointmentsRouter, doctorsRouter, queueRouter, trackingRouter } from '
 import { whatsappSettingsRouter, whatsappWebhookRouter } from './whatsapp/routes.js';
 import { analyticsRouter } from './analytics/index.js';
 import { branchesRouter } from './branches/index.js';
+import { encountersRouter } from './encounters/index.js';
+import { ipdRouter } from './ipd/index.js';
 
 /**
  * Suntek-OPR (Hospital Management & Operations) Domain Router.
@@ -26,6 +28,7 @@ import { branchesRouter } from './branches/index.js';
  * - WhatsApp Cloud API bot and webhook processing
  * - Patient portal (/patient, /patient-auth, /public/clinics)
  * - Clinic operational analytics
+ * - Encounters (visits) and inpatient care: wards, beds, admissions, transfers, discharge
  */
 export function createOpsRouter({
   db,
@@ -48,6 +51,8 @@ export function createOpsRouter({
   router.use('/doctors', authenticate, doctorsRouter({ db }));
   router.use('/appointments', authenticate, appointmentsRouter({ db, notifier }));
   router.use('/queue', authenticate, queueRouter({ db }));
+  router.use('/encounters', authenticate, encountersRouter({ db }));
+  router.use('/ipd', authenticate, ipdRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 

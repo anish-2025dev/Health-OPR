@@ -39,6 +39,7 @@ import {
 } from '@/features/patients/PatientsPages';
 import { PrivacyPage } from '@/features/patients/PrivacyPage';
 import { DoctorsPage } from '@/features/clinic/DoctorsPage';
+import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -341,6 +342,14 @@ export function App() {
           element={
             <RequirePermission permission="patients.read">
               <PatientDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="admissions"
+          element={
+            <RequirePermission permission="ipd.read">
+              <AdmissionsPage />
             </RequirePermission>
           }
         />

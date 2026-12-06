@@ -63,6 +63,12 @@ export const NAV_GROUPS = [
       },
       { to: '/patients', label: 'Patients', product: 'SUNTEK_OPS', show: has('patients.read') },
       {
+        to: '/admissions',
+        label: 'Admissions & beds',
+        product: 'SUNTEK_OPS',
+        show: has('ipd.read'),
+      },
+      {
         to: '/doctors',
         label: 'Doctors',
         product: 'SUNTEK_OPS',

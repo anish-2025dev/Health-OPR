@@ -46,6 +46,11 @@ export const DEMO_MINIMUMS = {
   platform_admins: 2,
   platform_audit_logs: 5,
   user_invites: 1,
+  // HMS P2: 3 wards, 12 beds, 4 in hospital + 2 discharged (+ 1 bed under maintenance).
+  wards: 3,
+  beds: 12,
+  ipd_admissions: 6,
+  encounters: 6,
 };
 
 const PLATFORM_WIDE = [
@@ -1160,6 +1165,72 @@ export async function seedMore(ctx) {
         reason: 'Payment overdue by 60 days',
       });
     });
+  });
+
+  // ---------------------------------------------------------------- admissions and beds (HMS P2)
+  await section('wards, beds and admissions', async () => {
+    const branchId = doctors.A.branch.id;
+    const beds = {};
+    await as('clinic', async () => {
+      const wards = [
+        ['General Ward', 'general', ['B01', 'B02', 'B03', 'B04', 'B05', 'B06']],
+        ['ICU', 'icu', ['B07', 'B08', 'B09']],
+        ['Private Room', 'private', ['B10', 'B11', 'B12']],
+      ];
+      for (const [name, wardType, codes] of wards) {
+        const ward = await call('POST', '/ipd/wards', { branchId, name, wardType });
+        const made = await call('POST', '/ipd/beds', { wardId: ward.id, bedCodes: codes });
+        for (const b of made.data) beds[b.bedCode] = b.id;
+      }
+      await call('PATCH', `/ipd/beds/${beds.B06}`, { status: 'maintenance' });
+    });
+    // [patient, bed, doctor, days ago admitted, discharged days ago or null, login]
+    const stays = [
+      ['Harish Bhat', 'B07', doctors.A, 3, null, 'doctor'],
+      ['Gopal Krishnan', 'B01', doctors.B, 2, null, 'reception'],
+      ['Sunita Patel', 'B10', doctors.C, 1, null, 'reception'],
+      ['Rohit Sharma', 'B02', doctors.D, 0, null, 'clinic'],
+      ['Arun Mishra', 'B03', doctors.B, 6, 2, 'doctor'],
+      ['Meenal Desai', 'B11', doctors.C, 4, 1, 'clinic'],
+    ];
+    const DAY = 86_400_000;
+    for (const [patient, bed, doctor, ago, dischargedAgo, login] of stays) {
+      const admission = await as(login, () =>
+        call(
+          'POST',
+          '/ipd/admissions',
+          {
+            patientId: P[patient],
+            bedId: beds[bed],
+            attendingDoctorId: doctor.id,
+            ...(login === 'reception' ? {} : { admissionNotes: 'Observation and supportive care' }),
+          },
+          { 'Idempotency-Key': `seed-admit-${bed}-${P[patient].slice(0, 8)}` },
+        ),
+      );
+      if (dischargedAgo !== null) {
+        await as('doctor', () =>
+          call('POST', `/ipd/admissions/${admission.id}/discharge`, {
+            dischargeSummary: 'Recovered; follow-up in the outpatient clinic in one week',
+          }),
+        );
+      }
+      // Spread the stays over the past days (the API stamps "now"). Demo data only.
+      const admittedAt = new Date(Date.now() - ago * DAY - 3 * 3_600_000);
+      const endedAt = dischargedAgo === null ? null : new Date(Date.now() - dischargedAgo * DAY);
+      await withSystem(db, async (trx) => {
+        await trx('ipd_admissions')
+          .where({ organization_id: org, id: admission.id })
+          .update({
+            admitted_at: admittedAt,
+            bed_assigned_at: admittedAt,
+            ...(endedAt ? { discharged_at: endedAt } : {}),
+          });
+        await trx('encounters')
+          .where({ organization_id: org, id: admission.encounterId })
+          .update({ started_at: admittedAt, ...(endedAt ? { ended_at: endedAt } : {}) });
+      });
+    }
   });
 
   // ---------------------------------------------------------------- summary and minimums

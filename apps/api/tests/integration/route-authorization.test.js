@@ -314,6 +314,30 @@ describe('route authorization (S-6)', () => {
     expect(problems).toEqual([]);
   }, 240_000);
 
+  it('HMS P2: IPD routes need ipd.*, encounters appointments.*; HR-side roles hold neither', () => {
+    const guardOf = (prefix) =>
+      routes
+        .filter((r) => productAlias(r.path).startsWith(prefix))
+        .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    const ipd = guardOf('/api/v1/ipd/');
+    const encounters = guardOf('/api/v1/encounters');
+    expect(ipd.length).toBeGreaterThanOrEqual(9);
+    expect(encounters.length).toBeGreaterThanOrEqual(3);
+    for (const [, g] of ipd) expect(['ipd.read', 'ipd.manage']).toContain(g[0]);
+    for (const [, g] of encounters)
+      expect(['appointments.read', 'appointments.manage']).toContain(g[0]);
+    for (const role of [
+      'hr_manager',
+      'payroll_manager',
+      'finance_manager',
+      'department_manager',
+      'team_leader',
+      'employee',
+    ]) {
+      expect(ROLES[role].permissions.filter((p) => p.startsWith('ipd.'))).toEqual([]);
+    }
+  });
+
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));
     const stale = [...Object.keys(HANDLER_CHECKED), ...Object.keys(PUBLIC)].filter(

@@ -218,6 +218,21 @@ clinic manager (`clinic@`).
 Lakeside (**suspended**, payment overdue), Hilltop (owner **not signed in yet**, fresh invite link),
 Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (shown on screen).
 
+### 10. Admissions & beds (reception / doctor → nurse)
+
+**Data:** 3 wards at the main branch: **General Ward** (B01–B06), **ICU** (B07–B09) and **Private
+Room** (B10–B12). 4 patients in hospital now (Harish in ICU B07, Gopal B01, Sunita B10, Rohit B02),
+2 discharged in the last days (Arun, Meenal), and **B06 under maintenance**. Menu **Clinic →
+Admissions & beds** (`/admissions`).
+
+1. **Receptionist** (`reception@`): click a **Free** bed → search a patient → **Admit**. Click an
+   occupied bed → **Move to another bed** or **Discharge patient**. Reception never sees admission
+   notes or discharge summaries.
+2. **Doctor** (`doctor@`): the same, plus admission notes and a discharge summary.
+3. **Nurse** (`nurse@`): reads the bed board and admissions (with notes); no admit or discharge.
+4. **Clinic manager** (`clinic@`): everything above plus **Ward and bed setup** (add a ward, add
+   beds) and **Put under maintenance / Mark as free** on a free bed.
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -245,7 +260,7 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (177 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (210 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands

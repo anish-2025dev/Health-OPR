@@ -25,6 +25,7 @@ const OPS_NAV = [
     show: (a) => !a.can('appointments.manage'),
   },
   { to: '/patients', label: 'Patients', permission: 'patients.read' },
+  { to: '/admissions', label: 'Admissions & beds', permission: 'ipd.read' },
   { to: '/doctors', label: 'Doctors', permission: 'appointments.read' },
   { to: '/privacy', label: 'Patient privacy', permission: 'patients.manage' },
   { to: '/messaging', label: 'WhatsApp & SMS', permission: 'organization.manage' },
