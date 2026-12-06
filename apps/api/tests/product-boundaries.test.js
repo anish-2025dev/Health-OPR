@@ -29,6 +29,7 @@ const OPS = [
   'notifications',
   'encounters',
   'ipd',
+  'billing',
 ];
 
 function importsOf(dir) {

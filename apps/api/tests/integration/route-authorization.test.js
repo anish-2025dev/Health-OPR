@@ -338,6 +338,42 @@ describe('route authorization (S-6)', () => {
     }
   });
 
+  it('HMS P3: billing routes need billing.* or tax_rules.manage; tax rules are owner/admin only', () => {
+    const billing = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/billing/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(billing.length).toBeGreaterThanOrEqual(13);
+    for (const [route, g] of billing) {
+      const expected = route.startsWith('GET ')
+        ? ['billing.read']
+        : route.includes('/tax-rules')
+          ? ['tax_rules.manage']
+          : route.endsWith('/payments')
+            ? ['billing.pay']
+            : ['billing.manage'];
+      expect(g, route).toEqual(expected);
+    }
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    expect(holders('tax_rules.manage')).toEqual(['organization_admin', 'organization_owner']);
+    expect(holders('billing.pay')).toEqual([
+      'clinic_manager',
+      'organization_admin',
+      'organization_owner',
+      'receptionist',
+    ]);
+    expect(holders('billing.read')).toEqual([
+      'clinic_manager',
+      'doctor',
+      'organization_admin',
+      'organization_owner',
+      'receptionist',
+    ]);
+  });
+
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));
     const stale = [...Object.keys(HANDLER_CHECKED), ...Object.keys(PUBLIC)].filter(
