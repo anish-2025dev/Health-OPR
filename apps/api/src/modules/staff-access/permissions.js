@@ -70,6 +70,14 @@ export const PERMISSIONS = Object.freeze({
   NURSING_READ: 'nursing.read', // ward patients, readings, flags, notes, alert ranges
   NURSING_RECORD: 'nursing.record', // record readings and notes, correct a reading (append-only)
   NURSING_MANAGE: 'nursing.manage', // set the vital-sign alert ranges
+  // HMS P7: consultation notes and prescriptions. Clinical authorship belongs to doctors: only a
+  // doctor writes and signs, and only their own notes (object ownership in the service). Owners,
+  // admins, clinic managers and nurses read signed notes; the front desk never does. Pharmacists
+  // see signed prescriptions only, never the note text.
+  CLINICAL_READ: 'clinical.read', // signed notes, addenda, prescriptions; own drafts
+  CLINICAL_WRITE: 'clinical.write', // start a consultation, edit own drafts, add addenda to own notes
+  CLINICAL_SIGN: 'clinical.sign', // sign own notes (then immutable)
+  PRESCRIPTIONS_READ: 'prescriptions.read', // signed prescriptions (pharmacy), no note text
   // Task Management System
   TASKS_READ: 'tasks.read',
   TASKS_MANAGE: 'tasks.manage',
@@ -99,6 +107,16 @@ const OWNER_ONLY = [
   PERMISSIONS.PAYROLL_APPROVE,
 ];
 
+/**
+ * Clinical authorship (HMS P7, decided 2026-12-06): writing and signing a consultation note is a
+ * doctor's act. An owner or admin reads notes but never writes or signs them, even though they
+ * otherwise hold every permission.
+ */
+export const CLINICIAN_ONLY = Object.freeze([
+  PERMISSIONS.CLINICAL_WRITE,
+  PERMISSIONS.CLINICAL_SIGN,
+]);
+
 const ALL = Object.values(PERMISSIONS);
 const P = PERMISSIONS;
 
@@ -107,10 +125,13 @@ const P = PERMISSIONS;
  * no salary permissions; those permissions arrive in later phases and must respect this split.
  */
 export const ROLES = Object.freeze({
-  organization_owner: { label: 'Organization owner', permissions: ALL },
+  organization_owner: {
+    label: 'Organization owner',
+    permissions: ALL.filter((p) => !CLINICIAN_ONLY.includes(p)),
+  },
   organization_admin: {
     label: 'Organization admin',
-    permissions: ALL.filter((p) => !OWNER_ONLY.includes(p)),
+    permissions: ALL.filter((p) => !OWNER_ONLY.includes(p) && !CLINICIAN_ONLY.includes(p)),
   },
   clinic_manager: {
     label: 'Clinic manager',
@@ -145,6 +166,8 @@ export const ROLES = Object.freeze({
       P.NURSING_READ,
       P.NURSING_RECORD,
       P.NURSING_MANAGE,
+      P.CLINICAL_READ,
+      P.PRESCRIPTIONS_READ,
     ],
   },
   hr_manager: {
@@ -241,6 +264,10 @@ export const ROLES = Object.freeze({
       P.LAB_RESULTS,
       P.LAB_ORDER,
       P.NURSING_READ,
+      P.CLINICAL_READ,
+      P.CLINICAL_WRITE,
+      P.CLINICAL_SIGN,
+      P.PRESCRIPTIONS_READ,
     ],
   },
   nurse: {
@@ -258,6 +285,8 @@ export const ROLES = Object.freeze({
       P.LAB_RESULTS,
       P.NURSING_READ,
       P.NURSING_RECORD,
+      P.CLINICAL_READ,
+      P.PRESCRIPTIONS_READ,
     ],
   },
   // Pharmacist (HMS P4, migration 36): stock and dispensing. PATIENTS_READ is the minimum needed to
@@ -272,6 +301,8 @@ export const ROLES = Object.freeze({
       P.PHARMACY_READ,
       P.PHARMACY_MANAGE,
       P.PHARMACY_DISPENSE,
+      // Signed prescriptions to dispense (HMS P7); never the consultation note.
+      P.PRESCRIPTIONS_READ,
     ],
   },
   // Lab technician (migration 36, permissions HMS P5): collects samples, enters and releases

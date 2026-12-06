@@ -440,6 +440,12 @@ export function PatientDetailPage() {
                 Reactivate
               </Button>
             )}
+            <Link
+              to={`/patients/${p.id}/timeline`}
+              className="rounded-lg border-2 border-outline px-3 py-2 text-sm font-medium"
+            >
+              Patient history
+            </Link>
             {p.status === 'active' && auth.can('appointments.manage') && (
               <Link
                 to={`/reception?patientId=${p.id}`}

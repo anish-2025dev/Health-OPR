@@ -61,6 +61,12 @@ export const NAV_GROUPS = [
         product: 'SUNTEK_OPS',
         show: (a) => a.can('queue.manage') && !a.can('appointments.manage'),
       },
+      {
+        to: '/consultations',
+        label: 'Consultations',
+        product: 'SUNTEK_OPS',
+        show: has('clinical.write'),
+      },
       { to: '/patients', label: 'Patients', product: 'SUNTEK_OPS', show: has('patients.read') },
       {
         to: '/admissions',

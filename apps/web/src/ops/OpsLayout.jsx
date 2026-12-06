@@ -30,6 +30,7 @@ const OPS_NAV = [
   { to: '/pharmacy', label: 'Pharmacy', permission: 'pharmacy.read' },
   { to: '/lab', label: 'Lab & radiology', permission: 'lab.read' },
   { to: '/nursing', label: 'Nursing station', permission: 'nursing.read' },
+  { to: '/consultations', label: 'Consultations', permission: 'clinical.write' },
   { to: '/doctors', label: 'Doctors', permission: 'appointments.read' },
   { to: '/privacy', label: 'Patient privacy', permission: 'patients.manage' },
   { to: '/messaging', label: 'WhatsApp & SMS', permission: 'organization.manage' },

@@ -92,6 +92,7 @@ export function sameDispenseRequest(existing, expected) {
     existing.patient_id === expected.patientId &&
     existing.item_id === expected.itemId &&
     existing.quantity === expected.quantity &&
+    (existing.prescription_item_id ?? null) === (expected.prescriptionItemId ?? null) &&
     existing.dispensed_by_user_id === expected.userId
   );
 }
