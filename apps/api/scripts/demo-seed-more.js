@@ -67,6 +67,9 @@ export const DEMO_MINIMUMS = {
   diagnostic_orders: 15,
   diagnostic_results: 9,
   diagnostic_result_values: 20,
+  // HMS P6: sample alert ranges (8 vitals) and about 3 days of readings for the 4 patients in a bed.
+  vital_alert_ranges: 8,
+  nursing_observations: 45,
 };
 
 const PLATFORM_WIDE = [
@@ -2083,6 +2086,159 @@ export async function seedMore(ctx) {
         }
       }
     }
+  });
+
+  // ---------------------------------------------------------------- nursing station (HMS P6)
+  await section('nursing ranges and observations', async () => {
+    // SAMPLE alert ranges for training only: each hospital's clinical team sets its own (the
+    // software has no built-in thresholds and calculates no score).
+    await as('clinic', () =>
+      call('PUT', '/nursing/ranges', {
+        ranges: [
+          { vital: 'temperature', low: '36.1', high: '37.8' },
+          { vital: 'pulse', low: 60, high: 100 },
+          { vital: 'resp_rate', low: 12, high: 20 },
+          { vital: 'bp_systolic', low: 90, high: 140 },
+          { vital: 'bp_diastolic', low: 60, high: 90 },
+          { vital: 'spo2', low: 94, high: null },
+          { vital: 'pain_score', low: null, high: 3 },
+          { vital: 'blood_sugar', low: 70, high: 180 },
+        ],
+        note: 'Sample ranges for training; set by your clinical team',
+      }),
+    );
+    const HOUR = 3_600_000;
+    // A smooth, repeatable wobble so the readings look taken by hand.
+    const wob = (i, k, amp) => Math.round(Math.sin(i * 1.7 + k) * amp);
+    const t1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+    // [hours between rounds, readings for round i at progress p (0 = admission, 1 = now)]
+    const plans = {
+      // ICU: febrile with a fast pulse and low SpO2 on arrival, settling over three days.
+      'Harish Bhat': [
+        2,
+        (i, p) => ({
+          temperatureC: t1(38.9 - 2 * p + wob(i, 1, 2) / 10),
+          pulse: 124 - Math.round(44 * p) + wob(i, 2, 4),
+          respRate: 24 - Math.round(7 * p) + wob(i, 3, 1),
+          bpSystolic: 132 + wob(i, 4, 8),
+          bpDiastolic: 84 + wob(i, 5, 5),
+          spo2: 91 + Math.round(6 * p) + wob(i, 6, 1),
+          painScore: Math.max(0, 6 - Math.round(5 * p)),
+          ...(i % 3 === 0
+            ? { bloodSugar: 214 - Math.round(80 * p) + wob(i, 7, 6), intakeMl: 450, outputMl: 320 }
+            : {}),
+          ...(i === 0 ? { note: 'Febrile on arrival; tepid sponging, doctor informed' } : {}),
+          ...(i === 12 ? { note: 'Resting comfortably; oxygen by nasal prongs continued' } : {}),
+        }),
+      ],
+      // General ward: SpO2 below range on the first day, then in range.
+      'Gopal Krishnan': [
+        4,
+        (i, p) => ({
+          temperatureC: t1(37 + wob(i, 1, 3) / 10),
+          pulse: 88 + wob(i, 2, 6),
+          respRate: 18 + wob(i, 3, 2),
+          bpSystolic: 124 + wob(i, 4, 6),
+          bpDiastolic: 80 + wob(i, 5, 4),
+          spo2: p < 0.4 ? 92 + wob(i, 6, 1) : 96 + wob(i, 6, 1),
+          painScore: 2,
+          ...(i === 1 ? { note: 'Breathless on walking to the washroom; propped up' } : {}),
+        }),
+      ],
+      // Private room: blood pressure above range, coming down.
+      'Sunita Patel': [
+        4,
+        (i, p) => ({
+          temperatureC: t1(36.8 + wob(i, 1, 2) / 10),
+          pulse: 84 + wob(i, 2, 5),
+          respRate: 16 + wob(i, 3, 1),
+          bpSystolic: 160 - Math.round(14 * p) + wob(i, 4, 4),
+          bpDiastolic: 98 - Math.round(6 * p) + wob(i, 5, 3),
+          spo2: 98,
+          painScore: 3,
+          ...(i === 0 ? { note: 'Headache; BP reported to the duty doctor' } : {}),
+        }),
+      ],
+      // Admitted today, stable.
+      'Rohit Sharma': [
+        2,
+        (i) => ({
+          temperatureC: t1(36.9 + wob(i, 1, 1) / 10),
+          pulse: 78 + wob(i, 2, 4),
+          respRate: 16,
+          bpSystolic: 118 + wob(i, 4, 4),
+          bpDiastolic: 76 + wob(i, 5, 3),
+          spo2: 98,
+          painScore: 1,
+          ...(i === 0 ? { note: 'Admitted for observation; settled in the ward' } : {}),
+        }),
+      ],
+    };
+    const ward = await as('nurse', () => call('GET', '/nursing/patients'));
+    const recorded = {};
+    for (const { admission } of ward.data) {
+      const plan = plans[admission.patient.fullName];
+      if (!plan) continue;
+      const [every, readings] = plan;
+      const start = new Date(admission.admittedAt).getTime() + 20 * 60_000;
+      const end = Date.now() - 10 * 60_000;
+      const span = Math.max(1, end - start);
+      for (let i = 0, at = start; at <= end; i += 1, at += every * HOUR) {
+        // Nisha and Pooja take turns.
+        const nurse = i % 2 ? 'nurse2' : 'nurse';
+        const obs = await as(nurse, () =>
+          call(
+            'POST',
+            `/nursing/admissions/${admission.id}/observations`,
+            { ...readings(i, (at - start) / span), recordedAt: new Date(at).toISOString() },
+            { 'Idempotency-Key': `seed-obs-${admission.id.slice(0, 8)}-${i}` },
+          ),
+        );
+        (recorded[admission.patient.fullName] ??= []).push(obs);
+      }
+    }
+    // A typing error corrected with a reason (the original stays in the chart, marked corrected).
+    const gopal = recorded['Gopal Krishnan'];
+    if (gopal?.length >= 3) {
+      const last = gopal[gopal.length - 1];
+      const typo = await as('nurse', () =>
+        call(
+          'POST',
+          `/nursing/admissions/${last.admissionId}/observations`,
+          { pulse: 188, spo2: 97, recordedAt: last.recordedAt },
+          { 'Idempotency-Key': `seed-obs-typo-${last.id.slice(0, 8)}` },
+        ),
+      );
+      await as('nurse', () =>
+        call(
+          'POST',
+          `/nursing/observations/${typo.id}/correct`,
+          { pulse: 88, spo2: 97, reason: 'Typing error: pulse is 88' },
+          { 'Idempotency-Key': `seed-obs-fix-${typo.id.slice(0, 8)}` },
+        ),
+      );
+    }
+  });
+
+  // Entry times: the API stamps "now"; in the demo each reading looks entered a few minutes after it
+  // was taken. Readings are append-only (trigger), so the trigger is switched off for this one
+  // update inside the transaction. Demo data only.
+  await section('nursing entry times', async () => {
+    await withSystem(db, async (trx) => {
+      await trx.raw(
+        'ALTER TABLE nursing_observations DISABLE TRIGGER nursing_observations_append_only',
+      );
+      await trx('nursing_observations')
+        .where({ organization_id: org })
+        .update({
+          created_at: trx.raw(
+            "LEAST(now(), recorded_at + CASE WHEN corrects_id IS NULL THEN interval '6 minutes' ELSE interval '25 minutes' END)",
+          ),
+        });
+      await trx.raw(
+        'ALTER TABLE nursing_observations ENABLE TRIGGER nursing_observations_append_only',
+      );
+    });
   });
 
   // ---------------------------------------------------------------- summary and minimums
