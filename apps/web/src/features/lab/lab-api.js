@@ -27,6 +27,7 @@ export const labApi = {
     apiFetch(`/lab/orders/${id}/cancel`, { method: 'POST', body: { reason } }),
   saveResult: (id, body) => apiFetch(`/lab/orders/${id}/result`, { method: 'PUT', body }),
   branches: () => apiFetch('/branches'),
+  patient: (id) => apiFetch(`/patients/${id}`),
   searchPatients: (q) => apiFetch(`/patients?status=active&q=${encodeURIComponent(q)}`),
 };
 

@@ -4,6 +4,7 @@ import { AppError, conflict, notFound } from '../../core/errors.js';
 import { localParts } from '../../core/time.js';
 import { recordAudit } from '../audit/index.js';
 import { addLineToOpenBill } from '../billing/index.js';
+import { assertDispensablePrescriptionItem } from '../clinical/index.js';
 import * as repo from './pharmacy.repository.js';
 import {
   DEFAULT_EXPIRY_DAYS,
@@ -121,6 +122,7 @@ const presentDispense = (d, batches = []) => ({
     expiryDate: b.expiry_date,
     qty: -b.qty_change,
   })),
+  prescriptionItemId: d.prescription_item_id ?? null,
   dispensedBy: d.dispensed_by_name ?? null,
   dispensedAt: d.dispensed_at,
 });
@@ -472,6 +474,7 @@ export async function dispense(db, auth, audit, body, key) {
     patientId: body.patientId,
     itemId: body.itemId,
     quantity: body.quantity,
+    prescriptionItemId: body.prescriptionItemId ?? null,
     userId: auth.userId,
   };
   return withTenant(db, org, async (trx) => {
@@ -487,6 +490,12 @@ export async function dispense(db, auth, audit, body, key) {
     if (!patient) throw notFound('Patient not found');
     if (patient.status !== 'active') {
       throw conflict('PATIENT_INACTIVE', 'This patient record is not active');
+    }
+    if (body.prescriptionItemId) {
+      await assertDispensablePrescriptionItem(trx, org, {
+        prescriptionItemId: body.prescriptionItemId,
+        patientId: body.patientId,
+      });
     }
     const today = todayAt(await repo.findBranch(trx, org, item.branch_id));
     const batches = await repo.lockBatchesOfItem(trx, org, item.id);
@@ -523,6 +532,7 @@ export async function dispense(db, auth, audit, body, key) {
         bill_id: charge.billId,
         bill_line_item_id: charge.lineId,
         notes: body.notes ?? null,
+        prescription_item_id: body.prescriptionItemId ?? null,
         idempotency_key: key,
         dispensed_by_user_id: auth.userId,
       });
@@ -558,6 +568,7 @@ export async function dispense(db, auth, audit, body, key) {
         itemId: item.id,
         patientId: body.patientId,
         quantity: body.quantity,
+        prescriptionItemId: body.prescriptionItemId ?? undefined,
         batches: picks.map((p) => ({ batchId: p.batch.id, qty: p.qty })),
         billId: charge.billId,
         billLineId: charge.lineId,

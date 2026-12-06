@@ -67,7 +67,7 @@ employee, attendance or leave pages.
 | Admin                     | `admin@sunrise.test`, `admin2@sunrise.test`                                           | Runs everything (users, branches, setup, all modules) except the owner-only powers              |
 | Clinic manager            | `clinic@sunrise.test`, `clinic2@sunrise.test`                                         | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics              |
 | Receptionist              | `reception@sunrise.test`, `reception2@sunrise.test`                                   | Register patients, book, walk-ins, check in, call next, waiting-room view                       |
-| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                                    |
+| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show; **Consultations**: notes, prescriptions, sign     |
 | Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue, patient lookup, nursing station (record vitals and notes), own leave/attendance/advances |
 | HR manager                | `hr@sunrise.test`, `hr2@sunrise.test`                                                 | Employees, leave, attendance, **approve loans & advances**, tasks, requests                     |
 | Payroll manager           | `payroll@sunrise.test`, `payroll2@sunrise.test`                                       | Salaries, last month's payslips, this month's run (waiting for approval)                        |
@@ -319,6 +319,29 @@ your clinical team"): the software has no built-in thresholds and calculates no 
    (`clinic@`): everything, plus **Alert ranges** (change the low/high values and their note).
    **Receptionist**, pharmacist and lab technician: no nursing station.
 
+### 15. Consultations (doctor → pharmacist, nurse)
+
+**Data:** fictional, generic notes written through the API by Dr. Kavya (`doctor@`) and Dr. Arjun
+(`doctor2@`): signed notes for today's visits of Harish (fever; paracetamol and pantoprazole
+prescribed) and Zoya (allergic sneezing; cetirizine), ward-round notes for Harish (with an addendum)
+and Gopal, and drafts for Meenal and Aarav (only their author sees them). The pharmacy has dispensed
+Harish's paracetamol against the prescription; the other lines wait. No diagnosis suggestions and no
+dose or interaction checks: everything clinical is typed by the doctor.
+
+1. **Doctor** (`doctor@`): menu **Clinic → Consultations** (`/consultations`): today's queue and
+   admitted patients with **Start consultation** / **Continue consultation**. Write the sections, an
+   optional ICD-10 code and follow-up date, add medicines (optionally linked to a pharmacy item),
+   **Save draft**, then **Sign note** (it can no longer change; add an **addendum** instead). **Order
+   lab tests** opens the lab order form for the patient and visit.
+2. **Pharmacist** (`pharmacy@`): **Pharmacy → Prescriptions**: signed prescriptions waiting to be
+   dispensed (medicines only, never the note). **Dispense** → choose the stock item and quantity →
+   **Confirm dispense** (billed as usual).
+3. **Patient history** (`/patients/:id/timeline`, button on the patient page): doctors see visits,
+   notes, prescriptions, tests and admissions; nurses and the clinic manager read the signed notes;
+   the receptionist sees visits and admissions only; the pharmacist only prescriptions.
+4. `doctor2@` reads Dr. Kavya's signed notes but cannot edit or sign them. The owner and clinic
+   manager read notes but never write them. Reception and the lab: no consultation notes.
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -346,7 +369,7 @@ your clinical team"): the software has no built-in thresholds and calculates no 
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (301 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (322 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands

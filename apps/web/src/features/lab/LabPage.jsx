@@ -239,10 +239,25 @@ function PatientSearch({ value, onChange }) {
 function OrderForm() {
   const { auth } = useLabAccess();
   const refresh = useRefreshLab();
-  const [patient, setPatient] = useState(null);
+  // Opened from a consultation (HMS P7): patient, visit and branch come prefilled.
+  const [params] = useSearchParams();
+  const presetId = params.get('patientId');
+  const presetEncounter = params.get('encounterId') || undefined;
+  const preset = useQuery({
+    queryKey: ['patient', presetId],
+    queryFn: () => labApi.patient(presetId),
+    enabled: Boolean(presetId),
+  });
+  const [picked, setPicked] = useState(null);
+  const [presetDismissed, setPresetDismissed] = useState(false);
+  const patient = picked ?? (presetDismissed ? null : (preset.data ?? null));
+  const setPatient = (p) => {
+    setPicked(p);
+    if (!p) setPresetDismissed(true);
+  };
   const [chosen, setChosen] = useState([]);
   const [priority, setPriority] = useState('routine');
-  const [branchId, setBranchId] = useState('');
+  const [branchId, setBranchId] = useState(params.get('branchId') ?? '');
   const [done, setDone] = useState(null);
   // One key per order form: a double click or a retry after a lost reply orders once.
   const [requestKey, setRequestKey] = useState(newRequestKey);
@@ -271,7 +286,14 @@ function OrderForm() {
     .reduce((sum, t) => sum + BigInt(rupeesToPaise(t.price) ?? 0), 0n);
   const submit = () => {
     setDone(null);
-    save.mutate({ patientId: patient.id, branchId: branch, testIds: chosen, priority });
+    const encounterId = !picked && presetEncounter ? presetEncounter : undefined;
+    save.mutate({
+      patientId: patient.id,
+      branchId: branch,
+      testIds: chosen,
+      priority,
+      ...(encounterId ? { encounterId } : {}),
+    });
   };
   return (
     <Card title="Order tests for a patient">

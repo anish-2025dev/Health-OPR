@@ -48,6 +48,9 @@ import { LabPage } from '@/features/lab/LabPage';
 import { LabOrderPage } from '@/features/lab/LabOrderPage';
 import { NursingPage } from '@/features/nursing/NursingPage';
 import { NursingChartPage } from '@/features/nursing/NursingChartPage';
+import { ConsultationsPage } from '@/features/clinical/ConsultationsPage';
+import { ConsultationNotePage } from '@/features/clinical/ConsultationNotePage';
+import { PatientTimelinePage } from '@/features/clinical/PatientTimelinePage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -342,6 +345,30 @@ export function App() {
           element={
             <RequirePermission permission="patients.manage">
               <RegisterPatientPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="patients/:id/timeline"
+          element={
+            <RequirePermission permission="patients.read">
+              <PatientTimelinePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="consultations"
+          element={
+            <RequirePermission permission="clinical.write">
+              <ConsultationsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="consultations/notes/:id"
+          element={
+            <RequirePermission permission="clinical.read">
+              <ConsultationNotePage />
             </RequirePermission>
           }
         />

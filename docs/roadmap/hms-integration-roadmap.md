@@ -55,6 +55,21 @@
 /nursing/ranges` instead of `GET|POST /nursing/observations`. §7 changes: `nursing.read/record/manage`
 >   instead of `nursing.read/manage`; doctors read only; nurses read and record; managers set ranges.
 >   Outpatient (OPD) vitals are not built. See `docs/api.md` "Nursing station".
+> - **P7 clinical consultations (done 2026-12-06 on `demo2` with fictional data, migration 39, not 35
+>   "consultations"; port to main only after a legal/DPDP review and clinical sign-off):** module
+>   `clinical` (`/clinical/*`, web `/consultations`, `/patients/:id/timeline`). Instead of one
+>   `consultations` row with `diagnosis`/`prescription_text`/`clinical_notes` text: `clinical_notes`
+>   (encounter + patient + branch composite FK; sections chief complaint, history, examination,
+>   assessment, plan; free-text ICD-10; follow-up date; `draft` → `signed`, signed immutable by
+>   trigger, one draft per doctor and encounter), append-only `clinical_note_addenda`, and
+>   `prescriptions`/`prescription_items` (structured free text, optional pharmacy item, immutable once
+>   signed); `pharmacy_dispenses.prescription_item_id` links a dispense to the line it filled. §6
+>   changes: worklist, start/continue, notes, save, sign, addenda, prescriptions and patient timeline
+>   instead of `GET|POST /clinical/consultations`. §7 changes: `clinical.read/write/sign` plus
+>   `prescriptions.read` instead of `clinical.read/manage`; only doctors write and sign, and only
+>   their own notes; owners, admins and clinic managers read only (not `R / M`); nurses read;
+>   pharmacists see prescriptions only; reception and lab none. No diagnosis or dose rules in code.
+>   See `docs/api.md` "Clinical consultations".
 
 # Health-OPR (`demo2`) — Detailed Architecture & Feature Integration Roadmap
 

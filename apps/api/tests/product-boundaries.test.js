@@ -33,6 +33,7 @@ const OPS = [
   'pharmacy',
   'lab',
   'nursing',
+  'clinical',
 ];
 
 function importsOf(dir) {

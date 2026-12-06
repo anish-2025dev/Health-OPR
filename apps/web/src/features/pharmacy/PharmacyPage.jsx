@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Alert,
   Badge,
@@ -24,6 +24,7 @@ import {
   newRequestKey,
   pharmacyApi,
 } from './pharmacy-api';
+import { PrescriptionsToDispense } from '@/features/clinical/PrescriptionsToDispense';
 
 export const StockBadge = ({ level }) => (
   <Badge tone={STOCK_LEVEL[level]?.tone}>{STOCK_LEVEL[level]?.label ?? level}</Badge>
@@ -40,6 +41,8 @@ const wholeNumber = (value) => (/^\d{1,6}$/.test(String(value).trim()) ? Number(
 const TABS = [
   ['stock', 'Stock', () => true],
   ['dispense', 'Dispense', (a) => a.canDispense],
+  // HMS P7: signed prescriptions (medicines only, never the consultation note).
+  ['prescriptions', 'Prescriptions', (a) => a.auth.can('prescriptions.read')],
   ['receive', 'Receive stock', (a) => a.canManage],
   ['alerts', 'Alerts', () => true],
 ];
@@ -51,6 +54,8 @@ export function PharmacyPage() {
   const tabs = TABS.filter(([, , show]) => show(access));
   const asked = params.get('tab');
   const tab = tabs.some(([k]) => k === asked) ? asked : 'stock';
+  const qc = useQueryClient();
+  const refresh = useRefreshPharmacy();
   return (
     <>
       <PageHeader
@@ -73,6 +78,15 @@ export function PharmacyPage() {
       </div>
       {tab === 'stock' && <StockTab />}
       {tab === 'dispense' && <DispenseTab />}
+      {tab === 'prescriptions' && (
+        <PrescriptionsToDispense
+          canDispense={access.canDispense}
+          onDispensed={() => {
+            refresh();
+            qc.invalidateQueries({ queryKey: ['clinical'] });
+          }}
+        />
+      )}
       {tab === 'receive' && <ReceiveForm />}
       {tab === 'alerts' && <AlertsTab />}
     </>

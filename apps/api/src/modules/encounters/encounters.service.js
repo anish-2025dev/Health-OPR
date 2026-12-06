@@ -144,6 +144,27 @@ export function openInpatientEncounter(trx, org, { branchId, patientId, doctorId
   });
 }
 
+/**
+ * Opens an outpatient visit for a consultation started from a queue token or an appointment
+ * (HMS P7). The caller has checked the patient, branch and the token/appointment.
+ */
+export function openOutpatientEncounter(
+  trx,
+  org,
+  { branchId, patientId, doctorId, appointmentId, queueEntryId, userId },
+) {
+  return repo.insertEncounter(trx, {
+    organization_id: org,
+    branch_id: branchId,
+    patient_id: patientId,
+    doctor_id: doctorId ?? null,
+    appointment_id: appointmentId ?? null,
+    queue_entry_id: queueEntryId ?? null,
+    visit_type: 'opd',
+    created_by_user_id: userId,
+  });
+}
+
 /** Marks an existing open visit (OPD/emergency) as admitted. */
 export async function admitIntoEncounter(trx, org, encounterId, { patientId, branchId }) {
   const enc = await repo.findEncounter(trx, org, encounterId, { lock: true });

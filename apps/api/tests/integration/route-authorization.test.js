@@ -405,6 +405,7 @@ describe('route authorization (S-6)', () => {
         'pharmacy.dispense',
         'pharmacy.manage',
         'pharmacy.read',
+        'prescriptions.read',
       ].sort(),
     );
   });
@@ -473,6 +474,36 @@ describe('route authorization (S-6)', () => {
     expect(holders('nursing.record')).toEqual([...managers, 'nurse'].sort());
     // Readings and nursing notes are clinical: never the front desk, pharmacy, lab or HR.
     expect(holders('nursing.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+  });
+
+  it('HMS P7: clinical routes need clinical.*; only doctors write and sign; pharmacy reads prescriptions', () => {
+    const clinical = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/clinical/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(clinical.length).toBeGreaterThanOrEqual(9);
+    const expectedFor = (route) => {
+      if (route === 'GET /api/v1/clinical/prescriptions') return ['prescriptions.read'];
+      if (route === 'GET /api/v1/clinical/patients/:id/timeline') return ['patients.read'];
+      if (route === 'GET /api/v1/clinical/worklist') return ['clinical.write'];
+      if (route.startsWith('GET ')) return ['clinical.read'];
+      if (route.endsWith('/sign')) return ['clinical.sign'];
+      return ['clinical.write'];
+    };
+    for (const [route, g] of clinical) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    // Clinical authorship belongs to doctors: owners and admins read but never write or sign.
+    expect(holders('clinical.write')).toEqual(['doctor']);
+    expect(holders('clinical.sign')).toEqual(['doctor']);
+    // Never the front desk, lab, pharmacy (note text) or HR.
+    expect(holders('clinical.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+    expect(holders('prescriptions.read')).toEqual(
+      [...managers, 'doctor', 'nurse', 'pharmacist'].sort(),
+    );
   });
 
   it('every listed handler check matches a mounted route (no stale entries)', () => {

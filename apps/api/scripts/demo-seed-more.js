@@ -70,6 +70,12 @@ export const DEMO_MINIMUMS = {
   // HMS P6: sample alert ranges (8 vitals) and about 3 days of readings for the 4 patients in a bed.
   vital_alert_ranges: 8,
   nursing_observations: 45,
+  // HMS P7: signed and draft consultation notes by Dr. Kavya and Dr. Arjun, prescriptions (some
+  // dispensed), an addendum.
+  clinical_notes: 6,
+  prescriptions: 4,
+  prescription_items: 5,
+  clinical_note_addenda: 1,
 };
 
 const PLATFORM_WIDE = [
@@ -2239,6 +2245,183 @@ export async function seedMore(ctx) {
         'ALTER TABLE nursing_observations ENABLE TRIGGER nursing_observations_append_only',
       );
     });
+  });
+
+  // ---------------------------------------------------------------- consultations (HMS P7)
+  // Fictional, generic clinical text written "by" the seeded doctors through the real API. No
+  // real person or case; the medicines are the demo pharmacy's items, not prescribing guidance.
+  await section('consultation notes and prescriptions', async () => {
+    const stock = await as('doctor', () => call('GET', '/pharmacy/items?status=all'));
+    const med = (name) => stock.data.find((i) => i.name === name)?.id ?? null;
+    const rx = (name, dose, frequency, duration, quantity, instructions = null) => ({
+      medicineName: name,
+      inventoryItemId: med(name.split(' ')[0]),
+      dose,
+      frequency,
+      duration,
+      route: 'oral',
+      instructions,
+      quantity,
+    });
+    // [login, patient, where (queue | ward), note sections, prescription lines, sign?]
+    const visits = [
+      [
+        'doctor',
+        'Harish Bhat',
+        'queue',
+        {
+          chiefComplaint: 'Fever with body ache for two days',
+          history: 'No cough or breathlessness reported at this visit. Eating less than usual.',
+          examination: 'Warm to touch, otherwise comfortable. Chest clear on listening.',
+          assessment: 'Acute febrile illness, likely viral',
+          icd10Code: 'R50.9',
+          plan: 'Fluids and rest. Blood tests ordered. Review if fever persists beyond three days.',
+          followUpDate: addDays(today, 3),
+        },
+        {
+          notes: 'Drink plenty of fluids; return earlier if unwell.',
+          items: [
+            rx(
+              'Paracetamol 500 mg',
+              '1 tablet',
+              'every 6 hours if fever',
+              '3 days',
+              10,
+              'after food',
+            ),
+            rx('Pantoprazole 40 mg', '1 tablet', 'once daily before breakfast', '5 days', 5),
+          ],
+        },
+        true,
+      ],
+      [
+        'doctor',
+        'Meenal Desai',
+        'queue',
+        {
+          chiefComplaint: 'Follow-up after discharge',
+          history: 'Feels better since going home. Sleeping well.',
+        },
+        null,
+        false,
+      ],
+      [
+        'doctor',
+        'Harish Bhat',
+        'ward',
+        {
+          chiefComplaint: 'Ward round, day 3',
+          examination: 'Settling. Readings on the nursing chart reviewed.',
+          assessment: 'Improving',
+          plan: 'Continue supportive care. Plan step-down to the general ward if stable tomorrow.',
+        },
+        null,
+        true,
+      ],
+      [
+        'doctor2',
+        'Zoya Ansari',
+        'queue',
+        {
+          chiefComplaint: 'Sneezing and itchy eyes for a week',
+          history: 'Worse in the mornings. No fever.',
+          examination: 'Mild redness of the eyes. Throat normal.',
+          assessment: 'Allergic rhinitis',
+          icd10Code: 'J30.4',
+          plan: 'Antihistamine at night; avoid dust where possible.',
+          followUpDate: addDays(today, 14),
+        },
+        {
+          items: [rx('Cetirizine 10 mg', '1 tablet', 'once at night', '7 days', 7)],
+        },
+        true,
+      ],
+      [
+        'doctor2',
+        'Aarav Patel',
+        'queue',
+        {
+          chiefComplaint: 'Loose stools since yesterday',
+          history: 'Taking fluids. No blood in stools.',
+          plan: 'Oral rehydration; review tomorrow.',
+        },
+        {
+          items: [
+            rx('ORS sachet', '1 sachet in 1 litre water', 'sip through the day', '2 days', 4),
+          ],
+        },
+        false,
+      ],
+      [
+        'doctor2',
+        'Gopal Krishnan',
+        'ward',
+        {
+          chiefComplaint: 'Ward round, day 2',
+          examination: 'Breathing easier when propped up.',
+          assessment: 'Improving on supportive care',
+          plan: 'Continue current care; walk with assistance.',
+        },
+        { items: [rx('Metformin 500 mg', '1 tablet', 'twice daily with meals', '5 days', 10)] },
+        true,
+      ],
+    ];
+    const signed = {};
+    for (const [login, patient, where, sections, prescription, sign] of visits) {
+      const work = await as(login, () => call('GET', '/clinical/worklist'));
+      const source =
+        where === 'ward'
+          ? work.inpatients.find((a) => a.patient.fullName === patient) && {
+              admissionId: work.inpatients.find((a) => a.patient.fullName === patient).admissionId,
+            }
+          : work.queue.find((q) => q.patient.fullName === patient && q.status !== 'cancelled') && {
+              queueEntryId: work.queue.find((q) => q.patient.fullName === patient).queueEntryId,
+            };
+      if (!source) continue;
+      const note = await as(login, () => call('POST', '/clinical/consultations', source));
+      await as(login, () =>
+        call('PUT', `/clinical/notes/${note.id}`, {
+          ...sections,
+          ...(prescription ? { prescription } : {}),
+        }),
+      );
+      if (sign)
+        signed[`${patient}:${where}`] = await as(login, () =>
+          call('POST', `/clinical/notes/${note.id}/sign`, {}),
+        );
+    }
+    // A correction to a signed note is an addendum.
+    const round = signed['Harish Bhat:ward'];
+    if (round) {
+      await as('doctor', () =>
+        call(
+          'POST',
+          `/clinical/notes/${round.id}/addenda`,
+          {
+            text: 'Addendum: the nursing chart for last night was reviewed after signing; no change to the plan.',
+          },
+          { 'Idempotency-Key': `seed-addendum-${round.id.slice(0, 8)}` },
+        ),
+      );
+    }
+    // The pharmacy fills Harish's paracetamol from the signed prescription; the rest stays pending.
+    const visit = signed['Harish Bhat:queue'];
+    const line = visit?.prescription?.items.find((i) => i.inventoryItem);
+    if (line) {
+      await as('pharmacy', () =>
+        call(
+          'POST',
+          '/pharmacy/dispenses',
+          {
+            patientId: visit.patient.id,
+            itemId: line.inventoryItem.id,
+            quantity: line.quantity ?? 1,
+            prescriptionItemId: line.id,
+          },
+          { 'Idempotency-Key': `seed-rx-${line.id.slice(0, 8)}` },
+        ),
+      );
+    }
   });
 
   // ---------------------------------------------------------------- summary and minimums

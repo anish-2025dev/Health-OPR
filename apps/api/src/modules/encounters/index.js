@@ -5,4 +5,5 @@ export {
   assertDoctorAtBranch,
   dischargeEncounter,
   openInpatientEncounter,
+  openOutpatientEncounter,
 } from './encounters.service.js';

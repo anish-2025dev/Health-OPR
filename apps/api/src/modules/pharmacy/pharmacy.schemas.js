@@ -84,6 +84,8 @@ export const dispenseBody = z
     itemId: uuid,
     quantity: QTY,
     notes: text(1, 300).nullable().optional(),
+    // HMS P7: the signed prescription line this dispense fills (optional).
+    prescriptionItemId: uuid.nullable().optional(),
   })
   .strict();
 

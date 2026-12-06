@@ -62,6 +62,12 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   readings outside the hospital's own alert ranges (set by its clinical team) are flagged in words and
   colour, with a per-stay chart and trend. Readings are never edited: a correction is a new entry with
   a reason.
+- **Consultations:** a doctor opens a consultation from their queue or an admitted patient, writes
+  the note (complaint, history, examination, assessment with an optional ICD-10 code typed by the
+  doctor, plan, follow-up) and a prescription, and signs it. Signed notes never change (corrections
+  are addenda). The pharmacy sees signed prescriptions (never the note) and dispenses against them.
+  A patient history page shows each staff member only the sections their role allows. No diagnosis
+  suggestions and no dose or interaction checks: everything clinical is written by the doctor.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.

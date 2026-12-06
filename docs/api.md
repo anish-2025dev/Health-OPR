@@ -251,6 +251,43 @@ Doctors: `nursing.read`. Receptionists, pharmacists, lab technicians, HR, payrol
 none (readings and nursing notes are clinical). The audit log records which readings were taken,
 never their values or the note.
 
+## Clinical consultations (HMS P7)
+
+Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`). Built on `demo2` with
+fictional data; port to main only after a legal/DPDP review and clinical sign-off. A note belongs to
+one encounter (an OPD visit opened from a queue token or appointment, or an inpatient stay) and to the
+doctor who wrote it. **A draft is visible only to its author** (others get 404); a **signed** note is
+visible to every holder of `clinical.read` in branch scope and **never changes** (database trigger);
+corrections are append-only **addenda**. Only the author edits, signs or adds addenda to a note
+(`403 NOT_AUTHOR`). **No clinical rules in code:** no diagnosis suggestions, no dose or interaction
+checks; every field is written by the doctor. The ICD-10 field is free text in the code's shape
+(`J06.9`), never checked against a list.
+
+| What              | Endpoint                              | Who / rules                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Doctor's worklist | `GET /clinical/worklist`              | `clinical.write`. `date` (default today at the doctor's branch). The caller's own doctor profile: `queue` (tokens of the day with `consultation` = their note for that visit: `noteId`, `status`) and `inpatients` (admitted patients they attend). Without a linked doctor profile: `doctor: null` and empty lists                                                                                                  |
+| Start / continue  | `POST /clinical/consultations`        | `clinical.write`, doctors with an active linked profile (else `403 NOT_A_DOCTOR`). Exactly one of `queueEntryId`, `appointmentId`, `admissionId`, `encounterId`. A token or appointment opens its OPD encounter once (serialized per visit); returns the doctor's open draft for the encounter (`200`) or a new draft (`201`): one draft per doctor and encounter. Cancelled visit → `409 VISIT_CANCELLED`           |
+| Notes             | `GET /clinical/notes`                 | `clinical.read`. `patientId`, `status` (`draft`/`signed`/`all`), `mine=true`, `limit` ≤ 200. Signed notes in scope plus the caller's own drafts; summary (complaint, assessment, ICD-10, dates)                                                                                                                                                                                                                      |
+| A note            | `GET /clinical/notes/:id`             | `clinical.read`. `sections` (`chiefComplaint`, `history`, `examination`, `assessment`, `plan`), `icd10Code`, `followUpDate`, `prescription` (`items` with `dispensed` and `pending`), `addenda`, `isMine`                                                                                                                                                                                                            |
+| Save a draft      | `PUT /clinical/notes/:id`             | `clinical.write`, author only, draft only (`409 NOTE_SIGNED`). Any of the sections (empty string clears), `icd10Code`, `followUpDate`, `prescription: { notes?, items: [{ medicineName, inventoryItemId?, dose?, frequency?, duration?, route?, instructions?, quantity? }] }` (≤ 50 lines; replaces all lines; a pharmacy item must be of the note's branch)                                                        |
+| Sign              | `POST /clinical/notes/:id/sign`       | `clinical.sign`, author only. Needs at least one written section (`409 NOTE_INCOMPLETE`). The note and its prescription become immutable. Signing a signed note again returns it unchanged                                                                                                                                                                                                                           |
+| Addendum          | `POST /clinical/notes/:id/addenda`    | `clinical.write`, author only, signed notes only (`409 NOTE_NOT_SIGNED`), **`Idempotency-Key` required**. `{ text }` (3–4000). Same key + same request → `200` with the first; other request → `409 IDEMPOTENCY_KEY_REUSED`                                                                                                                                                                                          |
+| Prescriptions     | `GET /clinical/prescriptions`         | `prescriptions.read`. `status` (`pending` = a line with nothing dispensed against it, default; `all`), `patientId`, `branchId`, `limit`. Signed prescriptions only: patient, doctor, branch, advice and lines with what was dispensed. **Never the note text**                                                                                                                                                       |
+| Patient history   | `GET /clinical/patients/:id/timeline` | `patients.read`. `sections` filtered on the server by the viewer's permissions: `encounters` (`appointments.read` or `ipd.read`), `admissions` (`ipd.read`), `notes` (`clinical.read`; signed plus own drafts), `prescriptions` (`clinical.read` or `prescriptions.read`), `lab` (`lab.read`; values, flags and impressions of released results only with `lab.results`). A section the viewer may not see is absent |
+
+Dispensing against a prescription uses the pharmacy endpoint: `POST /pharmacy/dispenses` takes an
+optional `prescriptionItemId` (a line of a **signed** prescription of the same patient, else `400` /
+`409 PRESCRIPTION_NOT_SIGNED`); the dispense records it and the line leaves the pending list. The
+pharmacist still chooses the stock item and quantity. Lab tests are ordered from a consultation with
+`POST /lab/orders` and the note's `encounterId`.
+
+Who: doctors hold `clinical.read`, `clinical.write`, `clinical.sign` and `prescriptions.read`.
+Owners, admins and clinic managers hold `clinical.read` and `prescriptions.read` but **never write or
+sign** (clinical authorship belongs to doctors, decided 2026-12-06). Nurses: `clinical.read`,
+`prescriptions.read`. Pharmacists: `prescriptions.read` only. Receptionists, lab technicians, HR,
+payroll and finance: none. The audit log records note, addendum and prescription ids and which
+sections were written, never the text.
+
 ## WhatsApp and SMS
 
 See [`docs/requirements/whatsapp-sms.md`](requirements/whatsapp-sms.md).
