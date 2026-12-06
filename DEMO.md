@@ -74,6 +74,7 @@ employee, attendance or leave pages.
 | Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team           |
 | Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                              |
 | Finance                   | `finance@sunrise.test`, `finance2@sunrise.test`                                       | **Payouts**: pay approved advances and loans                                       |
+| Pharmacist                | `pharmacy@` Deepa, `pharmacy2@` Rahim                                                 | **Pharmacy**: stock, receive batches, dispense to patients (billed), alerts        |
 | Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                 |
 | Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                     |
 
@@ -84,7 +85,7 @@ Verma. Staff: Meena Kulkarni, Vikram Reddy, Nisha Thomas, Pooja Shetty, Ravi Kum
 Divya Nair, Imran Sheikh, Leela Joshi, Kiran Patil, Farhan Qureshi, Anita Fernandes, Suresh Naidu,
 Rekha Hegde. Logins without an employee record carry their role as the name (Hospital Owner,
 Hospital Admin, Clinic Manager, Receptionist, HR Manager, Payroll Manager, Finance Officer, Platform
-Admin, each with a "Two"). Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
+Admin, each with a "Two"). Pharmacists: Deepa Varghese, Rahim Siddiqui. Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
 Gopal Krishnan; Neha Gupta; Arun Mishra; Zoya Ansari; Manoj, Sunita and Aarav Patel; Harish Bhat;
 Meenal Desai; Tanvi Chopra (and Aasha Rao, the possible duplicate).
 
@@ -250,6 +251,25 @@ and one **cancelled** (Neha). Menu **Clinic → Billing & payments** (`/billing`
 3. **Doctor** (`doctor@`): reads bills only. **Nurse** (`nurse@`): no billing menu.
 4. **Owner** (`owner@`): **Tax rules** → add a draft rule with its source, **Approve**, or **End
    rule** on a date. Bills already made keep the rate they were billed at.
+
+### 12. Pharmacy (pharmacist → billing)
+
+**Data:** 20 medicines at the main branch with batches and expiry dates. **Low stock** (below their
+reorder level): Insulin glargine, Salbutamol inhaler, ORS; **out of stock**: Diclofenac gel (a
+damaged batch adjusted to zero). **Expiring within 60 days**: Amoxicillin, Atorvastatin, Ibuprofen and
+Ceftriaxone batches. **Expired on the shelf**: one Cough syrup batch (never dispensed); an expired
+Povidone iodine batch was written off. 12 dispenses (Harish, Gopal, Sunita, Asha, Fatima, Rohit,
+Tanvi, Manoj, Neha), each billed as a pharmacy line with 12 % GST on the patient's open bill. Menu
+**Clinic → Pharmacy** (`/pharmacy`); a pharmacist lands there after sign-in.
+
+1. **Pharmacist** (`pharmacy@`): **Stock** (badges in words: _Low stock_, _Out of stock_, _Expires
+   soon_) → open a medicine: batches first-to-expire first, the stock ledger, **Adjust** (with a
+   reason; never below zero), **Write off** an expired batch. **Dispense**: find a patient, pick a
+   medicine and quantity → the message names the bill it was added to. Asking for more than is in
+   date is refused. **Receive stock**: new batch with expiry. **Alerts**: low, expiring, expired.
+2. **Receptionist** (`reception@`): open that bill under **Billing & payments**: the medicine line
+   with 12 % GST is there. No pharmacy menu.
+3. **Doctor / nurse**: read stock and alerts only. **Clinic manager**: everything a pharmacist does.
 
 ## A 15-minute tour
 

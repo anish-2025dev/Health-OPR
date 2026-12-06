@@ -16,6 +16,7 @@ const STAFF = [
   ['Department manager', 'manager'],
   ['Team leader', 'teamlead'],
   ['Finance', 'finance'],
+  ['Pharmacist', 'pharmacy'],
 ];
 
 /** One-click email fill for each demo role on the staff sign-in page. */

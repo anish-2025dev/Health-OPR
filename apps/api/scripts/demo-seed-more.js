@@ -56,6 +56,11 @@ export const DEMO_MINIMUMS = {
   patient_bills: 9,
   bill_line_items: 20,
   bill_payments: 5,
+  // HMS P4: 20 medicines, batches (low stock, near expiry, expired), dispenses billed to patients.
+  inventory_items: 20,
+  inventory_batches: 26,
+  inventory_movements: 40,
+  pharmacy_dispenses: 10,
 };
 
 const PLATFORM_WIDE = [
@@ -1435,6 +1440,348 @@ export async function seedMore(ctx) {
               ? { finalized_at: new Date(openedAt.getTime() + 3_600_000) }
               : {}),
           }),
+      );
+    }
+  });
+
+  // ---------------------------------------------------------------- pharmacy (HMS P4)
+  await section('pharmacy stock and dispenses', async () => {
+    const branchId = doctors.A.branch.id;
+    // [name, generic, form, strength, unit, reorder level, price, batches [no, expiry in days, qty, cost]]
+    const medicines = [
+      [
+        'Paracetamol',
+        'Acetaminophen',
+        'tablet',
+        '500 mg',
+        'tablet',
+        100,
+        '2.00',
+        [
+          ['PCM-2611', 420, 500, '0.90'],
+          ['PCM-2603', 140, 160, '0.85'],
+        ],
+      ],
+      [
+        'Amoxicillin',
+        'Amoxicillin trihydrate',
+        'capsule',
+        '500 mg',
+        'capsule',
+        60,
+        '9.50',
+        [
+          ['AMX-2604', 35, 24, '5.10'],
+          ['AMX-2702', 330, 200, '5.20'],
+        ],
+      ],
+      [
+        'Azithromycin',
+        'Azithromycin',
+        'tablet',
+        '500 mg',
+        'tablet',
+        30,
+        '24.00',
+        [['AZT-2701', 260, 90, '14.00']],
+      ],
+      [
+        'Cetirizine',
+        'Cetirizine hydrochloride',
+        'tablet',
+        '10 mg',
+        'tablet',
+        50,
+        '3.50',
+        [['CTZ-2612', 380, 300, '1.40']],
+      ],
+      [
+        'Pantoprazole',
+        'Pantoprazole sodium',
+        'tablet',
+        '40 mg',
+        'tablet',
+        60,
+        '8.00',
+        [['PAN-2605', 200, 240, '3.60']],
+      ],
+      [
+        'Metformin',
+        'Metformin hydrochloride',
+        'tablet',
+        '500 mg',
+        'tablet',
+        100,
+        '2.50',
+        [['MET-2608', 290, 400, '1.00']],
+      ],
+      [
+        'Amlodipine',
+        'Amlodipine besylate',
+        'tablet',
+        '5 mg',
+        'tablet',
+        60,
+        '4.00',
+        [['AML-2609', 310, 180, '1.60']],
+      ],
+      [
+        'Atorvastatin',
+        'Atorvastatin calcium',
+        'tablet',
+        '10 mg',
+        'tablet',
+        60,
+        '7.50',
+        [
+          ['ATV-2607', 25, 40, '3.20'],
+          ['ATV-2710', 400, 150, '3.30'],
+        ],
+      ],
+      [
+        'Ondansetron',
+        'Ondansetron',
+        'tablet',
+        '4 mg',
+        'tablet',
+        30,
+        '6.00',
+        [['OND-2606', 240, 120, '2.40']],
+      ],
+      [
+        'Ceftriaxone',
+        'Ceftriaxone sodium',
+        'injection',
+        '1 g',
+        'vial',
+        20,
+        '65.00',
+        [
+          ['CFX-2604', 50, 18, '38.00'],
+          ['CFX-2703', 300, 40, '39.00'],
+        ],
+      ],
+      [
+        'Insulin glargine',
+        'Insulin glargine',
+        'injection',
+        '100 IU/ml',
+        'pen',
+        10,
+        '780.00',
+        [['INS-2605', 150, 6, '610.00']],
+      ],
+      [
+        'Salbutamol',
+        'Salbutamol sulphate',
+        'inhaler',
+        '100 mcg',
+        'inhaler',
+        10,
+        '150.00',
+        [['SAL-2608', 260, 4, '105.00']],
+      ],
+      [
+        'ORS',
+        'Oral rehydration salts',
+        'powder',
+        '21 g',
+        'sachet',
+        40,
+        '20.00',
+        [['ORS-2609', 220, 12, '9.00']],
+      ],
+      [
+        'Cough syrup',
+        'Dextromethorphan',
+        'syrup',
+        '100 ml',
+        'bottle',
+        15,
+        '95.00',
+        [
+          ['CS-2502', -12, 9, '48.00'],
+          ['CS-2610', 280, 30, '50.00'],
+        ],
+      ],
+      [
+        'Ibuprofen',
+        'Ibuprofen',
+        'tablet',
+        '400 mg',
+        'tablet',
+        60,
+        '3.00',
+        [
+          ['IBU-2606', 18, 70, '1.10'],
+          ['IBU-2709', 350, 150, '1.20'],
+        ],
+      ],
+      [
+        'Normal saline',
+        'Sodium chloride 0.9 %',
+        'infusion',
+        '500 ml',
+        'bottle',
+        30,
+        '45.00',
+        [['NS-2608', 270, 80, '22.00']],
+      ],
+      [
+        'Povidone iodine',
+        'Povidone iodine',
+        'ointment',
+        '5 %',
+        'tube',
+        10,
+        '60.00',
+        [
+          ['PVI-2601', -40, 6, '28.00'],
+          ['PVI-2709', 330, 25, '30.00'],
+        ],
+      ],
+      [
+        'Vitamin D3',
+        'Cholecalciferol',
+        'powder',
+        '60000 IU',
+        'sachet',
+        20,
+        '35.00',
+        [['VD3-2610', 300, 60, '15.00']],
+      ],
+      [
+        'Diclofenac gel',
+        'Diclofenac diethylamine',
+        'cream',
+        '1 %',
+        'tube',
+        10,
+        '85.00',
+        [['DCF-2611', 400, 0, '40.00']],
+      ],
+      [
+        'Ciprofloxacin eye drops',
+        'Ciprofloxacin',
+        'drops',
+        '0.3 %',
+        'bottle',
+        10,
+        '40.00',
+        [['CIP-2607', 210, 15, '18.00']],
+      ],
+    ];
+    const ids = {};
+    const batchIds = {};
+    let n = 0;
+    await as('pharmacy', async () => {
+      for (const [
+        name,
+        genericName,
+        form,
+        strength,
+        unit,
+        reorderLevel,
+        salePrice,
+        batches,
+      ] of medicines) {
+        const item = await call('POST', '/pharmacy/items', {
+          branchId,
+          name,
+          genericName,
+          form,
+          strength,
+          unit,
+          reorderLevel,
+          salePrice,
+        });
+        ids[name] = item.id;
+        for (const [batchNo, days, qty, purchaseCost] of batches) {
+          if (qty === 0) continue; // received and finished: see the adjustment below
+          // An expired batch cannot be received; it is received in date and back-dated below.
+          const expiryDate = addDays(today, days > 0 ? days : 30);
+          const got = await call(
+            'POST',
+            `/pharmacy/items/${item.id}/batches`,
+            { batchNo, expiryDate, quantity: qty, purchaseCost },
+            { 'Idempotency-Key': `seed-rcv-${batchNo}-${n++}` },
+          );
+          batchIds[batchNo] = got.batchId;
+        }
+      }
+      // A tube batch counted short, and one finished batch (out of stock item).
+      const gel = await call(
+        'POST',
+        `/pharmacy/items/${ids['Diclofenac gel']}/batches`,
+        {
+          batchNo: 'DCF-2611',
+          expiryDate: addDays(today, 400),
+          quantity: 3,
+          purchaseCost: '40.00',
+        },
+        { 'Idempotency-Key': 'seed-rcv-DCF-2611' },
+      );
+      await call(
+        'POST',
+        `/pharmacy/batches/${gel.batchId}/adjust`,
+        { change: -3, reason: 'Tubes found damaged at stock count' },
+        { 'Idempotency-Key': 'seed-adj-DCF-2611' },
+      );
+      await call(
+        'POST',
+        `/pharmacy/batches/${batchIds['PCM-2603']}/adjust`,
+        { change: -4, reason: 'Strips torn during unpacking' },
+        { 'Idempotency-Key': 'seed-adj-PCM-2603' },
+      );
+    });
+    // Back-date the two expired batches (demo data only; the API never receives expired stock).
+    const DAY = 86_400_000;
+    for (const [batchNo, days] of [
+      ['CS-2502', -12],
+      ['PVI-2601', -40],
+    ]) {
+      await withSystem(db, (trx) =>
+        trx('inventory_batches')
+          .where({ organization_id: org, id: batchIds[batchNo] })
+          .update({
+            expiry_date: addDays(today, days),
+            received_at: new Date(Date.now() + (days - 300) * DAY),
+          }),
+      );
+    }
+    // The older expired one is written off; the cough syrup batch stays on the alert list.
+    await as('pharmacy2', () =>
+      call(
+        'POST',
+        `/pharmacy/batches/${batchIds['PVI-2601']}/expire`,
+        { reason: 'Past expiry; sent back to the distributor' },
+        { 'Idempotency-Key': 'seed-exp-PVI-2601' },
+      ),
+    );
+
+    // Dispenses through the real API: each one lands on the patient's open bill with 12 % GST.
+    const dispenses = [
+      ['pharmacy', 'Harish Bhat', 'Ceftriaxone', 3],
+      ['pharmacy', 'Harish Bhat', 'Pantoprazole', 6],
+      ['pharmacy', 'Gopal Krishnan', 'Paracetamol', 10],
+      ['pharmacy2', 'Gopal Krishnan', 'Amlodipine', 10],
+      ['pharmacy', 'Sunita Patel', 'Ondansetron', 4],
+      ['pharmacy2', 'Asha Rao', 'Cetirizine', 10],
+      ['pharmacy', 'Fatima Khan', 'Amoxicillin', 20],
+      ['pharmacy2', 'Rohit Sharma', 'Metformin', 30],
+      ['pharmacy2', 'Rohit Sharma', 'Atorvastatin', 15],
+      ['pharmacy', 'Tanvi Chopra', 'ORS', 4],
+      ['pharmacy', 'Manoj Patel', 'Azithromycin', 3],
+      ['pharmacy2', 'Neha Gupta', 'Ibuprofen', 10],
+    ];
+    for (const [i, [login, patient, medicine, quantity]] of dispenses.entries()) {
+      await as(login, () =>
+        call(
+          'POST',
+          '/pharmacy/dispenses',
+          { patientId: P[patient], itemId: ids[medicine], quantity },
+          { 'Idempotency-Key': `seed-disp-${i}-${medicine.replace(/\W/g, '')}` },
+        ),
       );
     }
   });

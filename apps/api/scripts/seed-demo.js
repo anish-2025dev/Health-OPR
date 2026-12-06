@@ -188,6 +188,9 @@ try {
     // Finance records payouts of approved claims and salary advances.
     ['finance', 'Finance Officer', 'finance_manager'],
     ['finance2', 'Finance Officer Two', 'finance_manager'],
+    // Pharmacists keep the medicine stock and dispense to patients (HMS P4).
+    ['pharmacy', 'Deepa Varghese', 'pharmacist'],
+    ['pharmacy2', 'Rahim Siddiqui', 'pharmacist'],
   ]) {
     const [u] = await withTenant(db, org, (trx) =>
       trx('users')
@@ -812,6 +815,7 @@ STAFF (email + password)       ${web}/login
   Payroll managers     payroll@${domain}  payroll2@${domain}
   Team leaders         teamlead@${domain} (Suresh: Rekha)  teamlead2@${domain} (Farhan: Anita)
   Finance              finance@${domain}  finance2@${domain}
+  Pharmacists          pharmacy@${domain} (Deepa)  pharmacy2@${domain} (Rahim)
   Department managers  manager@${domain} (Meena: Imran, Leela, Kiran, Farhan)
                        manager2@${domain} (Vikram: Ravi, Sara, Divya, Nisha, Pooja, Suresh)
 

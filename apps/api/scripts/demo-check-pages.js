@@ -205,6 +205,38 @@ try {
   const billingOwner = await staff('owner');
   await page('owner', billingOwner, 'Tax rules (owner)', '/billing/tax-rules', 6);
 
+  // ---------------------------------------------------------------- pharmacy (HMS P4)
+  const pharmacy = await staff('pharmacy');
+  const pharmacy2 = await staff('pharmacy2');
+  const alerts = (x) => (x ? x.lowStock.length + x.expiring.length + x.expired.length : 0);
+  for (const [role, token] of [
+    ['pharmacy', pharmacy],
+    ['pharmacy2', pharmacy2],
+    ['clinic', clinic],
+    ['doctor', doctor],
+    ['nurse', nurse],
+  ]) {
+    await page(role, token, 'Medicines', '/pharmacy/items', 20);
+    await page(role, token, 'Low stock medicines', '/pharmacy/items?status=low', 3);
+    await page(role, token, 'Expiring medicines', '/pharmacy/items?status=expiring', 3);
+    await page(role, token, 'Pharmacy alerts', '/pharmacy/alerts', 7, alerts);
+    await page(role, token, 'Recent dispenses', '/pharmacy/dispenses', 10);
+  }
+  await page('pharmacy', pharmacy, 'Patient search', '/patients?q=Rao', 2);
+  const medicines = (await call(pharmacy, 'GET', '/pharmacy/items').catch(() => ({ data: [] })))
+    .data;
+  for (const m of medicines.slice(0, 3)) {
+    await page(
+      'pharmacy',
+      pharmacy,
+      `${m.name} batches`,
+      `/pharmacy/items/${m.id}`,
+      1,
+      (x) => x?.batches?.length ?? 0,
+    );
+    await page('pharmacy', pharmacy, `${m.name} ledger`, `/pharmacy/items/${m.id}/movements`, 1);
+  }
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);
