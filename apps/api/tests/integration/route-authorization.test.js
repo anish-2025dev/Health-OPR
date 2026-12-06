@@ -452,6 +452,29 @@ describe('route authorization (S-6)', () => {
     );
   });
 
+  it('HMS P6: nursing routes need nursing.*; nurses record, doctors read, reception never', () => {
+    const nursing = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/nursing/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(nursing.length).toBeGreaterThanOrEqual(6);
+    const expectedFor = (route) => {
+      if (route.startsWith('GET ')) return ['nursing.read'];
+      if (route === 'PUT /api/v1/nursing/ranges') return ['nursing.manage'];
+      return ['nursing.record'];
+    };
+    for (const [route, g] of nursing) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    expect(holders('nursing.manage')).toEqual(managers);
+    expect(holders('nursing.record')).toEqual([...managers, 'nurse'].sort());
+    // Readings and nursing notes are clinical: never the front desk, pharmacy, lab or HR.
+    expect(holders('nursing.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+  });
+
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));
     const stale = [...Object.keys(HANDLER_CHECKED), ...Object.keys(PUBLIC)].filter(

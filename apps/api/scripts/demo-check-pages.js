@@ -285,6 +285,65 @@ try {
     (x) => (x?.data ?? []).filter((o) => o.abnormalCount > 0).length,
   );
 
+  // ---------------------------------------------------------------- nursing station (HMS P6)
+  const nurse2 = await staff('nurse2');
+  for (const [role, token] of [
+    ['nurse', nurse],
+    ['nurse2', nurse2],
+    ['clinic', clinic],
+    ['doctor', doctor],
+  ]) {
+    await page(role, token, 'Ward patients', '/nursing/patients', 4);
+    await page(
+      role,
+      token,
+      'Alert ranges (sample)',
+      '/nursing/ranges',
+      8,
+      (x) => (x?.data ?? []).filter((r) => r.note && (r.low !== null || r.high !== null)).length,
+    );
+  }
+  await page(
+    'nurse',
+    nurse,
+    'Ward patients with readings',
+    '/nursing/patients',
+    4,
+    (x) => (x?.data ?? []).filter((r) => r.latest).length,
+  );
+  const wardNow = (await call(nurse, 'GET', '/nursing/patients').catch(() => ({ data: [] }))).data;
+  for (const r of wardNow) {
+    await page(
+      'nurse',
+      nurse,
+      `${r.admission.patient.fullName} chart`,
+      `/nursing/admissions/${r.admission.id}/observations`,
+      1,
+    );
+  }
+  const harish = wardNow.find((r) => r.admission.patient.fullName === 'Harish Bhat');
+  if (harish) {
+    await page(
+      'nurse',
+      nurse,
+      'Readings outside range (Harish)',
+      `/nursing/admissions/${harish.admission.id}/observations`,
+      5,
+      (x) => (x?.data ?? []).filter((o) => o.alerts > 0).length,
+    );
+  }
+  const gopal = wardNow.find((r) => r.admission.patient.fullName === 'Gopal Krishnan');
+  if (gopal) {
+    await page(
+      'nurse',
+      nurse,
+      'Corrected reading (Gopal)',
+      `/nursing/admissions/${gopal.admission.id}/observations`,
+      1,
+      (x) => (x?.data ?? []).filter((o) => o.correctsId).length,
+    );
+  }
+
   // ---------------------------------------------------------------- HR
   const hr = await staff('hr');
   await page('hr', hr, 'Employees', '/hr/employees?status=all&limit=200', 15);

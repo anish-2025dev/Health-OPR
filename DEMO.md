@@ -60,24 +60,24 @@ employee, attendance or leave pages.
 
 ## Every role has 2 or more logins
 
-| Role                      | Logins                                                                                | Their job in the demo                                                              |
-| ------------------------- | ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| Platform team (Suntek)    | `platform@sunrise.test`, `platform2@sunrise.test`                                     | Onboard hospitals, suspend/reactivate, products and trials, audit log              |
-| Owner                     | `owner@sunrise.test`, `owner2@sunrise.test`                                           | Owner dashboard (clinic, staff, money), approve payroll and big loans, agreements  |
-| Admin                     | `admin@sunrise.test`, `admin2@sunrise.test`                                           | Runs everything (users, branches, setup, all modules) except the owner-only powers |
-| Clinic manager            | `clinic@sunrise.test`, `clinic2@sunrise.test`                                         | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics |
-| Receptionist              | `reception@sunrise.test`, `reception2@sunrise.test`                                   | Register patients, book, walk-ins, check in, call next, waiting-room view          |
-| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                       |
-| Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue and patient lookup, own leave/attendance/advances                            |
-| HR manager                | `hr@sunrise.test`, `hr2@sunrise.test`                                                 | Employees, leave, attendance, **approve loans & advances**, tasks, requests        |
-| Payroll manager           | `payroll@sunrise.test`, `payroll2@sunrise.test`                                       | Salaries, last month's payslips, this month's run (waiting for approval)           |
-| Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team           |
-| Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                              |
-| Finance                   | `finance@sunrise.test`, `finance2@sunrise.test`                                       | **Payouts**: pay approved advances and loans                                       |
-| Pharmacist                | `pharmacy@` Deepa, `pharmacy2@` Rahim                                                 | **Pharmacy**: stock, receive batches, dispense to patients (billed), alerts        |
-| Lab technician            | `lab@` Joseph, `lab2@` Lakshmi                                                        | **Lab & radiology**: collect samples, enter and release results (no ordering)      |
-| Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                 |
-| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                     |
+| Role                      | Logins                                                                                | Their job in the demo                                                                           |
+| ------------------------- | ------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Platform team (Suntek)    | `platform@sunrise.test`, `platform2@sunrise.test`                                     | Onboard hospitals, suspend/reactivate, products and trials, audit log                           |
+| Owner                     | `owner@sunrise.test`, `owner2@sunrise.test`                                           | Owner dashboard (clinic, staff, money), approve payroll and big loans, agreements               |
+| Admin                     | `admin@sunrise.test`, `admin2@sunrise.test`                                           | Runs everything (users, branches, setup, all modules) except the owner-only powers              |
+| Clinic manager            | `clinic@sunrise.test`, `clinic2@sunrise.test`                                         | Clinic only: doctors, schedules, doctor leave, patients, privacy, clinic analytics              |
+| Receptionist              | `reception@sunrise.test`, `reception2@sunrise.test`                                   | Register patients, book, walk-ins, check in, call next, waiting-room view                       |
+| Doctor                    | `doctor@` Dr. Kavya, `doctor2@` Dr. Arjun, `doctor3@` Dr. Meera, `doctor4@` Dr. Rahul | **My queue**: call, start, complete, no-show                                                    |
+| Nurse                     | `nurse@` Nisha, `nurse2@` Pooja                                                       | Queue, patient lookup, nursing station (record vitals and notes), own leave/attendance/advances |
+| HR manager                | `hr@sunrise.test`, `hr2@sunrise.test`                                                 | Employees, leave, attendance, **approve loans & advances**, tasks, requests                     |
+| Payroll manager           | `payroll@sunrise.test`, `payroll2@sunrise.test`                                       | Salaries, last month's payslips, this month's run (waiting for approval)                        |
+| Department manager        | `manager@` Meena (front office, pharmacy), `manager2@` Vikram (nursing, laboratory)   | Approve their team's leave, corrections, shift changes; message the team                        |
+| Team leader               | `teamlead@` Suresh (lab: Rekha), `teamlead2@` Farhan (pharmacy: Anita)                | Only their own team member's requests                                                           |
+| Finance                   | `finance@sunrise.test`, `finance2@sunrise.test`                                       | **Payouts**: pay approved advances and loans                                                    |
+| Pharmacist                | `pharmacy@` Deepa, `pharmacy2@` Rahim                                                 | **Pharmacy**: stock, receive batches, dispense to patients (billed), alerts                     |
+| Lab technician            | `lab@` Joseph, `lab2@` Lakshmi                                                        | **Lab & radiology**: collect samples, enter and release results (no ordering)                   |
+| Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                              |
+| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                                  |
 
 All emails end in `@sunrise.test`.
 
@@ -299,6 +299,26 @@ Menu **Clinic → Lab & radiology** (`/lab`); a lab technician lands there after
    clinical and lab staff only"). **Doctor / nurse**: read results. **Clinic manager**: everything,
    including the **Test catalogue** (add tests, result fields and ranges, prices).
 
+### 14. Nursing station (nurse → doctor, clinic manager)
+
+**Data:** fictional readings every 2–4 hours for the four patients in a bed: Harish (ICU, about
+3 days: fever, fast pulse, low SpO2 and high blood sugar at first, settling; intake/output), Gopal
+(SpO2 below range on the first day; one pulse typed as 188 and corrected to 88 with a reason),
+Sunita (blood pressure above range) and Rohit (admitted today, all in range). Nisha and Pooja take
+turns. The **alert ranges are sample ranges for training** ("Sample ranges for training; set by
+your clinical team"): the software has no built-in thresholds and calculates no score. Menu
+**Clinic → Nursing station** (`/nursing`); nurses still land on **My queue**.
+
+1. **Nurse** (`nurse@` or `nurse2@`): **Ward patients** (filter by ward) shows each patient's latest
+   readings; readings outside the ranges say _High_ / _Low_ in colour and word, with "n outside
+   range". **Record vitals** → enter readings and a note (time taken may be earlier in the stay).
+2. **Open chart**: a small trend for pulse, temperature, SpO2 and BP, and every reading. **Correct**
+   a reading: enter the full corrected readings and a reason; the original stays, marked
+   _Corrected_ (readings are never edited or deleted). A discharged patient's chart is read-only.
+3. **Doctor** (`doctor@`): reads the station and charts, does not record. **Clinic manager**
+   (`clinic@`): everything, plus **Alert ranges** (change the low/high values and their note).
+   **Receptionist**, pharmacist and lab technician: no nursing station.
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -326,7 +346,7 @@ Menu **Clinic → Lab & radiology** (`/lab`); a lab technician lands there after
 - The seed counts records per module and fails below the minimums in
   `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (228 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (301 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands
