@@ -5,7 +5,6 @@ import { recordAudit } from '../audit/index.js';
 import { permissionsFor } from '../staff-access/permissions.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
 import { hashToken, newRefreshToken } from './tokens.js';
-import { demoProtected, isProtectedOrganization } from '../../demo/protection.js';
 
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MINUTES = 15;
@@ -206,15 +205,13 @@ export function createAuthService({ db, config, tokens }) {
         trx('users as u')
           .join('organizations as o', 'o.id', 'u.organization_id')
           .whereRaw('lower(u.email) = lower(?)', [email])
-          .first('u.*', 'o.status as organization_status', 'o.slug as organization_slug'),
+          .first('u.*', 'o.status as organization_status'),
       );
 
       if (!user) {
         await verifyPassword(await dummyHash(), password); // equalize timing
         throw invalidCredentials();
       }
-      // DEMO2 only: a shared demo login is never locked by someone else's wrong passwords.
-      const sharedDemoLogin = isProtectedOrganization(config, user.organization_slug);
 
       const orgId = user.organization_id;
       const auditBase = {
@@ -224,7 +221,7 @@ export function createAuthService({ db, config, tokens }) {
         requestId: meta.requestId,
       };
 
-      if (!sharedDemoLogin && user.locked_until && new Date(user.locked_until) > new Date()) {
+      if (user.locked_until && new Date(user.locked_until) > new Date()) {
         throw new AppError(
           423,
           'ACCOUNT_LOCKED',
@@ -236,16 +233,16 @@ export function createAuthService({ db, config, tokens }) {
       if (!ok) {
         await withTenant(db, orgId, async (trx) => {
           const failed = user.failed_login_count + 1;
-          const lock = failed >= MAX_FAILED_LOGINS && !sharedDemoLogin;
           await trx('users')
             .where({ organization_id: orgId, id: user.id })
             .update({
               failed_login_count: failed,
-              locked_until: lock ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
+              locked_until:
+                failed >= MAX_FAILED_LOGINS ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
             });
           await recordAudit(trx, {
             ...auditBase,
-            action: lock ? 'auth.account_locked' : 'auth.login_failed',
+            action: failed >= MAX_FAILED_LOGINS ? 'auth.account_locked' : 'auth.login_failed',
             entityType: 'user',
             entityId: user.id,
           });
@@ -449,8 +446,6 @@ export function createAuthService({ db, config, tokens }) {
     },
 
     async changePassword(auth, { currentPassword, newPassword }, meta) {
-      // DEMO2 only: the shared demo sign-ins keep their published passwords.
-      if (isProtectedOrganization(config, auth.organization?.slug)) throw demoProtected();
       return withTenant(db, auth.organizationId, async (trx) => {
         const user = await trx('users')
           .where({ organization_id: auth.organizationId, id: auth.userId })

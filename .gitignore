@@ -13,6 +13,7 @@ test-results/
 .env
 .env.*
 !.env.example
+!deploy/oracle/.env.staging.example
 *.pem
 *.key
 
@@ -43,6 +44,15 @@ dump.rdb
 # Oracle VM deployment: generated database certificates and backups stay on the server
 deploy/oracle/secrets/
 deploy/oracle/backups/
-# Oracle demo VM (branch demo_for_oracle): its .env (covered by `.env` above too) and database certificates
-deploy/oracle/demo/.env
-deploy/oracle/demo/secrets/
+deploy/oracle/state/
+
+# E2E seed output (ids of the throwaway database)
+e2e/.state/
+
+# Trivy and SonarQube reports (QA Q3)
+trivy-images/
+.trivy/tests/result.json
+sonar-report/
+.scannerwork/
+qa/newman/report/
+qa/zap/report/

@@ -19,11 +19,6 @@ import { createInvite, inviteUrl } from '../authentication/invites.js';
 import { createOrganizationWithOwner } from '../organizations/index.js';
 import { registerPlatformSubscriptionRoutes } from '../subscriptions/routes.js';
 import { registerPlatformAgreementRoutes } from '../agreements/routes.js';
-import {
-  demoProtected,
-  isProtectedOrganization,
-  isProtectedPlatformEmail,
-} from '../../demo/protection.js';
 
 /**
  * Platform administration (ADR 0011): the operator's team onboards and manages client hospitals.
@@ -138,9 +133,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
       await verifyPassword(await dummyHash(), password);
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
     }
-    // DEMO2 only: the shared console login is never locked by someone else's wrong passwords.
-    const sharedDemoLogin = isProtectedPlatformEmail(config, admin.email);
-    if (!sharedDemoLogin && admin.locked_until && new Date(admin.locked_until) > new Date()) {
+    if (admin.locked_until && new Date(admin.locked_until) > new Date()) {
       throw new AppError(
         423,
         'ACCOUNT_LOCKED',
@@ -155,9 +148,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
           .update({
             failed_login_count: failed,
             locked_until:
-              failed >= MAX_FAILED && !sharedDemoLogin
-                ? new Date(Date.now() + LOCK_MINUTES * 60_000)
-                : null,
+              failed >= MAX_FAILED ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null,
           }),
       );
       throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect');
@@ -262,8 +253,6 @@ export function platformRouter({ db, config, rateLimitStore }) {
   });
 
   router.post('/me/password', async (req, res) => {
-    // DEMO2 only: the shared console login keeps its published password.
-    if (isProtectedPlatformEmail(config, req.platform.email)) throw demoProtected();
     const body = validate(
       z
         .object({ currentPassword: z.string().min(1).max(200), newPassword: passwordSchema })
@@ -289,15 +278,6 @@ export function platformRouter({ db, config, rateLimitStore }) {
   });
 
   // ---------------------------------------------------------------- hospitals
-  /** DEMO2 only: the shared demo hospital cannot be suspended or reconfigured by a visitor. */
-  async function refuseDemoHospital(orgId) {
-    if (!config.DEMO_RESET_DAILY || !isUuid(orgId)) return;
-    const org = await withSystem(db, (trx) =>
-      trx('organizations').where({ id: orgId }).first('slug'),
-    );
-    if (isProtectedOrganization(config, org?.slug)) throw demoProtected();
-  }
-
   const count = (trx, table, where = {}) =>
     trx(table)
       .where(where)
@@ -456,7 +436,6 @@ export function platformRouter({ db, config, rateLimitStore }) {
     const body = validate(z.object({ userId: z.string().uuid() }).strict(), req.body);
     if (!isUuid(req.params.id)) throw notFound('Hospital not found');
     const orgId = req.params.id;
-    await refuseDemoHospital(orgId);
     const owner = await withSystem(db, (trx) =>
       trx('user_role_assignments as r')
         .join('users as u', 'u.id', 'r.user_id')
@@ -500,7 +479,6 @@ export function platformRouter({ db, config, rateLimitStore }) {
       );
       if (!isUuid(req.params.id)) throw notFound('Hospital not found');
       const orgId = req.params.id;
-      await refuseDemoHospital(orgId);
       const org = await withSystem(db, (trx) =>
         trx('organizations').where({ id: orgId }).first('status'),
       );
@@ -546,7 +524,6 @@ export function platformRouter({ db, config, rateLimitStore }) {
     );
     if (!isUuid(req.params.id)) throw notFound('Hospital not found');
     const orgId = req.params.id;
-    await refuseDemoHospital(orgId);
     await withSystem(db, async (trx) => {
       const updated = await trx('organizations')
         .where({ id: orgId })
@@ -573,7 +550,7 @@ export function platformRouter({ db, config, rateLimitStore }) {
     res.json(summary);
   });
 
-  registerPlatformSubscriptionRoutes(router, { db, platformAudit, refuseDemoHospital });
+  registerPlatformSubscriptionRoutes(router, { db, platformAudit });
   registerPlatformAgreementRoutes(router, { db, platformAudit });
 
   router.get('/audit', async (req, res) => {

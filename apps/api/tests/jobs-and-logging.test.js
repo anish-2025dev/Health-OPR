@@ -4,9 +4,7 @@ import { Writable } from 'node:stream';
 import {
   JOB_ALERT_AFTER,
   backgroundJobsHealth,
-  backgroundJobsPaused,
   createJobRunner,
-  pauseBackgroundJobs,
   resetJobStates,
 } from '../src/core/jobs.js';
 import { dbDiagnostics } from '../src/core/middleware.js';
@@ -15,29 +13,6 @@ import { REDACT_PATHS } from '../src/core/logger.js';
 const fakeLogger = () => ({ info: vi.fn(), error: vi.fn(), fatal: vi.fn() });
 
 describe('background jobs (S-8)', () => {
-  it('skips ticks while paused (database being rebuilt) and runs again after resume', async () => {
-    resetJobStates();
-    const logger = fakeLogger();
-    const run = vi.fn(async () => {
-      throw new Error('relation "whatsapp_inbound_events" does not exist');
-    });
-    const tick = createJobRunner({ name: 'paused_sweep', logger, run });
-    const resumeA = pauseBackgroundJobs();
-    const resumeB = pauseBackgroundJobs();
-    await tick();
-    resumeA();
-    resumeA(); // calling twice does not resume the other pause
-    expect(backgroundJobsPaused()).toBe(true);
-    await tick();
-    expect(run).not.toHaveBeenCalled();
-    expect(logger.error).not.toHaveBeenCalled();
-    resumeB();
-    expect(backgroundJobsPaused()).toBe(false);
-    await tick();
-    expect(run).toHaveBeenCalledTimes(1);
-    resetJobStates();
-  });
-
   it('logs each failure with a consecutive count, never throws, and logs recovery', async () => {
     const logger = fakeLogger();
     let fail = true;

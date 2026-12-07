@@ -29,10 +29,7 @@ const changeSchema = z
  * Platform-admin routes (mounted inside the platform router, after its admin check). Only Suntek
  * platform admins can change subscriptions; organization owners cannot change their own.
  */
-export function registerPlatformSubscriptionRoutes(
-  router,
-  { db, platformAudit, refuseDemoHospital = async () => {} },
-) {
+export function registerPlatformSubscriptionRoutes(router, { db, platformAudit }) {
   router.get('/products', async (req, res) => {
     const rows = await withSystem(db, (trx) => listProducts(trx));
     res.json({ data: rows.map(presentProduct) });
@@ -79,7 +76,6 @@ export function registerPlatformSubscriptionRoutes(
     if (!isUuid(req.params.id)) throw notFound('Organization not found');
     const change = validate(changeSchema, req.body);
     const orgId = req.params.id;
-    await refuseDemoHospital(orgId); // DEMO2 only: the shared demo hospital keeps its plan
     const result = await withSystem(db, async (trx) => {
       const r = await changeSubscription(trx, {
         organizationId: orgId,

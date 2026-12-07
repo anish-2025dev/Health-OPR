@@ -4,7 +4,6 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
 import { apiV1Router } from './api/v1/index.js';
-import { serveDemoWebsites } from './demo/websites.js';
 import { errorHandler, notFoundHandler, requestId } from './core/middleware.js';
 
 /**
@@ -79,9 +78,6 @@ export function createApp({ config, logger, checks, db, rateLimitStore, sms, wha
     '/api/v1',
     apiV1Router({ app, config, checks, db, rateLimitStore, sms, whatsapp, storage, logger }),
   );
-
-  // DEMO2 ONLY: the single-service demo also serves the staff app and the patient site.
-  if (config.DEMO_SERVE_WEB) serveDemoWebsites(app, logger);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

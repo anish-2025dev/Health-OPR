@@ -21,8 +21,6 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_APP_SURFACE = surface;
 
   return {
-    // DEMO2: the single-service demo serves the patient site under /patient/ (VITE_BASE_PATH).
-    base: process.env.VITE_BASE_PATH || '/',
     plugins: [react(), tailwindcss()],
     define: {
       'import.meta.env.VITE_APP_SURFACE': JSON.stringify(surface),
@@ -45,7 +43,7 @@ export default defineConfig(({ mode }) => {
               : 5173,
       host: true,
       strictPort: true,
-      // Same-origin API in development (mirrors the Render /api rewrite), so auth cookies are first-party.
+      // Same-origin API in development (mirrors Caddy's /api proxy in production), so auth cookies are first-party.
       proxy: {
         '/api': {
           target: process.env.API_PROXY_TARGET ?? 'http://localhost:4000',
@@ -62,10 +60,12 @@ export default defineConfig(({ mode }) => {
         provider: 'v8',
         include: ['src/**/*.{js,jsx}'],
         exclude: ['src/**/*.test.{js,jsx}', 'src/test/**'],
-        reporter: ['text-summary', 'json-summary', 'html'],
+        reporter: ['text-summary', 'json-summary', 'html', 'lcov'],
         reportsDirectory: 'coverage',
-        // Floors a little below the measured level (2026-11-21: lines 32%); raise as tests are added.
-        thresholds: { lines: 29, statements: 29, functions: 22, branches: 23 },
+        // Floors a little below the measured level so coverage cannot quietly drop. QA Q2
+        // (2026-11-23) raised it from about 40% to 80.8% lines with screen tests replaying responses
+        // recorded from the real API (src/test/harness.jsx, src/test/recorder). Raise as tests grow.
+        thresholds: { lines: 78, statements: 76, functions: 70, branches: 66 },
       },
     },
   };

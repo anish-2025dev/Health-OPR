@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import QRCode from 'qrcode';
 import { apiFetch } from '@/lib/api-client';
-import { patientSiteUrl } from '@/lib/demo';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   Alert,
@@ -384,7 +383,10 @@ function Notices() {
 
 function ClinicQr() {
   const { me } = useAuth();
-  const site = patientSiteUrl('http://localhost:5174');
+  const site = (import.meta.env.VITE_PATIENT_SITE_URL || 'http://localhost:5174').replace(
+    /\/$/,
+    '',
+  );
   const url = `${site}/clinic/${me.organization.slug}`;
   const [img, setImg] = useState(null);
   useEffect(() => {

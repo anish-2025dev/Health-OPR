@@ -13,7 +13,7 @@ import { recordAudit } from '../audit/index.js';
 import { hashToken, newRefreshToken } from '../authentication/tokens.js';
 import { requireCsrfHeader } from '../authentication/middleware.js';
 import { upsertContact } from '../patients/service.js';
-import { allCodesOnScreen, demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
+import { demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
 import { registerPhoneChangeRoutes } from './phone-change.js';
 
 /**
@@ -190,8 +190,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
         ip: req.ip ?? null,
       });
       // Demo deployment: the demo hospital's fictional numbers get the code on screen, not by SMS.
-      if (demoCodesEnabled(config) && (isDemoNumber(phone) || allCodesOnScreen(config)))
-        return code;
+      if (demoCodesEnabled(config) && isDemoNumber(phone)) return code;
       try {
         await sms.sendOtp({ to: phone, code, purpose: 'patient_login' });
       } catch (err) {
@@ -201,7 +200,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
             throw new AppError(
               503,
               'DEMO_NUMBERS_ONLY',
-              'No SMS is sent here. Use a sample number that starts with 90000 00 (for example 90000 00300).',
+              'This is a demo, so no SMS is sent. Use a demo number that starts with 90000 00 (for example 90000 00300).',
             );
           }
           throw new AppError(
@@ -381,7 +380,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
       throw new AppError(
         403,
         'DEMO_NUMBER',
-        'Sample numbers can only be used with the sample hospital.',
+        'Demo numbers can only be used with the demo hospital.',
       );
     }
     const contact = await withTenant(db, org.id, async (trx) => {

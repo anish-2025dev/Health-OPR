@@ -5,7 +5,6 @@ import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, forbidden, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
 import { generateTemporaryPassword, hashPassword } from '../authentication/passwords.js';
-import { demoProtected, isProtectedOrganization } from '../../demo/protection.js';
 import {
   canAssignRole,
   OWNER_ONLY_ROLES,
@@ -95,12 +94,7 @@ async function revokeAllSessions(trx, auth, userId, reason) {
     .update({ revoked_at: trx.fn.now(), revoke_reason: reason });
 }
 
-export function usersRouter({ db, config = {} }) {
-  // DEMO2 only: the demo hospital's shared sign-ins keep their status, roles and passwords.
-  const refuseSharedDemoUser = (auth) => {
-    if (isProtectedOrganization(config, auth.organization?.slug)) throw demoProtected();
-  };
-
+export function usersRouter({ db }) {
   const router = Router();
 
   router.get('/roles', requirePermission(PERMISSIONS.USERS_READ), (req, res) => {
@@ -181,7 +175,6 @@ export function usersRouter({ db, config = {} }) {
     const body = validate(updateSchema, req.body);
     const result = await withTenant(db, req.auth.organizationId, async (trx) => {
       const user = await loadUser(trx, req.auth, req.params.id);
-      refuseSharedDemoUser(req.auth);
       if (body.status === 'disabled' && user.id === req.auth.userId) {
         throw new AppError(400, 'CANNOT_DISABLE_SELF', 'You cannot disable your own account');
       }
@@ -223,7 +216,6 @@ export function usersRouter({ db, config = {} }) {
     const body = validate(setRolesSchema, req.body);
     const result = await withTenant(db, req.auth.organizationId, async (trx) => {
       const user = await loadUser(trx, req.auth, req.params.id);
-      refuseSharedDemoUser(req.auth);
       if (user.id === req.auth.userId) {
         throw forbidden('You cannot change your own roles');
       }
@@ -282,7 +274,6 @@ export function usersRouter({ db, config = {} }) {
       const passwordHash = await hashPassword(temporaryPassword);
       await withTenant(db, req.auth.organizationId, async (trx) => {
         const user = await loadUser(trx, req.auth, req.params.id);
-        refuseSharedDemoUser(req.auth);
         if (user.id === req.auth.userId) {
           throw new AppError(
             400,

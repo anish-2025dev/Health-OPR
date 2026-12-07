@@ -20,34 +20,12 @@ export function backgroundJobsHealth() {
 }
 
 /** Tests only. */
-export const resetJobStates = () => {
-  states.clear();
-  pauses = 0;
-};
-
-// While the database is being rebuilt (the demo2 nightly reset drops and re-creates every table),
-// jobs skip their ticks instead of failing against missing tables. A counter, so overlapping pauses
-// only resume once every caller has resumed.
-let pauses = 0;
-
-/** Pauses every background job; returns a function that resumes them (safe to call twice). */
-export function pauseBackgroundJobs() {
-  pauses += 1;
-  let resumed = false;
-  return () => {
-    if (resumed) return;
-    resumed = true;
-    pauses -= 1;
-  };
-}
-
-export const backgroundJobsPaused = () => pauses > 0;
+export const resetJobStates = () => states.clear();
 
 export function createJobRunner({ name, run, logger }) {
   const state = { consecutiveFailures: 0 };
   states.set(name, state);
   return async function tick() {
-    if (pauses > 0) return; // database being rebuilt: skip this tick, not a failure
     try {
       await run();
       if (state.consecutiveFailures > 0) {

@@ -1,5 +1,4 @@
 import { Suspense, lazy } from 'react';
-import { ServiceStatus } from '@/components/ServiceStatus';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
 /**
@@ -32,7 +31,6 @@ const Surface = getSurface();
 export function Root() {
   return (
     <>
-      <ServiceStatus />
       <Suspense fallback={<LoadingScreen />}>
         <Surface />
       </Suspense>

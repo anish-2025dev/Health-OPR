@@ -1,4 +1,4 @@
-// Same-origin by default: Vite proxies /api in development and Render rewrites /api in production,
+// Same-origin by default: Vite proxies /api in development and Caddy forwards /api to the API in production,
 // so the HttpOnly refresh cookie is first-party.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const CSRF_HEADERS = { 'X-Requested-With': 'healthos-web' };
@@ -37,18 +37,10 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let refreshing = null;
 
-// A sleeping free server waking up (network error, 502/504) or a demo refresh in progress (503) is
-// temporary: it must never sign the user out. Only a real rejection (401/403/400) does.
+// A server restarting or briefly unreachable (network error, 502/503/504) is temporary: it must
+// never sign the user out. Only a real rejection (401/403/400) does.
 const TEMPORARY = new Set([502, 503, 504]);
 const WAIT_MS = [2000, 3000, 5000, 8000, 10_000, 15_000, 20_000, 20_000, 20_000];
-
-/** Status events for the whole app: 'refreshing' while the demo data reloads, 'ready' after. */
-const statusListeners = new Set();
-export function onServiceStatus(fn) {
-  statusListeners.add(fn);
-  return () => statusListeners.delete(fn);
-}
-const emitStatus = (status) => statusListeners.forEach((fn) => fn(status));
 
 /** Exchanges the refresh cookie for a new access token. Concurrent callers share one request. */
 export function refreshAccessToken() {
@@ -62,7 +54,6 @@ export function refreshAccessToken() {
       }).catch(() => null);
       if (res?.ok) {
         accessToken = (await res.json()).accessToken;
-        emitStatus('ready');
         return true;
       }
       const body = await res?.json().catch(() => null);
@@ -71,7 +62,6 @@ export function refreshAccessToken() {
         continue;
       }
       if ((!res || TEMPORARY.has(res.status)) && attempt < WAIT_MS.length) {
-        if (body?.error?.code === 'DEMO_REFRESHING') emitStatus('refreshing');
         await sleep(WAIT_MS[attempt]);
         continue;
       }
@@ -149,35 +139,12 @@ export async function apiUpload(path, file, fileName, { retry = true } = {}) {
 }
 
 /**
- * While the demo data is being reloaded (503 DEMO_REFRESHING), reads wait and try again for up to
- * about 4 minutes instead of failing on every panel; the app shows one "refreshing" notice.
- * Changes (POST/PUT/PATCH/DELETE) are never repeated automatically.
- */
-async function fetchWithWait(path, method, signal, init) {
-  for (let attempt = 0; ; attempt++) {
-    const res = await fetch(`${API_BASE_URL}${path}`, { method, signal, ...init() });
-    if (res.status !== 503 || method !== 'GET' || attempt >= 16) {
-      if (res.ok && attempt > 0) emitStatus('ready');
-      return res;
-    }
-    const code = await res
-      .clone()
-      .json()
-      .then((b) => b?.error?.code)
-      .catch(() => null);
-    if (code !== 'DEMO_REFRESHING') return res;
-    emitStatus('refreshing');
-    await sleep(15_000);
-  }
-}
-
-/**
  * Fetch wrapper for the Suntek API. Adds the access token, retries once after refreshing on 401,
  * and turns the backend error envelope { error: { code, message, requestId } } into an ApiError.
  */
 export async function apiFetch(path, options = {}) {
   const { method = 'GET', body, signal, headers, auth = true, retry = true } = options;
-  const res = await fetchWithWait(path, method, signal, () => ({
+  const res = await fetch(`${API_BASE_URL}${path}`, {
     method,
     signal,
     credentials: 'include',
@@ -189,7 +156,7 @@ export async function apiFetch(path, options = {}) {
       ...headers,
     },
     body: body ? JSON.stringify(body) : undefined,
-  }));
+  });
 
   if (res.status === 401 && auth && retry) {
     if (await refreshAccessToken()) return apiFetch(path, { ...options, retry: false });

@@ -40,7 +40,7 @@ const schema = z
     // `log` only logs what would be blocked (rollback switch); `off` disables the check.
     ENTITLEMENT_MODE: z.enum(['enforce', 'log', 'off']).default('enforce'),
     APP_SECRET_KEY: z.string().default(''),
-    // Render (and most PaaS hosts) inject PORT; API_PORT is the local-development name.
+    // Hosts that inject PORT are honoured; API_PORT is the local-development name.
     PORT: z.coerce.number().int().positive().optional(),
     API_PORT: z.coerce.number().int().positive().default(4000),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
@@ -59,9 +59,7 @@ const schema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.string().default('postgres://healthos@localhost:5432/healthos'),
-    // DEMO2 branch: unset or empty = no Redis (one demo server, rate limits in memory). Local
-    // development sets it in .env (see .env.example).
-    REDIS_URL: z.string().default(''),
+    REDIS_URL: z.string().default('redis://localhost:6379/0'),
     // SMS for employee OTPs: 'msg91' in deployed environments, 'console' for local development.
     SMS_PROVIDER: z.enum(['msg91', 'console', '']).default(''),
     MSG91_AUTH_KEY: z.string().default(''),
@@ -96,34 +94,7 @@ const schema = z
       .enum(['true', 'false', ''])
       .default('')
       .transform((v) => v === 'true'),
-    // The demo hospital code changed from demo2 to sunrise on 2026-12-03: an old value still set on
-    // the Render service is read as the new code, so the data reloads as sunrise without a manual step.
-    DEMO_HOSPITAL_CODE: z
-      .string()
-      .trim()
-      .toLowerCase()
-      .default('')
-      .transform((v) => (v === 'demo2' ? 'sunrise' : v)),
-    // DEMO2 DEPLOYMENT ONLY (branch demo2, never main). Show every sign-in code on screen, for any
-    // number, when no real SMS provider is configured (SMS_PROVIDER=console).
-    DEMO_ALL_CODES: z
-      .enum(['true', 'false', ''])
-      .default('')
-      .transform((v) => v === 'true'),
-    // DEMO2 ONLY: wipe the demo database and seed fresh fictional data every night (03:00 IST).
-    // DEMO_DATABASE_NAME must equal the connected database's name, as a second safety check.
-    DEMO_RESET_DAILY: z
-      .enum(['true', 'false', ''])
-      .default('')
-      .transform((v) => v === 'true'),
-    DEMO_DATABASE_NAME: z.string().trim().default(''),
-    // DEMO2 ONLY: one Render service serves the API, the staff app (/) and the patient site
-    // (/patient/). Its own address (RENDER_EXTERNAL_URL) becomes FRONTEND_URL, so no service
-    // address has to be typed in or hardcoded (see withDemoSingleService below).
-    DEMO_SERVE_WEB: z
-      .enum(['true', 'false', ''])
-      .default('')
-      .transform((v) => v === 'true'),
+    DEMO_HOSPITAL_CODE: z.string().trim().toLowerCase().default(''),
     // WhatsApp Business Platform (Meta Cloud API). 'console' prints messages in development.
     // Each hospital's WhatsApp phone number ID is registered in the app (Settings → WhatsApp).
     WHATSAPP_PROVIDER: z.enum(['meta', 'console', '']).default(''),
@@ -227,19 +198,8 @@ const schema = z
     };
   });
 
-/**
- * DEMO2 ONLY: with DEMO_SERVE_WEB=true the websites live on this service, so their addresses are
- * this service's own address (Render sets RENDER_EXTERNAL_URL; FRONTEND_URL is the fallback).
- */
-export function withDemoSingleService(source) {
-  if (source.DEMO_SERVE_WEB !== 'true') return source;
-  const own = (source.RENDER_EXTERNAL_URL || source.FRONTEND_URL || '').replace(/\/$/, '');
-  if (!own) return source;
-  return { ...source, FRONTEND_URL: own, PATIENT_SITE_URL: `${own}/patient` };
-}
-
 export function loadConfig(source = process.env) {
-  const parsed = schema.safeParse(withDemoSingleService(source));
+  const parsed = schema.safeParse(source);
   if (!parsed.success) {
     // Report which variables are wrong, never their values (they may be secrets).
     const details = parsed.error.issues

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deploy-time setup driven by environment variables, for hosts without a shell (e.g. Render's free
- * plan). Runs after migrations in the API build. Does nothing unless the variables are set, never
+ * Deploy-time setup driven by environment variables. On the Oracle server the `migrate` service runs
+ * it after the migrations (deploy/oracle/docker-compose.yml). Does nothing unless the variables are set, never
  * prints passwords, and never fails the deploy: problems are reported as warnings in the build log.
  *
  *   BOOTSTRAP_PLATFORM_ADMIN_EMAIL     create this platform-console login if it doesn't exist yet
@@ -65,15 +65,11 @@ try {
   }
 
   if (wantsDemo) {
-    const code = loadConfig().DEMO_HOSPITAL_CODE;
+    const code = wantsDemo.trim().toLowerCase();
     const exists = await withSystem(db, (trx) =>
       trx('organizations').where({ slug: code }).first('id'),
     );
-    if (loadConfig().DEMO_RESET_DAILY)
-      info(
-        'DEMO_RESET_DAILY is on: the server creates or reloads the demo hospital when it starts',
-      );
-    else if (exists) info(`demo hospital "${code}" already exists; left unchanged`);
+    if (exists) info(`demo hospital "${code}" already exists; left unchanged`);
     else if (!env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 12)
       warn('DEMO_PASSWORD (12+ characters) is required to create the demo hospital');
     else {
