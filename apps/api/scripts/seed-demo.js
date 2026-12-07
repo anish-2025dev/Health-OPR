@@ -63,7 +63,7 @@ if (exists) {
   process.exit(1);
 }
 
-// DEMO_PASSWORD (set as a secret, e.g. in the Render dashboard) avoids printing a password in logs.
+// DEMO_PASSWORD (set in the server's .env) avoids printing a password in logs.
 const passwordFromEnv = process.env.DEMO_PASSWORD;
 if (passwordFromEnv !== undefined && passwordFromEnv.length < 12) {
   console.error('DEMO_PASSWORD must be at least 12 characters.');

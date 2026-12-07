@@ -238,9 +238,16 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                      |
 | `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                               |
 | `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
-| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`)                                            |
+| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                     |
 | `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
+| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)  |
+| `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
+| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
 | `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
+| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
+| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
+| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
+| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)  |
 | `make lint`                                              | ESLint and Prettier checks                                                                        |
 | `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
 | `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |
@@ -277,8 +284,6 @@ apps/
     src/features/          screens grouped by feature
 docs/                      requirements, architecture, decisions (ADRs), deployment, operations
 deploy/oracle/             final deployment: one Oracle Cloud VM (Docker Compose, Caddy, PostgreSQL, backups)
-render.yaml                temporary Render deployment (API, two websites, Redis)
-deploy/oracle/demo/        demo_for_oracle only: the client demo on one Oracle VM (never main)
 docker-compose.yml         PostgreSQL + Redis for local development only
 ```
 
@@ -354,26 +359,22 @@ VM**, with PostgreSQL on the same server and a new, empty database. Everything i
 backups with an encrypted off-server copy, a monthly restore drill). Step-by-step guide:
 **[docs/deployment/oracle-cloud.md](docs/deployment/oracle-cloud.md)**.
 
-The current Render + Neon deployment of `main` ([`render.yaml`](render.yaml),
-[docs/deployment/render-neon.md](docs/deployment/render-neon.md)) is **temporary** and will be shut
-down at go-live. The `demo` branch is obsolete and will be deleted.
+The project deploys **only to Oracle Cloud** (owner decision 2026-11-24): there is no Render or Neon
+configuration in this repository any more.
 
-**Branches (owner, 2026-12-07):**
-
-| Branch            | Role                                                                                                                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `main`            | The product. Changes: feature branch → pull request into `qa` → `qa` → `main` → release tag → production deploy                                                                         |
-| `qa`              | Staging (deployed automatically after each merge)                                                                                                                                       |
-| `demo_for_oracle` | **The client demo**, on one Oracle Cloud VM ([`deploy/oracle/demo`](deploy/oracle/demo), [guide](docs/deployment/demo-for-oracle.md)). All new demo work: pull request into this branch |
-| `demo2`           | Frozen reference of the demo on Render ([guide](docs/deployment/demo2-setup.md)); not updated unless the owner asks                                                                     |
-
-`main` is never merged into a demo branch and a demo branch is never merged into `main`. Product
-changes made on the demo reach `main` through [`CHANGES-FOR-MAIN.md`](CHANGES-FOR-MAIN.md), the
-complete porting plan. Day-to-day
+**Branches (owner, 2026-12-07):** `main` is the product (feature branch → pull request into `qa` →
+`qa` → `main` → release tag → production deploy); `qa` is staging; `demo_for_oracle` is the client
+demo on its own Oracle VM; `demo2` is a frozen reference of the old Render demo. `main` is never
+merged into a demo branch and a demo branch is never merged into `main`. Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 
 ---
+
+Staging and releases: every change merged into `qa` is deployed to a separate **staging** server
+automatically; production is deployed by hand from a release tag. See
+[docs/deployment/staging.md](docs/deployment/staging.md) and
+[docs/operations/release-process.md](docs/operations/release-process.md).
 
 ## More documentation
 
@@ -389,6 +390,7 @@ operations (monitoring, backups, incidents, adding a hospital) are in
 | Design decisions                         | [docs/adr](docs/adr)                                                                                 |
 | What's done and what's next              | [docs/roadmap.md](docs/roadmap.md)                                                                   |
 | Original requirements                    | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
+| QA testing pipeline (branch `qa`)        | [docs/qa/README.md](docs/qa/README.md)                                                               |
 | Rules for contributors and coding agents | [AGENTS.md](AGENTS.md)                                                                               |
 
 ---
@@ -412,7 +414,7 @@ operations (monitoring, backups, incidents, adding a hospital) are in
 This is a pilot build. Before entering real data:
 
 1. Have a qualified Indian lawyer review privacy (DPDP Act), your privacy notice text, and where data
-   is hosted (the Render/Neon setup in this repo stores data in Singapore).
+   is hosted (the Oracle Cloud region you choose, for example Mumbai or Hyderabad).
 2. Have your payroll adviser enter and approve the statutory rules (PF, ESI, PT, LWF, gratuity) and
    check TDS amounts. No rates are built in.
 3. Set up real SMS (MSG91 with DLT-approved templates) and, optionally, WhatsApp Business.

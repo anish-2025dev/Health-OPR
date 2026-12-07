@@ -1,0 +1,6 @@
+[Unit]
+Description=Alert: %i failed
+
+[Service]
+Type=oneshot
+ExecStart=@DEPLOY_DIR@/scripts/notify.sh "systemd job %i FAILED; see journalctl -u %i"

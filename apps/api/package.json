@@ -11,7 +11,7 @@
     "test:watch": "vitest",
     "test:mgt": "vitest run tests/attendance-calc.test.js tests/leave-calc.test.js tests/payroll-engine.test.js tests/statutory-calc.test.js tests/task-calc.test.js tests/claims-calc.test.js tests/claim-files.test.js",
     "test:ops": "vitest run tests/clinic-calc.test.js tests/patient-matching.test.js tests/whatsapp-adapter.test.js tests/whatsapp-registration.test.js tests/database-isolation.test.js tests/ipd-rules.test.js tests/billing-calc.test.js tests/pharmacy-rules.test.js tests/lab-rules.test.js tests/nursing-rules.test.js tests/clinical-rules.test.js tests/role-analytics-rules.test.js",
-    "test:platform": "vitest run tests/config.test.js tests/phone.test.js tests/security-and-vulnerability.test.js tests/decoupling-routers.test.js tests/error-handling.test.js tests/app.test.js tests/deployment-blueprint.test.js tests/csv.test.js tests/product-boundaries.test.js tests/jobs-and-logging.test.js tests/subscriptions-calc.test.js",
+    "test:platform": "vitest run tests/config.test.js tests/phone.test.js tests/security-and-vulnerability.test.js tests/decoupling-routers.test.js tests/error-handling.test.js tests/app.test.js tests/deployment-blueprint.test.js tests/csv.test.js tests/product-boundaries.test.js tests/jobs-and-logging.test.js tests/subscriptions-calc.test.js tests/oracle-deployment.test.js tests/static-security.test.js",
     "test:integration": "vitest run --config vitest.integration.config.js",
     "db:migrate": "knex --knexfile knexfile.js migrate:latest",
     "db:rollback": "knex --knexfile knexfile.js migrate:rollback",
@@ -34,9 +34,9 @@
     "express": "^5.3.0",
     "helmet": "^8.3.0",
     "ioredis": "^6.0.0",
-    "jose": "^6.2.17",
+    "jose": "^6.2.18",
     "knex": "^3.3.0",
-    "pdfkit": "^0.20.2",
+    "pdfkit": "^0.21.0",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
@@ -44,8 +44,11 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.1.0",
+    "@vitest/coverage-v8": "^5.1.1",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "supertest": "^7.3.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.1",
+    "yaml": "^2.9.1"
   }
 }

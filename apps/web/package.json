@@ -18,35 +18,36 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:mgt": "vitest run src/features/employees/csv.test.js src/features/employees/Employees.test.jsx src/features/leave/Leave.test.jsx src/features/attendance/Attendance.test.jsx src/features/tasks/Workforce.test.jsx src/lib/money.test.js",
-    "test:ops": "vitest run src/app/Surfaces.test.jsx src/features/ipd/Admissions.test.jsx src/features/billing/Billing.test.jsx src/features/pharmacy/Pharmacy.test.jsx src/features/lab/Lab.test.jsx src/features/intelligence/Intelligence.test.jsx",
-    "test:platform": "vitest run src/app/App.test.jsx src/platform/ProductsCard.test.jsx src/features/agreements/Agreements.test.jsx src/app/Products.test.jsx",
-    "test:coverage": "vitest run --coverage"
+    "test:mgt": "vitest run src/features/employees/csv.test.js src/features/employees/Employees.test.jsx src/features/leave/Leave.test.jsx src/features/attendance/Attendance.test.jsx src/features/tasks/Workforce.test.jsx src/lib/money.test.js src/features/tasks/TaskReview.test.jsx src/features/claims/Loans.test.jsx src/features/claims/ClaimFiles.test.jsx src/features/leave/LeaveApprovers.test.jsx src/features/messages/Messages.test.jsx src/features/payroll/PayrollScreens.test.jsx src/features/payroll/StatutoryScreens.test.jsx src/features/requests/WorkforceScreens.test.jsx src/features/auth/InviteAndImport.test.jsx",
+    "test:ops": "vitest run src/app/Surfaces.test.jsx src/patient/PhoneChange.test.jsx src/patient/PatientSite.test.jsx src/features/patients/PrivacyScreens.test.jsx src/features/clinic/ClinicScreens.test.jsx",
+    "test:platform": "vitest run src/app/App.test.jsx src/platform/ProductsCard.test.jsx src/features/agreements/Agreements.test.jsx src/app/Products.test.jsx src/lib/theme.test.js src/features/integrations/SignInCodes.test.jsx src/platform/PlatformConsole.test.jsx src/features/org-structure/AdminScreens.test.jsx src/test/RecordedScreens.test.jsx src/components/EnvironmentBanner.test.jsx",
+    "test:coverage": "vitest run --coverage",
+    "test:record-fixtures": "vitest run --config vitest.record.config.js"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@testing-library/dom": "^10.4.2",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.9",
+    "@testing-library/user-event": "^14.6.13",
     "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^5.1.0",
-    "jsdom": "^31.0.0",
+    "@vitest/coverage-v8": "^5.1.1",
+    "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.7",
-    "vitest": "^5.1.0"
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
     "@fontsource/gloock": "5.3.0",
-    "@hookform/resolvers": "^7.0.5",
-    "@tanstack/react-query": "^5.107.1",
+    "@hookform/resolvers": "^7.0.8",
+    "@tanstack/react-query": "^5.108.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-hook-form": "^7.91.0",
-    "react-router": "^8.5.1",
-    "read-excel-file": "^9.3.12",
+    "react-hook-form": "^7.92.0",
+    "react-router": "^8.5.2",
+    "read-excel-file": "^9.3.20",
     "zod": "^4.6.7"
   }
 }

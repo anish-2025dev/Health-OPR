@@ -1,0 +1,240 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/owner",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /analytics/owner": {
+      "month": "2026-11",
+      "employeeStats": {
+        "total": 5,
+        "active": 5,
+        "inactive": 0,
+        "newRegistrationsMonth": 0,
+        "exitsMonth": 0,
+        "departmentDistribution": {
+          "Nursing": 2,
+          "Front Office": 3
+        }
+      },
+      "attendanceAnalytics": {
+        "presentDays": 0,
+        "absentDays": 0,
+        "lateDays": 1,
+        "overtimeHours": 0
+      },
+      "taskAnalytics": {
+        "total": 1,
+        "completed": 1,
+        "pending": 0,
+        "overdue": 0
+      },
+      "leaveAnalytics": {
+        "total": 1,
+        "approved": 1,
+        "rejected": 0,
+        "pending": 0
+      },
+      "financialAnalytics": {
+        "totalClaims": 1,
+        "pendingClaims": 0,
+        "approvedLoansCount": 1,
+        "totalApprovedLoanAmount": "2000000",
+        "totalOutstandingLoanAmount": "2000000",
+        "loans": {
+          "awaitingPayout": 1,
+          "awaitingPayoutAmount": "2000000",
+          "paidOutAmount": "0",
+          "outstandingAmount": "0"
+        },
+        "advances": {
+          "awaitingPayout": 0,
+          "awaitingPayoutAmount": "0",
+          "paidOutAmount": "0",
+          "outstandingAmount": "0"
+        },
+        "recoveredThisMonth": {
+          "payroll": "0",
+          "manual": "0"
+        }
+      },
+      "payrollAnalytics": {
+        "runsCount": 0,
+        "approvedRunsCount": 0,
+        "totalGrossPaise": "0",
+        "totalNetPaise": "0",
+        "totalDeductionsPaise": "0",
+        "byDepartment": []
+      },
+      "trends": [
+        {
+          "month": "2026-06",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 0,
+          "leaveDays": 0,
+          "tasksCompleted": 0,
+          "netPayPaise": "0"
+        },
+        {
+          "month": "2026-07",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 0,
+          "leaveDays": 0,
+          "tasksCompleted": 0,
+          "netPayPaise": "0"
+        },
+        {
+          "month": "2026-08",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 0,
+          "leaveDays": 0,
+          "tasksCompleted": 0,
+          "netPayPaise": "0"
+        },
+        {
+          "month": "2026-09",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 0,
+          "leaveDays": 0,
+          "tasksCompleted": 0,
+          "netPayPaise": "0"
+        },
+        {
+          "month": "2026-10",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 0,
+          "leaveDays": 0,
+          "tasksCompleted": 0,
+          "netPayPaise": "619355"
+        },
+        {
+          "month": "2026-11",
+          "headcount": 5,
+          "joined": 0,
+          "exited": 0,
+          "presentDays": 0,
+          "lateDays": 1,
+          "leaveDays": 0,
+          "tasksCompleted": 1,
+          "netPayPaise": "0"
+        }
+      ]
+    }
+  }
+}

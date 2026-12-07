@@ -5,8 +5,8 @@
  *
  *   npm run platform:admin --workspace apps/api -- --email you@yourcompany.com --name "Your Name"
  *
- * Prints a one-time temporary password; it must be changed at first sign-in. In production, run it
- * from the Render Shell of healthos-api.
+ * Prints a one-time temporary password; it must be changed at first sign-in. On the Oracle server (in
+ * deploy/oracle): docker compose exec -w /repo/apps/api api node scripts/create-platform-admin.js …
  */
 import { parseArgs } from 'node:util';
 import { z } from 'zod';

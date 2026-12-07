@@ -6,7 +6,8 @@
  *     --owner-email owner@example.com --owner-name "Asha Rao" [--branch-name "Main" --branch-code MAIN]
  *
  * Prints a one-time temporary password. The owner must change it at first login.
- * Use synthetic details in development. In production, run it from the Render shell.
+ * Use synthetic details in development. On the Oracle server (in deploy/oracle):
+ *   docker compose exec -w /repo/apps/api api node scripts/create-organization.js --name …
  */
 import { parseArgs } from 'node:util';
 import { z } from 'zod';

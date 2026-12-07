@@ -1,0 +1,150 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/messaging",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /integrations/whatsapp": {
+      "signInCodes": {
+        "whatsappReady": false,
+        "smsFallback": true,
+        "canChange": true
+      },
+      "provider": "none",
+      "providerReady": false,
+      "appointmentTemplateSet": false,
+      "channel": null
+    },
+    "GET /integrations/notifications": {
+      "data": [
+        {
+          "id": "68544047-dad0-4eb6-8aac-eb629ca3ac13",
+          "purpose": "appointment_booked",
+          "channel": "none",
+          "status": "skipped",
+          "reason": "whatsapp: no consent; sms: no consent",
+          "patient": {
+            "id": "8f194136-4620-4de1-be16-a0c2c2f321f5",
+            "fullName": "Priya Patient",
+            "patientNumber": "P-000004"
+          },
+          "createdAt": "2026-11-23T17:02:50.221Z"
+        },
+        {
+          "id": "30e1a92f-ac84-4253-9f5c-186099a41087",
+          "purpose": "appointment_booked",
+          "channel": "none",
+          "status": "skipped",
+          "reason": "whatsapp: no consent; sms: no consent",
+          "patient": {
+            "id": "b6f9f77f-fcb4-4b3c-a14e-951c2f05649f",
+            "fullName": "Ravi Kumar",
+            "patientNumber": "P-000001"
+          },
+          "createdAt": "2026-11-23T17:01:59.187Z"
+        }
+      ]
+    }
+  }
+}

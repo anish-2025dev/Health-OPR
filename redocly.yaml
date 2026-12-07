@@ -1,0 +1,8 @@
+# Redocly CLI lint settings for docs/openapi (npm run qa:openapi-lint). Recommended rules, with one
+# exceptions: the health probes are public and have no 4xx answer, and the API is proprietary (no
+# open-source licence to name).
+extends:
+  - recommended
+rules:
+  operation-4xx-response: off
+  info-license: off

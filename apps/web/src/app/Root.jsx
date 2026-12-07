@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { EnvironmentBanner } from '@/components/EnvironmentBanner';
 
 /**
  * Multi-product surface selection:
@@ -31,6 +32,7 @@ const Surface = getSurface();
 export function Root() {
   return (
     <>
+      <EnvironmentBanner />
       <Suspense fallback={<LoadingScreen />}>
         <Surface />
       </Suspense>

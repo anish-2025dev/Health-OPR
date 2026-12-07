@@ -11,9 +11,12 @@ regexes = [
   '''test-secret-key-that-is-long-enough-123456''',
   '''test-whatsapp-app-secret''',
   '''test-verify-token''',
-  # Published password of the fictional demo deployment (DEMO.md); it opens nothing else.
+  # Published password of the fictional demo deployment (old DEMO.md, still in history); opens nothing else.
   '''HealthOS-Demo-2026''',
-  # Environment variable NAMES in render.yaml ("- key: SOME_NAME"); values are never stored there.
+  # SonarQube's published default login, used once by scripts/qa/sonar.sh against the throwaway
+  # localhost server it starts in CI and deletes at the end (QA Q3). Never a real account.
+  '''admin:admin''',
+  # Environment variable NAMES in the former render.yaml ("- key: SOME_NAME"; still in git history).
   '''key:\s*[A-Z][A-Z0-9_]+''',
   # Browser storage name in the owner's prototype (docs/reference/healthos-integrated-v2.1.html).
   '''healthos_integrated_v21''',

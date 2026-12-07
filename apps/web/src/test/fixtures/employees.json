@@ -1,0 +1,318 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/employees",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /departments": {
+      "data": [
+        {
+          "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+          "name": "Front Office",
+          "status": "active",
+          "createdAt": "2026-11-23T17:01:36.814Z"
+        },
+        {
+          "id": "7779f104-fbc7-49ae-affd-dbf81a2c6ce8",
+          "name": "Nursing",
+          "status": "active",
+          "createdAt": "2026-11-23T17:02:11.501Z"
+        }
+      ]
+    },
+    "GET /hr/employees": {
+      "data": [
+        {
+          "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+          "employeeNumber": "EMP-0002",
+          "fullName": "Esha Employee",
+          "mobile": "+919000000101",
+          "email": null,
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": {
+            "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+            "name": "Front Office"
+          },
+          "designation": {
+            "id": "1792428b-0319-4974-b129-21684ebee965",
+            "name": "Assistant"
+          },
+          "shift": {
+            "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+            "name": "General"
+          },
+          "reportingManager": {
+            "id": "907308bb-90d4-4fe9-84ee-8e29e9f509f5",
+            "name": "Mohan Manager",
+            "employeeNumber": "EMP-0001"
+          },
+          "userId": "a8a85c4d-7726-4323-8ba2-3210d5a22101",
+          "weeklyOffDays": [0],
+          "employmentType": "full_time",
+          "employmentStatus": "active",
+          "joiningDate": "2025-01-01",
+          "exitDate": null,
+          "emergencyContact": {
+            "name": null,
+            "phone": null
+          },
+          "emergencyContactName": null,
+          "emergencyContactPhone": null,
+          "createdAt": "2026-11-23T17:01:36.879Z",
+          "updatedAt": "2026-11-23T17:01:42.186Z"
+        },
+        {
+          "id": "1b9bede2-46e0-478c-a8cd-278d8e5d9380",
+          "employeeNumber": "EMP-0101",
+          "fullName": "Example Manager",
+          "mobile": "+919000000501",
+          "email": null,
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": {
+            "id": "7779f104-fbc7-49ae-affd-dbf81a2c6ce8",
+            "name": "Nursing"
+          },
+          "designation": {
+            "id": "bfb38d6f-4065-4016-bde6-25bfa0b26cb3",
+            "name": "Head Nurse"
+          },
+          "shift": null,
+          "reportingManager": null,
+          "userId": null,
+          "weeklyOffDays": [0],
+          "employmentType": "full_time",
+          "employmentStatus": "active",
+          "joiningDate": "2024-04-01",
+          "exitDate": null,
+          "emergencyContact": {
+            "name": null,
+            "phone": null
+          },
+          "emergencyContactName": null,
+          "emergencyContactPhone": null,
+          "createdAt": "2026-11-23T17:02:11.501Z",
+          "updatedAt": "2026-11-23T17:02:11.501Z"
+        },
+        {
+          "id": "5d1a5eb8-8ed5-4bb0-afdc-f17165b7ed17",
+          "employeeNumber": "EMP-0004",
+          "fullName": "Example Nurse",
+          "mobile": "+919000000502",
+          "email": null,
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": {
+            "id": "7779f104-fbc7-49ae-affd-dbf81a2c6ce8",
+            "name": "Nursing"
+          },
+          "designation": {
+            "id": "48a33455-a824-49ef-b750-0c67b9b2feb9",
+            "name": "Staff Nurse"
+          },
+          "shift": null,
+          "reportingManager": {
+            "id": "1b9bede2-46e0-478c-a8cd-278d8e5d9380",
+            "name": "Example Manager",
+            "employeeNumber": "EMP-0101"
+          },
+          "userId": null,
+          "weeklyOffDays": [0, 6],
+          "employmentType": "full_time",
+          "employmentStatus": "active",
+          "joiningDate": "2025-06-15",
+          "exitDate": null,
+          "emergencyContact": {
+            "name": null,
+            "phone": null
+          },
+          "emergencyContactName": null,
+          "emergencyContactPhone": null,
+          "createdAt": "2026-11-23T17:02:11.501Z",
+          "updatedAt": "2026-11-23T17:02:11.501Z"
+        },
+        {
+          "id": "c347e1b8-a203-438d-a83d-3040f0089d29",
+          "employeeNumber": "EMP-0003",
+          "fullName": "Kiran Kumar",
+          "mobile": "+919000000111",
+          "email": null,
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": {
+            "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+            "name": "Front Office"
+          },
+          "designation": null,
+          "shift": null,
+          "reportingManager": null,
+          "userId": null,
+          "weeklyOffDays": [0],
+          "employmentType": "full_time",
+          "employmentStatus": "active",
+          "joiningDate": "2025-06-01",
+          "exitDate": null,
+          "emergencyContact": {
+            "name": null,
+            "phone": null
+          },
+          "emergencyContactName": null,
+          "emergencyContactPhone": null,
+          "createdAt": "2026-11-23T17:02:07.603Z",
+          "updatedAt": "2026-11-23T17:02:07.603Z"
+        },
+        {
+          "id": "907308bb-90d4-4fe9-84ee-8e29e9f509f5",
+          "employeeNumber": "EMP-0001",
+          "fullName": "Mohan Manager",
+          "mobile": "+919000000102",
+          "email": null,
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": {
+            "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+            "name": "Front Office"
+          },
+          "designation": {
+            "id": "1792428b-0319-4974-b129-21684ebee965",
+            "name": "Assistant"
+          },
+          "shift": {
+            "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+            "name": "General"
+          },
+          "reportingManager": null,
+          "userId": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "weeklyOffDays": [0],
+          "employmentType": "full_time",
+          "employmentStatus": "active",
+          "joiningDate": "2025-01-01",
+          "exitDate": null,
+          "emergencyContact": {
+            "name": null,
+            "phone": null
+          },
+          "emergencyContactName": null,
+          "emergencyContactPhone": null,
+          "createdAt": "2026-11-23T17:01:36.863Z",
+          "updatedAt": "2026-11-23T17:01:36.863Z"
+        }
+      ],
+      "total": 5,
+      "limit": 100,
+      "offset": 0
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "recordedAt": "2026-11-23T17:33:05.419Z",
+  "path": "/company-setup",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /departments": {
+      "data": [
+        {
+          "id": "a5b6c80b-15ce-4aa7-a5a4-fd54a791bd9f",
+          "name": "Front Office",
+          "status": "active",
+          "createdAt": "2026-11-23T17:01:36.814Z"
+        },
+        {
+          "id": "7779f104-fbc7-49ae-affd-dbf81a2c6ce8",
+          "name": "Nursing",
+          "status": "active",
+          "createdAt": "2026-11-23T17:02:11.501Z"
+        }
+      ]
+    },
+    "GET /designations": {
+      "data": [
+        {
+          "id": "1792428b-0319-4974-b129-21684ebee965",
+          "name": "Assistant",
+          "status": "active",
+          "createdAt": "2026-11-23T17:01:36.827Z"
+        },
+        {
+          "id": "bfb38d6f-4065-4016-bde6-25bfa0b26cb3",
+          "name": "Head Nurse",
+          "status": "active",
+          "createdAt": "2026-11-23T17:02:11.501Z"
+        },
+        {
+          "id": "48a33455-a824-49ef-b750-0c67b9b2feb9",
+          "name": "Staff Nurse",
+          "status": "active",
+          "createdAt": "2026-11-23T17:02:11.501Z"
+        }
+      ]
+    },
+    "GET /shifts": {
+      "data": [
+        {
+          "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+          "name": "General",
+          "startTime": "09:00",
+          "endTime": "18:00",
+          "breakMinutes": 60,
+          "overnight": false,
+          "workMinutes": 480,
+          "status": "active"
+        },
+        {
+          "id": "b836bc1e-bffa-43ae-b408-86d7f34ba93b",
+          "name": "Evening",
+          "startTime": "14:00",
+          "endTime": "22:00",
+          "breakMinutes": 30,
+          "overnight": false,
+          "workMinutes": 450,
+          "status": "active"
+        }
+      ]
+    }
+  }
+}

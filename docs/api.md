@@ -4,6 +4,9 @@ Base path: `/api/v1`. JSON only. Signed-in staff and employee requests send
 `Authorization: Bearer <accessToken>`. Patient-website requests send a patient access token (a separate
 token type that staff APIs reject, and the other way round).
 
+The critical flows are also described as OpenAPI 3.1 in [`openapi/healthos.yaml`](openapi/healthos.yaml);
+tests keep it in step with the API (`docs/qa/README.md`, Q6).
+
 Errors always use one envelope with a machine-readable code:
 
 ```json
