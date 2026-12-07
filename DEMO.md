@@ -77,7 +77,7 @@ employee, attendance or leave pages.
 | Pharmacist                | `pharmacy@` Deepa, `pharmacy2@` Rahim                                                 | **Pharmacy**: stock, receive batches, dispense to patients (billed), alerts                     |
 | Lab technician            | `lab@` Joseph, `lab2@` Lakshmi                                                        | **Lab & radiology**: collect samples, enter and release results (no ordering)                   |
 | Employee (mobile sign-in) | 8 people, see below                                                                   | "My …" pages: leave, attendance, advances & loans, tasks, payslips                              |
-| Patient (mobile sign-in)  | 11 numbers, 17 people, see below                                                      | Book for self and family, track the live queue                                                  |
+| Patient (mobile sign-in)  | 28 numbers, 34 people, see below                                                      | Book for self and family, track the live queue                                                  |
 
 All emails end in `@sunrise.test`.
 
@@ -88,7 +88,10 @@ Rekha Hegde. Logins without an employee record carry their role as the name (Hos
 Hospital Admin, Clinic Manager, Receptionist, HR Manager, Payroll Manager, Finance Officer, Platform
 Admin, each with a "Two"). Pharmacists: Deepa Varghese, Rahim Siddiqui. Lab technicians: Joseph Mathew, Lakshmi Das. Patients: Asha, Kabir and Lata Rao; Rohit and Priya Sharma; Fatima Khan;
 Gopal Krishnan; Neha Gupta; Arun Mishra; Zoya Ansari; Manoj, Sunita and Aarav Patel; Harish Bhat;
-Meenal Desai; Tanvi Chopra (and Aasha Rao, the possible duplicate).
+Meenal Desai; Tanvi Chopra (and Aasha Rao, the possible duplicate). Hospital history patients (one
+mobile each, `9000000213`–`9000000229`): Vasanth Kumar, Shalini Menon, Prakash Hegde, Kamala Devi,
+Naveen Reddy, Pallavi Kapoor, Mohan Saxena, Revathi Subramanian, Dinesh Yadav, Geeta Pandey, Sanjay
+Malhotra, Irfan Qadri, Nandini Shenoy, Bhaskar Gowda, Anil Thakur, Sneha Bhosale, Farida Begum.
 
 ## Employees: 16 people, each with leave history, an advance and a loan
 
@@ -122,24 +125,60 @@ attendance corrections, insurance claims, tasks, payslips, shift-change and prof
 it anywhere: as the owner, open **Branches** and set the location to where you are (or widen the
 radius).
 
-## Patients: 17 people on 11 mobile numbers
+## Patients: 34 people on 28 mobile numbers
 
-| Mobile       | People                                                                         |
-| ------------ | ------------------------------------------------------------------------------ |
-| `9000000201` | Asha, her son Kabir, her mother Lata (Lata is "awaiting the hospital's check") |
-| `9000000202` | Rohit and his wife Priya                                                       |
-| `9000000208` | Manoj, wife Sunita, son Aarav (all message consents given)                     |
-| `9000000203` | Fatima                                                                         |
-| `9000000204` | Gopal (asked for a copy of his records)                                        |
-| `9000000205` | Neha (asked for a correction)                                                  |
-| `9000000206` | Arun                                                                           |
-| `9000000207` | Zoya, age 3 (SMS only)                                                         |
-| `9000000210` | Harish, 80+ (no messages; priority walk-in)                                    |
-| `9000000211` | Meenal (SMS only)                                                              |
-| `9000000212` | Tanvi                                                                          |
+| Mobile                    | People                                                                                    |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `9000000201`              | Asha, her son Kabir, her mother Lata (Lata is "awaiting the hospital's check")            |
+| `9000000202`              | Rohit and his wife Priya                                                                  |
+| `9000000208`              | Manoj, wife Sunita, son Aarav (all message consents given)                                |
+| `9000000203`              | Fatima                                                                                    |
+| `9000000204`              | Gopal (asked for a copy of his records)                                                   |
+| `9000000205`              | Neha (asked for a correction)                                                             |
+| `9000000206`              | Arun                                                                                      |
+| `9000000207`              | Zoya, age 3 (SMS only)                                                                    |
+| `9000000210`              | Harish, 80+ (no messages; priority walk-in)                                               |
+| `9000000211`              | Meenal (SMS only)                                                                         |
+| `9000000212`              | Tanvi                                                                                     |
+| `9000000213`–`9000000229` | One person each, in the hospital history (admissions, visits, bills); see the names above |
 
 Clients can also register **their own** mobile as a new patient or employee: the code appears on
 screen for any number.
+
+## Hospital (HMS) pages and who opens them
+
+| Page                                       | Path                                        | Opens it                                                                                 |
+| ------------------------------------------ | ------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Hospital intelligence                      | `/intelligence`                             | owner, admin, clinic manager                                                             |
+| Clinic today                               | `/clinic`                                   | owner, admin, clinic manager, receptionist                                               |
+| Consultations (doctor's worklist)          | `/consultations`                            | doctors only (`doctor@`–`doctor4@`)                                                      |
+| A consultation note                        | `/consultations/notes/:id`                  | doctors, nurses, clinic manager, admin, owner (drafts: their author only)                |
+| Patient history                            | `/patients/:id/timeline`                    | everyone with patient access; each section by permission (notes: clinical staff only)    |
+| Admissions & beds                          | `/admissions`                               | owner, admin, clinic manager, receptionist, doctor, nurse (nurse reads only)             |
+| Billing & payments, a bill, printable bill | `/billing`, `/billing/bills/:id`, `…/print` | owner, admin, clinic manager, receptionist; doctor reads only                            |
+| Tax rules                                  | `/billing/tax-rules`                        | owner and admin change them; billing staff read them                                     |
+| Pharmacy (stock, dispense, prescriptions)  | `/pharmacy`, `/pharmacy/items/:id`          | pharmacists (`pharmacy@`, `pharmacy2@`), clinic manager, admin, owner; doctor/nurse read |
+| Lab & radiology (worklist, an order)       | `/lab`, `/lab/orders/:id`                   | lab technicians (`lab@`, `lab2@`), doctors, nurses, reception (status only), managers    |
+| Nursing station, a patient's chart         | `/nursing`, `/nursing/admissions/:id`       | nurses (`nurse@`, `nurse2@`) record; doctors read; clinic manager, admin, owner          |
+
+On the live site every path is under `https://healthos-demo2-api-6m1j.onrender.com` (for example
+`/login`, `/employee-login`, `/patient/`, `/platform`). The sign-in sheet
+`exports/sunrise-logins.xlsx` lists every login, page and API endpoint with its full address.
+
+## Six weeks of hospital history (what to look at)
+
+The demo hospital has about **six weeks** of fictional hospital work, made through the real API and
+back-dated, so lists, charts and the intelligence page look like a running hospital:
+
+| Module             | Records (fresh seed)                                                                                 | Look at                                                                          |
+| ------------------ | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Wards and beds     | 4 wards, 24 beds; 10 in a bed now, 1 under maintenance                                               | `/admissions`: bed board ~43 % occupied                                          |
+| Admissions         | ~38 rows: 10 in hospital, 24 discharged (2 today), 4 transfers (ICU → ward); one encounter each      | Admissions list **Discharged**; Prakash, Sanjay, Bhaskar and Mohan moved beds    |
+| Bills and payments | ~70 bills (draft, finalized and unpaid, part paid, paid, cancelled), ~50 payments by cash, card, UPI | `/billing` filters; payments today and this month on `/intelligence`             |
+| Pharmacy           | 42 medicines, 61 batches (6 low stock, 5 batches expiring within 60 days, 1 expired), ~85 dispenses  | `/pharmacy` alerts; a medicine's ledger: receipts months ago, dispenses since    |
+| Lab and radiology  | ~105 orders in every status, ~20 radiology reports, ~20 % abnormal, median turnaround about 5 hours  | `/lab` (all orders), **Released**; turnaround on `/intelligence`                 |
+| Nursing            | ~330 readings: every 4 h (ICU) or 6 h for everyone in a bed, some for past stays; 2 corrections      | `/nursing` → any chart (Mohan, Farida: corrected pulse; Vasanth: BP above range) |
+| Consultations      | ~75 notes by all four doctors (~70 signed, 5 drafts), ~50 prescriptions (most dispensed), 4 addenda  | `/consultations` as each doctor; a patient's history page                        |
 
 ## Scenarios, and who handles each
 
@@ -222,9 +261,12 @@ Riverside (**trial**). Onboard a new hospital and copy its one-time owner link (
 
 ### 10. Admissions & beds (reception / doctor → nurse)
 
-**Data:** 3 wards at the main branch: **General Ward** (B01–B06), **ICU** (B07–B09) and **Private
-Room** (B10–B12). 4 patients in hospital now (Harish in ICU B07, Gopal B01, Sunita B10, Rohit B02),
-2 discharged in the last days (Arun, Meenal), and **B06 under maintenance**. Menu **Clinic →
+**Data:** 4 wards at the main branch: **General Ward** (B01–B06, B13–B16), **ICU** (B07–B09,
+B17–B18), **Private Room** (B10–B12, B19–B20) and **Maternity Ward** (M01–M04); **B06 under
+maintenance**. 10 patients in hospital now: Harish (ICU B07), Vasanth (ICU, admitted today), Gopal,
+Rohit, Mohan (moved from the ICU), Kamala and Farida (General Ward), Sunita and Anil (Private Room),
+Sneha (Maternity Ward). Bed numbers of the history patients may differ by day. 24 discharged stays
+over six weeks (two of them today), including 3 ICU → ward transfers. Menu **Clinic →
 Admissions & beds** (`/admissions`).
 
 1. **Receptionist** (`reception@`): click a **Free** bed → search a patient → **Admit**. Click an
@@ -239,7 +281,11 @@ Admissions & beds** (`/admissions`).
 
 **Data:** GST rules for every charge type, approved by the owner with the owner's **sample rates**
 (consultation, diagnostics, bed and procedure 0 %, pharmacy 12 %, other 18 %; source "Demo sample
-(owner 2026-12-06); verify with a tax adviser"). 9 bills: **drafts** for the patients in hospital
+(owner 2026-12-06); verify with a tax adviser"). About 70 bills over six weeks: a bill for every
+discharged stay (bed days, doctor visits, procedures such as deliveries and surgeries, medicines and
+tests), outpatient consultation bills, drafts for everyone in hospital; paid, part paid, finalized
+and unpaid, and cancelled; about 50 payments by cash, card and UPI (some today). Among them, 9 for
+the scenario below: **drafts** for the patients in hospital
 (Harish ICU, Gopal, Sunita) with bed, procedure, medicine and test charges; **paid** (Arun after
 discharge, Asha OPD, Tanvi with a follow-up discount line), **part paid** (Meenal), **unpaid** (Fatima)
 and one **cancelled** (Neha). Menu **Clinic → Billing & payments** (`/billing`).
@@ -255,12 +301,13 @@ and one **cancelled** (Neha). Menu **Clinic → Billing & payments** (`/billing`
 
 ### 12. Pharmacy (pharmacist → billing)
 
-**Data:** 20 medicines at the main branch with batches and expiry dates. **Low stock** (below their
-reorder level): Insulin glargine, Salbutamol inhaler, ORS; **out of stock**: Diclofenac gel (a
-damaged batch adjusted to zero). **Expiring within 60 days**: Amoxicillin, Atorvastatin, Ibuprofen and
-Ceftriaxone batches. **Expired on the shelf**: one Cough syrup batch (never dispensed); an expired
-Povidone iodine batch was written off. 12 dispenses (Harish, Gopal, Sunita, Asha, Fatima, Rohit,
-Tanvi, Manoj, Neha), each billed as a pharmacy line with 12 % GST on the patient's open bill. Menu
+**Data:** 42 medicines at the main branch with 61 batches (received 2–4 months ago) and expiry
+dates. **Low stock** (below their reorder level): Insulin glargine, Insulin regular, Enoxaparin,
+Salbutamol inhaler, ORS; **out of stock**: Diclofenac gel (a damaged batch adjusted to zero).
+**Expiring within 60 days**: Amoxicillin, Atorvastatin, Ibuprofen, Doxycycline and Ceftriaxone
+batches. **Expired on the shelf**: one Cough syrup batch (never dispensed); an expired Povidone iodine
+batch was written off. About 85 dispenses over six weeks, most against a signed prescription, plus
+12 today (Harish, Gopal, Sunita, Asha, Fatima, Rohit, Tanvi, Manoj, Neha), each billed as a pharmacy line with 12 % GST on the patient's open bill. Menu
 **Clinic → Pharmacy** (`/pharmacy`); a pharmacist lands there after sign-in.
 
 1. **Pharmacist** (`pharmacy@`): **Stock** (badges in words: _Low stock_, _Out of stock_, _Expires
@@ -277,7 +324,9 @@ Tanvi, Manoj, Neha), each billed as a pharmacy line with 12 % GST on the patient
 **Data:** 15 lab tests (complete blood count, sugar, HbA1c, lipid profile, liver and kidney
 function, urine routine, thyroid, ESR, CRP, dengue NS1, Widal, vitamin D, malaria) with result
 fields and **sample reference ranges** (plausible, for training only), and 5 radiology studies
-(X-ray chest and knee, ultrasound abdomen, CT head, MRI lumbar spine). 17 orders in every status:
+(X-ray chest and knee, ultrasound abdomen, CT head, MRI lumbar spine). About 90 orders over six
+weeks for the admissions and outpatient visits, released a few hours after ordering (median about 5
+hours), around one in five with an abnormal value or report. Today, 17 orders in every status:
 _Ordered_ (Tanvi, Sunita, Priya: CBC and CRP), _Sample collected_ (Rohit), _In progress_ (Fatima,
 Arun's CT), _Result entered_ (Harish's kidney tests, Manoj's liver tests, Zoya's ultrasound),
 _Released_ (Harish's CBC, Gopal's lipid profile and HbA1c, Asha's CBC, Neha's dengue NS1, Kabir's
@@ -301,7 +350,10 @@ Menu **Clinic → Lab & radiology** (`/lab`); a lab technician lands there after
 
 ### 14. Nursing station (nurse → doctor, clinic manager)
 
-**Data:** fictional readings every 2–4 hours for the four patients in a bed: Harish (ICU, about
+**Data:** fictional readings for everyone in a bed now (every 4 hours in the ICU, every 6 hours on
+the wards, for their whole stay) and up to ten readings for each past stay; fever, fast pulse, low
+SpO2, high blood pressure or high sugar where the case has it, settling over the stay. Farida has a
+pulse typed as 192 and corrected to 92. Today's scenario, every 2–4 hours: Harish (ICU, about
 3 days: fever, fast pulse, low SpO2 and high blood sugar at first, settling; intake/output), Gopal
 (SpO2 below range on the first day; one pulse typed as 188 and corrected to 88 with a reason),
 Sunita (blood pressure above range) and Rohit (admitted today, all in range). Nisha and Pooja take
@@ -321,8 +373,11 @@ your clinical team"): the software has no built-in thresholds and calculates no 
 
 ### 15. Consultations (doctor → pharmacist, nurse)
 
-**Data:** fictional, generic notes written through the API by Dr. Kavya (`doctor@`) and Dr. Arjun
-(`doctor2@`): signed notes for today's visits of Harish (fever; paracetamol and pantoprazole
+**Data:** about six weeks of fictional, generic notes by all four doctors: an admission note with a
+prescription and a later ward round for each stay (Dr. Meera: deliveries, caesarean, hysterectomy;
+Dr. Rahul: fractures, knee and back), outpatient notes for about 25 visits of the last two weeks
+(some still drafts, two with an addendum after the report), about 50 prescriptions, most filled by
+the pharmacy. Today's scenario by Dr. Kavya (`doctor@`) and Dr. Arjun (`doctor2@`): signed notes for today's visits of Harish (fever; paracetamol and pantoprazole
 prescribed) and Zoya (allergic sneezing; cetirizine), ward-round notes for Harish (with an addendum)
 and Gopal, and drafts for Meenal and Aarav (only their author sees them). The pharmacy has dispensed
 Harish's paracetamol against the prescription; the other lines wait. No diagnosis suggestions and no
@@ -344,8 +399,10 @@ dose or interaction checks: everything clinical is typed by the doctor.
 
 ### 16. Hospital intelligence (owner, admin, clinic manager)
 
-**Data:** nothing extra: the figures are counted from the wards, admissions, bills, pharmacy stock,
-lab orders, nursing readings and consultation notes above (fictional).
+**Data:** nothing extra: the figures are counted from the six weeks of wards, admissions, bills,
+pharmacy stock, lab orders, nursing readings and consultation notes above (fictional), so every
+card has a value: ~43 % occupancy, ~27 admissions and ~18 discharges in the default period, an
+average stay, a median lab turnaround of a few hours, billed and collected amounts by category.
 
 1. **Owner** (`owner@`) or **clinic manager** (`clinic@`): menu **Overview → Hospital
    intelligence** (`/intelligence`): occupied beds and occupancy, pending lab orders, money
@@ -366,7 +423,10 @@ lab orders, nursing readings and consultation notes above (fictional).
 5. `9000000106` requests an advance → `hr@` approves it → `finance@` records the payout.
 6. `payroll@` opens last month's payslips; `owner@` approves this month's payroll.
 7. `owner@`: **Owner dashboard**, **Hospital intelligence**, **Analytics**, **Audit log**; switch light/dark theme.
-8. `platform@` at `/platform`: reactivate Lakeside, onboard a new hospital.
+8. Hospital: `reception@` **Admissions & beds** (bed board) and **Billing**; `nurse@` **Nursing
+   station** → a chart; `doctor@` **Consultations**; `pharmacy@` **Pharmacy → Prescriptions**;
+   `lab@` **Lab & radiology** worklist.
+9. `platform@` at `/platform`: reactivate Lakeside, onboard a new hospital.
 
 ## What the demo cannot show
 
@@ -382,9 +442,11 @@ lab orders, nursing readings and consultation notes above (fictional).
 ## Checks that keep the demo full
 
 - The seed counts records per module and fails below the minimums in
-  `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims).
+  `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims, 30 admissions,
+  50 bills, 60 dispenses, 80 lab orders, 250 nursing readings, 50 consultation notes). The hospital
+  history is in `apps/api/scripts/demo-seed-hms.js`; a fresh seed takes about 40 seconds locally.
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (322 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (409 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands
