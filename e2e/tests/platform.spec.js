@@ -1,4 +1,4 @@
-import { E2E, STAFF, expect, staffLogin, test } from '../support/fixtures.js';
+import { E2E, STAFF, expect, expectSignedIn, staffLogin, test } from '../support/fixtures.js';
 
 // Platform console (Suntek operator): onboard a hospital, then its owner sets a password with the
 // one-time link. Fictional hospital and owner.
@@ -53,7 +53,7 @@ test('the owner sets a password with the link and is signed in; the link works o
   await page.getByLabel('New password', { exact: true }).fill(hospital.password);
   await page.getByLabel('Repeat password').fill(hospital.password);
   await page.getByRole('button', { name: 'Save and sign in' }).click();
-  await expect(page.getByRole('heading', { name: /Welcome, Neha/ })).toBeVisible();
+  await expectSignedIn(page, '/owner');
 
   // Used links are refused.
   await page.context().clearCookies();
@@ -62,5 +62,5 @@ test('the owner sets a password with the link and is signed in; the link works o
 
   // The new password works on the normal sign-in page.
   await staffLogin(page, hospital.email, hospital.password);
-  await expect(page.getByRole('heading', { name: /Welcome, Neha/ })).toBeVisible();
+  await expectSignedIn(page, '/owner');
 });

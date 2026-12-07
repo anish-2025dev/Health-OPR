@@ -239,7 +239,8 @@ function AccountMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Account"
+        // The visible initials start the accessible name (WCAG 2.5.3 label in name).
+        aria-label={`${initials}, account menu`}
         onClick={() => setOpen(!open)}
         className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary"
       >
