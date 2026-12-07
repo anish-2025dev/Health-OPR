@@ -1,12 +1,13 @@
-# Owner decisions reconciliation (2026-11-22)
+# Owner decisions (OD-1 to OD-10) and open questions
 
-Governing requirements: Suntek Master Project Documentation Parts 1 and 2, and the owner decisions
-given in the conversation on 2026-11-22 (no separate owner-decisions file was uploaded; the decisions
-below are quoted from that message). This document compares them with the Phase 0 audit findings
-(`docs/audit/*`, which are not rewritten here) and the code at `ccr-db9bce37-2qpnkc`.
+Recorded 2026-11-22 from the owner's messages and kept as the reference for the numbered decisions
+(OD-_) and questions (Q-_). Later decisions are in `docs/PROJECT_CONTEXT.md` (§0 decision log and §3);
+where they differ, the later decision wins (for example Q-10 and Q-15 were decided differently
+later: the owner approves loans above HR's limit, and a staging server now exists). The Phase 0 audit
+files this document mentions were removed on 2026-12-07 and remain in git history.
 
 Legend: **Agrees**: code already matches · **Changed**: code changed on 2026-11-22 to match ·
-**Gap**: not built yet (see IMPLEMENTATION_PLAN) · **Conflict**: decision differs from a master-spec
+**Gap**: not built yet (the original plan, now done) · **Conflict**: decision differs from a master-spec
 rule or existing behaviour (the owner decision governs; recorded so nobody "fixes" it back) ·
 **Question**: needs an answer before building.
 
@@ -53,7 +54,7 @@ rule or existing behaviour (the owner decision governs; recorded so nobody "fixe
 | Q-13 | Who are Finance users: a new `finance_manager` role (no HR, payroll-approval or patient access)?                                                                                                           | P5                           |
 | Q-14 | Loan **repayments** (money back from the employee, today recorded by HR): HR, Finance or payroll deduction?                                                                                                | P5                           |
 | Q-15 | Staging: may we create a **free-tier** staging environment (Render free web + static services, Neon free branch) on a `staging` branch? No paid services                                                   | STAGED status for everything |
-| Q-16 | Neon: please run the read-only query in IMPLEMENTATION_PLAN §0 on both databases, or grant read-only access                                                                                                | Migration status             |
+| Q-16 | Neon: please run the read-only query in the original plan (closed) on both databases, or grant read-only access                                                                                            | Migration status             |
 | Q-17 | Existing organizations when subscriptions arrive: ACTIVE for both products from their onboarding date, no expiry? Trial and grace-period policy?                                                           | P3                           |
 
 ## 4. Audit decisions answered by this message
