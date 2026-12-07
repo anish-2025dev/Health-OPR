@@ -445,7 +445,8 @@ Output of
 | 0a34ffb | 2026-12-07 | role dashboards in the demo: spread morning queue, page checks, DEMO.md      | demo                       | `seed-demo.js`, `demo-check-pages.js`, `DEMO_SEED_VERSION`                                              |
 | 97e0dae | 2026-12-07 | porting plan row 12 for the role analytics dashboards                        | docs                       | this file                                                                                               |
 | a609a72 | 2026-12-07 | porting plan lists the theme's follow-up commits                             | docs                       | this file                                                                                               |
-| (this)  | 2026-12-07 | plan to bring `demo_for_oracle` to `main` in one release                     | docs                       | `docs/operations/release-from-demo-plan.md`; proposal only, nothing ported by it                        |
+| c143644 | 2026-12-07 | plan to bring `demo_for_oracle` to `main` in one release                     | docs                       | `docs/operations/release-from-demo-plan.md`; proposal only, nothing ported by it                        |
+| (this)  | 2026-12-07 | owner's decisions D1–D5 recorded in the release plan                         | docs                       | `docs/operations/release-from-demo-plan.md`                                                             |
 
 **Merge commits** (no own changes to port): PRs #34–#37 (2026-11-23 demo2 rounds), `d15e777`,
 #68–#76 (HMS P0–P8), #79 (six-week data), `723079d` (demo2 into `demo_for_oracle`), and `dded1a2`,
