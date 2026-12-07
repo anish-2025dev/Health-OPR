@@ -17,7 +17,7 @@ function ConsultationAction({ consultation, onStart, busy }) {
     return (
       <Link
         to={`/consultations/notes/${consultation.noteId}`}
-        className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-white"
+        className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-on-primary"
       >
         Continue consultation
       </Link>
@@ -87,7 +87,7 @@ export function ConsultationsPage() {
                 <input
                   type="date"
                   aria-label="Day"
-                  className="rounded-lg border-2 border-outline bg-surface px-2 py-1 text-sm"
+                  className="rounded-lg border border-outline bg-surface px-2 py-1 text-sm"
                   value={date || w.date}
                   onChange={(e) => setDate(e.target.value)}
                 />

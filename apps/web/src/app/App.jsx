@@ -69,6 +69,7 @@ import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsP
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { Spinner } from '@/components/ui';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { AppLayout } from './AppLayout';
 import { canSeeRequests, canSeeTasks, pathVisible } from './access';
 import { homePath } from './navigation';
@@ -112,11 +113,7 @@ function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
   if (auth.status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (auth.status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

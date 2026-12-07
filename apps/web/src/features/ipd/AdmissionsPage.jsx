@@ -18,7 +18,7 @@ import { BedBoard } from './BedBoard';
 import { ADMISSION_STATUS, BED_STATUS, WARD_TYPE, ipdApi, newRequestKey } from './ipd-api';
 
 const textareaClass =
-  'block w-full rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
+  'block w-full rounded-xl border border-field bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
 
 /**
  * Admissions & beds (HMS P2): bed board per ward, admit / transfer / discharge, the admissions
@@ -196,7 +196,7 @@ function PatientSearch({ value, onChange }) {
   });
   if (value) {
     return (
-      <div className="flex items-center justify-between gap-2 rounded-xl border-2 border-outline px-3 py-2 text-sm">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-outline px-3 py-2 text-sm">
         <span>
           <span className="font-medium">{value.fullName}</span>{' '}
           <span className="text-ink-500">{value.patientNumber}</span>
@@ -223,7 +223,7 @@ function PatientSearch({ value, onChange }) {
           <li key={p.id}>
             <button
               type="button"
-              className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-ink-50"
+              className="w-full rounded-lg px-2 py-1.5 text-left text-sm hover:bg-sunk"
               onClick={() => onChange(p)}
             >
               {p.fullName} <span className="text-xs text-ink-500">{p.patientNumber}</span>

@@ -18,10 +18,7 @@ export function SystemStatus() {
       : [['api', 'ok'], ...Object.entries(data.dependencies)];
 
   return (
-    <section
-      aria-labelledby="system-status-heading"
-      className="card-pop rounded-[18px] bg-surface p-5"
-    >
+    <section aria-labelledby="system-status-heading" className="card-pop p-5">
       <h2 id="system-status-heading" className="text-sm font-semibold text-ink-700">
         Development environment status
       </h2>

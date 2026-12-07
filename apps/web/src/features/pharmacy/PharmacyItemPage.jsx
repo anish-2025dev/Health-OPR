@@ -165,7 +165,7 @@ function AdjustForm({ batch, onClose }) {
   });
   return (
     <form
-      className="mt-4 grid gap-3 rounded-xl border-2 border-outline p-3 sm:grid-cols-2"
+      className="mt-4 grid gap-3 rounded-xl border border-outline p-3 sm:grid-cols-2"
       onSubmit={(e) => {
         e.preventDefault();
         if (!/^-?\d{1,6}$/.test(change.trim()) || Number(change) === 0) {

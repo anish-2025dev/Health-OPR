@@ -44,7 +44,7 @@ function Bars({ rows, empty = 'Nothing in this period.' }) {
           <span className="truncate text-ink-700">{r.label}</span>
           <span className="h-3 rounded-r bg-ink-100">
             <span
-              className="sunset-gradient block h-3 rounded-r"
+              className="chart-gradient block h-3 rounded-r"
               style={{
                 width: `${share(r.value, max)}%`,
                 minWidth: BigInt(r.value) > 0n ? 4 : 0,

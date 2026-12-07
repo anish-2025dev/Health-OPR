@@ -1,4 +1,4 @@
-/* Shared UI primitives in the "Sunset Arcade" theme. Colors come only from the tokens in styles/index.css. */
+/* Shared UI primitives in the glass theme. Colors come only from the tokens in styles/index.css. */
 import { useEffect, useState } from 'react';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
@@ -7,18 +7,18 @@ const focusRing = 'focus:outline-none focus-visible:ring-[3px] focus-visible:rin
 
 export function Button({ variant = 'primary', size = 'md', className, ...props }) {
   const variants = {
-    primary: 'press bg-primary text-white hover:bg-primary-hover',
-    cta: 'press bg-accent text-on-bright',
-    secondary: 'press bg-surface text-ink-800 hover:bg-ink-100',
-    danger: 'press bg-surface text-danger-700 hover:bg-danger-50',
-    ghost: 'border-transparent text-ink-600 hover:bg-ink-100',
+    primary: 'press bg-primary text-on-primary hover:bg-primary-hover',
+    cta: 'press bg-accent text-on-bright hover:bg-primary-hover',
+    secondary: 'press bg-sunk text-ink-900 hover:bg-ink-200',
+    danger: 'press bg-danger-50 text-danger-700 hover:bg-danger-200',
+    ghost: 'text-ink-700 hover:bg-sunk',
   };
   const sizes = { sm: 'min-h-9 px-3 py-1 text-xs', md: 'min-h-11 px-5 py-2 text-sm' };
   return (
     <button
       type="button"
       className={cx(
-        'inline-flex items-center justify-center gap-2 rounded-[14px] border-2 border-outline font-semibold disabled:cursor-not-allowed disabled:opacity-50',
+        'inline-flex items-center justify-center gap-2 rounded-[14px] font-semibold disabled:cursor-not-allowed disabled:opacity-50',
         focusRing,
         variants[variant],
         sizes[size],
@@ -56,7 +56,7 @@ const CheckIcon = () => (
     strokeLinejoin="round"
     aria-hidden="true"
   >
-    <path d="M5 12.5l4.5 4.5L19 7.5" />
+    <path className="tick" pathLength="24" d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 );
 
@@ -82,7 +82,7 @@ export function Field({ label, error, hint, htmlFor, children }) {
 }
 
 const inputClass =
-  'block w-full min-h-11 rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-[3px] focus:ring-reward aria-[invalid=true]:border-danger-600';
+  'block w-full min-h-11 rounded-xl border border-field bg-surface px-3 py-2 text-sm text-ink-900 placeholder:text-ink-400 focus:outline-none focus:ring-[3px] focus:ring-reward aria-[invalid=true]:border-danger-600';
 
 /** A width passed in `className` (e.g. "w-44") replaces the default full width. */
 const fieldClass = (className) =>
@@ -98,10 +98,10 @@ export const Select = ({ className, ...props }) => (
 
 export function Card({ title, actions, children, className }) {
   return (
-    <section className={cx('card-pop min-w-0 rounded-[18px] bg-surface', className)}>
+    <section className={cx('card-pop min-w-0', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b-2 border-ink-200 px-4 py-3 sm:px-5">
-          {title && <h2 className="font-display text-base font-bold text-ink-900">{title}</h2>}
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3 sm:px-5">
+          {title && <h2 className="text-[15px] font-semibold text-ink-900">{title}</h2>}
           {actions}
         </header>
       )}
@@ -113,7 +113,7 @@ export function Card({ title, actions, children, className }) {
 
 export function Badge({ tone = 'slate', children }) {
   const tones = {
-    slate: 'bg-ink-100 text-ink-700',
+    slate: 'bg-sunk text-ink-700',
     green: 'bg-success-50 text-success-700',
     red: 'bg-danger-50 text-danger-700',
     amber: 'bg-warning-50 text-warning-800',
@@ -122,7 +122,7 @@ export function Badge({ tone = 'slate', children }) {
   return (
     <span
       className={cx(
-        'inline-flex items-center gap-1 rounded-full border-2 border-current/25 px-2 py-0.5 text-xs font-semibold',
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold',
         tones[tone] ?? tones.slate,
       )}
     >
@@ -137,13 +137,13 @@ export function Alert({ tone = 'red', children }) {
   const tones = {
     red: 'border-danger-600 bg-danger-50 text-danger-800',
     amber: 'border-warning-400 bg-warning-50 text-warning-900',
-    green: 'border-success-500 bg-success-50 text-success-900',
+    green: 'border-success-700 bg-success-50 text-success-900',
   };
   return (
     <div
       role={tone === 'red' ? 'alert' : 'status'}
       className={cx(
-        'flex items-start gap-2 rounded-xl border-2 px-4 py-3 text-sm',
+        'flex items-start gap-2 rounded-2xl border-l-4 px-4 py-3 text-sm',
         tone === 'red' && 'shake',
         tones[tone],
       )}
@@ -158,7 +158,7 @@ export function PageHeader({ title, description, actions }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-ink-900">
+        <h1 className="font-display text-[clamp(2rem,4vw,2.75rem)] leading-[1.05] text-ink-900">
           {title}
         </h1>
         {description && <p className="mt-1 text-sm text-ink-600">{description}</p>}
@@ -168,7 +168,7 @@ export function PageHeader({ title, description, actions }) {
   );
 }
 
-/** Placeholder block shown while content loads (shimmer, orchid to pink). */
+/** Placeholder block shown while content loads (skeleton shimmer). */
 export function Skeleton({ className }) {
   return (
     <span
@@ -191,7 +191,16 @@ export function Spinner({ label = 'Loading…' }) {
   return (
     <div role="status" className="space-y-2 text-sm text-ink-500">
       <div className="flex items-center gap-2">
-        <span aria-hidden="true" className="sunset-gradient h-3 w-3 animate-pulse rounded-full" />
+        <svg viewBox="0 0 28 28" className="h-4 w-4" aria-hidden="true">
+          <path
+            className="logo-trace"
+            d="M14 2l10.4 6v12L14 26 3.6 20V8z"
+            fill="none"
+            stroke="var(--t-accent)"
+            strokeWidth="2.4"
+            strokeLinejoin="round"
+          />
+        </svg>
         {label}
       </div>
       <Skeleton className="h-3 w-3/4 max-w-sm" />

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { DEMO_MODE } from '@/lib/demo';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
@@ -13,7 +13,7 @@ import { findNavItem, navFor } from './navigation';
 function Badge({ n }) {
   if (!n) return null;
   return (
-    <span className="ml-auto rounded-full border-2 border-outline bg-accent px-1.5 text-xs font-bold text-on-bright">
+    <span className="ml-auto rounded-full bg-accent px-1.5 text-xs font-bold text-on-bright">
       {n}
     </span>
   );
@@ -34,7 +34,7 @@ function Menu({ groups, activeGroupId, badges, onNavigate }) {
           <div key={g.id}>
             <button
               type="button"
-              className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-xs font-semibold tracking-wide text-ink-500 uppercase hover:bg-ink-100 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward"
+              className="flex min-h-10 w-full items-center gap-2 rounded-xl px-3 py-2 text-left text-[11px] font-semibold tracking-[0.08em] text-ink-500 uppercase hover:bg-sunk focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward"
               aria-expanded={isOpen}
               onClick={() => setOpen((o) => ({ ...o, [g.id]: !isOpen }))}
               disabled={allOpen}
@@ -61,8 +61,8 @@ function Menu({ groups, activeGroupId, badges, onNavigate }) {
                       className={({ isActive }) =>
                         `flex min-h-11 items-center gap-2 rounded-xl px-3 py-2 text-sm focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward ${
                           isActive
-                            ? 'bg-brand-50 font-semibold text-brand-700 shadow-[inset_4px_0_0_var(--color-primary)]'
-                            : 'text-ink-600 hover:bg-ink-100'
+                            ? 'bg-[var(--t-active)] font-semibold text-ink-900 shadow-[inset_3px_0_0_var(--color-primary)]'
+                            : 'text-ink-600 hover:bg-sunk hover:text-ink-900'
                         }`
                       }
                     >
@@ -85,7 +85,7 @@ function Brand({ name }) {
     <Link to="/" className="flex items-center gap-2 px-5 py-4">
       <img src="/favicon.svg" alt="" className="h-7 w-7" />
       <span className="min-w-0">
-        <span className="block font-display text-base font-extrabold text-ink-900">Suntek</span>
+        <span className="block font-display text-[26px] leading-none text-ink-900">Suntek</span>
         <span className="block truncate text-xs text-ink-500">{name}</span>
       </span>
     </Link>
@@ -104,7 +104,7 @@ function Breadcrumbs({ match, pathname }) {
       {inner && (
         <Link
           to={match.item.to}
-          className="mr-1 inline-flex min-h-9 items-center rounded-lg border-2 border-outline bg-surface px-2.5 font-medium text-ink-700 hover:bg-ink-100"
+          className="mr-1 inline-flex min-h-9 items-center rounded-full bg-sunk px-3 font-medium text-ink-800 hover:bg-ink-200"
         >
           ← Back
         </Link>
@@ -158,9 +158,9 @@ export function AppLayout() {
   );
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
-      {/* Desktop: the menu is always there. */}
-      <aside className="hidden border-r-2 border-outline bg-surface md:sticky md:top-0 md:block md:h-screen md:overflow-y-auto">
+    <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+      {/* Desktop: the menu is always there, a glass panel floating over the background. */}
+      <aside className="glass hidden rounded-[24px] md:sticky md:top-4 md:m-4 md:mr-0 md:block md:h-[calc(100vh-2rem)] md:overflow-y-auto">
         <Brand name={me.organization.name} />
         {menu}
       </aside>
@@ -176,10 +176,10 @@ export function AppLayout() {
           <button
             type="button"
             aria-label="Close the menu"
-            className="absolute inset-0 bg-black/40"
+            className="scrim-in absolute inset-0 bg-scrim"
             onClick={() => setDrawer(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] overflow-y-auto border-r-2 border-outline bg-surface">
+          <aside className="glass-strong drawer-left absolute inset-y-2 left-2 w-[min(18rem,85vw)] overflow-y-auto rounded-[24px]">
             <Brand name={me.organization.name} />
             {menu}
           </aside>
@@ -187,10 +187,10 @@ export function AppLayout() {
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center gap-2 border-b-2 border-outline bg-surface/90 px-4 py-2.5 backdrop-blur-md sm:gap-3 sm:px-6">
+        <header className="glass sticky top-2 z-30 mx-2 mt-2 flex items-center gap-2 rounded-[20px] px-3 py-2 sm:top-4 sm:mx-4 sm:mt-4 sm:gap-3 sm:px-5">
           <button
             type="button"
-            className="inline-flex min-h-11 items-center gap-2 rounded-xl border-2 border-outline bg-surface px-3 text-sm font-medium text-ink-800 md:hidden"
+            className="inline-flex min-h-11 items-center gap-2 rounded-[14px] bg-sunk px-3 text-sm font-medium text-ink-900 md:hidden"
             aria-expanded={drawer}
             onClick={() => setDrawer(true)}
           >
@@ -204,6 +204,7 @@ export function AppLayout() {
           )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             <CheckInButton />
+            <ThemeToggle />
             <div className="hidden text-right lg:block">
               <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
               <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
@@ -211,7 +212,7 @@ export function AppLayout() {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
           <ProductNotices />
           <Breadcrumbs match={match} pathname={location.pathname} />
           <div key={location.pathname} className="page-enter">
@@ -246,20 +247,20 @@ function AccountMenu() {
         aria-expanded={open}
         aria-label="Account"
         onClick={() => setOpen(!open)}
-        className="flex h-11 w-11 items-center justify-center rounded-full border-2 border-outline bg-brand-50 text-sm font-bold text-brand-700"
+        className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary"
       >
         {initials}
       </button>
       {open && (
         <div
           role="menu"
-          className="card-pop absolute right-0 z-40 mt-2 w-64 space-y-3 rounded-[18px] bg-surface p-4"
+          className="glass-strong absolute right-0 z-40 mt-2 w-64 space-y-3 rounded-[20px] p-4"
         >
           <div>
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
             <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
           </div>
-          <ThemeToggle />
+          <MotionToggle />
           {/* Employees sign in with a code and have no password. */}
           {me.user.email && (
             <Link to="/account/password" className="block text-sm text-ink-700 hover:underline">

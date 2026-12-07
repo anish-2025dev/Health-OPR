@@ -8,20 +8,21 @@ import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@
 import { currentMonth, monthLabel } from '@/features/attendance/format';
 import { productVisible } from '@/app/access';
 import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { CountUp } from '@/components/charts';
 
 function Tiles({ items }) {
   return (
     // As many tiles per row as fit; long amounts wrap instead of leaving the card (report B13).
     <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
       {items.map(([label, value, tone]) => (
-        <div key={label} className="min-w-0 rounded-lg bg-ink-50 p-3">
+        <div key={label} className="lift min-w-0 rounded-2xl bg-sunk p-3">
           <dt className="text-xs text-ink-500">{label}</dt>
           <dd
-            className={`mt-1 font-bold whitespace-nowrap tabular-nums ${
-              String(value).length > 9 ? 'text-base' : 'text-lg sm:text-xl'
+            className={`mt-1 font-display leading-tight whitespace-nowrap tabular-nums ${
+              String(value).length > 9 ? 'text-xl' : 'text-2xl sm:text-3xl'
             } ${tone ?? 'text-ink-900'}`}
           >
-            {value}
+            <CountUp value={value} />
           </dd>
         </div>
       ))}

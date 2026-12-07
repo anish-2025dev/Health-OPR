@@ -26,7 +26,7 @@ export function DemoLogins({ onPick }) {
   return (
     <section
       aria-label="Quick sign-in"
-      className="mt-6 rounded-[18px] border-2 border-dashed border-brand-600 bg-brand-50 p-4"
+      className="mt-6 rounded-[18px] border border-dashed border-brand-600 bg-brand-50 p-4"
     >
       <p className="font-display text-sm font-bold text-brand-900">Quick sign-in</p>
       <p className="mt-1 text-xs text-ink-600">
@@ -39,7 +39,7 @@ export function DemoLogins({ onPick }) {
             key={user}
             type="button"
             onClick={() => onPick(`${user}@${DEMO_CODE}.test`)}
-            className="press min-h-9 rounded-full border-2 border-outline bg-surface px-3 text-xs font-semibold text-ink-800 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward"
+            className="press min-h-9 rounded-full border border-outline bg-surface px-3 text-xs font-semibold text-ink-800 focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward"
           >
             {label}
           </button>

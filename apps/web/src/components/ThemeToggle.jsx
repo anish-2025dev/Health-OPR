@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { getMotion, getTheme, setMotion, setTheme } from '@/lib/theme';
+import { getMotion, setMotion, setTheme } from '@/lib/theme';
+import { useTheme } from '@/lib/use-theme';
 
 const iconClass = 'h-4 w-4';
 
@@ -33,51 +34,65 @@ const MoonIcon = () => (
   </svg>
 );
 
-const baseClass =
-  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full border-2 px-2 text-xs font-semibold focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward';
-const tones = {
-  default: 'border-outline text-ink-800 hover:bg-ink-100',
-  onDark: 'border-white/80 text-white hover:bg-white/10',
-};
+const segClass =
+  'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward';
 
-/** Light/dark switch plus "Performance mode" (turns off animations). Stored per browser. */
-export function ThemeToggle({ tone = 'default' }) {
-  const buttonClass = `${baseClass} ${tones[tone]}`;
-  const [theme, setThemeState] = useState(getTheme);
+/**
+ * Light/dark switch: a pill with two segments. Follows the device setting until the person picks
+ * one; the choice is remembered in this browser.
+ */
+export function ThemeToggle({ labels = false }) {
+  const theme = useTheme();
+  const options = [
+    ['light', 'Light', SunIcon],
+    ['dark', 'Dark', MoonIcon],
+  ];
+  return (
+    <div
+      role="group"
+      aria-label="Theme"
+      className="inline-flex gap-0.5 rounded-full bg-sunk p-[3px]"
+    >
+      {options.map(([id, label, Icon]) => {
+        const on = theme === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={on}
+            aria-label={`${label} theme`}
+            title={`${label} theme`}
+            onClick={() => setTheme(id)}
+            className={`${segClass} ${on ? 'bg-primary text-on-primary' : 'text-ink-700 hover:bg-glass'}`}
+          >
+            <Icon />
+            {labels && <span>{label}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** "Performance mode": turns off every animation and the glass blur. Stored per browser. */
+export function MotionToggle() {
   const [motion, setMotionState] = useState(getMotion);
-  const dark = theme === 'dark';
   const reduced = motion === 'reduced';
   return (
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        className={buttonClass}
-        aria-pressed={dark}
-        aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'}
-        title={dark ? 'Light theme' : 'Dark theme'}
-        onClick={() => {
-          const next = dark ? 'light' : 'dark';
-          setTheme(next);
-          setThemeState(next);
-        }}
-      >
-        {dark ? <SunIcon /> : <MoonIcon />}
-      </button>
-      <button
-        type="button"
-        className={buttonClass}
-        aria-pressed={reduced}
-        title="Performance mode turns off animations"
-        onClick={() => {
-          const next = reduced ? 'full' : 'reduced';
-          setMotion(next);
-          setMotionState(next);
-        }}
-      >
-        <span className="hidden lg:inline">Performance mode</span>
-        <span className="lg:hidden">Perf.</span>
-        <span aria-hidden="true">{reduced ? 'on' : 'off'}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      className={`${segClass} bg-sunk text-ink-800 hover:bg-ink-200`}
+      aria-pressed={reduced}
+      title="Performance mode turns off animations and the glass blur"
+      onClick={() => {
+        const next = reduced ? 'full' : 'reduced';
+        setMotion(next);
+        setMotionState(next);
+      }}
+    >
+      <span className="hidden lg:inline">Performance mode</span>
+      <span className="lg:hidden">Perf.</span>
+      <span aria-hidden="true">{reduced ? 'on' : 'off'}</span>
+    </button>
   );
 }

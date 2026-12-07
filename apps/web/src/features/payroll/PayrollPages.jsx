@@ -34,7 +34,7 @@ function PayrollNav() {
           <Link
             key={l.to}
             to={l.to}
-            className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-50"
+            className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-sunk"
           >
             {l.label}
           </Link>
@@ -146,7 +146,7 @@ function ItemLines({ item }) {
     </div>
   );
   return (
-    <div className="grid gap-4 rounded-lg bg-ink-50 p-4 sm:grid-cols-3">
+    <div className="grid gap-4 rounded-xl bg-sunk p-4 sm:grid-cols-3">
       {table('Earnings', earnings)}
       <div className="space-y-3">
         {table('Deductions', deductions)}
@@ -326,10 +326,7 @@ export function PayrollRunPage() {
           ['Deductions', inr(run.totals.deductions)],
           ['Net pay', inr(run.totals.net)],
         ].map(([label, value]) => (
-          <div
-            key={label}
-            className="rounded-2xl border-2 border-outline bg-surface px-4 py-3 shadow-[3px_3px_0_var(--t-outline)]"
-          >
+          <div key={label} className="tile lift px-4 py-3">
             <p className="text-xs text-ink-500">{label}</p>
             <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>
           </div>

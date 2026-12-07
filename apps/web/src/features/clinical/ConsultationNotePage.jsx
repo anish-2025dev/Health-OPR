@@ -27,7 +27,7 @@ import {
 } from './clinical-api';
 
 const textareaClass =
-  'block w-full rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
+  'block w-full rounded-xl border border-field bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
 
 const VISIT = { opd: 'Outpatient visit', ipd: 'Inpatient stay', emergency: 'Emergency visit' };
 
@@ -227,7 +227,7 @@ function NoteEditor({ note }) {
           {items.length === 0 && <p className="text-sm text-ink-500">No medicines prescribed.</p>}
           <ol className="space-y-4">
             {items.map((it, index) => (
-              <li key={index} className="space-y-2 rounded-xl border-2 border-ink-100 p-3">
+              <li key={index} className="space-y-2 rounded-xl border border-outline p-3">
                 <Field label={`Medicine ${index + 1}`} htmlFor={`rx-${index}-name`}>
                   <Input
                     id={`rx-${index}-name`}

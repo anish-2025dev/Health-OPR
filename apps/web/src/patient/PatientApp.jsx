@@ -72,12 +72,12 @@ function PatientAuthProvider({ children }) {
 function Shell({ children }) {
   const auth = usePatientAuth();
   return (
-    <div className="min-h-screen bg-ink-50">
-      <header className="sticky top-0 z-20 border-b-2 border-outline bg-surface/80 backdrop-blur-md">
+    <div className="min-h-screen">
+      <header className="glass sticky top-2 z-20 mx-2 mt-2 rounded-[20px] sm:top-4 sm:mx-auto sm:mt-4 sm:max-w-2xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
           <Link to="/" className="flex min-h-11 items-center gap-2">
             <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="h-7 w-7" />
-            <span className="font-display text-base font-extrabold text-ink-900">
+            <span className="font-display text-xl leading-none text-ink-900">
               Suntek · Patients
             </span>
           </Link>
@@ -443,7 +443,7 @@ function Book({ base, code, profiles, onBooked, goFamily }) {
                 key={s.start}
                 type="button"
                 onClick={() => setSlot(s)}
-                className={`rounded border px-1 py-2 text-xs ${slot?.start === s.start ? 'border-outline bg-primary text-white' : 'border-ink-300 bg-surface'}`}
+                className={`rounded border px-1 py-2 text-xs ${slot?.start === s.start ? 'border-outline bg-primary text-on-primary' : 'border-ink-300 bg-surface'}`}
               >
                 {timeOf(s.start)}
               </button>
@@ -500,7 +500,7 @@ function Appointments({ base, code }) {
                 <div className="mt-2 flex gap-2">
                   <Link
                     to={`/track/${a.trackingCode}`}
-                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-white"
+                    className="rounded-lg bg-primary px-3 py-1.5 text-xs font-medium text-on-primary"
                   >
                     Track live queue
                   </Link>

@@ -1,19 +1,20 @@
 import { Link } from 'react-router';
 import { inrPaise } from '@/lib/money';
 import { Card, ErrorMessage, Spinner } from '@/components/ui';
+import { CountUp } from '@/components/charts';
 import { useIntelligence } from './intelligence-api';
 
 /** One headline figure. `tone` marks figures that need attention. */
 function Tile({ label, value, hint, tone }) {
   return (
-    <div className="min-w-0 rounded-lg bg-ink-50 p-3">
+    <div className="lift min-w-0 rounded-2xl bg-sunk p-3">
       <dt className="text-xs text-ink-500">{label}</dt>
       <dd
-        className={`mt-1 text-lg font-bold whitespace-nowrap tabular-nums sm:text-xl ${
-          tone ?? 'text-ink-900'
-        }`}
+        className={`mt-1 font-display leading-tight whitespace-nowrap tabular-nums ${
+          String(value).length > 9 ? 'text-xl' : 'text-2xl sm:text-3xl'
+        } ${tone ?? 'text-ink-900'}`}
       >
-        {value}
+        <CountUp value={value} />
       </dd>
       {hint && <dd className="text-xs text-ink-500">{hint}</dd>}
     </div>

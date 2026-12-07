@@ -101,7 +101,7 @@ export function EmployeesPage() {
                 </thead>
                 <tbody className="divide-y divide-ink-100">
                   {employees.data.data.map((e) => (
-                    <tr key={e.id} className="hover:bg-ink-50">
+                    <tr key={e.id} className="hover:bg-sunk">
                       <td className="py-2 pr-4">
                         <Link
                           to={`/employees/${e.id}`}

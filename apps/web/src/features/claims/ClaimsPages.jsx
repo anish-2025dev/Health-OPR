@@ -539,7 +539,7 @@ function ClaimRow({ claim, canManage, isHr, isOwner, limits }) {
         </span>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 rounded-lg bg-ink-50 p-3">
+        <div className="mt-3 space-y-3 rounded-xl bg-sunk p-3">
           <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-2">
             <div>
               <dt className="inline text-ink-500">Submitted: </dt>
@@ -692,10 +692,7 @@ export function ClaimsAdminPage() {
               ['Approved amount', inrPaise(t.totalApprovedAmount)],
               ['Outstanding', inrPaise(t.totalOutstandingAmount)],
             ].map(([label, value]) => (
-              <div
-                key={label}
-                className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
-              >
+              <div key={label} className="tile lift p-4">
                 <p className="text-xs text-ink-500">{label}</p>
                 <p className="mt-1 text-xl font-bold text-ink-900">{value}</p>
               </div>
