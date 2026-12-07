@@ -18,4 +18,6 @@ regexes = [
   '''admin:admin''',
   # Environment variable NAMES in the former render.yaml ("- key: SOME_NAME"; still in git history).
   '''key:\s*[A-Z][A-Z0-9_]+''',
+  # Browser storage name in the owner's prototype (docs/reference/healthos-integrated-v2.1.html).
+  '''healthos_integrated_v21''',
 ]

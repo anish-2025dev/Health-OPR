@@ -1,130 +1,189 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/bricolage-grotesque';
-@import '@fontsource-variable/inter';
+@import '@fontsource/gloock';
+@import '@fontsource-variable/schibsted-grotesk';
 
 /*
- * "Sunset Arcade" theme. Every color in the app comes from the tokens below: change a value here and
- * it changes everywhere. Light is the default (owner decision 2026-11-22); dark applies when
- * <html data-theme="dark"> is set by the theme toggle (src/lib/theme.js).
+ * "Glass" theme: Glacier (light) and Provence (dark), the same roles in both. Every color in the app
+ * comes from the tokens below: change a value here and it changes everywhere. The theme follows the
+ * device setting until the person picks one with the toggle in the header (src/lib/theme.js sets
+ * <html data-theme>). Fonts ship with the site (@fontsource, SIL OFL 1.1): no outside requests, so
+ * the security policy (font-src 'self') is unchanged.
  *
  * Roles (class names say what a color MEANS, not what it looks like):
- *   ink-*      neutrals: page background (50) → body text (900)
- *   brand-*    violet-orchid: links, active navigation, highlights
- *   success-*  sun-yellow (always shown with a check icon or a word, never color alone)
- *   warning-*  coral-orange
- *   danger-*   red (always with an icon or message)
- *   info-*     pink
- *   surface    cards, panels, inputs        deep   fixed dark violet (TV display, console header)
- *   primary / accent / reward / pop         fixed brand colors, the same in both themes
- * No green and no blue anywhere.
+ *   ink-*      neutrals: page background (50), sunk wells (100) → body text (900); 500 is "muted"
+ *   brand-*    the accent: links, active navigation, highlights
+ *   success-* / warning-* / danger-* / info-*   status (always shown with a word or icon, never color alone)
+ *   surface    solid panels and inputs      glass   translucent panels (cards, sidebar, header)
+ *   primary / accent / reward (focus ring) / deep (fixed dark panels such as the TV display)
+ *   chart-1..3 series colors; glow-1..3 the still background glow
+ *
+ * Contrast (WCAG AA, checked for every text pair in both themes, including glass over the brightest
+ * glow): two shades differ from the design board on purpose. Light ok text #2E7D62 → #2B765C (4.30 →
+ * 4.72 on its chip) and dark muted #ADA5C2 → #B8B1CB (3.97 → 4.53 on glass over the plum glow).
  */
 
 :root {
   color-scheme: light;
-  --t-ink-50: #fff8f1;
-  --t-ink-100: #f7eef6;
-  --t-ink-200: #e9dceb;
-  --t-ink-300: #cdbbd8;
-  --t-ink-400: #74638c;
-  --t-ink-500: #5b4a73;
-  --t-ink-600: #4d3d65;
-  --t-ink-700: #3c2d53;
-  --t-ink-800: #2c1c40;
-  --t-ink-900: #1e0b2e;
+  --t-page: #eef3f4;
+  --t-ink-50: #eef3f4;
+  --t-ink-100: #e3ecee;
+  --t-ink-200: #d3dfe2;
+  --t-ink-300: #b4c5cb;
+  --t-ink-400: #5e717a;
+  --t-ink-500: #546770;
+  --t-ink-600: #485b64;
+  --t-ink-700: #3a4c55;
+  --t-ink-800: #2a3b43;
+  --t-ink-900: #1b2a31;
   --t-surface: #ffffff;
-  --t-outline: #1e0b2e;
+  --t-sunk: #e3ecee;
+  --t-outline: rgb(27 42 49 / 0.12);
+  --t-field: #7a9099;
+  --t-stripe: #f5f8f9;
 
-  --t-brand-50: #f4eafe;
-  --t-brand-100: #e8d5fd;
-  --t-brand-600: #8b2fe0;
-  --t-brand-700: #7220c2;
-  --t-brand-800: #5b199c;
-  --t-brand-900: #4a1385;
+  --t-accent: #2f6e80;
+  --t-accent-hover: #275d6c;
+  --t-on-accent: #ffffff;
+  --t-focus: #2f6e80;
+  --t-deep: #1b2a31;
 
-  --t-success-50: #fff7d6;
-  --t-success-200: #f2d873;
-  --t-success-500: #ffd23f;
-  --t-success-700: #6b5300;
-  --t-success-900: #473600;
+  --t-glass: rgb(255 255 255 / 0.62);
+  --t-glass-strong: rgb(255 255 255 / 0.82);
+  --t-active: rgb(255 255 255 / 0.85);
+  --t-scrim: rgb(27 42 49 / 0.18);
+  --t-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 14px 36px rgb(27 42 49 / 0.08);
+  --t-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.9), 0 20px 44px rgb(27 42 49 / 0.13);
 
-  --t-warning-50: #fff0ec;
-  --t-warning-100: #ffdcd3;
-  --t-warning-200: #ffc2b3;
-  --t-warning-300: #ffa58c;
-  --t-warning-400: #ff8a5b;
-  --t-warning-700: #a3361a;
-  --t-warning-800: #8a2b13;
-  --t-warning-900: #6e210e;
+  --t-chart-1: #8e95e2;
+  --t-chart-2: #4fa9c1;
+  --t-chart-3: #55bc98;
+  --t-glow-1: #c9cdeb;
+  --t-glow-2: #bce0e7;
+  --t-glow-3: #c3e6d6;
+  --t-glow-opacity: 0.95;
 
-  --t-danger-50: #fdecec;
-  --t-danger-200: #f6b9ba;
-  --t-danger-500: #e5383b;
-  --t-danger-600: #c42a2d;
-  --t-danger-700: #a82326;
-  --t-danger-800: #8a1c1f;
+  --t-brand-50: #e1eff3;
+  --t-brand-100: #cce3ea;
+  --t-brand-600: #2f6e80;
+  --t-brand-700: #2a6475;
+  --t-brand-800: #22525f;
+  --t-brand-900: #1a414c;
 
-  --t-info-100: #ffe1f4;
-  --t-info-800: #8a1d63;
+  --t-success-50: #e3f2ec;
+  --t-success-200: #b7dccb;
+  --t-success-500: #55bc98;
+  --t-success-700: #2b765c;
+  --t-success-900: #1e5642;
 
-  --t-shimmer: linear-gradient(90deg, #f4eafe 0%, #ffe1f4 50%, #f4eafe 100%);
+  --t-warning-50: #f6edd8;
+  --t-warning-100: #f1e4c4;
+  --t-warning-200: #e9d5a6;
+  --t-warning-300: #ddc07e;
+  --t-warning-400: #c79a45;
+  --t-warning-700: #8a6316;
+  --t-warning-800: #725113;
+  --t-warning-900: #5a400f;
+
+  --t-danger-50: #f6e3e0;
+  --t-danger-200: #e8bfb9;
+  --t-danger-500: #c25b51;
+  --t-danger-600: #b04f46;
+  --t-danger-700: #a2473f;
+  --t-danger-800: #843932;
+
+  --t-info-100: #e1eff3;
+  --t-info-800: #24596a;
+
+  --t-shimmer: linear-gradient(90deg, #e3ecee 0%, #f5f8f9 40%, #e3ecee 80%);
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --t-ink-50: #14061f;
-  --t-ink-100: #2a1645;
-  --t-ink-200: #3a2459;
-  --t-ink-300: #4e3670;
-  --t-ink-400: #a08cbd;
-  --t-ink-500: #b9a6d6;
-  --t-ink-600: #cbbbe3;
-  --t-ink-700: #dccff0;
-  --t-ink-800: #eadff8;
-  --t-ink-900: #f5ecff;
-  --t-surface: #22103a;
-  --t-outline: rgb(245 236 255 / 0.9);
+  --t-page: #110e18;
+  --t-ink-50: #110e18;
+  --t-ink-100: #262231;
+  --t-ink-200: #322d3f;
+  --t-ink-300: #4a4459;
+  --t-ink-400: #a39bb9;
+  --t-ink-500: #b8b1cb;
+  --t-ink-600: #c7c1d7;
+  --t-ink-700: #d4cfe2;
+  --t-ink-800: #e1ddec;
+  --t-ink-900: #eeeaf6;
+  --t-surface: #1a1624;
+  --t-sunk: rgb(255 255 255 / 0.06);
+  --t-outline: rgb(255 255 255 / 0.1);
+  --t-field: #77708f;
+  --t-stripe: rgb(255 255 255 / 0.03);
 
-  --t-brand-50: #2e1450;
-  --t-brand-100: #3d1a6b;
-  --t-brand-600: #b27bff;
-  --t-brand-700: #d2a8ff;
-  --t-brand-800: #e0c2ff;
-  --t-brand-900: #eedcff;
+  --t-accent: #c2b4ec;
+  --t-accent-hover: #d0c5f0;
+  --t-on-accent: #110e18;
+  --t-focus: #c2b4ec;
+  --t-deep: #1a1624;
 
-  --t-success-50: #3a2e05;
-  --t-success-200: #6b5512;
-  --t-success-500: #ffd23f;
-  --t-success-700: #ffe07a;
-  --t-success-900: #fff1c4;
+  --t-glass: rgb(255 255 255 / 0.06);
+  --t-glass-strong: rgb(30 24 42 / 0.78);
+  --t-active: rgb(255 255 255 / 0.08);
+  --t-scrim: rgb(5 3 10 / 0.45);
+  --t-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 24px 60px rgb(0 0 0 / 0.45);
+  --t-shadow-lift: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 28px 68px rgb(0 0 0 / 0.55);
 
-  --t-warning-50: #3d160e;
-  --t-warning-100: #52200f;
-  --t-warning-200: #7a3420;
-  --t-warning-300: #a64a2c;
-  --t-warning-400: #ff8a5b;
-  --t-warning-700: #ffb59a;
-  --t-warning-800: #ffc9b5;
-  --t-warning-900: #ffdccf;
+  --t-chart-1: #6a84d6;
+  --t-chart-2: #8a72d8;
+  --t-chart-3: #b072a6;
+  --t-glow-1: #3a55a0;
+  --t-glow-2: #5b4699;
+  --t-glow-3: #8a4a7e;
+  --t-glow-opacity: 0.55;
 
-  --t-danger-50: #3b0e12;
-  --t-danger-200: #7a2328;
-  --t-danger-500: #ff5a5f;
-  --t-danger-600: #ff7b7f;
-  --t-danger-700: #ff9a9d;
-  --t-danger-800: #ffb8ba;
+  --t-brand-50: #2e293c;
+  --t-brand-100: #3a3350;
+  --t-brand-600: #c2b4ec;
+  --t-brand-700: #cec2f1;
+  --t-brand-800: #dad1f5;
+  --t-brand-900: #e7e1f9;
 
-  --t-info-100: #4a1640;
-  --t-info-800: #ffc2ea;
+  --t-success-50: #282d35;
+  --t-success-200: #3d5a50;
+  --t-success-500: #8fd6b5;
+  --t-success-700: #8fd6b5;
+  --t-success-900: #c2ebd8;
 
-  --t-shimmer: linear-gradient(90deg, #2e1450 0%, #4a1640 50%, #2e1450 100%);
+  --t-warning-50: #322b2e;
+  --t-warning-100: #3d3430;
+  --t-warning-200: #5a4a35;
+  --t-warning-300: #7a6440;
+  --t-warning-400: #e6c27a;
+  --t-warning-700: #e6c27a;
+  --t-warning-800: #f0d49e;
+  --t-warning-900: #f7e5c2;
+
+  --t-danger-50: #342732;
+  --t-danger-200: #5c3a40;
+  --t-danger-500: #efa39b;
+  --t-danger-600: #efa39b;
+  --t-danger-700: #f3b8b1;
+  --t-danger-800: #f7ccc7;
+
+  --t-info-100: #2b2b3c;
+  --t-info-800: #a9c4f0;
+
+  --t-shimmer: linear-gradient(
+    90deg,
+    rgb(255 255 255 / 0.05) 0%,
+    rgb(255 255 255 / 0.11) 40%,
+    rgb(255 255 255 / 0.05) 80%
+  );
 }
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme inline {
-  --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --font-display: 'Bricolage Grotesque Variable', 'Space Grotesk', system-ui, sans-serif;
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Gloock', Georgia, serif;
 
+  --color-page: var(--t-page);
   --color-ink-50: var(--t-ink-50);
   --color-ink-100: var(--t-ink-100);
   --color-ink-200: var(--t-ink-200);
@@ -136,7 +195,16 @@
   --color-ink-800: var(--t-ink-800);
   --color-ink-900: var(--t-ink-900);
   --color-surface: var(--t-surface);
+  --color-sunk: var(--t-sunk);
   --color-outline: var(--t-outline);
+  --color-field: var(--t-field);
+  --color-stripe: var(--t-stripe);
+  --color-glass: var(--t-glass);
+  --color-scrim: var(--t-scrim);
+
+  --color-chart-1: var(--t-chart-1);
+  --color-chart-2: var(--t-chart-2);
+  --color-chart-3: var(--t-chart-3);
 
   --color-brand-50: var(--t-brand-50);
   --color-brand-100: var(--t-brand-100);
@@ -170,14 +238,15 @@
   --color-info-100: var(--t-info-100);
   --color-info-800: var(--t-info-800);
 
-  /* Fixed brand colors (same in both themes). Text on accent/reward/pop is always dark ink. */
-  --color-primary: #8b2fe0;
-  --color-primary-hover: #7220c2;
-  --color-accent: #ff5e6c;
-  --color-reward: #ffd23f;
-  --color-pop: #ff9ade;
-  --color-deep: #2a0b4a;
-  --color-on-bright: #1e0b2e;
+  /* Role colors. Text on primary/accent is always `on-primary` / `on-bright` (white in light, ink in dark). */
+  --color-primary: var(--t-accent);
+  --color-primary-hover: var(--t-accent-hover);
+  --color-on-primary: var(--t-on-accent);
+  --color-accent: var(--t-accent);
+  --color-on-bright: var(--t-on-accent);
+  --color-reward: var(--t-focus);
+  --color-pop: var(--t-chart-3);
+  --color-deep: var(--t-deep);
 }
 
 html,
@@ -187,68 +256,140 @@ body,
 }
 
 body {
-  @apply bg-ink-50 font-sans text-ink-900 antialiased;
+  @apply font-sans text-ink-900 antialiased;
+  background-color: var(--t-page);
   font-size: 1rem;
 }
 
-h1,
-h2,
-h3 {
-  font-family: var(--font-display);
+/* The still glow behind everything: three soft radial gradients. It never moves. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--t-glow-opacity);
+  background:
+    radial-gradient(42% 55% at 8% 0%, var(--t-glow-1), transparent 70%),
+    radial-gradient(40% 50% at 92% 8%, var(--t-glow-3), transparent 70%),
+    radial-gradient(55% 55% at 55% 105%, var(--t-glow-2), transparent 70%);
 }
 
-/* Signature gradient: hero word, progress bars and a few key borders only. */
-.sunset-gradient {
-  background-image: linear-gradient(135deg, #8b2fe0 0%, #ff5e6c 55%, #ffd23f 100%);
+@layer base {
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 400;
+  }
+  /* Gloock has a single weight: never fake a bold one. */
+  h1,
+  .font-display {
+    font-synthesis: none;
+    letter-spacing: 0;
+  }
+  /* A visible focus ring on anything focusable that has no ring of its own. */
+  :focus-visible {
+    outline: 3px solid var(--t-focus);
+    outline-offset: 2px;
+  }
+  /* Striped tables (zebra rows); a row's own background class still wins. */
+  tbody > tr:nth-child(odd) {
+    background-color: var(--t-stripe);
+  }
+  th,
+  td {
+    transition: background-color 0.15s;
+  }
+}
+
+/* ---------- Surfaces ---------- */
+
+/* Glass: translucent panel with a soft blur. Cards, sidebar, header, menus. */
+.glass,
+.card-pop {
+  background-color: var(--t-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--t-shadow);
+}
+/* Floating layers (menus, dialogs, drawers, toasts) need to stay readable over the page. */
+.glass-strong {
+  background-color: var(--t-glass-strong);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--t-shadow);
+}
+.card-pop {
+  border-radius: 22px;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+/* Small stat tile (KPI): glass, lifts on hover. */
+.tile {
+  border-radius: 20px;
+  background-color: var(--t-glass);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  box-shadow: var(--t-shadow);
+}
+.lift {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+@media (hover: hover) {
+  .lift:hover,
+  .card-pop.interactive:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--t-shadow-lift);
+  }
+}
+
+/* Pressable: soft buttons that dip slightly when pressed. */
+.press {
+  transition:
+    transform 0.1s ease-out,
+    background-color 0.15s ease-out,
+    opacity 0.15s ease-out;
+}
+.press:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+/* Bars and progress: the series gradient (t1 → t2 → t3). */
+.sunset-gradient,
+.chart-gradient {
+  background-image: linear-gradient(
+    90deg,
+    var(--t-chart-1),
+    var(--t-chart-2) 55%,
+    var(--t-chart-3)
+  );
 }
 .sunset-text {
-  background-image: linear-gradient(135deg, #8b2fe0 0%, #ff5e6c 55%, #ffd23f 100%);
+  background-image: linear-gradient(
+    90deg,
+    var(--t-chart-1),
+    var(--t-chart-2) 55%,
+    var(--t-chart-3)
+  );
   background-clip: text;
   color: transparent;
 }
 
-/* Neo-brutalist card: thick outline + hard offset shadow; lifts slightly on hover. */
-.card-pop {
-  border: 2px solid var(--t-outline);
-  box-shadow: 6px 6px 0 var(--color-primary);
-  transition:
-    transform 200ms ease,
-    box-shadow 200ms ease;
-}
-.card-pop:nth-of-type(even) {
-  box-shadow: 6px 6px 0 var(--color-accent);
-}
+/* ---------- Motion (everything here is off under reduced motion; see the end) ---------- */
+/* Each keyframe starts from the hidden state, so with animations off the element is simply shown. */
 
-/* Pressable: buttons sink into their hard shadow when pressed. */
-.press {
-  box-shadow: 3px 3px 0 var(--t-outline);
-  transition:
-    transform 120ms ease-out,
-    box-shadow 120ms ease-out,
-    background-color 120ms ease-out;
-}
-.press:not(:disabled):hover {
-  transform: translate(-1px, -1px);
-  box-shadow: 4px 4px 0 var(--t-outline);
-}
-.press:not(:disabled):active {
-  transform: translate(2px, 2px);
-  box-shadow: 1px 1px 0 var(--t-outline);
-}
-
-/* Page content fades up once when a page opens; sections stagger by 60ms. */
-@keyframes fade-up {
+@keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
+    transform: translateY(12px);
   }
 }
+.rise,
 .page-enter > * {
-  animation: fade-up 400ms ease-out both;
+  animation: rise 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 .page-enter > :nth-child(2) {
   animation-delay: 60ms;
@@ -259,8 +400,112 @@ h3 {
 .page-enter > :nth-child(n + 4) {
   animation-delay: 180ms;
 }
+/* Cards side by side in a grid rise one after another. */
+.page-enter :is(.grid, .stagger) > :is(.card-pop, .tile, .rise) {
+  animation: rise 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.page-enter :is(.grid, .stagger) > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.page-enter :is(.grid, .stagger) > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.page-enter :is(.grid, .stagger) > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.page-enter :is(.grid, .stagger) > :nth-child(n + 5) {
+  animation-delay: 240ms;
+}
 
-/* Skeleton / loader shimmer (orchid → pink). */
+/* Line charts draw themselves; the area under them fades in afterwards. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: var(--len, 1400);
+  }
+}
+.draw {
+  stroke-dasharray: var(--len, 1400);
+  animation: draw 1.7s cubic-bezier(0.4, 0, 0.2, 1) 0.35s backwards;
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+.area-fade {
+  animation: fade 1s ease 1.2s backwards;
+}
+/* Ring gauge arc grows from zero to its value (the value is the element's own dashoffset). */
+@keyframes ring {
+  from {
+    stroke-dashoffset: var(--len);
+  }
+}
+.ring-arc {
+  animation: ring 1.4s cubic-bezier(0.4, 0, 0.2, 1) 0.4s backwards;
+}
+/* Bars grow from their baseline. */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.grow-y {
+  transform-origin: bottom;
+  transform-box: fill-box;
+  animation: grow-y 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.grow-x,
+.sunset-gradient {
+  transform-origin: left;
+  animation: grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards;
+}
+/* Check mark ticks in (approved, done). */
+@keyframes tick {
+  from {
+    stroke-dashoffset: 24;
+  }
+}
+.tick {
+  stroke-dasharray: 24;
+  animation: tick 0.4s ease-out backwards;
+}
+/* Drawers and toasts slide in. */
+@keyframes drawer-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+.drawer-right {
+  animation: drawer-right 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.drawer-left {
+  animation: drawer-left 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.scrim-in {
+  animation: fade 0.2s ease-out backwards;
+}
+@keyframes toast {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.toast-in {
+  animation: toast 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+/* Skeleton shimmer while content loads. */
 @keyframes shimmer {
   from {
     background-position: 200% 0;
@@ -272,7 +517,35 @@ h3 {
 .shimmer {
   background-image: var(--t-shimmer);
   background-size: 200% 100%;
-  animation: shimmer 1.4s linear infinite;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Loading screen: the hexagon outline traces itself. */
+@keyframes trace {
+  0% {
+    stroke-dashoffset: 120;
+  }
+  50% {
+    stroke-dashoffset: 0;
+  }
+  100% {
+    stroke-dashoffset: -120;
+  }
+}
+.logo-trace {
+  stroke-dasharray: 120;
+  animation: trace 2.4s ease-in-out infinite;
+}
+@keyframes slide-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+.loading-bar {
+  animation: slide-bar 1.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 @keyframes shake {
@@ -291,31 +564,79 @@ h3 {
   animation: shake 250ms ease-in-out 1;
 }
 
-/* Reduced motion (system setting) or "Performance mode" (toggle): keep only simple fades. */
+/* Hover tooltip on chart bars (also shown on keyboard focus). */
+.chart-tip {
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 0.18s,
+    transform 0.18s;
+  pointer-events: none;
+}
+.chart-col:hover .chart-tip,
+.chart-col:focus-visible .chart-tip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/*
+ * Reduced motion (system setting) or "Performance mode" (toggle): no animation and no transition at
+ * all. Every element is then shown in its final state; numbers do not count (see lib/motion.js).
+ * Performance mode also drops the blur, which is the costliest part of the glass on slow devices.
+ */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
-    animation-duration: 1ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    animation: none !important;
+    transition: none !important;
+  }
+  .lift:hover,
+  .card-pop.interactive:hover,
+  .press:active {
+    transform: none !important;
   }
 }
 :root[data-motion='reduced'] *,
 :root[data-motion='reduced'] *::before,
 :root[data-motion='reduced'] *::after {
-  animation-duration: 1ms !important;
-  animation-iteration-count: 1 !important;
-  transition-duration: 1ms !important;
+  animation: none !important;
+  transition: none !important;
 }
-:root[data-motion='reduced'] .card-pop.interactive:hover,
-:root[data-motion='reduced'] .press:hover {
-  transform: none;
+:root[data-motion='reduced'] :is(.lift, .card-pop.interactive):hover,
+:root[data-motion='reduced'] .press:active {
+  transform: none !important;
 }
-/* Only clickable cards lift; cards holding forms and tables stay still while people work in them. */
-@media (hover: hover) {
-  .card-pop.interactive:hover {
-    transform: translate(-2px, -2px);
-    box-shadow: 8px 8px 0 var(--color-primary);
+:root[data-motion='reduced'] :is(.glass, .card-pop, .tile, .glass-strong) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:root[data-motion='reduced'] :is(.glass, .card-pop, .tile) {
+  background-color: var(--t-surface);
+}
+
+/* Printing a page (owner report "Print / save as PDF", report M10): content only. */
+@media print {
+  aside,
+  header,
+  nav[aria-label='Breadcrumb'],
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  body::before {
+    display: none;
+  }
+  main {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+  .card-pop,
+  .tile {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    break-inside: avoid;
   }
 }

@@ -4,37 +4,7 @@ import { apiFetch } from '@/lib/api-client';
 import { Alert, Button, Card, Field, Input, Spinner } from '@/components/ui';
 import { DemoCode } from '@/components/DemoCode';
 import { StatusBadge } from './MonthView';
-
-/** Reads the phone's location in high-accuracy mode. */
-function getPosition() {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(
-        new Error(
-          'This browser cannot share its location. Use the phone browser (Chrome or Safari).',
-        ),
-      );
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        resolve({
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
-          accuracy: pos.coords.accuracy,
-        }),
-      (err) =>
-        reject(
-          new Error(
-            err.code === 1
-              ? 'Location permission is blocked. Allow location for this site in your browser settings, then try again.'
-              : 'Could not get your location. Make sure location is on and try again.',
-          ),
-        ),
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
-    );
-  });
-}
+import { getPosition, geofenceMessage } from './geo';
 
 /**
  * "Mark attendance": 1) read location, 2) server checks the geofence and sends an OTP,
@@ -65,14 +35,7 @@ export function MarkAttendanceCard() {
     },
     onError: (err) => {
       setStep('idle');
-      const d = err.details;
-      const extra =
-        d && d.distanceM !== null && d.distanceM !== undefined
-          ? ` (you are about ${Math.round(d.distanceM)} m away; allowed ${d.radiusM} m${d.accuracyM ? `, location accuracy ±${Math.round(d.accuracyM)} m` : ''})`
-          : d?.accuracyM
-            ? ` (location accuracy ±${Math.round(d.accuracyM)} m; needs ${d.radiusM} m or better)`
-            : '';
-      setError(`${err.message}${extra}`);
+      setError(geofenceMessage(err));
     },
   });
 

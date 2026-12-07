@@ -110,10 +110,12 @@ describe('writing and publishing (platform admins)', () => {
 
 describe('acceptance (organization owners)', () => {
   it('the organization sees the published version as pending; only an owner can accept', async () => {
-    const asAdmin = await tenant(adminUser).get('/agreements');
-    expect(asAdmin.body.canAccept).toBe(false);
-    expect(hrms(asAdmin.body.data)).toMatchObject({ status: 'pending' });
-    expect(hrms(asAdmin.body.data).agreement.body).toBe(TEXT);
+    // Agreements are owner-only (owner decision 2026-11-24): the admin no longer sees them.
+    expect((await tenant(adminUser).get('/agreements')).status).toBe(403);
+    const asOwner = await tenant(owner).get('/agreements');
+    expect(asOwner.body.canAccept).toBe(true);
+    expect(hrms(asOwner.body.data)).toMatchObject({ status: 'pending' });
+    expect(hrms(asOwner.body.data).agreement.body).toBe(TEXT);
     const denied = await tenant(adminUser).post(`/agreements/${v1.id}/accept`, {
       version: v1.version,
     });

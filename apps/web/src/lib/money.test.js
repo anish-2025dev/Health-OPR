@@ -22,8 +22,9 @@ describe('money in paise (no floats)', () => {
   it('formats paise as rupees with Indian grouping', () => {
     expect(paiseToRupees('5')).toBe('0.05');
     expect(paiseToRupees('4500050')).toBe('45000.50');
-    expect(inrPaise('1234567800')).toBe('₹1,23,45,678.00');
-    expect(inrPaise('0')).toBe('₹0.00');
+    expect(inrPaise('1234567800')).toBe('₹1,23,45,678');
+    expect(inrPaise('1234567850')).toBe('₹1,23,45,678.50');
+    expect(inrPaise('0')).toBe('₹0');
     expect(inrPaise(null)).toBe('—');
   });
 });

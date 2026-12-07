@@ -20,7 +20,7 @@ export function EmployeesPage() {
   const navigate = useNavigate();
   const canManage = auth.can('employees.manage');
   const [q, setQ] = useState('');
-  const [status, setStatus] = useState('active');
+  const [status, setStatus] = useState('working');
   const [departmentId, setDepartmentId] = useState('');
 
   const params = new URLSearchParams({ status, limit: '100' });
@@ -74,6 +74,7 @@ export function EmployeesPage() {
             ))}
           </Select>
           <Select aria-label="Status" value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option value="working">Working (active + on notice)</option>
             <option value="active">Active</option>
             <option value="on_notice">On notice</option>
             <option value="suspended">Suspended</option>
@@ -100,7 +101,7 @@ export function EmployeesPage() {
                 </thead>
                 <tbody className="divide-y divide-ink-100">
                   {employees.data.data.map((e) => (
-                    <tr key={e.id} className="hover:bg-ink-50">
+                    <tr key={e.id} className="hover:bg-sunk">
                       <td className="py-2 pr-4">
                         <Link
                           to={`/employees/${e.id}`}

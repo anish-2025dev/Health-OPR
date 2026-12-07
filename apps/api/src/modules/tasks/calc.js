@@ -85,3 +85,23 @@ export function summarizeWorkloads(tasks, asOfDate = new Date().toISOString().sl
   }
   return Array.from(byEmp.values());
 }
+
+const day = (v) => (v ? String(v instanceof Date ? v.toISOString() : v).slice(0, 10) : null);
+
+/**
+ * Task date rules (owner request 2026-11-24): a new start date or deadline cannot be before today
+ * in the organization's time zone, and the deadline cannot be before the start. When editing, a
+ * date that is already stored (and now in the past) may stay as it is; only a changed date is
+ * checked against today. Returns an error message, or null when the dates are fine.
+ */
+export function taskDateError({ startDate, deadline }, today, existing = null) {
+  const start = startDate === undefined ? day(existing?.start_date) : day(startDate);
+  const due = deadline === undefined ? day(existing?.deadline) : day(deadline);
+  const changed = (value, stored) => value !== undefined && day(value) !== day(stored);
+  if (startDate && changed(startDate, existing?.start_date) && day(startDate) < today)
+    return 'The start date cannot be before today';
+  if (deadline && changed(deadline, existing?.deadline) && day(deadline) < today)
+    return 'The deadline cannot be before today';
+  if (start && due && due < start) return 'The deadline cannot be before the start date';
+  return null;
+}

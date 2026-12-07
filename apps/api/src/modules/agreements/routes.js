@@ -105,7 +105,7 @@ const isOwner = (auth) => auth.roleKeys?.includes('organization_owner');
 export function agreementsRouter({ db }) {
   const router = Router();
 
-  router.get('/', requirePermission(PERMISSIONS.ORGANIZATION_MANAGE), async (req, res) => {
+  router.get('/', requirePermission(PERMISSIONS.AGREEMENTS_MANAGE), async (req, res) => {
     const orgId = req.auth.organizationId;
     const data = await withTenant(db, orgId, (trx) =>
       organizationAgreements(trx, orgId, { includeBody: true }),

@@ -67,7 +67,8 @@ const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
   branchId: z.string().uuid().optional(),
   departmentId: z.string().uuid().optional(),
-  status: z.enum([...EMPLOYMENT_STATUSES, 'all']).default('all'),
+  // 'working': everyone still at work, i.e. active or serving notice (report B05).
+  status: z.enum([...EMPLOYMENT_STATUSES, 'working', 'all']).default('all'),
   limit: z.coerce.number().int().min(1).max(200).default(50),
   offset: z.coerce.number().int().min(0).default(0),
 });
@@ -258,7 +259,8 @@ export function employeesRouter({ db }) {
       const query = scoped(baseQuery(trx, req.auth.organizationId), req.auth);
       if (q.branchId) query.where('e.branch_id', q.branchId);
       if (q.departmentId) query.where('e.department_id', q.departmentId);
-      if (q.status !== 'all') query.where('e.employment_status', q.status);
+      if (q.status === 'working') query.whereIn('e.employment_status', ['active', 'on_notice']);
+      else if (q.status !== 'all') query.where('e.employment_status', q.status);
       if (q.q) {
         const term = `%${q.q.toLowerCase().replace(/[%_\\]/g, '\\$&')}%`;
         query.where((w) =>
@@ -389,3 +391,5 @@ export function employeesRouter({ db }) {
 
   return router;
 }
+
+export { selfProfileRouter } from './self-profile.routes.js';

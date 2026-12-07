@@ -20,6 +20,7 @@ import {
   setPlatformToken,
 } from './platform-api';
 import { ProductsCard } from './ProductsCard';
+import { ModulesCard } from './ModulesCard';
 import { AgreementsPage } from './AgreementsPage';
 
 /**
@@ -71,23 +72,26 @@ function Provider({ children }) {
 function Shell({ children }) {
   const p = usePlatform();
   return (
-    <div className="min-h-screen bg-ink-50">
-      <header className="sticky top-0 z-20 border-b-2 border-outline bg-deep/95 text-white backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
+    <div className="min-h-screen">
+      <header className="glass sticky top-2 z-20 mx-2 mt-2 rounded-[20px] text-ink-900 sm:top-4 sm:mx-4 sm:mt-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
           <Link to="/platform" className="flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-base font-extrabold">Suntek · Platform console</span>
+            <span className="font-display text-xl leading-none">Suntek · Platform console</span>
           </Link>
           {p.status === 'authenticated' && (
-            <div className="flex items-center gap-3 text-sm">
-              <Link to="/platform" className="text-white/90 hover:text-white">
+            <div className="flex flex-wrap items-center gap-3 text-sm">
+              <Link to="/platform" className="text-ink-700 hover:text-ink-900 hover:underline">
                 Hospitals
               </Link>
-              <Link to="/platform/agreements" className="text-white/90 hover:text-white">
+              <Link
+                to="/platform/agreements"
+                className="text-ink-700 hover:text-ink-900 hover:underline"
+              >
                 Agreements
               </Link>
-              <span className="hidden text-white/80 sm:inline">{p.me.fullName}</span>
-              <ThemeToggle tone="onDark" />
+              <span className="hidden text-ink-500 sm:inline">{p.me.fullName}</span>
+              <ThemeToggle />
               <Button size="sm" variant="secondary" onClick={() => p.signOut()}>
                 Sign out
               </Button>
@@ -95,7 +99,7 @@ function Shell({ children }) {
           )}
         </div>
       </header>
-      <main className="page-enter mx-auto max-w-6xl px-6 py-8">{children}</main>
+      <main className="page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
     </div>
   );
 }
@@ -542,6 +546,7 @@ function Hospital() {
           </p>
         </Card>
         <ProductsCard orgId={id} />
+        <ModulesCard orgId={id} />
         <Card title="Employee sign-in codes">
           <p className="text-sm text-ink-700">
             Codes go on WhatsApp from the Suntek number. SMS fallback is{' '}

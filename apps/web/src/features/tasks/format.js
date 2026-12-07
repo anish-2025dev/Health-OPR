@@ -8,8 +8,12 @@ export const TASK_STATUS = {
   cancelled: { label: 'Cancelled', tone: 'slate' },
 };
 
+/** Today's date where the user is ('YYYY-MM-DD'): IST in India, not UTC (report B08). */
+export const localToday = () => new Date().toLocaleDateString('en-CA');
+
 /** Days from `asOf` to a 'YYYY-MM-DD' deadline (negative when overdue), or null without one. */
-export function daysLeft(deadline, asOf = new Date().toISOString().slice(0, 10)) {
+export function daysLeft(deadline, asOf = localToday()) {
   if (!deadline) return null;
-  return Math.round((Date.parse(deadline) - Date.parse(asOf)) / 86_400_000);
+  const day = (v) => Date.parse(`${String(v).slice(0, 10)}T00:00:00Z`);
+  return Math.round((day(deadline) - day(asOf)) / 86_400_000);
 }

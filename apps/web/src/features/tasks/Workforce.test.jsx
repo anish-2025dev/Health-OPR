@@ -40,6 +40,7 @@ const OWNER_ME = {
   roles: [{ role: 'organization_owner', label: 'Organization owner', branchId: null }],
   permissions: [
     'organization.manage',
+    'owner.dashboard',
     'claims.read',
     'claims.manage',
     'tasks.read',
@@ -119,8 +120,8 @@ describe('employee self-service pages', () => {
     expect(await screen.findByRole('heading', { name: 'No access' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My tasks');
-    expect(nav).toHaveTextContent('My financial requests');
-    expect(nav).toHaveTextContent('My shift & profile');
+    expect(nav).toHaveTextContent('Loans & advances');
+    expect(nav).toHaveTextContent('My profile & shifts');
     expect(nav).not.toHaveTextContent('Owner dashboard');
     expect(nav).not.toHaveTextContent('Change requests');
   });
@@ -233,16 +234,16 @@ describe('owner pages', () => {
           ],
         }),
     });
-    expect(await screen.findByText('₹30,000.00')).toBeInTheDocument();
+    expect(await screen.findByText('₹30,000')).toBeInTheDocument();
     expect(screen.getByText('₹6,30,000.50')).toBeInTheDocument(); // Nursing net pay
     expect(screen.getByText('Last six months')).toBeInTheDocument();
-    expect(screen.getByText('₹10,45,000.00')).toBeInTheDocument(); // October net pay
-    expect(screen.getByText('₹12,34,567.00')).toBeInTheDocument();
+    expect(screen.getByText('₹10,45,000')).toBeInTheDocument(); // October net pay
+    expect(screen.getByText('₹12,34,567')).toBeInTheDocument();
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('Owner dashboard');
-    expect(nav).toHaveTextContent('Financial requests');
+    expect(nav).toHaveTextContent('Money'); // folded group: loans, payouts, payroll
   });
 
   it('lets HR approve a pending loan with an adjusted amount', async () => {
@@ -303,11 +304,11 @@ describe('owner pages', () => {
     expect(amount).toHaveValue('50000.00');
     const row = screen.getByRole('button', { name: /Wendy Worker/ }).closest('li');
     // ₹50,000 is above the ₹45,000 HR may approve.
-    expect(await within(row).findByText(/More than the ₹45,000.00 HR may approve/)).toBeTruthy();
+    expect(await within(row).findByText(/More than the ₹45,000 HR may approve/)).toBeTruthy();
     expect(within(row).getByRole('button', { name: 'Approve' })).toBeDisabled();
     await user.clear(amount);
     await user.type(amount, '40000');
-    expect(within(row).getByText('₹4,000.00 a month from salary')).toBeTruthy();
+    expect(within(row).getByText('₹4,000 a month from salary')).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
       expect(requests.find((r) => r.key === 'POST /hr/claims/c1/decide')?.body).toEqual({
@@ -318,7 +319,7 @@ describe('owner pages', () => {
     );
   });
 
-  it('owners see loans but cannot approve them', async () => {
+  it('owners can approve loans (any amount, above the HR limit too)', async () => {
     const claim = {
       id: 'c2',
       claimType: 'loan',
@@ -338,8 +339,8 @@ describe('owner pages', () => {
     });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
-    expect(screen.getByText('Loans and salary advances are decided by HR.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
+    expect(screen.getByText(/as the owner you can approve any amount/)).toBeTruthy();
     // The owner can change the loan settings.
     expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
   });

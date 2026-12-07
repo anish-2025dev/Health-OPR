@@ -4,16 +4,27 @@ import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { inrPaise } from '@/lib/money';
 import { useAuth } from '@/features/auth/auth-context';
-import { Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@/components/ui';
+import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@/components/ui';
 import { currentMonth, monthLabel } from '@/features/attendance/format';
+import { productVisible } from '@/app/access';
+import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { CountUp } from '@/components/charts';
+import { OwnerBoard } from './OwnerBoard';
 
 function Tiles({ items }) {
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    // As many tiles per row as fit; long amounts wrap instead of leaving the card (report B13).
+    <dl className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
       {items.map(([label, value, tone]) => (
-        <div key={label} className="rounded-lg bg-ink-50 p-3">
+        <div key={label} className="lift min-w-0 rounded-2xl bg-sunk p-3">
           <dt className="text-xs text-ink-500">{label}</dt>
-          <dd className={`mt-1 text-xl font-bold ${tone ?? 'text-ink-900'}`}>{value}</dd>
+          <dd
+            className={`mt-1 font-display leading-tight whitespace-nowrap tabular-nums ${
+              String(value).length > 9 ? 'text-xl' : 'text-2xl sm:text-3xl'
+            } ${tone ?? 'text-ink-900'}`}
+          >
+            <CountUp value={value} />
+          </dd>
         </div>
       ))}
     </dl>
@@ -72,15 +83,90 @@ function Table({ caption, columns, rows }) {
   );
 }
 
+/**
+ * The clinic at a glance for the owner (report M02, M05): today's patients from the live queue, the
+ * month's totals and each doctor's numbers. Only for hospitals that use the hospital product.
+ */
+function ClinicSection({ month }) {
+  const today = useQuery({
+    queryKey: ['queue', 'summary', 'owner'],
+    queryFn: () => apiFetch('/queue/summary'),
+    refetchInterval: 60_000,
+  });
+  const to = month === currentMonth() ? new Date().toLocaleDateString('en-CA') : monthEndOf(month);
+  const stats = useQuery({
+    queryKey: ['analytics', 'clinic', 'owner', month],
+    queryFn: () => apiFetch(`/analytics/clinic?from=${month}-01&to=${to}`),
+  });
+  const sum = (key) => (today.data?.data ?? []).reduce((n, d) => n + (d.counts?.[key] ?? 0), 0);
+  const t = stats.data?.totals;
+  const newPatients = Object.values(stats.data?.newPatients ?? {}).reduce((a, b) => a + b, 0);
+  return (
+    <Section title="Clinic" link={{ to: '/clinic', label: 'Clinic today' }}>
+      <ErrorMessage error={today.error ?? stats.error} />
+      <h3 className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">Today</h3>
+      <Tiles
+        items={[
+          ['Patients seen', sum('completed')],
+          ['Waiting now', sum('waiting') + sum('booked') + sum('called')],
+          ['With a doctor', sum('inConsultation')],
+          ['No-shows', sum('noShow')],
+        ]}
+      />
+      {t && (
+        <>
+          <h3 className="mt-5 mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+            {monthLabel(month)}
+          </h3>
+          <Tiles
+            items={[
+              ['Patients seen', t.seen],
+              ['New patients', newPatients],
+              ['No-show rate', `${t.noShowRate}%`],
+              ['Average wait', `${t.averageWaitMinutes} min`],
+            ]}
+          />
+          {stats.data.byDoctor?.length > 0 && (
+            <div className="mt-4">
+              <Table
+                caption="Doctor-wise patients this month"
+                columns={[
+                  ['Doctor', (r) => r.doctor],
+                  ['Seen', (r) => r.seen],
+                  ['No-shows', (r) => r.noShows],
+                  ['Avg consultation', (r) => `${r.averageConsultationMinutes} min`],
+                ]}
+                rows={stats.data.byDoctor}
+              />
+            </div>
+          )}
+        </>
+      )}
+    </Section>
+  );
+}
+
+/** Last day of a 'YYYY-MM' month as 'YYYY-MM-DD'. */
+function monthEndOf(month) {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10);
+}
+
 /** Organization-wide view for the owner (SRS §11), from GET /analytics/owner. */
 export function OwnerDashboardPage() {
   const auth = useAuth();
   const [month, setMonth] = useState(currentMonth());
+  const [range, setRange] = useState('14d');
+  // Each product's part only when the organization uses it (an HR-only owner sees no clinic,
+  // a hospital-only owner no staff and payroll).
+  const usesHr = productVisible(auth, 'SUNTEK_MGT');
+  const usesClinic = productVisible(auth, 'SUNTEK_OPS');
   const data = useQuery({
     queryKey: ['analytics', 'owner', month],
     queryFn: () => apiFetch(`/analytics/owner?month=${month}`),
+    enabled: usesHr,
   });
-  const d = data.data;
+  const d = data.data?.employeeStats ? data.data : null;
   const red = (n) => (n > 0 ? 'text-danger-700' : undefined);
 
   return (
@@ -89,18 +175,39 @@ export function OwnerDashboardPage() {
         title="Owner dashboard"
         description={`The whole organization at a glance · ${monthLabel(month)}`}
         actions={
-          <Field label="Month" htmlFor="od-month">
-            <Input
-              id="od-month"
-              type="month"
-              value={month}
-              max={currentMonth()}
-              onChange={(e) => e.target.value && setMonth(e.target.value)}
-            />
-          </Field>
+          <div className="flex flex-wrap items-end gap-2">
+            <Field label="Month" htmlFor="od-month">
+              <Input
+                id="od-month"
+                type="month"
+                value={month}
+                max={currentMonth()}
+                onChange={(e) => e.target.value && setMonth(e.target.value)}
+              />
+            </Field>
+            {/* Share with partners or the CA (report M10): the browser saves it as a PDF. */}
+            <Button variant="secondary" className="no-print" onClick={() => window.print()}>
+              Print / save as PDF
+            </Button>
+          </div>
         }
       />
-      {data.isPending && <Spinner />}
+      <OwnerBoard range={range} onRange={setRange} />
+      <h2 className="mb-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+        Month in detail · {monthLabel(month)}
+      </h2>
+      {usesClinic && (
+        <div className="mb-6">
+          <ClinicSection month={month} />
+        </div>
+      )}
+      {/* Hospital figures (HMS P8) only for hospitals that use the hospital product. */}
+      {usesClinic && auth.can('intelligence.read') && (
+        <div className="mb-6">
+          <IntelligenceSummaryCard />
+        </div>
+      )}
+      {usesHr && data.isPending && <Spinner />}
       <ErrorMessage error={data.error} />
       {d && (
         <div className="space-y-6">
@@ -108,7 +215,7 @@ export function OwnerDashboardPage() {
             <Tiles
               items={[
                 ['Total', d.employeeStats.total],
-                ['Active', d.employeeStats.active],
+                ['Working (incl. on notice)', d.employeeStats.active],
                 ['Inactive', d.employeeStats.inactive],
                 [
                   'Joined / left this month',
@@ -137,7 +244,7 @@ export function OwnerDashboardPage() {
             >
               <Tiles
                 items={[
-                  ['Present days', d.attendanceAnalytics.presentDays],
+                  ['Days worked', d.attendanceAnalytics.presentDays],
                   ['Absent days', d.attendanceAnalytics.absentDays],
                   ['Late arrivals', d.attendanceAnalytics.lateDays],
                   ['Overtime hours', d.attendanceAnalytics.overtimeHours],
@@ -150,6 +257,8 @@ export function OwnerDashboardPage() {
                   ['Total', d.taskAnalytics.total],
                   ['Completed', d.taskAnalytics.completed],
                   ['Open', d.taskAnalytics.pending],
+                  ['Waiting for review', d.taskAnalytics.inReview ?? 0],
+                  ['Cancelled', d.taskAnalytics.cancelled ?? 0],
                   ['Overdue', d.taskAnalytics.overdue, red(d.taskAnalytics.overdue)],
                 ]}
               />
@@ -161,6 +270,7 @@ export function OwnerDashboardPage() {
                   ['Approved', d.leaveAnalytics.approved],
                   ['Rejected', d.leaveAnalytics.rejected],
                   ['Pending', d.leaveAnalytics.pending, red(d.leaveAnalytics.pending)],
+                  ['Cancelled by employee', d.leaveAnalytics.cancelled ?? 0],
                 ]}
               />
             </Section>
@@ -221,6 +331,17 @@ export function OwnerDashboardPage() {
               ]}
             />
             <p className="mt-2 text-xs text-ink-500">Amounts include approved payroll runs only.</p>
+            {d.payrollAnalytics.awaitingApproval?.netPaise &&
+              d.payrollAnalytics.awaitingApproval.netPaise !== '0' && (
+                <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-900">
+                  Calculated and waiting for your approval: gross{' '}
+                  {inrPaise(d.payrollAnalytics.awaitingApproval.grossPaise)}, net{' '}
+                  {inrPaise(d.payrollAnalytics.awaitingApproval.netPaise)}.{' '}
+                  <Link to="/payroll" className="font-medium underline">
+                    Review and approve
+                  </Link>
+                </p>
+              )}
             {d.payrollAnalytics.byDepartment?.length > 0 && (
               <div className="mt-4">
                 <h3 className="mb-1 text-sm font-medium text-ink-700">By department</h3>

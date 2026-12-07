@@ -143,8 +143,8 @@ export function LoanSettingsCard() {
           onChange={(v) => setForm({ ...current, advances: v })}
         />
         <p className="text-xs text-ink-500">
-          HR approves requests up to these amounts; nobody can approve more. Changes apply to new
-          approvals only: loans already approved keep their terms.
+          HR approves requests up to these amounts; the owner approves larger ones. Changes apply to
+          new approvals only: loans already approved keep their terms.
           {!canChange && ' Only an organization owner can change these settings.'}
         </p>
         <ErrorMessage error={save.error} />
@@ -168,7 +168,7 @@ function PayoutForm({ row }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['claims', 'payouts'] }),
   });
   return (
-    <div className="mt-3 grid gap-3 rounded-lg bg-ink-50 p-3 sm:grid-cols-4">
+    <div className="mt-3 grid gap-3 rounded-xl bg-sunk p-3 sm:grid-cols-4">
       <Field label="Expected payment date" htmlFor={`exp-${row.id}`}>
         <Input
           id={`exp-${row.id}`}

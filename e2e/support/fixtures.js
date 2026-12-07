@@ -100,7 +100,7 @@ export async function staffLogin(page, email, password = E2E.password) {
 
 /** The demo code panel shows the 6-digit code instead of an SMS (demo numbers only). */
 export async function demoCode(page) {
-  const panel = page.getByText(/Demo mode, so no SMS is sent/);
+  const panel = page.getByText(/No SMS is sent here/);
   await expect(panel).toBeVisible();
   return (await panel.textContent()).match(/(\d{6})/)[1];
 }
@@ -155,4 +155,14 @@ export function istDate(days = 0) {
 export async function selectByText(select, text) {
   const value = await select.locator('option', { hasText: text }).first().getAttribute('value');
   await select.selectOption(value);
+}
+
+/**
+ * Signed in to the staff app: the account menu is shown and the page is the role's home page
+ * (the owner lands on /owner, other roles on their own work page; see homePath in navigation.js).
+ */
+export async function expectSignedIn(page, home) {
+  await expect(page.getByRole('button', { name: /account menu/ })).toBeVisible();
+  if (home) await expect(page).toHaveURL(new RegExp(`${home}$`));
+  else await expect(page).not.toHaveURL(/\/(login|change-password)$/);
 }

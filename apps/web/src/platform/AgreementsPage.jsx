@@ -144,7 +144,7 @@ export function AgreementsPage() {
               <DraftForm product={product} draft={a} onDone={() => setEditing(null)} />
             ) : (
               <>
-                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-ink-50 p-3 text-xs">
+                <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-xl bg-sunk p-3 text-xs">
                   {a.body}
                 </pre>
                 <p className="mt-2 text-xs text-ink-500">

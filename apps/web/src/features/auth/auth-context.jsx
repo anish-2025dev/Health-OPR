@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { apiFetch, refreshAccessToken, setAuthLostHandler, tokenStore } from '@/lib/api-client';
+import { markSessionEnded } from '@/lib/session-ended';
 import { getDeviceId, getDeviceLabel } from '@/lib/device';
 
 const AuthContext = createContext(null);
@@ -24,7 +25,10 @@ export function AuthProvider({ children }) {
   }, [queryClient]);
 
   useEffect(() => {
-    setAuthLostHandler(signOutLocally);
+    setAuthLostHandler(() => {
+      markSessionEnded();
+      signOutLocally();
+    });
     let cancelled = false;
     (async () => {
       const restored = await refreshAccessToken();
@@ -85,6 +89,10 @@ export function AuthProvider({ children }) {
       },
       refreshMe: loadMe,
       can: (permission) => Boolean(state.me?.permissions.includes(permission)),
+      // Modules Suntek switches on per hospital after a review (nursing, clinical). The server
+      // already leaves their permissions out while they are off; this covers pages that use a
+      // shared permission (the patient history needs patients.read and the clinical module).
+      moduleOn: (code) => Boolean(state.me?.modules?.[code]),
     }),
     [state, loadMe, signOutLocally],
   );

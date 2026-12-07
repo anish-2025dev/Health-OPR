@@ -1,4 +1,4 @@
-import { E2E, STAFF, expect, staffLogin, test } from '../support/fixtures.js';
+import { E2E, STAFF, expect, expectSignedIn, staffLogin, test } from '../support/fixtures.js';
 
 // Owner creates a staff login with a role; the new user must replace the temporary password.
 test('owner adds a nurse, who must set their own password at first sign-in', async ({
@@ -29,7 +29,7 @@ test('owner adds a nurse, who must set their own password at first sign-in', asy
   await page.getByLabel('New password', { exact: true }).fill('Nurse-only-Passw0rd!');
   await page.getByLabel('Confirm new password').fill('Nurse-only-Passw0rd!');
   await page.getByRole('button', { name: 'Change password' }).click();
-  await expect(page.getByRole('heading', { name: /Welcome, Nalini/ })).toBeVisible();
+  await expectSignedIn(page);
 
   // A nurse has no access to user management.
   await page.goto(`${STAFF}/users`);

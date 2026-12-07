@@ -74,12 +74,15 @@ export function apiV1Router({
     app.locals.notifier = notifier;
   }
   if (config.APP_ENV !== 'test') {
-    startIntervalJob({
-      name: 'whatsapp_retry_sweep',
-      run: () => whatsappProcessor.sweep(),
-      logger,
-      intervalMs: 60_000,
-    });
+    // Retries incoming WhatsApp messages; nothing to retry when WhatsApp is switched off.
+    if (whatsappSender.provider !== 'none') {
+      startIntervalJob({
+        name: 'whatsapp_retry_sweep',
+        run: () => whatsappProcessor.sweep(),
+        logger,
+        intervalMs: 60_000,
+      });
+    }
     // 3-day subscription expiry warnings (idempotent; safe on several servers).
     startIntervalJob({
       name: 'subscription_expiry_warnings',

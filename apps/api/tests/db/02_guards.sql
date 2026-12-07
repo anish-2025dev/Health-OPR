@@ -16,16 +16,30 @@ SELECT set_eq(
      JOIN pg_proc p ON p.oid = tg.tgfoid
      WHERE t.trigger_schema = 'public'
      GROUP BY c.relname, t.action_timing, p.proname $$,
+  -- HMS P3-P7 (migrations 35-39): bills, pharmacy, diagnostics, nursing and clinical records.
   ARRAY[
     'agreement_acceptances BEFORE DELETE,UPDATE agreement_acceptances_append_only',
     'audit_logs BEFORE DELETE,UPDATE audit_logs_immutable',
+    'bill_line_items BEFORE DELETE,INSERT,UPDATE bill_line_items_guard',
+    'bill_payments BEFORE DELETE,UPDATE bill_payments_append_only',
     'claim_repayments BEFORE DELETE,UPDATE claim_repayments_append_only',
+    'clinical_note_addenda BEFORE DELETE,INSERT,UPDATE clinical_addendum_guard',
+    'clinical_notes BEFORE DELETE,UPDATE clinical_note_guard',
+    'diagnostic_orders BEFORE DELETE,UPDATE diagnostic_order_final',
+    'diagnostic_result_values BEFORE DELETE,INSERT,UPDATE diagnostic_result_final',
+    'diagnostic_results BEFORE DELETE,INSERT,UPDATE diagnostic_result_final',
+    'inventory_movements BEFORE DELETE,UPDATE pharmacy_append_only',
+    'nursing_observations BEFORE DELETE,INSERT,UPDATE nursing_observation_append_only',
     'payroll_adjustments BEFORE DELETE,INSERT,UPDATE payroll_adjustments_guard',
     'payroll_items BEFORE DELETE,INSERT,UPDATE payroll_items_guard',
     'payroll_runs BEFORE DELETE,UPDATE payroll_runs_guard',
+    'pharmacy_dispenses BEFORE DELETE,UPDATE pharmacy_append_only',
+    'prescription_items BEFORE DELETE,INSERT,UPDATE prescription_item_guard',
+    'prescriptions BEFORE DELETE,UPDATE prescription_guard',
     'product_agreements BEFORE DELETE,UPDATE product_agreements_guard',
     'statutory_rules BEFORE DELETE,UPDATE statutory_rules_guard',
-    'subscription_history BEFORE DELETE,UPDATE subscription_history_append_only'
+    'subscription_history BEFORE DELETE,UPDATE subscription_history_append_only',
+    'tax_rules BEFORE DELETE,UPDATE tax_rules_guard'
   ],
   'the immutability and append-only triggers are all present and unchanged');
 
@@ -107,7 +121,7 @@ SELECT is_empty(
 SELECT is_empty(
   $$ SELECT p.proname FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
      WHERE n.nspname = 'public' AND p.proname ~ '(_guard)$'
-       AND p.prosrc !~* 'RETURN (NEW|OLD|COALESCE\(NEW, OLD\))' $$,
+       AND p.prosrc !~* 'RETURN (NEW|OLD|COALESCE\(NEW, OLD\)|CASE WHEN TG_OP = ''DELETE'' THEN OLD ELSE NEW END)' $$,
   'every conditional guard returns the row it allows');
 
 SELECT * FROM finish();

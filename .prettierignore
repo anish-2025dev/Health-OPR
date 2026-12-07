@@ -6,3 +6,6 @@ package-lock.json
 docs/healthos-platform-project-spec.json
 # Recorded API responses (written by apps/web/src/test/recorder)
 apps/web/src/test/fixtures
+
+# Owner-supplied reference files, kept exactly as received
+docs/reference/

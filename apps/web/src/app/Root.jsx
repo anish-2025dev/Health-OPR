@@ -1,4 +1,5 @@
 import { Suspense, lazy } from 'react';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { EnvironmentBanner } from '@/components/EnvironmentBanner';
 
 /**
@@ -32,7 +33,7 @@ export function Root() {
   return (
     <>
       <EnvironmentBanner />
-      <Suspense fallback={null}>
+      <Suspense fallback={<LoadingScreen />}>
         <Surface />
       </Suspense>
     </>

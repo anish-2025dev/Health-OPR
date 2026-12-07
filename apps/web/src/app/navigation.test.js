@@ -1,0 +1,110 @@
+import { describe, expect, it } from 'vitest';
+import { approvalSources, homePath, navFor } from './navigation';
+
+/** A minimal auth object like useAuth() returns. */
+function auth({ permissions = [], roles = ['employee'], employee = null, products } = {}) {
+  const set = new Set(permissions);
+  return {
+    can: (p) => set.has(p),
+    me: {
+      roles: roles.map((role) => ({ role })),
+      employee,
+      entitlementMode: 'enforce',
+      products: products ?? [
+        { product: 'SUNTEK_OPS', visible: true, writable: true },
+        { product: 'SUNTEK_MGT', visible: true, writable: true },
+      ],
+    },
+  };
+}
+const links = (a) => navFor(a).flatMap((g) => g.items.map((i) => i.label));
+
+describe('menu', () => {
+  it('an HR-only organization never sees anything of the hospital product', () => {
+    const owner = auth({
+      permissions: [
+        'owner.dashboard',
+        'patients.read',
+        'appointments.manage',
+        'queue.manage',
+        'employees.read',
+      ],
+      roles: ['organization_owner'],
+      products: [
+        { product: 'SUNTEK_OPS', visible: false, writable: false },
+        { product: 'SUNTEK_MGT', visible: true, writable: true },
+      ],
+    });
+    const l = links(owner);
+    expect(l).toContain('Employees');
+    for (const hidden of ['Patients', 'Reception & queue', 'Clinic today', 'Doctors'])
+      expect(l).not.toContain(hidden);
+  });
+
+  it('shows each page once, and no settings to clinic staff', () => {
+    const doctor = auth({
+      permissions: [
+        'patients.read',
+        'appointments.read',
+        'queue.manage',
+        'branches.read',
+        'holidays.read',
+      ],
+      roles: ['doctor'],
+      employee: { id: 'e1' },
+    });
+    const l = links(doctor);
+    expect(l).toContain('My queue');
+    expect(l).not.toContain('Reception & queue');
+    expect(new Set(l).size).toBe(l.length);
+    for (const hidden of ['Branches', 'Holidays', 'Analytics', 'Doctors', 'Clinic today'])
+      expect(l).not.toContain(hidden);
+  });
+
+  it('the clinic manager sees the clinic, not HR pages', () => {
+    const clinic = auth({
+      permissions: [
+        'patients.read',
+        'patients.manage',
+        'privacy.manage',
+        'doctors.manage',
+        'appointments.read',
+        'appointments.manage',
+        'queue.manage',
+        'users.read',
+      ],
+      roles: ['clinic_manager'],
+    });
+    const l = links(clinic);
+    expect(l).toEqual(
+      expect.arrayContaining(['Clinic today', 'Patients', 'Doctors', 'Patient privacy']),
+    );
+    for (const hidden of ['Employees', 'Attendance', 'Leave', 'Users & roles'])
+      expect(l).not.toContain(hidden);
+  });
+});
+
+describe('first page after sign-in', () => {
+  it('owner → owner dashboard; payroll → payroll; employee → attendance', () => {
+    expect(
+      homePath(auth({ permissions: ['owner.dashboard'], roles: ['organization_owner'] })),
+    ).toBe('/owner');
+    expect(
+      homePath(auth({ permissions: ['payroll.read', 'leave.read'], roles: ['payroll_manager'] })),
+    ).toBe('/payroll');
+    expect(homePath(auth({ employee: { id: 'e1' } }))).toBe('/my-attendance');
+  });
+
+  it('reading leave is not deciding it: no approvals inbox for a payroll manager', () => {
+    expect(
+      approvalSources(auth({ permissions: ['leave.read'], roles: ['payroll_manager'] })),
+    ).toEqual([]);
+    const manager = auth({
+      employee: { id: 'e1', isManager: true },
+      roles: ['department_manager'],
+    });
+    expect(approvalSources(manager).map((s) => s.key)).toEqual(
+      expect.arrayContaining(['leave', 'corrections', 'shifts', 'reviews']),
+    );
+  });
+});

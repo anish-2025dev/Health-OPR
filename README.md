@@ -43,6 +43,31 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
 - **Privacy:** versioned privacy notices, separate consent for WhatsApp, SMS and marketing (each can be
   withdrawn), and data requests (access, correction, erasure, grievance).
 - **Doctors and appointments:** weekly hours, days off, slots, online booking window.
+- **Admissions & beds:** wards and beds, a colour-and-word bed board, admit, move to another bed and
+  discharge; a bed can never be given to two patients, and a patient is admitted only once at a time.
+- **Billing & payments:** patient bills with consultation, diagnostic, bed, procedure, pharmacy and
+  other charges; GST from effective-dated tax rules entered and approved by the owner (no rate is
+  built in); finalize, cancel, cash/card/UPI payments that can never exceed the bill, and a printable
+  bill.
+- **Pharmacy:** medicines with batches and expiry dates, receive stock, stock-count adjustments and
+  expired write-offs in an append-only ledger; dispensing to a patient takes the batch that expires
+  first (never an expired one), can never oversell, and adds the charge with GST to the patient's
+  bill. Low-stock and expiry alerts.
+- **Lab & radiology:** a test catalogue (lab tests with result fields and reference ranges,
+  radiology studies); doctors and the front desk order tests, each added to the patient's bill; lab
+  technicians collect samples, enter results (abnormal values flagged in words and colour) or a typed
+  radiology report, and release them. Released results never change; the front desk sees the
+  status only.
+- **Nursing station:** nurses record vital signs, intake/output and notes for admitted patients;
+  readings outside the hospital's own alert ranges (set by its clinical team) are flagged in words and
+  colour, with a per-stay chart and trend. Readings are never edited: a correction is a new entry with
+  a reason.
+- **Consultations:** a doctor opens a consultation from their queue or an admitted patient, writes
+  the note (complaint, history, examination, assessment with an optional ICD-10 code typed by the
+  doctor, plan, follow-up) and a prescription, and signs it. Signed notes never change (corrections
+  are addenda). The pharmacy sees signed prescriptions (never the note) and dispenses against them.
+  A patient history page shows each staff member only the sections their role allows. No diagnosis
+  suggestions and no dose or interaction checks: everything clinical is written by the doctor.
 - **Live queue:** a token number for every booking and walk-in, arrival check-in, "call next" by
   priority, a waiting-room TV display, and a **live tracking link** for the patient ("now serving 12,
   3 ahead of you, about 25 min"). Patients can leave home at the right time.
@@ -50,6 +75,11 @@ The **Suntek Ecosystem** is a multi-tenant healthcare SaaS architecture consisti
   WhatsApp, see which family members are registered, and choose who a booking is for. Confirmations
   go by WhatsApp or SMS, following each patient's consent.
 - **Clinic dashboard and analytics:** visits, no-shows, waiting times, busiest hours, per doctor.
+- **Hospital intelligence:** for owners, admins and clinic managers, one page (and a card on the
+  owner dashboard and "Clinic today") with bed occupancy, admissions and length of stay, pending lab
+  orders and turnaround, money billed, collected and still outstanding, low stock and expiry, and
+  counts of out-of-range vital readings, per branch and period. Each part appears only to people
+  allowed to see that module.
 
 **For HR and staff**
 
@@ -141,13 +171,13 @@ On Windows, use WSL2 (Ubuntu) and run everything inside it.
 
 7. **Open the apps**
 
-   | Try this                     | Where                                          | How                                                                                                                                         |
-   | ---------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-   | Platform console (your team) | http://localhost:5173/platform                 | `platform@demo-clinic.test` and the printed password                                                                                        |
-   | Staff                        | http://localhost:5173/login                    | `owner@`, `admin@`, `clinic@`, `reception@`, `doctor@`, `nurse@`, `hr@`, `payroll@` or `manager@demo-clinic.test`, and the printed password |
-   | Employee                     | http://localhost:5173/employee-login           | Company code `demo-clinic`, mobile `9000000102` (Ravi); the OTP is shown in the API terminal                                                |
-   | Patient                      | http://localhost:5174                          | Mobile `9000000201`, OTP from the terminal, hospital code `demo-clinic`                                                                     |
-   | Live queue link              | Reception → book → **Copy live tracking link** | Open it on any device                                                                                                                       |
+   | Try this                     | Where                                          | How                                                                                                                                     |
+   | ---------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+   | Platform console (your team) | http://localhost:5173/platform                 | `platform@sunrise.test` and the printed password                                                                                        |
+   | Staff                        | http://localhost:5173/login                    | `owner@`, `admin@`, `clinic@`, `reception@`, `doctor@`, `nurse@`, `hr@`, `payroll@` or `manager@sunrise.test`, and the printed password |
+   | Employee                     | http://localhost:5173/employee-login           | Company code `sunrise`, mobile `9000000102` (Ravi); the OTP is shown in the API terminal                                                |
+   | Patient                      | http://localhost:5174                          | Mobile `9000000201`, OTP from the terminal, hospital code `sunrise`                                                                     |
+   | Live queue link              | Reception → book → **Copy live tracking link** | Open it on any device                                                                                                                   |
 
 **Testing "Mark attendance":** the browser asks for your location, and you must be within the branch
 radius. The demo branch is in central Bengaluru with a 100 m radius. To try it from where you are,
@@ -194,33 +224,33 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 
 ## Everyday commands
 
-| Command                                                  | What it does                                                                                      |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                             |
-| `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload               |
-| `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                  |
-| `npm run seed:demo`                                      | Create a demo hospital with fictional data (`-- --slug other` for another one)                    |
-| `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                    |
-| `make test`                                              | Run the automated unit tests across API and Web                                                   |
-| `npm run test:mgt`                                       | Run Suntek-HRS domain unit tests (API + Web)                                                      |
-| `npm run test:ops`                                       | Run Suntek-OPR domain unit tests (API + Web)                                                      |
-| `npm run test:platform`                                  | Run Platform Console domain unit tests (API + Web)                                                |
-| `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                      |
-| `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                               |
-| `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
-| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                     |
-| `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
-| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)  |
-| `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
-| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
-| `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
-| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
-| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
-| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
-| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)  |
-| `make lint`                                              | ESLint and Prettier checks                                                                        |
-| `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
-| `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |
+| Command                                                  | What it does                                                                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                                                                     |
+| `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload                                                       |
+| `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                                                          |
+| `npm run seed:demo`                                      | Create a sample hospital with fictional data (`-- --slug other` for another one; staging needs `-- --allow-deployed`, production refuses) |
+| `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                                                            |
+| `make test`                                              | Run the automated unit tests across API and Web                                                                                           |
+| `npm run test:mgt`                                       | Run Suntek-HRS domain unit tests (API + Web)                                                                                              |
+| `npm run test:ops`                                       | Run Suntek-OPR domain unit tests (API + Web)                                                                                              |
+| `npm run test:platform`                                  | Run Platform Console domain unit tests (API + Web)                                                                                        |
+| `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                                                              |
+| `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                                                                       |
+| `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor                                         |
+| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                                                             |
+| `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)                                                   |
+| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)                                          |
+| `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                                                        |
+| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)                                             |
+| `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                                                              |
+| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                                                          |
+| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)                                            |
+| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                                                         |
+| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)                                          |
+| `make lint`                                              | ESLint and Prettier checks                                                                                                                |
+| `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                                                          |
+| `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                                                          |
 
 Before committing, everything below must pass (CI runs the same):
 
@@ -294,25 +324,30 @@ The ones you'll most likely touch:
 
 ---
 
-## Theme ("Sunset Arcade")
+## Theme ("Glass": Glacier light / Provence dark)
 
 All colors, fonts and motion live in one file: [`apps/web/src/styles/index.css`](apps/web/src/styles/index.css).
 
-- **Change a color:** edit its `--t-…` value. The `:root` block is the light theme (the default),
-  and `:root[data-theme='dark']` is the dark theme. Every screen picks up the change.
+- **Change a color:** edit its `--t-…` value. The `:root` block is the light theme (Glacier) and
+  `:root[data-theme='dark']` the dark theme (Provence); both define the same roles. Every screen
+  picks up the change.
 - **Use roles, not raw colors:** `ink-*` is for text and backgrounds, `brand-*` for links and active
   items, `success-*`, `warning-*`, `danger-*` and `info-*` for status, and `surface` for cards.
-  `primary`, `accent`, `reward` and `pop` are fixed brand colors. Do not use Tailwind's default palette
-  (no green or blue).
+  `surface`/`sunk`/`glass` for panels, `chart-1..3` for data series. `primary`/`accent` is the accent
+  (text on it: `on-primary`), `reward` is the focus ring. Do not use Tailwind's default palette.
 - **Contrast:** status colors are always paired with an icon or a word. Check any new text color
   against its background for at least 4.5:1.
 - **Shared components:** buttons, inputs, cards, badges, alerts and the loader are in
-  `apps/web/src/components/ui.jsx`.
-- **Fonts:** Bricolage Grotesque (headings) and Inter (body) ship with the site through
-  `@fontsource-variable`, so there are no outside requests and the security policy is unchanged.
-- **Viewer settings:** the light/dark toggle and **Performance mode** (turns animations off) are
-  stored per browser (`apps/web/src/lib/theme.js`). The system "reduce motion" setting is always
-  respected.
+  `apps/web/src/components/ui.jsx`; charts (`Sparkline`, `LineChart`, `BarChart`, `RingGauge`,
+  `Donut`, `CountUp`) in `components/charts.jsx`; `Drawer`, `Toast` (with Undo) and `CheckTick` in
+  `components/overlays.jsx`; the start-up `LoadingScreen` in `components/LoadingScreen.jsx`.
+- **Fonts:** Gloock (headings, big numbers) and Schibsted Grotesk (body) ship with the site through
+  `@fontsource/gloock` and `@fontsource-variable/schibsted-grotesk` (both SIL Open Font License 1.1),
+  so there are no outside requests and the security policy (`font-src 'self'`) is unchanged.
+- **Viewer settings:** the theme follows the device (light/dark) until the person picks one with the
+  toggle in the header; that choice and **Performance mode** (no animations, no glass blur) are stored
+  per browser (`apps/web/src/lib/theme.js`). The system "reduce motion" setting always turns every
+  animation off; nothing in the background ever moves.
 
 ---
 
@@ -325,8 +360,12 @@ backups with an encrypted off-server copy, a monthly restore drill). Step-by-ste
 **[docs/deployment/oracle-cloud.md](docs/deployment/oracle-cloud.md)**.
 
 The project deploys **only to Oracle Cloud** (owner decision 2026-11-24): there is no Render or Neon
-configuration in this repository any more. The only Render deployment still running is the client
-demo, from its own branch `demo2`; it is shut down at go-live. The `demo` branch is obsolete. Day-to-day
+configuration in this repository any more.
+
+**Branches (owner, 2026-12-07):** `main` is the product (feature branch → pull request into `qa` →
+`qa` → `main` → release tag → production deploy); `qa` is staging; `demo_for_oracle` is the client
+demo on its own Oracle VM; `demo2` is a frozen reference of the old Render demo. `main` is never
+merged into a demo branch and a demo branch is never merged into `main`. Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 

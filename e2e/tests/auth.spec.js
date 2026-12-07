@@ -7,6 +7,7 @@ import {
   employeeApiToken,
   employeeLogin,
   expect,
+  expectSignedIn,
   resetSignInLimits,
   staffLogin,
   test,
@@ -18,8 +19,9 @@ test('staff signs in and out', async ({ page, a11y }) => {
   await page.goto(`${STAFF}/login`);
   await a11y('staff login');
   await staffLogin(page, E2E.owner);
-  await expect(page.getByRole('heading', { name: 'Welcome, Olivia' })).toBeVisible();
+  await expectSignedIn(page, '/owner');
   await a11y('dashboard');
+  await page.getByRole('button', { name: /account menu/ }).click();
   await page.getByRole('button', { name: /sign out/i }).click();
   await expect(page).toHaveURL(/\/login$/);
   // The session is gone: a protected page sends the user back to sign-in.

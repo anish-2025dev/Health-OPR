@@ -374,6 +374,15 @@ jobs:
             previous="$(git rev-parse HEAD^2~1)"
             echo "HEAD~1 predates the release kit; rehearsing from ${previous:0:12} instead"
           fi
+          # "First start" already migrated the database with the newest code. When the newest commit
+          # adds migrations, the previous release cannot run on that database (Knex refuses unknown
+          # migrations), so start it from an empty staging database: the rehearsal then upgrades from
+          # the previous schema exactly as a real release does.
+          if ! git diff --quiet "$previous" "$current" -- ../../apps/api/src/db/migrations; then
+            echo "the newest commit changes migrations: recreating the staging database first"
+            docker compose stop web api
+            $AS_ROOT bash -c 'source scripts/lib.sh && load_env && recreate_database'
+          fi
           $AS_ROOT scripts/update.sh --ref "$previous"
           $AS_ROOT scripts/update.sh --ref "$current"
           test "$(sudo cat state/current-release)" = "$current"

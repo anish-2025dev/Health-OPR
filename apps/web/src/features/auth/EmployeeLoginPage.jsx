@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { useAuth } from './auth-context';
 import { DemoCode } from '@/components/DemoCode';
+import { takeSessionEnded } from '@/lib/session-ended';
 
 const COMPANY_KEY = 'healthos.companyCode';
 
@@ -34,6 +35,7 @@ export function EmployeeLoginPage() {
   const [info, setInfo] = useState(null);
   const [demoCode, setDemoCode] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [sessionEnded] = useState(takeSessionEnded);
 
   if (auth.status === 'authenticated') return <Navigate to="/" replace />;
 
@@ -78,7 +80,10 @@ export function EmployeeLoginPage() {
             Use the mobile number registered with your employer
           </p>
         </div>
-        <div className="space-y-4 card-pop rounded-[18px] bg-surface p-6">
+        <div className="space-y-4 card-pop p-6">
+          {sessionEnded && !error && (
+            <Alert tone="amber">Your session ended. Please sign in again.</Alert>
+          )}
           {error && <Alert>{error}</Alert>}
           {step === 'mobile' ? (
             <form onSubmit={sendCode} className="space-y-4" noValidate>

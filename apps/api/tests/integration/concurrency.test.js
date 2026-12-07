@@ -186,7 +186,10 @@ describe('leave: the balance can never be overdrawn by parallel requests', () =>
     for (const r of results.filter((x) => x.status !== 201)) {
       expect(r.body.error.code).toBe('INSUFFICIENT_BALANCE');
     }
-    const balances = (await workerApi.get('/me/leave/balances')).body.balances;
+    // Read the leave year the requests fall in: near the end of December they are moved to January,
+    // while the balances default to the current year.
+    const year = days[0].slice(0, 4);
+    const balances = (await workerApi.get(`/me/leave/balances?year=${year}`)).body.balances;
     const rl = balances.find((b) => b.type.code === 'RL');
     expect(rl.pending).toBe(2);
     expect(rl.available).toBe(0);
