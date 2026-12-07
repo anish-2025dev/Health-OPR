@@ -342,7 +342,7 @@ export function MyRequestsPage() {
             {profile.isPending && <Spinner />}
             <ErrorMessage error={profile.error} />
             {p && form === 'profile' && (
-              <div className="mb-4 rounded-lg bg-ink-50 p-3">
+              <div className="mb-4 rounded-xl bg-sunk p-3">
                 <ProfileRequestForm initial={p} onDone={() => setForm(null)} />
               </div>
             )}
@@ -472,7 +472,7 @@ export function MyRequestsPage() {
           }
         >
           {form === 'shift' && (
-            <div className="mb-4 rounded-lg bg-ink-50 p-3">
+            <div className="mb-4 rounded-xl bg-sunk p-3">
               <ShiftRequestForm currentShiftId={shift?.id} onDone={() => setForm(null)} />
             </div>
           )}

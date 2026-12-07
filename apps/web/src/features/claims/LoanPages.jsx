@@ -168,7 +168,7 @@ function PayoutForm({ row }) {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['claims', 'payouts'] }),
   });
   return (
-    <div className="mt-3 grid gap-3 rounded-lg bg-ink-50 p-3 sm:grid-cols-4">
+    <div className="mt-3 grid gap-3 rounded-xl bg-sunk p-3 sm:grid-cols-4">
       <Field label="Expected payment date" htmlFor={`exp-${row.id}`}>
         <Input
           id={`exp-${row.id}`}

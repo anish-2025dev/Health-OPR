@@ -24,7 +24,7 @@ export function DashboardPage() {
       )}
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {groups.map((g) => (
-          <li key={g.id} className="card-pop rounded-[18px] bg-surface p-4">
+          <li key={g.id} className="card-pop p-4">
             <h2 className="text-sm font-semibold text-ink-800">{g.label}</h2>
             <ul className="mt-2 space-y-1">
               {g.items.map((item) => (

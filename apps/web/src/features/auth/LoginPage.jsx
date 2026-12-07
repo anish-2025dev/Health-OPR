@@ -47,11 +47,7 @@ export function LoginPage() {
           <h1 className="text-2xl font-bold text-ink-900">Sign in to Suntek</h1>
           <p className="text-sm text-ink-500">Staff and administrator access</p>
         </div>
-        <form
-          onSubmit={handleSubmit(onSubmit)}
-          noValidate
-          className="space-y-4 card-pop rounded-[18px] bg-surface p-6"
-        >
+        <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4 card-pop p-6">
           {sessionEnded && !error && (
             <Alert tone="amber">
               {DEMO_MODE

@@ -20,13 +20,13 @@ export function ApprovalsPage() {
           <li key={i.key}>
             <Link
               to={i.to}
-              className="card-pop flex items-center justify-between gap-3 rounded-[18px] bg-surface p-4 hover:border-brand-600"
+              className="card-pop interactive flex items-center justify-between gap-3 p-4"
             >
               <span className="text-sm font-medium text-ink-800">{i.label}</span>
               {i.loading ? (
                 <Spinner />
               ) : (
-                <span className="rounded-full border-2 border-outline bg-accent px-2.5 py-0.5 text-sm font-bold text-on-bright">
+                <span className="rounded-full bg-accent px-2.5 py-0.5 text-sm font-bold text-on-bright">
                   {i.n}
                 </span>
               )}

@@ -51,10 +51,7 @@ function StatTiles({ summary }) {
   return (
     <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
       {tiles.map(([label, value, alert]) => (
-        <div
-          key={label}
-          className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
-        >
+        <div key={label} className="tile lift p-4">
           <p className="text-xs text-ink-500">{label}</p>
           <p className={`mt-1 text-2xl font-bold ${alert ? 'text-danger-700' : 'text-ink-900'}`}>
             {value}
@@ -242,7 +239,7 @@ function MyTaskRow({ task }) {
       )}
       <ErrorMessage error={setStatus.error} />
       {open && (
-        <div className="mt-3 rounded-lg bg-ink-50 p-3">
+        <div className="mt-3 rounded-xl bg-sunk p-3">
           <TaskThread taskId={task.id} commentPath={`/me/tasks/${task.id}/comments`} />
         </div>
       )}
@@ -519,7 +516,7 @@ function ManageTaskRow({ task, assignees }) {
         </span>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 rounded-lg bg-ink-50 p-3">
+        <div className="mt-3 space-y-3 rounded-xl bg-sunk p-3">
           {task.status === 'in_review' && (
             <div className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm">
               <p>

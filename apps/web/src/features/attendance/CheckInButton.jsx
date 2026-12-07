@@ -122,10 +122,10 @@ function CheckInDialog({ today, onClose }) {
       <button
         type="button"
         aria-label="Close"
-        className="absolute inset-0 bg-black/40"
+        className="scrim-in absolute inset-0 bg-scrim"
         onClick={onClose}
       />
-      <div className="card-pop relative m-0 w-full max-w-sm space-y-4 rounded-t-[18px] bg-surface p-5 sm:m-4 sm:rounded-[18px]">
+      <div className="glass-strong relative m-0 w-full max-w-sm space-y-4 rounded-t-[22px] p-5 sm:m-4 sm:rounded-[22px]">
         <div>
           <h2 id="checkin-title" className="text-lg font-bold text-ink-900">
             {action}
@@ -159,7 +159,7 @@ function CheckInDialog({ today, onClose }) {
                 : `Enter the code sent to ${challenge.sentTo}.`}
             </p>
             {challenge.demoCode && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border-2 border-dashed border-brand-600 bg-brand-50 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-dashed border-brand-600 bg-brand-50 px-4 py-3">
                 <span>
                   <span className="block text-xs text-ink-500">Your code</span>
                   <span className="font-mono text-2xl font-bold tracking-widest text-ink-900">

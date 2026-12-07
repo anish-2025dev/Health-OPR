@@ -18,7 +18,7 @@ import { FLAG, KIND, MODALITY, labApi, useLabAccess, useRefreshLab } from './lab
 import { PriorityBadge, StatusBadge } from './LabPage';
 
 const textareaClass =
-  'block w-full rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
+  'block w-full rounded-xl border border-field bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
 
 export const FlagBadge = ({ flag }) =>
   flag ? <Badge tone={FLAG[flag]?.tone}>{FLAG[flag]?.label ?? flag}</Badge> : null;

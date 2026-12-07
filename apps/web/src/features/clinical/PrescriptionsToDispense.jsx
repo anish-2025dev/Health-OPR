@@ -44,7 +44,7 @@ export function PrescriptionsToDispense({ canDispense, onDispensed }) {
       )}
       <ul className="space-y-4">
         {list.data?.data.map((rx) => (
-          <li key={rx.id} className="rounded-xl border-2 border-ink-100 p-3">
+          <li key={rx.id} className="rounded-xl border border-outline p-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <span className="font-medium">
                 {rx.patient.fullName}{' '}

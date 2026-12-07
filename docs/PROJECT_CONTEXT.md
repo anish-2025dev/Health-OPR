@@ -726,9 +726,14 @@ br.timezone`); the period defaults to the last 30 days (organization time zone),
 `/clinic/:code` (QR landing; auto-joins; Book, My appointments, Family & privacy tabs),
 `/track/:code`.
 
-**Theme** ("Sunset Arcade", owner request 2026-11-22): violet/coral/sun-yellow tokens in
-`styles/index.css` (no green or blue), light by default with a dark toggle and Performance mode
-(`lib/theme.js`, per browser), self-hosted fonts, neo-brutalist cards and buttons, skeleton loaders.
+**Theme** ("Glass", owner's final choice 2026-12, replaces "Sunset Arcade"): Glacier (light) and
+Provence (dark) tokens with the same roles in `styles/index.css`; follows the device scheme until the
+person picks one with the header toggle (`lib/theme.js`, per browser) plus Performance mode (no
+animation, no blur). Still radial glow background, glass sidebar/header/cards, pill controls, striped
+tables, self-hosted Gloock + Schibsted Grotesk (OFL). Motion (rise-in, drawing charts, counting
+numbers, growing bars, drawer/toast slides, check tick, shimmer, logo-trace loading screen) is off
+under reduced motion. Two shades differ from the design board for WCAG AA (light ok text #2B765C,
+dark muted #B8B1CB). Shared chart primitives in `components/charts.jsx` for the analytics phase.
 Status colors always come with an icon or word. No gamification in clinical, payroll or money flows.
 
 **Platform console** (`platform/PlatformApp.jsx`, served under `/platform` on the staff site):

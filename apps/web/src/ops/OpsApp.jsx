@@ -35,6 +35,7 @@ import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { Spinner } from '@/components/ui';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { OpsLayout } from './OpsLayout';
 
 function RequirePermission({ permission, allow, children }) {
@@ -76,11 +77,7 @@ function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
   if (auth.status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (auth.status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

@@ -76,7 +76,7 @@ function EditForm({ orgId, entitlement: e, onDone }) {
   const id = (k) => `sub-${e.product.code}-${k}`;
   return (
     <form
-      className="mt-3 grid gap-3 rounded-lg bg-ink-50 p-3 sm:grid-cols-2"
+      className="mt-3 grid gap-3 rounded-xl bg-sunk p-3 sm:grid-cols-2"
       onSubmit={(ev) => {
         ev.preventDefault();
         save.mutate();

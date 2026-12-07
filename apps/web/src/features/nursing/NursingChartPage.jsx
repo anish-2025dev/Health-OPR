@@ -26,7 +26,7 @@ import {
 import { AlertsBadge, FlagBadge } from './NursingPage';
 
 const textareaClass =
-  'block w-full rounded-xl border-2 border-outline bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
+  'block w-full rounded-xl border border-field bg-surface px-3 py-2 text-sm text-ink-900 focus:outline-none focus:ring-[3px] focus:ring-reward';
 
 /** The vitals chart of one stay: record readings, correct one, trend and full table. */
 export function NursingChartPage() {

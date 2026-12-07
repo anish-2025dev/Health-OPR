@@ -4,10 +4,11 @@ import { BrowserRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Root } from '@/app/Root';
 import '@/styles/index.css';
-import { applyPreferences } from '@/lib/theme';
+import { applyPreferences, followSystemTheme } from '@/lib/theme';
 
 // Theme and performance mode before the first render (no inline script: the CSP forbids it).
 applyPreferences();
+followSystemTheme();
 
 const queryClient = new QueryClient({
   defaultOptions: {

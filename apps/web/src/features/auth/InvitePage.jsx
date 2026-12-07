@@ -21,8 +21,8 @@ export function InvitePage() {
   const mismatch = confirm.length > 0 && confirm !== password;
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-ink-50 px-4">
-      <div className="w-full max-w-sm space-y-4 card-pop rounded-[18px] bg-surface p-6">
+    <div className="flex min-h-screen items-center justify-center px-4">
+      <div className="w-full max-w-sm space-y-4 card-pop p-6">
         <div className="text-center">
           <img src="/favicon.svg" alt="" className="mx-auto h-10 w-10" />
           <h1 className="mt-2 text-xl font-bold text-ink-900">Set your password</h1>

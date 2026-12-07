@@ -4,13 +4,16 @@ import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Input, PageHeader, Spinner } from '@/components/ui';
 import { todayIst } from '@/features/clinic/format';
+import { CountUp } from '@/components/charts';
 
 /** A headline number. */
 function Stat({ label, value, hint }) {
   return (
-    <div className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]">
+    <div className="tile lift p-4">
       <p className="text-xs text-ink-500">{label}</p>
-      <p className="text-2xl font-semibold text-ink-900">{value ?? '—'}</p>
+      <p className="mt-1 font-display text-3xl leading-tight text-ink-900 tabular-nums">
+        <CountUp value={value ?? '—'} />
+      </p>
       {hint && <p className="text-xs text-ink-500">{hint}</p>}
     </div>
   );
@@ -34,7 +37,7 @@ function BarList({ rows, label, value, format = (v) => v, empty = 'No data for t
           <span className="truncate text-ink-700">{label(r)}</span>
           <span className="h-3 rounded-r bg-ink-100">
             <span
-              className="sunset-gradient block h-3 rounded-r"
+              className="chart-gradient block h-3 rounded-r"
               style={{ width: `${(value(r) / max) * 100}%`, minWidth: value(r) > 0 ? 4 : 0 }}
             />
           </span>

@@ -41,7 +41,7 @@ import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
-import { Spinner } from '@/components/ui';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { MgtLayout } from './MgtLayout';
 
 const isEmployee = (a) => Boolean(a.me.employee);
@@ -70,11 +70,7 @@ function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
   if (auth.status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (auth.status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
