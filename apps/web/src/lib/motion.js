@@ -101,12 +101,12 @@ function decimalsOf(raw) {
 
 /** Writes a number back in the shape `parseDisplayNumber` found (Indian digit grouping if it had commas). */
 export function formatDisplayNumber(n, { prefix, suffix, decimals, grouped }) {
-  const fixed = n.toFixed(decimals);
-  const text = grouped
-    ? Number(fixed).toLocaleString('en-IN', {
-        minimumFractionDigits: decimals,
-        maximumFractionDigits: decimals,
-      })
-    : fixed;
+  // Display-only (the animation frames of a number already on screen); the last frame is the
+  // original text, so no money value is ever computed from this.
+  const text = n.toLocaleString('en-IN', {
+    useGrouping: grouped,
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
   return `${prefix}${text}${suffix}`;
 }
