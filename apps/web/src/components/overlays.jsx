@@ -1,5 +1,5 @@
 /* Drawer, toast and check mark for the glass theme. Motion is CSS only and stops under reduced motion. */
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -27,17 +27,23 @@ export function CheckTick({ className = 'h-[18px] w-[18px]' }) {
  */
 export function Drawer({ open, onClose, title, side = 'right', children, footer }) {
   const panel = useRef(null);
+  // The latest onClose, so a parent passing a new function each render does not re-run the effect
+  // (that would move focus back into the panel on every keystroke in a field inside it).
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return undefined;
     const before = document.activeElement;
     panel.current?.focus();
-    const onKey = (e) => e.key === 'Escape' && onClose();
+    const onKey = (e) => e.key === 'Escape' && close.current();
     window.addEventListener('keydown', onKey);
     return () => {
       window.removeEventListener('keydown', onKey);
       before?.focus?.();
     };
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50">
@@ -82,11 +88,16 @@ export function Drawer({ open, onClose, title, side = 'right', children, footer 
  * it offers an Undo button (the action must really be reversible).
  */
 export function Toast({ message, onUndo, onClose, duration = 4000 }) {
+  // Same reason as Drawer: a new onClose each render must not restart the timer.
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!message) return undefined;
-    const t = setTimeout(onClose, duration);
+    const t = setTimeout(() => close.current(), duration);
     return () => clearTimeout(t);
-  }, [message, onClose, duration]);
+  }, [message, duration]);
   if (!message) return null;
   return (
     <div
