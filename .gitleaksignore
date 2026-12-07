@@ -1,0 +1,4 @@
+# Reviewed false positives (gitleaks fingerprints). Add only after checking the finding by hand.
+# SonarQube's documented default login on a throwaway localhost server in CI (scripts/qa/sonar.sh,
+# QA branches): not a real credential.
+670c03e0b472cf84d6e356bb2be1ddc6bc9534cb:scripts/qa/sonar.sh:curl-auth-user:63

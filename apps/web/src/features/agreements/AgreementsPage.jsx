@@ -40,7 +40,7 @@ function AgreementCard({ row, canAccept }) {
               read and accept the new version.
             </Alert>
           )}
-          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-ink-200 bg-ink-50 p-3 text-xs">
+          <pre className="max-h-80 overflow-auto whitespace-pre-wrap rounded-lg border border-ink-200 bg-sunk p-3 text-xs">
             {row.agreement.body}
           </pre>
           {row.acceptance && (

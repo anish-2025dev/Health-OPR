@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { withProductGate } from './subscriptions/gate.js';
 import { orgStructureRouters } from './org-structure/index.js';
-import { employeesRouter } from './hr-employees/index.js';
+import { employeesRouter, selfProfileRouter } from './hr-employees/index.js';
 import { hrDeviceRouter, selfDeviceRouter } from './device/index.js';
 import { claimsRouter, selfClaimsRouter } from './hr-claims/index.js';
 import {
@@ -16,6 +16,7 @@ import { messagesRouter, selfMessagesRouter } from './messages/index.js';
 import { statutoryRouter } from './hr-statutory/routes.js';
 import { payrollRouter, selfPayslipRouter } from './hr-payroll/routes.js';
 import { analyticsRouter } from './analytics/index.js';
+import { peopleAnalyticsRouter, selfAnalyticsRouter } from './people-analytics/index.js';
 import { branchesRouter } from './branches/index.js';
 
 /**
@@ -31,7 +32,7 @@ import { branchesRouter } from './branches/index.js';
  * - Shift change and swap requests
  * - Payroll settings, statutory compliance rules, pay runs, and payslips
  * - Internal employee messaging and broadcast notifications
- * - Workforce & owner analytics
+ * - Workforce & owner analytics, HR and self-service role dashboards (people-analytics)
  */
 export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger, storage }) {
   const router = Router();
@@ -61,14 +62,17 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/me/tasks', authenticate, selfTasksRouter({ db }));
   router.use('/me/claims', authenticate, selfClaimsRouter({ db, storage }));
   router.use('/me/device', authenticate, selfDeviceRouter({ db }));
+  router.use('/me/profile', authenticate, selfProfileRouter({ db }));
   router.use('/me/profile-requests', authenticate, selfProfileRequestsRouter({ db }));
   router.use('/me/shift-requests', authenticate, selfShiftRequestsRouter({ db }));
+  router.use('/me/analytics', authenticate, selfAnalyticsRouter({ db }));
   router.use('/me', authenticate, selfAttendanceRouter({ db, otp }));
 
   router.use('/messages', authenticate, messagesRouter({ db, config, sms: smsSender, logger }));
   router.use('/payroll/statutory', authenticate, statutoryRouter({ db }));
   router.use('/payroll', authenticate, payrollRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['workforce', 'owner'], authenticate }));
+  router.use('/analytics', peopleAnalyticsRouter({ db, authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 
   return router;

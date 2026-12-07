@@ -153,7 +153,7 @@ export function EmployeeFormPage() {
     shifts: useQuery({ queryKey: ['shifts'], queryFn: () => apiFetch('/shifts') }),
     managers: useQuery({
       queryKey: ['employees', 'managers'],
-      queryFn: () => apiFetch('/hr/employees?status=active&limit=200'),
+      queryFn: () => apiFetch('/hr/employees?status=working&limit=200'),
     }),
   };
 

@@ -128,15 +128,20 @@ describe('owner switches loans and advances on or off', () => {
   });
 });
 
-describe('HR approves up to the limit; owners do not approve', () => {
-  it('owners and admins cannot decide a loan, even with full permissions', async () => {
+describe('HR approves up to the limit; the owner above it', () => {
+  it('an admin cannot decide a loan; the owner can approve any amount, above the HR limit too', async () => {
     const loan = (await submitLoan()).body;
-    for (const who of [owner, orgAdmin]) {
-      const res = await who.post(`/hr/claims/${loan.id}/decide`, { status: 'approved' });
-      expect(res.status).toBe(403);
-      expect(res.body.error.code).toBe('HR_ONLY');
-    }
+    const byAdmin = await orgAdmin.post(`/hr/claims/${loan.id}/decide`, { status: 'approved' });
+    expect(byAdmin.status).toBe(403);
+    expect(byAdmin.body.error.code).toBe('HR_ONLY');
     expect((await claimRow(loan.id)).status).toBe('pending');
+    const big = (await submitLoan({ requestedAmount: '3000000' })).body;
+    const byOwner = await owner.post(`/hr/claims/${big.id}/decide`, {
+      status: 'approved',
+      approvedMonths: 3,
+    });
+    expect(byOwner.status).toBe(200);
+    expect(byOwner.body).toMatchObject({ approvedAmount: '3000000', instalmentAmount: '1000000' });
   });
 
   it('HR cannot approve above the limit, but can approve a lower amount', async () => {

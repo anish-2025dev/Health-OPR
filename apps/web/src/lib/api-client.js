@@ -37,10 +37,16 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let refreshing = null;
 
+// A server restarting or briefly unreachable (network error, 502/503/504) is temporary: it must
+// never sign the user out. Only a real rejection (401/403/400) does.
+const TEMPORARY = new Set([502, 503, 504]);
+const WAIT_MS = [2000, 3000, 5000, 8000, 10_000, 15_000, 20_000, 20_000, 20_000];
+
 /** Exchanges the refresh cookie for a new access token. Concurrent callers share one request. */
 export function refreshAccessToken() {
   refreshing ??= (async () => {
-    for (let attempt = 0; attempt < 2; attempt++) {
+    let raceRetries = 0;
+    for (let attempt = 0; attempt <= WAIT_MS.length; attempt++) {
       const res = await fetch(`${API_BASE_URL}/auth/refresh`, {
         method: 'POST',
         credentials: 'include',
@@ -51,8 +57,12 @@ export function refreshAccessToken() {
         return true;
       }
       const body = await res?.json().catch(() => null);
-      if (body?.error?.code === 'REFRESH_RACE') {
+      if (body?.error?.code === 'REFRESH_RACE' && raceRetries++ < 2) {
         await sleep(300);
+        continue;
+      }
+      if ((!res || TEMPORARY.has(res.status)) && attempt < WAIT_MS.length) {
+        await sleep(WAIT_MS[attempt]);
         continue;
       }
       break;

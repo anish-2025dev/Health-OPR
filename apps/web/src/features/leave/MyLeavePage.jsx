@@ -25,10 +25,7 @@ export function BalanceCards({ balances }) {
       {balances
         .filter((b) => b.type.status === 'active')
         .map((b) => (
-          <div
-            key={b.type.id}
-            className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
-          >
+          <div key={b.type.id} className="tile lift p-4">
             <p className="text-sm font-medium text-ink-700">
               {b.type.name} <span className="text-xs text-ink-400">{b.type.code}</span>
             </p>

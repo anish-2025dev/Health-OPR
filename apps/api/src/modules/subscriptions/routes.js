@@ -13,6 +13,11 @@ import {
   presentProduct,
   subscriptionHistory,
 } from './service.js';
+import { GATED_MODULES, GATED_MODULE_CODES, moduleSwitches } from './modules.js';
+
+const moduleSwitchSchema = z
+  .object({ enabled: z.boolean(), reason: z.string().trim().min(5).max(500) })
+  .strict();
 
 const changeSchema = z
   .object({
@@ -113,6 +118,75 @@ export function registerPlatformSubscriptionRoutes(router, { db, platformAudit }
       }),
     );
     res.json(result.entitlement);
+  });
+
+  // ---------------------------------------------------------- gated module switches (D1)
+  const presentSwitches = (switches) =>
+    GATED_MODULE_CODES.map((code) => ({
+      code,
+      label: GATED_MODULES[code].label,
+      enabled: switches[code],
+    }));
+  const organizationExists = async (orgId) =>
+    Boolean(await withSystem(db, (trx) => trx('organizations').where({ id: orgId }).first('id')));
+
+  router.get('/organizations/:id/modules', async (req, res) => {
+    if (!isUuid(req.params.id) || !(await organizationExists(req.params.id)))
+      throw notFound('Organization not found');
+    const orgId = req.params.id;
+    const switches = await withTenant(db, orgId, (trx) => moduleSwitches(trx, orgId));
+    res.json({ data: presentSwitches(switches) });
+  });
+
+  // Only Suntek platform admins switch a gated module, with a reason (the review that allowed it).
+  // Repeating the same change is accepted and changes nothing.
+  router.put('/organizations/:id/modules/:code', async (req, res) => {
+    if (!isUuid(req.params.id) || !(await organizationExists(req.params.id)))
+      throw notFound('Organization not found');
+    const code = req.params.code;
+    if (!GATED_MODULE_CODES.includes(code)) throw notFound('Module not found');
+    const body = validate(moduleSwitchSchema, req.body);
+    const orgId = req.params.id;
+    const result = await withTenant(db, orgId, async (trx) => {
+      const before = await moduleSwitches(trx, orgId);
+      if (before[code] === body.enabled) return { switches: before, changed: false };
+      await trx('organization_module_switches')
+        .insert({
+          organization_id: orgId,
+          module_code: code,
+          enabled: body.enabled,
+          reason: body.reason,
+          changed_by_admin_id: req.platform.adminId,
+        })
+        .onConflict(['organization_id', 'module_code'])
+        .merge({
+          enabled: body.enabled,
+          reason: body.reason,
+          changed_by_admin_id: req.platform.adminId,
+          updated_at: trx.fn.now(),
+        });
+      // The hospital's own audit log shows the change (no clinical content, only the module).
+      await recordAudit(trx, {
+        organizationId: orgId,
+        action: body.enabled ? 'module.switched_on' : 'module.switched_off',
+        entityType: 'organization_module',
+        reason: body.reason,
+        metadata: { by: 'platform', module: code },
+      });
+      return { switches: { ...before, [code]: body.enabled }, changed: true };
+    });
+    if (result.changed) {
+      await withSystem(db, (trx) =>
+        platformAudit(trx, req, {
+          action: 'platform.module_switched',
+          organizationId: orgId,
+          reason: body.reason,
+          metadata: { module: code, enabled: body.enabled },
+        }),
+      );
+    }
+    const switches = result.switches;
+    res.json({ data: presentSwitches(switches) });
   });
 }
 

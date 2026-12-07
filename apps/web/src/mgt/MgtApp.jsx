@@ -36,13 +36,16 @@ import {
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
-import { Spinner } from '@/components/ui';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { MgtLayout } from './MgtLayout';
+
+const MGT_PRODUCTS = ['SUNTEK_MGT'];
 
 const isEmployee = (a) => Boolean(a.me.employee);
 
@@ -70,11 +73,7 @@ function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
   if (auth.status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (auth.status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -384,10 +383,11 @@ export function MgtAppContent() {
             </RequirePermission>
           }
         />
+        <Route path="insights" element={<MyAnalyticsPage products={MGT_PRODUCTS} />} />
         <Route
           path="owner"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="owner.dashboard">
               <OwnerDashboardPage />
             </RequirePermission>
           }
@@ -395,7 +395,7 @@ export function MgtAppContent() {
         <Route
           path="agreements"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="agreements.manage">
               <AgreementsPage />
             </RequirePermission>
           }

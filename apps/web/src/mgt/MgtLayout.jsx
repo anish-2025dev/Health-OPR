@@ -1,10 +1,11 @@
 import { NavLink, Outlet, useLocation } from 'react-router';
-import { ThemeToggle } from '@/components/ThemeToggle';
+import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useUnreadMessages } from '@/features/messages/shared';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
+import { viewsFor } from '@/features/role-analytics/views';
 
 const MGT_NAV = [
   {
@@ -13,13 +14,14 @@ const MGT_NAV = [
     end: true,
     show: (a) => !a.me.roles.every((r) => r.role === 'employee'),
   },
-  { to: '/owner', label: 'Owner dashboard', permission: 'organization.manage' },
+  { to: '/owner', label: 'Owner dashboard', permission: 'owner.dashboard' },
+  { to: '/insights', label: 'My analytics', show: (a) => viewsFor(a, ['SUNTEK_MGT']).length > 0 },
   { to: '/my-attendance', label: 'My attendance', show: (a) => Boolean(a.me.employee) },
   { to: '/my-tasks', label: 'My tasks', show: (a) => Boolean(a.me.employee) },
   { to: '/my-leave', label: 'My leave', show: (a) => Boolean(a.me.employee) },
   { to: '/my-payslips', label: 'My payslips', show: (a) => Boolean(a.me.employee) },
   { to: '/my-claims', label: 'My financial requests', show: (a) => Boolean(a.me.employee) },
-  { to: '/my-requests', label: 'My shift & profile', show: (a) => Boolean(a.me.employee) },
+  { to: '/my-requests', label: 'My profile & shifts', show: (a) => Boolean(a.me.employee) },
   {
     to: '/my-messages',
     label: 'My messages',
@@ -58,7 +60,7 @@ const MGT_NAV = [
   { to: '/holidays', label: 'Holidays', permission: 'holidays.read' },
   { to: '/company-setup', label: 'Company setup', permission: 'org_structure.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.read' },
-  { to: '/agreements', label: 'Agreements', permission: 'organization.manage' },
+  { to: '/agreements', label: 'Agreements', permission: 'agreements.manage' },
   { to: '/users', label: 'Users & roles', permission: 'users.read' },
   { to: '/audit', label: 'Audit log', permission: 'audit.read' },
 ];
@@ -74,13 +76,13 @@ export function MgtLayout() {
   );
 
   return (
-    <div className="min-h-screen md:grid md:grid-cols-[240px_1fr]">
-      <aside className="border-b-2 border-outline bg-surface md:sticky md:top-0 md:h-screen md:overflow-y-auto md:border-r-2 md:border-b-0">
+    <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+      <aside className="glass m-2 rounded-[20px] md:sticky md:top-4 md:m-4 md:mr-0 md:h-[calc(100vh-2rem)] md:overflow-y-auto md:rounded-[24px]">
         <div className="flex items-center gap-2 px-5 py-4">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="font-display text-base font-extrabold text-ink-900">Suntek-HRS</span>
+              <span className="font-display text-[22px] leading-none text-ink-900">Suntek-HRS</span>
               <span className="rounded bg-brand-50 px-1 py-0.5 text-[10px] font-semibold text-brand-700">
                 HRMS
               </span>
@@ -97,14 +99,14 @@ export function MgtLayout() {
               className={({ isActive }) =>
                 `flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 py-2 text-sm focus:outline-none focus-visible:ring-[3px] focus-visible:ring-reward ${
                   isActive
-                    ? 'bg-brand-50 font-semibold text-brand-700 shadow-[inset_4px_0_0_var(--color-primary)]'
-                    : 'text-ink-600 hover:bg-ink-100'
+                    ? 'bg-[var(--t-active)] font-semibold text-ink-900 shadow-[inset_3px_0_0_var(--color-primary)]'
+                    : 'text-ink-600 hover:bg-sunk hover:text-ink-900'
                 }`
               }
             >
               {item.label}
               {item.badge === 'unread' && unread > 0 && (
-                <span className="ml-2 rounded-full border-2 border-outline bg-accent px-1.5 text-xs font-bold text-on-bright">
+                <span className="ml-2 rounded-full bg-accent px-1.5 text-xs font-bold text-on-bright">
                   {unread}
                 </span>
               )}
@@ -114,7 +116,7 @@ export function MgtLayout() {
       </aside>
 
       <div className="min-w-0">
-        <header className="z-20 flex flex-wrap items-center justify-end gap-3 border-b-2 border-outline bg-surface/80 px-6 py-3 backdrop-blur-md md:sticky md:top-0">
+        <header className="glass z-20 mx-2 flex flex-wrap items-center justify-end gap-3 rounded-[20px] px-4 py-2.5 sm:px-5 md:sticky md:top-4 md:mx-4 md:mt-4">
           <span className="hidden rounded-full bg-info-100 px-2.5 py-0.5 text-xs font-medium text-info-800 sm:inline">
             Suntek-HRS · Workforce Operations
           </span>
@@ -128,11 +130,12 @@ export function MgtLayout() {
             </NavLink>
           )}
           <ThemeToggle />
+          <MotionToggle />
           <Button variant="secondary" size="sm" onClick={() => auth.logout()}>
             Sign out
           </Button>
         </header>
-        <main className="mx-auto max-w-6xl px-6 py-8">
+        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
           <ProductNotices />
           <div key={location.pathname} className="page-enter">
             <Outlet />

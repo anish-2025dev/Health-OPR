@@ -13,6 +13,16 @@ import { appointmentsRouter, doctorsRouter, queueRouter, trackingRouter } from '
 import { whatsappSettingsRouter, whatsappWebhookRouter } from './whatsapp/routes.js';
 import { analyticsRouter } from './analytics/index.js';
 import { branchesRouter } from './branches/index.js';
+import { encountersRouter } from './encounters/index.js';
+import { ipdRouter } from './ipd/index.js';
+import { billingRouter } from './billing/index.js';
+import { pharmacyRouter } from './pharmacy/index.js';
+import { labRouter } from './lab/index.js';
+import { nursingRouter } from './nursing/index.js';
+import { clinicalRouter } from './clinical/index.js';
+import { requireModule } from './subscriptions/modules.js';
+import { intelligenceRouter } from './intelligence/index.js';
+import { roleAnalyticsRouter } from './role-analytics/index.js';
 
 /**
  * Suntek-OPR (Hospital Management & Operations) Domain Router.
@@ -26,6 +36,14 @@ import { branchesRouter } from './branches/index.js';
  * - WhatsApp Cloud API bot and webhook processing
  * - Patient portal (/patient, /patient-auth, /public/clinics)
  * - Clinic operational analytics
+ * - Encounters (visits) and inpatient care: wards, beds, admissions, transfers, discharge
+ * - Patient billing and payments, with GST rules as effective-dated data
+ * - Pharmacy batch inventory and dispensing (FEFO; each dispense is billed)
+ * - Lab and radiology orders (each billed), sample collection, results and release
+ * - Nursing station: vital signs and observations of admitted patients, alert ranges as data
+ * - Clinical consultations: doctors' notes (draft, signed, addenda), prescriptions, patient timeline
+ * - Hospital intelligence dashboard: read-only aggregates of the modules above (/analytics/intelligence)
+ * - Role analytics dashboards (/analytics/role/<view>): clinic, doctor (own), nursing, pharmacy, lab, reception
  */
 export function createOpsRouter({
   db,
@@ -48,7 +66,17 @@ export function createOpsRouter({
   router.use('/doctors', authenticate, doctorsRouter({ db }));
   router.use('/appointments', authenticate, appointmentsRouter({ db, notifier }));
   router.use('/queue', authenticate, queueRouter({ db }));
+  router.use('/encounters', authenticate, encountersRouter({ db }));
+  router.use('/ipd', authenticate, ipdRouter({ db }));
+  router.use('/billing', authenticate, billingRouter({ db }));
+  router.use('/pharmacy', authenticate, pharmacyRouter({ db }));
+  router.use('/lab', authenticate, labRouter({ db }));
+  // Gated modules (D1): off for a hospital until Suntek switches them on after the review.
+  router.use('/nursing', authenticate, requireModule('nursing'), nursingRouter({ db }));
+  router.use('/clinical', authenticate, requireModule('clinical'), clinicalRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
+  router.use('/analytics', intelligenceRouter({ db, authenticate }));
+  router.use('/analytics', roleAnalyticsRouter({ db, authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 
   router.use(

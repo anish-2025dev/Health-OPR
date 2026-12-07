@@ -56,6 +56,8 @@ export function presentMe(auth) {
     organization: auth.organization,
     roles: auth.roles.map((r) => ({ ...r, label: ROLES[r.role]?.label ?? r.role })),
     permissions: [...auth.permissions].sort(),
+    // Gated modules switched on for this hospital (D1); their permissions are absent while off.
+    modules: { ...(auth.modules ?? {}) },
     branchIds: auth.branchIds,
     employee: auth.employee,
     departmentScope: auth.departmentScope ?? null,
@@ -148,7 +150,7 @@ export function authRouter({
       const r = await employeeLogin.requestOtp({ ...body, ip: req.ip ?? null });
       res.status(202).json({
         message: r.demoCode
-          ? 'Demo hospital: the code is shown below instead of being sent.'
+          ? 'The code is shown below instead of being sent.'
           : 'If this mobile number is registered with this company, a 6-digit code has been sent on WhatsApp or by SMS.',
         expiresInSeconds: 300,
         ...(r.demoCode ? { demoCode: r.demoCode } : {}),

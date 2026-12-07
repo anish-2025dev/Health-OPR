@@ -99,9 +99,9 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     expect(screen.getByText('Suntek-HRS · Workforce Operations')).toBeInTheDocument();
 
     // Verify Workforce navigation items are present
-    expect(screen.getByRole('link', { name: 'Employees' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Attendance' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Payroll' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Employees' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Attendance' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Payroll' }).length).toBeGreaterThan(0);
 
     // Verify Clinical navigation items are strictly absent
     expect(screen.queryByRole('link', { name: 'Patients' })).not.toBeInTheDocument();

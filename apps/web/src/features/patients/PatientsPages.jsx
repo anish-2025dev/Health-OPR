@@ -440,10 +440,18 @@ export function PatientDetailPage() {
                 Reactivate
               </Button>
             )}
+            {auth.moduleOn('clinical') && (
+              <Link
+                to={`/patients/${p.id}/timeline`}
+                className="rounded-lg border border-outline px-3 py-2 text-sm font-medium"
+              >
+                Patient history
+              </Link>
+            )}
             {p.status === 'active' && auth.can('appointments.manage') && (
               <Link
                 to={`/reception?patientId=${p.id}`}
-                className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white"
+                className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary"
               >
                 Book / walk-in
               </Link>

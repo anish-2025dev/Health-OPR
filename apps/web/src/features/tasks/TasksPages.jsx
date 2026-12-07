@@ -16,7 +16,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { fmtDate } from '@/features/attendance/format';
-import { PRIORITY_TONE, TASK_STATUS, daysLeft } from './format';
+import { PRIORITY_TONE, TASK_STATUS, daysLeft, localToday } from './format';
 
 const PRIORITIES = ['low', 'medium', 'high', 'critical'];
 const OPEN = ['pending', 'in_progress', 'on_hold'];
@@ -26,9 +26,10 @@ function DeadlineText({ task }) {
   const d = daysLeft(task.deadline);
   const open = OPEN.includes(task.status);
   let note = '';
-  if (open && task.isOverdue) note = ` · overdue by ${-d} day(s)`;
+  if (open && task.isOverdue) note = ` · overdue by ${-d} day${-d === 1 ? '' : 's'}`;
   else if (open && d === 0) note = ' · due today';
-  else if (open && d > 0 && d <= 3) note = ` · in ${d} day(s)`;
+  else if (open && d === 1) note = ' · due tomorrow';
+  else if (open && d > 1 && d <= 3) note = ` · in ${d} days`;
   return (
     <span className={task.isOverdue ? 'font-medium text-danger-700' : 'text-ink-600'}>
       Due {fmtDate(task.deadline)}
@@ -42,16 +43,15 @@ function StatTiles({ summary }) {
     ['Pending', summary.pending],
     ['In progress', summary.inProgress],
     ['On hold', summary.onHold],
+    ['In review', summary.inReview ?? 0],
     ['Completed', summary.completed],
+    ['Cancelled', summary.cancelled ?? 0],
     ['Overdue', summary.overdue, summary.overdue > 0],
   ];
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+    <div className="grid grid-cols-[repeat(auto-fit,minmax(7.5rem,1fr))] gap-3">
       {tiles.map(([label, value, alert]) => (
-        <div
-          key={label}
-          className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
-        >
+        <div key={label} className="tile lift p-4">
           <p className="text-xs text-ink-500">{label}</p>
           <p className={`mt-1 text-2xl font-bold ${alert ? 'text-danger-700' : 'text-ink-900'}`}>
             {value}
@@ -239,7 +239,7 @@ function MyTaskRow({ task }) {
       )}
       <ErrorMessage error={setStatus.error} />
       {open && (
-        <div className="mt-3 rounded-lg bg-ink-50 p-3">
+        <div className="mt-3 rounded-xl bg-sunk p-3">
           <TaskThread taskId={task.id} commentPath={`/me/tasks/${task.id}/comments`} />
         </div>
       )}
@@ -323,7 +323,7 @@ function useAssignees() {
     queryKey: ['task-assignees', orgWide],
     queryFn: async () => {
       if (orgWide) {
-        const res = await apiFetch('/hr/employees?status=active&limit=200');
+        const res = await apiFetch('/hr/employees?status=working&limit=200');
         return res.data.map((e) => ({ id: e.id, label: `${e.fullName} (${e.employeeNumber})` }));
       }
       const res = await apiFetch('/attendance/team');
@@ -416,14 +416,21 @@ function CreateTaskForm({ assignees, onDone }) {
           </Select>
         </Field>
         <Field label="Start date" htmlFor="tk-start">
-          <Input id="tk-start" type="date" value={form.startDate} onChange={set('startDate')} />
+          {/* Not before today (the API refuses earlier dates too). */}
+          <Input
+            id="tk-start"
+            type="date"
+            value={form.startDate}
+            min={localToday()}
+            onChange={set('startDate')}
+          />
         </Field>
         <Field label="Deadline" htmlFor="tk-deadline">
           <Input
             id="tk-deadline"
             type="date"
             value={form.deadline}
-            min={form.startDate || undefined}
+            min={form.startDate || localToday()}
             onChange={set('deadline')}
           />
         </Field>
@@ -509,7 +516,7 @@ function ManageTaskRow({ task, assignees }) {
         </span>
       </div>
       {open && (
-        <div className="mt-3 space-y-3 rounded-lg bg-ink-50 p-3">
+        <div className="mt-3 space-y-3 rounded-xl bg-sunk p-3">
           {task.status === 'in_review' && (
             <div className="space-y-2 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm">
               <p>
@@ -606,6 +613,7 @@ function ManageTaskRow({ task, assignees }) {
                   id={`e-dl-${task.id}`}
                   type="date"
                   value={edit.deadline}
+                  min={localToday()}
                   onChange={(e) => setEdit({ ...edit, deadline: e.target.value })}
                 />
               </Field>

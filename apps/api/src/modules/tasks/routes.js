@@ -17,7 +17,13 @@ import {
   addTaskComment,
   reviewTask,
 } from './service.js';
-import { summarizeTasks, summarizeWorkloads } from './calc.js';
+import { summarizeTasks, summarizeWorkloads, taskDateError } from './calc.js';
+import { localParts } from '../../core/time.js';
+import { AppError } from '../../core/errors.js';
+
+/** Today in the organization's time zone (India: IST, not UTC; report B08). */
+const orgToday = (auth) =>
+  localParts(new Date(), auth.organization?.timezone || 'Asia/Kolkata').date;
 
 const P = PERMISSIONS;
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
@@ -99,7 +105,7 @@ export function tasksRouter({ db }) {
 
     const q = validate(listQuerySchema, req.query);
     const orgId = req.auth.organizationId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = orgToday(req.auth);
 
     const result = await withTenant(db, orgId, async (trx) => {
       let query = baseTaskQuery(trx, orgId);
@@ -170,7 +176,7 @@ export function tasksRouter({ db }) {
     if (!hasOrgAccess && !isManager && !department) throw forbidden();
 
     const orgId = req.auth.organizationId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = orgToday(req.auth);
 
     const stats = await withTenant(db, orgId, async (trx) => {
       let query = baseTaskQuery(trx, orgId);
@@ -208,6 +214,8 @@ export function tasksRouter({ db }) {
 
     const body = validate(createTaskSchema, req.body);
     const orgId = req.auth.organizationId;
+    const dateError = taskDateError(body, orgToday(req.auth));
+    if (dateError) throw new AppError(400, 'INVALID_TASK_DATES', dateError);
 
     const task = await withTenant(db, orgId, async (trx) => {
       if (body.assignedToEmployeeId)
@@ -251,8 +259,10 @@ export function tasksRouter({ db }) {
     const orgId = req.auth.organizationId;
 
     const task = await withTenant(db, orgId, async (trx) => {
-      const { access } = await getVisibleTask(trx, req.auth, req.params.id);
+      const { task: current, access } = await getVisibleTask(trx, req.auth, req.params.id);
       if (!access.canManage) throw forbidden('You can only change tasks of your own team');
+      const dateError = taskDateError(body, orgToday(req.auth), current);
+      if (dateError) throw new AppError(400, 'INVALID_TASK_DATES', dateError);
       if (body.assignedToEmployeeId)
         await assertCanAssign(trx, req.auth, body.assignedToEmployeeId);
       return updateTask(trx, orgId, req.params.id, body, {
@@ -341,7 +351,7 @@ export function selfTasksRouter({ db }) {
   router.get('/', async (req, res) => {
     const me = requireEmployee(req);
     const orgId = req.auth.organizationId;
-    const today = new Date().toISOString().slice(0, 10);
+    const today = orgToday(req.auth);
     const q = validate(
       z.object({
         status: z.enum([...STATUSES, 'all']).default('all'),

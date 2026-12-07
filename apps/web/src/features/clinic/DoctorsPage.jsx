@@ -99,7 +99,7 @@ export function DoctorsPage() {
                 <button
                   type="button"
                   onClick={() => (setSelected(d.id), setForm(null))}
-                  className={`w-full rounded-lg px-2 py-2 text-left text-sm ${selected === d.id ? 'bg-brand-50' : 'hover:bg-ink-50'}`}
+                  className={`w-full rounded-lg px-2 py-2 text-left text-sm ${selected === d.id ? 'bg-brand-50' : 'hover:bg-sunk'}`}
                 >
                   <span className="font-medium">{d.displayName}</span>
                   {d.status !== 'active' && (

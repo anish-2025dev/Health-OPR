@@ -56,6 +56,7 @@ const HANDLER_CHECKED = {
   'GET /api/v1/auth/me': { check: 'own account', open: ANY },
   'POST /api/v1/auth/change-password': { check: 'own account + current password', open: [] },
   'GET /api/v1/organizations/current': { check: 'own organization only', open: ANY },
+  'GET /api/v1/me/profile': { check: 'own linked employee record only', open: [], employee: true },
   'POST /api/v1/agreements/:id/accept': { check: 'organization_owner role', open: [] },
   'GET /api/v1/hr/claims/loan-settings': { check: 'owner or claims.read', open: ['hr_manager'] },
   'PUT /api/v1/hr/claims/loan-settings': { check: 'organization_owner role', open: [] },
@@ -178,7 +179,7 @@ function call(r, token) {
 
 beforeAll(async () => {
   routes = listRoutes(app);
-  const t = await createTenant(db, 'authz');
+  const t = await createTenant(db, 'authz', { modules: ['nursing', 'clinical'] });
   const roles = Object.keys(ROLES).filter(
     (r) => !['organization_owner', 'organization_admin', 'employee'].includes(r),
   );
@@ -312,6 +313,239 @@ describe('route authorization (S-6)', () => {
     }
     expect(problems).toEqual([]);
   }, 240_000);
+
+  it('HMS P2: IPD routes need ipd.*, encounters appointments.*; HR-side roles hold neither', () => {
+    const guardOf = (prefix) =>
+      routes
+        .filter((r) => productAlias(r.path).startsWith(prefix))
+        .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    const ipd = guardOf('/api/v1/ipd/');
+    const encounters = guardOf('/api/v1/encounters');
+    expect(ipd.length).toBeGreaterThanOrEqual(9);
+    expect(encounters.length).toBeGreaterThanOrEqual(3);
+    for (const [, g] of ipd) expect(['ipd.read', 'ipd.manage']).toContain(g[0]);
+    for (const [, g] of encounters)
+      expect(['appointments.read', 'appointments.manage']).toContain(g[0]);
+    for (const role of [
+      'hr_manager',
+      'payroll_manager',
+      'finance_manager',
+      'department_manager',
+      'team_leader',
+      'employee',
+    ]) {
+      expect(ROLES[role].permissions.filter((p) => p.startsWith('ipd.'))).toEqual([]);
+    }
+  });
+
+  it('HMS P3: billing routes need billing.* or tax_rules.manage; tax rules are owner/admin only', () => {
+    const billing = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/billing/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(billing.length).toBeGreaterThanOrEqual(13);
+    for (const [route, g] of billing) {
+      const expected = route.startsWith('GET ')
+        ? ['billing.read']
+        : route.includes('/tax-rules')
+          ? ['tax_rules.manage']
+          : route.endsWith('/payments')
+            ? ['billing.pay']
+            : ['billing.manage'];
+      expect(g, route).toEqual(expected);
+    }
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    expect(holders('tax_rules.manage')).toEqual(['organization_admin', 'organization_owner']);
+    expect(holders('billing.pay')).toEqual([
+      'clinic_manager',
+      'organization_admin',
+      'organization_owner',
+      'receptionist',
+    ]);
+    expect(holders('billing.read')).toEqual([
+      'clinic_manager',
+      'doctor',
+      'organization_admin',
+      'organization_owner',
+      'receptionist',
+    ]);
+  });
+
+  it('HMS P4: pharmacy routes need pharmacy.*; pharmacists dispense, doctors and nurses read', () => {
+    const pharmacy = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/pharmacy/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(pharmacy.length).toBeGreaterThanOrEqual(10);
+    for (const [route, g] of pharmacy) {
+      const expected = route.startsWith('GET ')
+        ? ['pharmacy.read']
+        : route === 'POST /api/v1/pharmacy/dispenses'
+          ? ['pharmacy.dispense']
+          : ['pharmacy.manage'];
+      expect(g, route).toEqual(expected);
+    }
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner', 'pharmacist'];
+    expect(holders('pharmacy.dispense')).toEqual(managers);
+    expect(holders('pharmacy.manage')).toEqual(managers);
+    expect(holders('pharmacy.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+    // A pharmacist looks patients up to dispense, and holds nothing of billing, clinic or HR.
+    expect([...ROLES.pharmacist.permissions].sort()).toEqual(
+      [
+        'branches.read',
+        'holidays.read',
+        'patients.read',
+        'pharmacy.dispense',
+        'pharmacy.manage',
+        'pharmacy.read',
+        'prescriptions.read',
+      ].sort(),
+    );
+  });
+
+  it('HMS P5: lab routes need lab.*; front desk orders, lab technicians process and release', () => {
+    const lab = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/lab/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(lab.length).toBeGreaterThanOrEqual(12);
+    const expectedFor = (route) => {
+      if (route.startsWith('GET ')) return ['lab.read'];
+      if (route.includes('/lab/tests')) return ['lab.manage'];
+      if (route === 'POST /api/v1/lab/orders' || route.endsWith('/cancel')) return ['lab.order'];
+      if (route.endsWith('/release')) return ['lab.release'];
+      return ['lab.process'];
+    };
+    for (const [route, g] of lab) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    expect(holders('lab.manage')).toEqual(managers);
+    expect(holders('lab.order')).toEqual([...managers, 'doctor', 'receptionist'].sort());
+    expect(holders('lab.process')).toEqual([...managers, 'lab_technician'].sort());
+    expect(holders('lab.release')).toEqual([...managers, 'lab_technician'].sort());
+    // Result values are clinical: never the front desk.
+    expect(holders('lab.results')).toEqual(
+      [...managers, 'doctor', 'lab_technician', 'nurse'].sort(),
+    );
+    expect(holders('lab.read')).toEqual(
+      [...managers, 'doctor', 'lab_technician', 'nurse', 'receptionist'].sort(),
+    );
+    expect([...ROLES.lab_technician.permissions].sort()).toEqual(
+      [
+        'branches.read',
+        'holidays.read',
+        'lab.process',
+        'lab.read',
+        'lab.release',
+        'lab.results',
+        'patients.read',
+      ].sort(),
+    );
+  });
+
+  it('HMS P6: nursing routes need nursing.*; nurses record, doctors read, reception never', () => {
+    const nursing = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/nursing/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(nursing.length).toBeGreaterThanOrEqual(6);
+    const expectedFor = (route) => {
+      if (route.startsWith('GET ')) return ['nursing.read'];
+      if (route === 'PUT /api/v1/nursing/ranges') return ['nursing.manage'];
+      return ['nursing.record'];
+    };
+    for (const [route, g] of nursing) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    expect(holders('nursing.manage')).toEqual(managers);
+    expect(holders('nursing.record')).toEqual([...managers, 'nurse'].sort());
+    // Readings and nursing notes are clinical: never the front desk, pharmacy, lab or HR.
+    expect(holders('nursing.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+  });
+
+  it('HMS P7: clinical routes need clinical.*; only doctors write and sign; pharmacy reads prescriptions', () => {
+    const clinical = routes
+      .filter((r) => productAlias(r.path).startsWith('/api/v1/clinical/'))
+      .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
+    expect(clinical.length).toBeGreaterThanOrEqual(9);
+    const expectedFor = (route) => {
+      if (route === 'GET /api/v1/clinical/prescriptions') return ['prescriptions.read'];
+      if (route === 'GET /api/v1/clinical/patients/:id/timeline') return ['patients.read'];
+      if (route === 'GET /api/v1/clinical/worklist') return ['clinical.write'];
+      if (route.startsWith('GET ')) return ['clinical.read'];
+      if (route.endsWith('/sign')) return ['clinical.sign'];
+      return ['clinical.write'];
+    };
+    for (const [route, g] of clinical) expect(g, route).toEqual(expectedFor(route));
+    const holders = (p) =>
+      Object.entries(ROLES)
+        .filter(([, r]) => r.permissions.includes(p))
+        .map(([k]) => k)
+        .sort();
+    const managers = ['clinic_manager', 'organization_admin', 'organization_owner'];
+    // Clinical authorship belongs to doctors: owners and admins read but never write or sign.
+    expect(holders('clinical.write')).toEqual(['doctor']);
+    expect(holders('clinical.sign')).toEqual(['doctor']);
+    // Never the front desk, lab, pharmacy (note text) or HR.
+    expect(holders('clinical.read')).toEqual([...managers, 'doctor', 'nurse'].sort());
+    expect(holders('prescriptions.read')).toEqual(
+      [...managers, 'doctor', 'nurse', 'pharmacist'].sort(),
+    );
+  });
+
+  it('role analytics: each view needs its own read permission; the doctor view is clinical.write', () => {
+    const guards = (path) =>
+      routes
+        .filter((r) => productAlias(r.path) === path)
+        .map((r) => r.guards.filter((g) => typeof g === 'string' && g.includes('.')));
+    const expected = {
+      '/api/v1/analytics/role/clinic': ['intelligence.read'],
+      '/api/v1/analytics/role/doctor': ['clinical.write'],
+      '/api/v1/analytics/role/nursing': ['nursing.read'],
+      '/api/v1/analytics/role/pharmacy': ['pharmacy.read'],
+      '/api/v1/analytics/role/lab': ['lab.read'],
+      '/api/v1/analytics/role/reception': ['appointments.read'],
+      '/api/v1/analytics/role/hr': ['employees.read', 'attendance.read'],
+    };
+    for (const [path, perms] of Object.entries(expected)) {
+      const found = guards(path);
+      expect(found.length, path).toBeGreaterThanOrEqual(1);
+      for (const g of found) expect(g, path).toEqual(perms);
+    }
+    // Hospital views only in the Suntek-OPR router, HR views only in Suntek-HRS.
+    const mounted = (p) => routes.filter((r) => r.path === p).length;
+    expect(mounted('/api/v1/mgt/analytics/role/clinic')).toBe(0);
+    expect(mounted('/api/v1/ops/analytics/role/hr')).toBe(0);
+    expect(mounted('/api/v1/ops/me/analytics')).toBe(0);
+    // Self-service: requireEmployee in the handler (the SELF rule above refuses staff logins).
+    expect(routes.some((r) => productAlias(r.path) === '/api/v1/me/analytics')).toBe(true);
+  });
+
+  it('HMS P8: the intelligence dashboard needs intelligence.read (owners, admins, clinic managers)', () => {
+    const intel = routes
+      .filter((r) => productAlias(r.path) === '/api/v1/analytics/intelligence')
+      .map((r) => r.guards.filter((g) => typeof g === 'string' && g.includes('.')));
+    expect(intel.length).toBeGreaterThanOrEqual(1);
+    for (const g of intel) expect(g).toEqual(['intelligence.read']);
+    const holders = Object.entries(ROLES)
+      .filter(([, r]) => r.permissions.includes('intelligence.read'))
+      .map(([k]) => k)
+      .sort();
+    expect(holders).toEqual(['clinic_manager', 'organization_admin', 'organization_owner']);
+  });
 
   it('every listed handler check matches a mounted route (no stale entries)', () => {
     const mounted = new Set(routes.map(key));

@@ -93,7 +93,9 @@ describe('employees list', () => {
     expect(await screen.findByRole('link', { name: 'Asha Rao' })).toBeInTheDocument();
     expect(screen.getByText('EMP-0001')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add employee' })).toBeInTheDocument();
-    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveTextContent('Company setup');
+    expect(screen.getByRole('navigation', { name: 'Main' })).toHaveTextContent(
+      'Departments & shifts',
+    );
   });
 
   it('payroll can view but not add employees, and has no company setup', async () => {

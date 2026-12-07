@@ -15,6 +15,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
+import { CountUp } from '@/components/charts';
 import { MonthPicker, MonthView, StatusBadge, StatusSelect } from './MonthView';
 import { currentMonth, fmtDate, fmtDuration } from './format';
 
@@ -32,11 +33,11 @@ function KpiCard({ label, value, tone }) {
     brand: 'border-brand-600/30 text-brand-700',
   };
   return (
-    <div
-      className={`rounded-2xl border-2 bg-surface px-4 py-3 shadow-[3px_3px_0_var(--t-outline)] ${tones[tone]}`}
-    >
+    <div className={`tile lift border px-4 py-3 ${tones[tone]}`}>
       <p className="text-xs text-ink-500">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+      <p className="mt-1 font-display text-3xl leading-tight tabular-nums">
+        <CountUp value={value} />
+      </p>
     </div>
   );
 }
@@ -60,7 +61,7 @@ function AttendanceNav() {
         <Link
           key={l.to}
           to={l.to}
-          className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-ink-50"
+          className="rounded-lg border border-ink-200 bg-surface px-3 py-1.5 text-sm text-ink-700 hover:bg-sunk"
         >
           {l.label}
         </Link>
@@ -98,6 +99,14 @@ function ExportButton() {
 }
 
 // ------------------------------------------------------------------ dashboard
+
+/** "Overtime counts after 9 h worked" from a number of minutes (report B14: plain wording). */
+const hoursHint = (minutes) => {
+  if (!Number.isFinite(minutes) || minutes <= 0) return undefined;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `Overtime counts after ${h} h${m ? ` ${m} min` : ''} worked in a day.`;
+};
 
 export function AttendanceDashboardPage() {
   const [date, setDate] = useState(localToday());
@@ -189,7 +198,7 @@ export function AttendanceDashboardPage() {
                       </div>
                       <div className="mt-1 h-2 rounded-full bg-ink-100">
                         <div
-                          className="sunset-gradient h-2 rounded-full"
+                          className="chart-gradient h-2 rounded-full"
                           style={{ width: `${d.total ? (d.checkedIn / d.total) * 100 : 0}%` }}
                         />
                       </div>
@@ -516,7 +525,7 @@ export function RegularizationsPage() {
               role="tab"
               aria-selected={tab === s}
               onClick={() => setTab(s)}
-              className={`rounded-lg px-3 py-1.5 text-sm capitalize ${tab === s ? 'bg-primary text-white' : 'bg-surface text-ink-700 border border-ink-200'}`}
+              className={`rounded-lg px-3 py-1.5 text-sm capitalize ${tab === s ? 'bg-primary text-on-primary' : 'bg-surface text-ink-700 border border-ink-200'}`}
             >
               {s}
               {s !== 'all' && counts[s] ? ` (${counts[s]})` : ''}
@@ -774,7 +783,13 @@ function PolicyForm({ policy, canEdit }) {
                 <option value="reduced_hours">Reduced hours</option>
               </Select>
             </Field>
-            <Field label="Overtime after (minutes beyond full day)" htmlFor="p-ot">
+            <Field
+              label="Overtime starts after a full day plus (minutes)"
+              htmlFor="p-ot"
+              hint={hoursHint(
+                Math.round(Number(form.fullDayHours) * 60) + Number(form.overtimeAfterMinutes),
+              )}
+            >
               <Input
                 id="p-ot"
                 type="number"
@@ -784,7 +799,11 @@ function PolicyForm({ policy, canEdit }) {
                 onChange={set('overtimeAfterMinutes')}
               />
             </Field>
-            <Field label="Minimum gap between punches (seconds)" htmlFor="p-gap">
+            <Field
+              label="Ignore a repeat tap within (seconds)"
+              htmlFor="p-gap"
+              hint="Stops a double tap from counting as both check-in and check-out."
+            >
               <Input
                 id="p-gap"
                 type="number"

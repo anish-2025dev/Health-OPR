@@ -367,6 +367,9 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
         where: 'patient_join',
       }),
     );
+    // A hospital that does not use the hospital product (HRMS only) does not exist for patients.
+    if (gate.access && !gate.access.visible)
+      throw notFound('No hospital found with this code. Check the code with the reception.');
     if (!gate.allowed) throw patientReadOnlyError();
     // Demo numbers sign in without SMS, so they may only join the demo hospital.
     if (

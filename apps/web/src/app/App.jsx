@@ -39,6 +39,18 @@ import {
 } from '@/features/patients/PatientsPages';
 import { PrivacyPage } from '@/features/patients/PrivacyPage';
 import { DoctorsPage } from '@/features/clinic/DoctorsPage';
+import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
+import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
+import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
+import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
+import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
+import { LabPage } from '@/features/lab/LabPage';
+import { LabOrderPage } from '@/features/lab/LabOrderPage';
+import { NursingPage } from '@/features/nursing/NursingPage';
+import { NursingChartPage } from '@/features/nursing/NursingChartPage';
+import { ConsultationsPage } from '@/features/clinical/ConsultationsPage';
+import { ConsultationNotePage } from '@/features/clinical/ConsultationNotePage';
+import { PatientTimelinePage } from '@/features/clinical/PatientTimelinePage';
 import {
   ClinicDashboardPage,
   QueueDisplayPage,
@@ -49,6 +61,8 @@ import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
+import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
@@ -56,14 +70,20 @@ import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsP
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { Spinner } from '@/components/ui';
+import { LoadingScreen } from '@/components/LoadingScreen';
 import { AppLayout } from './AppLayout';
-import { canSeeRequests, canSeeTasks } from './access';
+import { canSeeRequests, canSeeTasks, pathVisible } from './access';
+import { homePath } from './navigation';
+import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 
 const isEmployee = (a) => Boolean(a.me.employee);
 
 /** Friendly page for routes the user can't open. The API enforces the same permission. */
 function RequirePermission({ permission, allow, children }) {
   const auth = useAuth();
+  const location = useLocation();
+  // A page of a product the organization doesn't use: no hint that it exists, just go home.
+  if (!pathVisible(auth, location.pathname)) return <Navigate to="/" replace />;
   if (allow ? allow(auth) : auth.can(permission)) return children;
   return (
     <div className="max-w-md">
@@ -75,11 +95,10 @@ function RequirePermission({ permission, allow, children }) {
   );
 }
 
-/** Employee-only accounts land on their attendance page; staff on the dashboard. */
 function HomeRoute() {
-  const { me } = useAuth();
-  const employeeOnly = me.roles.every((r) => r.role === 'employee');
-  if (employeeOnly && me.employee) return <Navigate to="/my-attendance" replace />;
+  const auth = useAuth();
+  const to = homePath(auth);
+  if (to) return <Navigate to={to} replace />;
   return <DashboardPage />;
 }
 
@@ -95,11 +114,7 @@ function RequireAuth() {
   const auth = useAuth();
   const location = useLocation();
   if (auth.status === 'loading') {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <Spinner />
-      </div>
-    );
+    return <LoadingScreen />;
   }
   if (auth.status === 'anonymous') {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
@@ -126,6 +141,7 @@ export function App() {
       />
       <Route element={<RequireAuth />}>
         <Route index element={<HomeRoute />} />
+        <Route path="approvals" element={<ApprovalsPage />} />
         <Route
           path="my-attendance"
           element={
@@ -246,7 +262,7 @@ export function App() {
         <Route
           path="branches"
           element={
-            <RequirePermission permission="branches.read">
+            <RequirePermission permission="branches.manage">
               <BranchesPage />
             </RequirePermission>
           }
@@ -254,7 +270,7 @@ export function App() {
         <Route
           path="users"
           element={
-            <RequirePermission permission="users.read">
+            <RequirePermission permission="users.manage">
               <UsersPage />
             </RequirePermission>
           }
@@ -332,10 +348,131 @@ export function App() {
           }
         />
         <Route
+          path="patients/:id/timeline"
+          element={
+            <RequirePermission allow={(a) => a.can('patients.read') && a.moduleOn('clinical')}>
+              <PatientTimelinePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="consultations"
+          element={
+            <RequirePermission permission="clinical.write">
+              <ConsultationsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="consultations/notes/:id"
+          element={
+            <RequirePermission permission="clinical.read">
+              <ConsultationNotePage />
+            </RequirePermission>
+          }
+        />
+        <Route
           path="patients/:id"
           element={
             <RequirePermission permission="patients.read">
               <PatientDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="admissions"
+          element={
+            <RequirePermission permission="ipd.read">
+              <AdmissionsPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/bills/:id"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillDetailPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/bills/:id/print"
+          element={
+            <RequirePermission permission="billing.read">
+              <BillPrintPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="billing/tax-rules"
+          element={
+            <RequirePermission permission="billing.read">
+              <TaxRulesPage />
+            </RequirePermission>
+          }
+        />
+        <Route path="insights" element={<MyAnalyticsPage />} />
+        <Route
+          path="intelligence"
+          element={
+            <RequirePermission permission="intelligence.read">
+              <IntelligencePage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="pharmacy/items/:id"
+          element={
+            <RequirePermission permission="pharmacy.read">
+              <PharmacyItemPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="lab/orders/:id"
+          element={
+            <RequirePermission permission="lab.read">
+              <LabOrderPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="nursing"
+          element={
+            <RequirePermission permission="nursing.read">
+              <NursingPage />
+            </RequirePermission>
+          }
+        />
+        <Route
+          path="nursing/admissions/:id"
+          element={
+            <RequirePermission permission="nursing.read">
+              <NursingChartPage />
             </RequirePermission>
           }
         />
@@ -472,7 +609,7 @@ export function App() {
         <Route
           path="owner"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="owner.dashboard">
               <OwnerDashboardPage />
             </RequirePermission>
           }
@@ -480,7 +617,7 @@ export function App() {
         <Route
           path="agreements"
           element={
-            <RequirePermission permission="organization.manage">
+            <RequirePermission permission="agreements.manage">
               <AgreementsPage />
             </RequirePermission>
           }

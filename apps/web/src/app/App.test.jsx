@@ -117,7 +117,8 @@ describe('authentication flow', () => {
     });
     renderApp('/');
     expect(await screen.findByRole('heading', { name: 'Welcome, Asha' })).toBeInTheDocument();
-    expect(await screen.findByText('PostgreSQL')).toBeInTheDocument();
+    // Technical status is for the platform console only (report B04).
+    expect(screen.queryByText('PostgreSQL')).not.toBeInTheDocument();
   });
 });
 
@@ -134,7 +135,8 @@ describe('navigation by permission', () => {
     });
     renderApp('/');
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(nav).toHaveTextContent('Branches');
+    // Reading branches is not managing them: no Branches link for a receptionist.
+    expect(nav).not.toHaveTextContent('Branches');
     expect(nav).not.toHaveTextContent('Users & roles');
     expect(nav).not.toHaveTextContent('Audit log');
   });

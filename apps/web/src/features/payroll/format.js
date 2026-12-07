@@ -1,4 +1,7 @@
-/** Formats a decimal string as Indian rupees with lakh/crore grouping, without float arithmetic. */
+/**
+ * Formats a decimal string as Indian rupees with lakh/crore grouping, without float arithmetic.
+ * Paise are shown only when there are any.
+ */
 export function inr(amount) {
   if (amount === null || amount === undefined) return '—';
   const s = String(amount);
@@ -7,7 +10,9 @@ export function inr(amount) {
   const last3 = r.slice(-3);
   const rest = r.slice(0, -3);
   const grouped = rest ? `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${last3}` : last3;
-  return `${negative ? '-' : ''}₹${grouped}.${p.padEnd(2, '0')}`;
+  const paise = p.padEnd(2, '0').slice(0, 2);
+  // Whole rupees when there are no paise: ₹80,000 rather than ₹80,000.00 (report B19).
+  return `${negative ? '-' : ''}₹${grouped}${paise === '00' ? '' : `.${paise}`}`;
 }
 
 export const RUN_TONE = { draft: 'amber', calculated: 'brand', approved: 'green' };

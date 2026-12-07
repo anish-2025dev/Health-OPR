@@ -28,3 +28,6 @@ export function paiseToRupees(paise) {
 /** Formats paise as Indian rupees, e.g. "4500050" -> "₹45,000.50". */
 export const inrPaise = (paise) =>
   paise === null || paise === undefined ? '—' : inr(paiseToRupees(paise));
+
+/** Formats a rupee decimal string from the API (bills: "1500.50") as "₹1,500.50". */
+export const inrRupees = (amount) => inr(amount);

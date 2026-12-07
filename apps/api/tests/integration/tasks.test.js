@@ -79,14 +79,31 @@ afterAll(async () => {
 describe('Task Management Integration Tests (§4)', () => {
   let createdTaskId;
 
+  it('refuses a start date or deadline before today (owner request 2026-11-24)', async () => {
+    const past = await hr.post('/tasks', {
+      title: 'Backdated task',
+      assignedToEmployeeId: worker.id,
+      startDate: '2020-01-01',
+    });
+    expect(past.status).toBe(400);
+    expect(past.body.error.code).toBe('INVALID_TASK_DATES');
+    const reversed = await hr.post('/tasks', {
+      title: 'Deadline before start',
+      assignedToEmployeeId: worker.id,
+      startDate: '2099-11-20',
+      deadline: '2099-11-10',
+    });
+    expect(reversed.status).toBe(400);
+  });
+
   it('HR can create and assign a task to an employee (§4.1)', async () => {
     const res = await hr.post('/tasks', {
       title: 'Prepare ICU Equipment Inventory',
       description: 'Check all ventilators and monitors in wing B',
       assignedToEmployeeId: worker.id,
       priority: 'high',
-      startDate: '2026-11-20',
-      deadline: '2026-11-25',
+      startDate: '2099-11-20',
+      deadline: '2099-11-25',
     });
 
     expect(res.status).toBe(201);

@@ -23,6 +23,8 @@ import {
   trackingUrl,
   waitText,
 } from './format';
+import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { productVisible } from '@/app/access';
 
 const REFRESH_MS = 5000;
 const newKey = () =>
@@ -141,7 +143,7 @@ function PatientPicker({ value, onChange, initialPatientId }) {
 
   if (value) {
     return (
-      <div className="flex items-center justify-between rounded-lg border border-ink-200 bg-ink-50 px-3 py-2 text-sm">
+      <div className="flex items-center justify-between rounded-lg border border-ink-200 bg-sunk px-3 py-2 text-sm">
         <span>
           <span className="font-medium">{value.fullName}</span>{' '}
           <span className="text-ink-500">{value.patientNumber}</span>
@@ -166,7 +168,7 @@ function PatientPicker({ value, onChange, initialPatientId }) {
             <li key={p.id}>
               <button
                 type="button"
-                className="w-full px-3 py-2 text-left hover:bg-ink-50"
+                className="w-full px-3 py-2 text-left hover:bg-sunk"
                 onClick={() => onChange(p)}
               >
                 {p.fullName} <span className="text-xs text-ink-500">{p.patientNumber}</span>
@@ -283,9 +285,9 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
                   title={`${s.booked}/${s.capacity} booked`}
                   className={`rounded border px-1 py-1 text-xs ${
                     slot?.start === s.start
-                      ? 'border-outline bg-primary text-white'
+                      ? 'border-outline bg-primary text-on-primary'
                       : s.available
-                        ? 'border-ink-300 hover:bg-ink-50'
+                        ? 'border-ink-300 hover:bg-sunk'
                         : 'border-ink-200 bg-ink-100 text-ink-400'
                   }`}
                 >
@@ -571,6 +573,7 @@ export function QueueDisplayPage() {
 
 // ------------------------------------------------------------------ clinic dashboard (Phase 7)
 export function ClinicDashboardPage() {
+  const auth = useAuth();
   const summary = useQuery({
     queryKey: ['queue-summary'],
     queryFn: () => apiFetch('/queue/summary'),
@@ -607,15 +610,18 @@ export function ClinicDashboardPage() {
           ['No-shows', totals.noShow],
           ['Walk-ins', totals.walkIns],
         ].map(([label, n]) => (
-          <div
-            key={label}
-            className="rounded-2xl border-2 border-outline bg-surface p-4 shadow-[3px_3px_0_var(--t-outline)]"
-          >
+          <div key={label} className="tile lift p-4">
             <p className="text-xs text-ink-500">{label}</p>
             <p className="text-2xl font-semibold text-ink-900">{n}</p>
           </div>
         ))}
       </div>
+      {/* Hospital figures (HMS P8): hospital product in use and the dashboard permission held. */}
+      {productVisible(auth, 'SUNTEK_OPS') && auth.can('intelligence.read') && (
+        <div className="mb-6">
+          <IntelligenceSummaryCard />
+        </div>
+      )}
       <Card title="Doctors">
         {summary.isPending && <Spinner />}
         <ErrorMessage error={summary.error} />
@@ -675,7 +681,7 @@ export function TrackPage() {
   });
   const s = status.data;
   return (
-    <div className="min-h-screen bg-ink-50 px-4 py-10">
+    <div className="min-h-screen px-4 py-10">
       <div className="mx-auto max-w-sm space-y-4">
         {status.isPending && <Spinner />}
         <ErrorMessage error={status.error} />
@@ -687,7 +693,7 @@ export function TrackPage() {
               </p>
               <p className="text-base font-medium text-ink-800">{s.doctor.name}</p>
             </header>
-            <div className="card-pop rounded-[18px] bg-surface p-6 text-center">
+            <div className="card-pop p-6 text-center">
               <p className="text-sm text-ink-500">Your token</p>
               <p className="text-7xl font-bold text-brand-700">{s.token}</p>
               <p className="mt-2 text-sm text-ink-600">
@@ -704,15 +710,15 @@ export function TrackPage() {
             </div>
             {s.isToday && ['booked', 'waiting', 'called'].includes(s.status) && (
               <div className="grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
+                <div className="rounded-2xl border border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Now serving</p>
                   <p className="text-2xl font-semibold">{s.nowServingToken ?? '—'}</p>
                 </div>
-                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
+                <div className="rounded-2xl border border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Ahead of you</p>
                   <p className="text-2xl font-semibold">{s.ahead}</p>
                 </div>
-                <div className="rounded-2xl border-2 border-outline bg-surface p-3">
+                <div className="rounded-2xl border border-outline bg-surface p-3">
                   <p className="text-xs text-ink-500">Approx. wait</p>
                   <p className="text-lg font-semibold">{waitText(s.estimatedWaitMinutes)}</p>
                 </div>
