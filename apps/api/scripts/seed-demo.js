@@ -789,6 +789,49 @@ try {
     shift,
   });
 
+  // ---- today's queue through the morning (demo only): the seed checks everyone in at the same
+  // moment, so the front desk's arrivals-by-hour chart was a single bar and today's wait was zero.
+  // Arrivals are spread from 08:30 (or three hours back) up to now, in token order per doctor;
+  // calls, starts and completions follow, never in the future. Synthetic times only.
+  await withTenant(db, org, async (trx) => {
+    const rows = await trx('queue_entries')
+      .where({ organization_id: org, queue_date: today })
+      .whereNotNull('checked_in_at')
+      .orderBy(['doctor_id', 'token_number'])
+      .select('id', 'doctor_id', 'called_at', 'started_at', 'completed_at');
+    if (!rows.length) return;
+    const MIN = 60_000;
+    const end = Date.now() - 5 * MIN;
+    const dayStart = Date.parse(`${today}T00:05:00+05:30`);
+    const start = Math.max(
+      dayStart,
+      Math.min(Date.parse(`${today}T08:30:00+05:30`), end - 180 * MIN),
+    );
+    const byDoctor = new Map();
+    for (const r of rows) byDoctor.set(r.doctor_id, [...(byDoctor.get(r.doctor_id) ?? []), r]);
+    const longest = Math.max(...[...byDoctor.values()].map((l) => l.length));
+    const step = (end - start) / longest;
+    let d = 0;
+    for (const list of byDoctor.values()) {
+      for (const [i, r] of list.entries()) {
+        const at = (t) => new Date(Math.min(t, end));
+        const arrive = start + i * step + ((d * 7) % 13) * MIN * Math.min(1, step / (15 * MIN));
+        const called = arrive + (8 + ((i * 5 + d) % 14)) * MIN;
+        const done = called + (6 + ((i + d * 3) % 8)) * MIN;
+        await trx('queue_entries')
+          .where({ organization_id: org, id: r.id })
+          .update({
+            token_issued_at: at(arrive),
+            checked_in_at: at(arrive),
+            called_at: r.called_at ? at(called) : null,
+            started_at: r.started_at ? at(called) : null,
+            completed_at: r.completed_at ? at(done) : null,
+          });
+      }
+      d += 1;
+    }
+  });
+
   // The demo is complete: the nightly reset (src/demo/daily-reset.js) re-seeds when this is missing.
   await withSystem(db, (trx) =>
     trx('platform_audit_logs').insert({

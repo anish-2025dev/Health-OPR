@@ -419,6 +419,37 @@ average stay, a median lab turnaround of a few hours, billed and collected amoun
    the clinic manager, with a **Details** link.
 3. Reception, nurses, doctors, the pharmacy, the lab and HR do not get this page (the API refuses).
 
+### 17. Analytics dashboards for every role (with motion)
+
+**Data:** nothing extra beyond the history above (fictional); today's queue check-ins are spread
+over the morning so the front desk's hour chart has shape. Numbers count up, lines draw, bars and
+rings grow once on load and again when the range changes; with the theme's **Performance mode** or
+the device's "reduce motion" setting everything shows its final value at once. Every chart has its
+numbers in words for screen readers, and each section appears only with the matching permission.
+
+1. **Owner** (`owner@`) → **Owner dashboard**: a greeting, KPI tiles (patients seen, collected,
+   staff in today, waiting for you, last net pay), patients seen with **Today / 14 days / 6 months**,
+   a staff-in-today ring, six months of payroll, collections, then **Waiting for you**: approve a
+   leave request or an attendance correction inline (a tick and a message saying where to reverse
+   it; there is no Undo because an approval cannot be taken back), or **Details** to read the
+   reason and reject with a comment. Loans and payroll show **Review** (their own pages decide).
+   The month sections are below as before.
+2. Everyone else: menu **Overview → My analytics** (`/insights`), one tab per role held:
+   - `clinic@` **Clinic**: patients seen, no-show rate, average wait, doctor utilisation, bed
+     occupancy, collections, lab turnaround.
+   - `doctor@` **My patients**: only Dr. Kavya's own numbers (today's queue ring, patients seen,
+     consultation time, no-shows, signed notes vs drafts, her lab orders), plus **Me**.
+   - `reception@` **Front desk**: today's arrivals by hour, booked vs walk-ins, payments by
+     cash/card/UPI, no-shows.
+   - `nurse@` **Ward**: inpatients, readings per shift, out-of-range readings (counts only),
+     admissions and discharges, plus **Me**.
+   - `pharmacy@` **Pharmacy**: dispenses, top 10 medicines, stock value by form, low stock, expiry.
+   - `lab@` **Lab**: orders by status, turnaround, workload per test, urgent tests waiting.
+   - `hr@` **People**: headcount, staff in today, six months of attendance rate and late arrivals,
+     leave by type, requests waiting, headcount by department.
+3. Employees (for example `9000000102`): **My attendance → My analytics**: days worked this month
+   (ring), late days, leave balance, net pay of the last payslips.
+
 ## A 15-minute tour
 
 1. Patient `9000000201` books Kabir and tracks the queue.
@@ -427,7 +458,7 @@ average stay, a median lab turnaround of a few hours, billed and collected amoun
 4. `teamlead@` answers Rekha's leave; `manager2@` approves Sara's leave.
 5. `9000000106` requests an advance → `hr@` approves it → `finance@` records the payout.
 6. `payroll@` opens last month's payslips; `owner@` approves this month's payroll.
-7. `owner@`: **Owner dashboard**, **Hospital intelligence**, **Analytics**, **Audit log**; switch light/dark theme.
+7. `owner@`: **Owner dashboard** (charts and Waiting for you), **Hospital intelligence**, **Analytics**, **Audit log**; switch light/dark theme. Then `doctor@`, `pharmacy@` or `hr@` → **My analytics**.
 8. Hospital: `reception@` **Admissions & beds** (bed board) and **Billing**; `nurse@` **Nursing
    station** → a chart; `doctor@` **Consultations**; `pharmacy@` **Pharmacy → Prescriptions**;
    `lab@` **Lab & radiology** worklist.
@@ -451,7 +482,7 @@ average stay, a median lab turnaround of a few hours, billed and collected amoun
   50 bills, 60 dispenses, 80 lab orders, 250 nursing readings, 50 consultation notes). The hospital
   history is in `apps/api/scripts/demo-seed-hms.js`; a fresh seed takes about 40 seconds locally.
 - `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
-  employee and fails if a page would be empty (409 checks, including 3+ leave requests and 2+
+  employee and fails if a page would be empty (433 checks, including every role dashboard's main chart, 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
 - CI job `demo-oracle` builds and starts the Oracle demo stack and checks the websites, logins,
