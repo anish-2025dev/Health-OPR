@@ -602,6 +602,236 @@ try {
   await page('owner', owner, 'Audit log', '/audit-logs', 10);
   await page('owner', owner, 'Users', '/users', 18);
 
+  // ---------------------------------------------------------------- role analytics dashboards
+  // Each dashboard's main chart needs several periods with data, or it looks flat in the demo.
+  const active = (pick, test) => (b) => (pick(b) ?? []).filter(test).length;
+  const role = (view, range) => `/analytics/role/${view}${range ? `?range=${range}` : ''}`;
+  const seenDays = active(
+    (b) => b.queue?.series,
+    (s) => s.seen > 0,
+  );
+  await page(
+    'clinic',
+    clinic,
+    'Analytics: patients seen (14 days)',
+    role('clinic', '14d'),
+    7,
+    seenDays,
+  );
+  await page(
+    'clinic',
+    clinic,
+    'Analytics: patients seen (6 months)',
+    role('clinic', '6m'),
+    2,
+    seenDays,
+  );
+  await page(
+    'clinic',
+    clinic,
+    'Analytics: collections (14 days)',
+    role('clinic', '14d'),
+    5,
+    active(
+      (b) => b.billing?.series,
+      (s) => s.payments > 0,
+    ),
+  );
+  await page(
+    'clinic',
+    clinic,
+    'Analytics: lab turnaround (14 days)',
+    role('clinic', '14d'),
+    5,
+    active(
+      (b) => b.lab?.series,
+      (s) => s.released > 0,
+    ),
+  );
+  await page(
+    'clinic',
+    clinic,
+    'Analytics: doctor utilisation',
+    role('clinic', '14d'),
+    3,
+    active(
+      (b) => b.queue?.doctors,
+      (d) => d.seen > 0,
+    ),
+  );
+  await page(
+    'doctor',
+    doctor,
+    'Analytics: my patients (14 days)',
+    role('doctor', '14d'),
+    5,
+    seenDays,
+  );
+  await page(
+    'doctor',
+    doctor,
+    'Analytics: my signed notes',
+    role('doctor', '14d'),
+    1,
+    (b) => b.notes?.signed ?? 0,
+  );
+  await page(
+    'doctor',
+    doctor,
+    "Analytics: today's queue",
+    role('doctor', 'today'),
+    2,
+    (b) => b.today?.total ?? 0,
+  );
+  await page(
+    'reception',
+    reception,
+    'Analytics: arrivals today',
+    role('reception', 'today'),
+    2,
+    active(
+      (b) => b.today?.arrivalsByHour,
+      (h) => h.arrivals > 0,
+    ),
+  );
+  await page(
+    'reception',
+    reception,
+    'Analytics: payment methods today',
+    role('reception', 'today'),
+    2,
+    active(
+      (b) => b.collectionsToday?.byMethod,
+      (m) => m.payments > 0,
+    ),
+  );
+  await page(
+    'nurse',
+    nurse,
+    'Analytics: ward readings (14 days)',
+    role('nursing', '14d'),
+    7,
+    active(
+      (b) => b.series,
+      (s) => s.readings > 0,
+    ),
+  );
+  await page(
+    'nurse',
+    nurse,
+    'Analytics: admissions (14 days)',
+    role('nursing', '14d'),
+    3,
+    active(
+      (b) => b.series,
+      (s) => s.admissions + s.discharges > 0,
+    ),
+  );
+  await page(
+    'pharmacy',
+    pharmacy,
+    'Analytics: dispenses (14 days)',
+    role('pharmacy', '14d'),
+    5,
+    active(
+      (b) => b.series,
+      (s) => s.dispenses > 0,
+    ),
+  );
+  await page(
+    'pharmacy',
+    pharmacy,
+    'Analytics: top medicines',
+    role('pharmacy', '14d'),
+    5,
+    (b) => b.topMedicines?.length ?? 0,
+  );
+  await page(
+    'pharmacy',
+    pharmacy,
+    'Analytics: stock value by form',
+    role('pharmacy', '14d'),
+    3,
+    (b) => b.stockValue?.byForm?.length ?? 0,
+  );
+  await page(
+    'pharmacy',
+    pharmacy,
+    'Analytics: low stock and expiry',
+    role('pharmacy', '14d'),
+    2,
+    (b) => (b.lowStock?.length ? 1 : 0) + (b.expiring?.length ? 1 : 0),
+  );
+  await page(
+    'lab',
+    lab,
+    'Analytics: lab orders (14 days)',
+    role('lab', '14d'),
+    5,
+    active(
+      (b) => b.series,
+      (s) => s.ordered > 0,
+    ),
+  );
+  await page(
+    'lab',
+    lab,
+    'Analytics: workload per test',
+    role('lab', '14d'),
+    5,
+    (b) => b.byTest?.length ?? 0,
+  );
+  await page(
+    'hr',
+    hr,
+    'Analytics: attendance (6 months)',
+    role('hr'),
+    5,
+    active(
+      (b) => b.months,
+      (m) => m.worked > 0,
+    ),
+  );
+  await page(
+    'hr',
+    hr,
+    'Analytics: leave by type',
+    role('hr'),
+    1,
+    (b) => b.leaveByType?.length ?? 0,
+  );
+  await page(
+    'owner',
+    owner,
+    'Owner board: payroll (6 months)',
+    role('hr'),
+    4,
+    active(
+      (b) => b.payroll,
+      (p) => p.netPaise !== '0' || p.awaitingApprovalNetPaise !== '0',
+    ),
+  );
+  await page('owner', owner, 'Owner board: patients seen', role('clinic', '14d'), 7, seenDays);
+  await page(
+    'Nisha',
+    nurse,
+    'My analytics: attendance (6 months)',
+    '/me/analytics',
+    4,
+    active(
+      (b) => b.months,
+      (m) => m.worked > 0,
+    ),
+  );
+  await page(
+    'Nisha',
+    nurse,
+    'My analytics: payslips',
+    '/me/analytics',
+    3,
+    (b) => b.payslips?.length ?? 0,
+  );
+
   // ---------------------------------------------------------------- employees (mobile sign-in)
   for (const [name, mobile] of [
     ['Ravi', '9000000102'],

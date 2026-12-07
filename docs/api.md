@@ -337,6 +337,44 @@ clinic manager). Read-only aggregates of the P2–P7 data in the caller's branch
 
 Also returned: `generatedAt`, `period` {`from`, `to`, `days`}, `branch` (`{id, name}` or `null`).
 
+### Role analytics dashboards
+
+Read-only figures for each role's dashboard (web **My analytics** at `/insights`, and the owner board
+at the top of `/owner`). No new tables; every query runs in the caller's tenant and branch scope.
+Money is integer paise as strings; clinical figures are **counts only** (no values, names, notes or
+results).
+
+**Hospital views** (Suntek-OPR router, so an HR-only organization or deployment gets `404`):
+`GET /analytics/role/<view>?range=today|14d|6m&branchId=`. `range` defaults to `14d`: `today` is
+24 hour buckets (`00`–`23`), `14d` the last 14 days ending today, `6m` six months ending with the
+current month (`YYYY-MM`), all in the organization's time zone. `branchId` narrows to one branch in
+the caller's scope (`404` for a branch outside it). Unknown query keys or ranges are `400`. Every
+response has `generatedAt`, `range` {`range`, `bucket`, `from`, `to`, `keys`} and `branch`.
+
+| View        | Permission          | Returns                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `clinic`    | `intelligence.read` | `sections` and, each only with its module permission: `queue` (`appointments.read`: totals and per-bucket bookings, seen, no-shows, walk-ins, appointments, no-show rate, average wait and consultation minutes; `doctors` seen, no-shows, consultation hours), `ipd` (`ipd.read`: beds in service, occupied now, occupancy % now and at the end of each bucket, admissions, discharges), `billing` (`billing.read`: `collectedPaise`, payments per bucket), `lab` (`lab.read`: released, median turnaround hours per bucket) |
+| `doctor`    | `clinical.write`    | **The caller's own numbers only**, from the doctor profile linked to the login (`branchId` or any other key is `400`; no profile: `doctor: null`). `queue` (as above, own patients), `notes` {`signed`, `drafts`, per-bucket signed}, `today` {`total`, `completed`, `waiting`, `inConsultation`, `noShows`}, `labOrders` by status (orders the caller placed; needs `lab.read`)                                                                                                                                              |
+| `nursing`   | `nursing.read`      | `inpatients` now, `readings` and `readingsOutOfRange` (counts; a corrected reading is replaced by its correction), `byShift` {`morning`, `evening`, `night`}, per-bucket readings, out of range, admissions, discharges                                                                                                                                                                                                                                                                                                       |
+| `pharmacy`  | `pharmacy.read`     | `dispenses`, `units`, `valuePaise` (before tax) and per bucket; `topMedicines` (10, by units); `stockValue` {`totalPaise` at purchase cost of unexpired usable batches, `batchesWithoutCost`, `byForm`}; `lowStock` (below reorder level); `expiring` batches within `expiryWindowDays` (60), expired ones flagged                                                                                                                                                                                                            |
+| `lab`       | `lab.read`          | `byStatus` (orders placed in the range), `open`, `urgentOpen`, `releasedToday`, `released`, `medianTurnaroundHours` and per bucket (ordered, urgent, released, median); `byTest` (top 10: orders, open); `urgentWaiting` (up to 8, oldest first, minutes waiting)                                                                                                                                                                                                                                                             |
+| `reception` | `appointments.read` | `today` {`total`, `completed`, `waiting`, `inConsultation`, `noShows`, `arrivalsByHour`}, `queue` (as above), `collectionsToday` {`totalPaise`, `byMethod` cash/card/upi/other} with `billing.read`                                                                                                                                                                                                                                                                                                                           |
+
+**HR views** (Suntek-HRS router; a hospital-only API returns `404`), fixed six months ending with the
+current month:
+
+- `GET /analytics/role/hr?branchId=`: `employees.read` + `attendance.read`. `today` {`headcount`,
+  `checkedIn`, `late`, `onLeave`}, `headcount` {`byStatus`, `working`, `byDepartment`}, `months`
+  [{`month`, `worked`, `absent`, `incomplete`, `onLeave`, `late`, `attendanceRate`}] (rate = worked ÷
+  (worked + absent + incomplete), one decimal, `null` without days), `leaveByType` (approved days),
+  `pending` {`leaveRequests`, `corrections`} plus `loans`, `advances`, `claims`, `awaitingPayout`
+  with `claims.read`, and `payroll` [{`month`, `netPaise`, `grossPaise` (approved runs),
+  `awaitingApprovalNetPaise`, `employees`}] with `payroll.read`.
+- `GET /me/analytics` (no query keys): the signed-in employee's own `thisMonth` (with `expected`
+  working days so far), `months` (as above), `leave` {`year`, `balances` [{`type`, `available`,
+  `used`, `pending`}]} and `payslips` [{`month`, `netPaise`}] (last six released, oldest first).
+  `403 NO_EMPLOYEE_PROFILE` for a login without an employee record.
+
 ## Tasks, financial requests, shift and profile changes, devices
 
 **Separation of duties:** nobody can decide (or record a repayment on) their own financial request,

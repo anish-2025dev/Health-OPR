@@ -62,6 +62,7 @@ import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages'
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
+import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
@@ -418,6 +419,7 @@ export function App() {
             </RequirePermission>
           }
         />
+        <Route path="insights" element={<MyAnalyticsPage />} />
         <Route
           path="intelligence"
           element={

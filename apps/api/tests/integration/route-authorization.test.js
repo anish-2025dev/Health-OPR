@@ -506,6 +506,34 @@ describe('route authorization (S-6)', () => {
     );
   });
 
+  it('role analytics: each view needs its own read permission; the doctor view is clinical.write', () => {
+    const guards = (path) =>
+      routes
+        .filter((r) => productAlias(r.path) === path)
+        .map((r) => r.guards.filter((g) => typeof g === 'string' && g.includes('.')));
+    const expected = {
+      '/api/v1/analytics/role/clinic': ['intelligence.read'],
+      '/api/v1/analytics/role/doctor': ['clinical.write'],
+      '/api/v1/analytics/role/nursing': ['nursing.read'],
+      '/api/v1/analytics/role/pharmacy': ['pharmacy.read'],
+      '/api/v1/analytics/role/lab': ['lab.read'],
+      '/api/v1/analytics/role/reception': ['appointments.read'],
+      '/api/v1/analytics/role/hr': ['employees.read', 'attendance.read'],
+    };
+    for (const [path, perms] of Object.entries(expected)) {
+      const found = guards(path);
+      expect(found.length, path).toBeGreaterThanOrEqual(1);
+      for (const g of found) expect(g, path).toEqual(perms);
+    }
+    // Hospital views only in the Suntek-OPR router, HR views only in Suntek-HRS.
+    const mounted = (p) => routes.filter((r) => r.path === p).length;
+    expect(mounted('/api/v1/mgt/analytics/role/clinic')).toBe(0);
+    expect(mounted('/api/v1/ops/analytics/role/hr')).toBe(0);
+    expect(mounted('/api/v1/ops/me/analytics')).toBe(0);
+    // Self-service: requireEmployee in the handler (the SELF rule above refuses staff logins).
+    expect(routes.some((r) => productAlias(r.path) === '/api/v1/me/analytics')).toBe(true);
+  });
+
   it('HMS P8: the intelligence dashboard needs intelligence.read (owners, admins, clinic managers)', () => {
     const intel = routes
       .filter((r) => productAlias(r.path) === '/api/v1/analytics/intelligence')

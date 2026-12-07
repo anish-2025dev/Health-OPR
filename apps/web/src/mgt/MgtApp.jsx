@@ -36,6 +36,7 @@ import {
 import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
+import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
 import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
 import { LoanPayoutsPage } from '@/features/claims/LoanPages';
@@ -43,6 +44,8 @@ import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsP
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { MgtLayout } from './MgtLayout';
+
+const MGT_PRODUCTS = ['SUNTEK_MGT'];
 
 const isEmployee = (a) => Boolean(a.me.employee);
 
@@ -380,6 +383,7 @@ export function MgtAppContent() {
             </RequirePermission>
           }
         />
+        <Route path="insights" element={<MyAnalyticsPage products={MGT_PRODUCTS} />} />
         <Route
           path="owner"
           element={

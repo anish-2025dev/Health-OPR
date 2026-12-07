@@ -9,6 +9,7 @@ import { currentMonth, monthLabel } from '@/features/attendance/format';
 import { productVisible } from '@/app/access';
 import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
 import { CountUp } from '@/components/charts';
+import { OwnerBoard } from './OwnerBoard';
 
 function Tiles({ items }) {
   return (
@@ -155,6 +156,7 @@ function monthEndOf(month) {
 export function OwnerDashboardPage() {
   const auth = useAuth();
   const [month, setMonth] = useState(currentMonth());
+  const [range, setRange] = useState('14d');
   // Each product's part only when the organization uses it (an HR-only owner sees no clinic,
   // a hospital-only owner no staff and payroll).
   const usesHr = productVisible(auth, 'SUNTEK_MGT');
@@ -164,7 +166,7 @@ export function OwnerDashboardPage() {
     queryFn: () => apiFetch(`/analytics/owner?month=${month}`),
     enabled: usesHr,
   });
-  const d = data.data;
+  const d = data.data?.employeeStats ? data.data : null;
   const red = (n) => (n > 0 ? 'text-danger-700' : undefined);
 
   return (
@@ -190,6 +192,10 @@ export function OwnerDashboardPage() {
           </div>
         }
       />
+      <OwnerBoard range={range} onRange={setRange} />
+      <h2 className="mb-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
+        Month in detail · {monthLabel(month)}
+      </h2>
       {usesClinic && (
         <div className="mb-6">
           <ClinicSection month={month} />
