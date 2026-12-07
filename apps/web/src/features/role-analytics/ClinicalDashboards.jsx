@@ -4,7 +4,7 @@
  * only. Charts are keyed by range so they animate again when the range changes.
  */
 import { Link } from 'react-router';
-import { BarChart, Donut, LineChart, RingGauge } from '@/components/charts';
+import { BarChart, Donut, RingGauge } from '@/components/charts';
 import { Badge } from '@/components/ui';
 import { useRoleView } from './role-analytics-api';
 import {
@@ -15,8 +15,17 @@ import {
   HBars,
   KpiRow,
   KpiTile,
+  TrendLine,
 } from './shared';
-import { inrPaise, keyLabel, plural, rangeLabel, rupeesForChart, trimHours } from './format';
+import {
+  axisLabel,
+  inrPaise,
+  keyLabel,
+  plural,
+  rangeLabel,
+  rupeesForChart,
+  trimHours,
+} from './format';
 
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
 const mins = (v) => (v === null || v === undefined ? '—' : `${v} min`);
@@ -28,10 +37,12 @@ const points = (series, get) =>
     .filter((s) => get(s) !== null && get(s) !== undefined)
     .map((s) => ({ label: keyLabel(s.key), value: get(s) }));
 const bars = (series, get, tip) =>
-  series.map((s) => ({
-    label: keyLabel(s.key),
+  series.map((s, i) => ({
+    label: axisLabel(s.key, i),
     value: get(s),
-    ...(tip ? { tip: `${keyLabel(s.key)}: ${tip(s)}` } : {}),
+    ...(tip || axisLabel(s.key, i) !== keyLabel(s.key)
+      ? { tip: `${keyLabel(s.key)}: ${tip ? tip(s) : get(s)}` }
+      : {}),
   }));
 const seriesTable = (caption, series, columns) => ({
   caption,
@@ -114,7 +125,7 @@ export function ClinicDashboard({ range }) {
               ['No-shows', (s) => s.noShows],
             ])}
           >
-            <LineChart
+            <TrendLine
               data={qs.map((s) => ({ label: keyLabel(s.key), value: s.seen }))}
               label={`Patients seen, ${period}: ${queue.totals.seen} in all`}
               format={(v) => plural(v, 'patient')}
@@ -128,7 +139,7 @@ export function ClinicDashboard({ range }) {
             empty={!points(qs, (s) => s.noShowRate).length}
             table={seriesTable('No-show rate', qs, [['No-show rate', (s) => pct(s.noShowRate)]])}
           >
-            <LineChart
+            <TrendLine
               data={points(qs, (s) => s.noShowRate)}
               label={`No-show rate, ${period}: ${pct(queue.totals.noShowRate)} overall`}
               format={pct}
@@ -144,7 +155,7 @@ export function ClinicDashboard({ range }) {
               ['Minutes', (s) => mins(s.averageWaitMinutes)],
             ])}
           >
-            <LineChart
+            <TrendLine
               data={points(qs, (s) => s.averageWaitMinutes)}
               label={`Average wait, ${period}: ${mins(queue.totals.averageWaitMinutes)} overall`}
               format={mins}
@@ -187,7 +198,7 @@ export function ClinicDashboard({ range }) {
               ['Occupancy', (s) => pct(s.occupancyPercent)],
             ])}
           >
-            <LineChart
+            <TrendLine
               data={points(ipd, (s) => s.occupancyPercent)}
               label={`Bed occupancy, ${period}: ${pct(d.ipd.occupancyPercent)} now`}
               format={pct}
@@ -224,7 +235,7 @@ export function ClinicDashboard({ range }) {
               ['Median hours', (s) => hrs(s.medianTurnaroundHours)],
             ])}
           >
-            <LineChart
+            <TrendLine
               data={points(lab, (s) => s.medianTurnaroundHours)}
               label={`Median lab turnaround, ${period}: ${hrs(d.lab.medianTurnaroundHours)} overall`}
               format={hrs}
@@ -335,7 +346,7 @@ export function DoctorDashboard({ range }) {
             ['Minutes', (x) => mins(x.averageConsultationMinutes)],
           ])}
         >
-          <LineChart
+          <TrendLine
             data={points(s, (x) => x.averageConsultationMinutes)}
             label={`My average consultation, ${period}: ${mins(d.queue.totals.averageConsultationMinutes)}`}
             format={mins}
@@ -480,7 +491,11 @@ export function ReceptionDashboard({ range }) {
           ])}
         >
           <GroupedBars
-            data={s.map((x) => ({ label: keyLabel(x.key), values: [x.appointments, x.walkIns] }))}
+            data={s.map((x, i) => ({
+              label: axisLabel(x.key, i),
+              tipLabel: keyLabel(x.key),
+              values: [x.appointments, x.walkIns],
+            }))}
             series={['Booked', 'Walk-ins']}
             label={`Booked ${d.queue.totals.appointments} and walk-ins ${d.queue.totals.walkIns}, ${period}`}
           />
@@ -585,7 +600,7 @@ export function NursingDashboard({ range }) {
             ['Out of range', (x) => x.outOfRange],
           ])}
         >
-          <LineChart
+          <TrendLine
             data={s.map((x) => ({ label: keyLabel(x.key), value: x.outOfRange }))}
             label={`Out-of-range readings, ${period}: ${d.readingsOutOfRange} of ${d.readings}`}
             format={(v) => plural(v, 'reading')}
@@ -602,7 +617,11 @@ export function NursingDashboard({ range }) {
           ])}
         >
           <GroupedBars
-            data={s.map((x) => ({ label: keyLabel(x.key), values: [x.admissions, x.discharges] }))}
+            data={s.map((x, i) => ({
+              label: axisLabel(x.key, i),
+              tipLabel: keyLabel(x.key),
+              values: [x.admissions, x.discharges],
+            }))}
             series={['Admissions', 'Discharges']}
             label={`Admissions ${admissions} and discharges ${discharges}, ${period}`}
           />
@@ -673,7 +692,7 @@ export function PharmacyDashboard({ range }) {
           empty={!any(s, (x) => x.dispenses)}
           table={seriesTable('Pharmacy revenue', s, [['Value', (x) => inrPaise(x.valuePaise)]])}
         >
-          <LineChart
+          <TrendLine
             data={s.map((x) => ({ label: keyLabel(x.key), value: rupeesForChart(x.valuePaise) }))}
             label={`Pharmacy revenue, ${period}: ${inrPaise(d.valuePaise)}`}
             format={(v) => `₹${v.toLocaleString('en-IN')}`}
@@ -876,7 +895,7 @@ export function LabDashboard({ range }) {
             ['Median hours', (x) => hrs(x.medianTurnaroundHours)],
           ])}
         >
-          <LineChart
+          <TrendLine
             data={points(s, (x) => x.medianTurnaroundHours)}
             label={`Median turnaround, ${period}: ${hrs(d.medianTurnaroundHours)}`}
             format={hrs}
@@ -943,7 +962,11 @@ export function LabDashboard({ range }) {
           ])}
         >
           <GroupedBars
-            data={s.map((x) => ({ label: keyLabel(x.key), values: [x.ordered, x.released] }))}
+            data={s.map((x, i) => ({
+              label: axisLabel(x.key, i),
+              tipLabel: keyLabel(x.key),
+              values: [x.ordered, x.released],
+            }))}
             series={['Ordered', 'Released']}
             label={`Orders and releases, ${period}`}
           />

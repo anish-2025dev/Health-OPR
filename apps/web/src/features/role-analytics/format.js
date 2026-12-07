@@ -40,3 +40,12 @@ export const sumPaise = (values) => values.reduce((s, v) => s + BigInt(v ?? '0')
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 export { inrPaise };
+
+/**
+ * A shorter label for bars that sit side by side: day keys become the day number, with the month
+ * on the first bar and on the 1st ('24 Nov', '25', … '1 Dec', '2'). Tooltips keep keyLabel.
+ */
+export function axisLabel(key, i) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) return keyLabel(key);
+  return i === 0 || key.endsWith('-01') ? keyLabel(key) : String(Number(key.slice(8)));
+}

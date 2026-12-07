@@ -7,10 +7,16 @@
  */
 import { useAuth } from '@/features/auth/auth-context';
 import { productVisible } from '@/app/access';
-import { BarChart, LineChart, RingGauge } from '@/components/charts';
+import { BarChart, RingGauge } from '@/components/charts';
 import { useApprovals } from '@/features/approvals/use-approvals';
 import { useRoleView } from '@/features/role-analytics/role-analytics-api';
-import { ChartCard, KpiRow, KpiTile, RangeControl } from '@/features/role-analytics/shared';
+import {
+  ChartCard,
+  KpiRow,
+  KpiTile,
+  RangeControl,
+  TrendLine,
+} from '@/features/role-analytics/shared';
 import {
   inrPaise,
   keyLabel,
@@ -40,7 +46,7 @@ export function OwnerBoard({ range, onRange }) {
   const approvals = useApprovals();
   const clinic = usesClinic ? real(clinicQ) : null;
   const hr = usesHr ? real(hrQ) : null;
-  const firstName = (auth.me?.user?.fullName ?? '').split(' ')[0];
+  const name = auth.me?.user?.fullName ?? '';
   const period = rangeLabel(range).toLowerCase();
 
   const queue = clinic?.queue;
@@ -58,7 +64,7 @@ export function OwnerBoard({ range, onRange }) {
         <div>
           <h2 id="owner-board-title" className="font-display text-2xl text-ink-900">
             {greeting()}
-            {firstName ? `, ${firstName}` : ''}
+            {name ? `, ${name}` : ''}
           </h2>
           <p className="text-sm text-ink-600">
             {new Date().toLocaleDateString('en-IN', {
@@ -135,7 +141,7 @@ export function OwnerBoard({ range, onRange }) {
               rows: seen,
             }}
           >
-            <LineChart
+            <TrendLine
               key={range}
               data={seen.map((s) => ({ label: keyLabel(s.key), value: s.seen }))}
               label={`Patients seen, ${period}: ${queue.totals.seen} in all`}
@@ -220,7 +226,7 @@ export function OwnerBoard({ range, onRange }) {
               rows: pay,
             }}
           >
-            <LineChart
+            <TrendLine
               key={range}
               data={pay.map((s) => ({
                 label: keyLabel(s.key),

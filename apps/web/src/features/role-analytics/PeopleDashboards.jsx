@@ -3,10 +3,10 @@
  * own view. Six months by month, ending with the current month.
  */
 import { Link } from 'react-router';
-import { BarChart, LineChart, RingGauge } from '@/components/charts';
+import { BarChart, RingGauge } from '@/components/charts';
 import { useAuth } from '@/features/auth/auth-context';
 import { useRoleView, useSelfAnalytics } from './role-analytics-api';
-import { ChartCard, ChartGrid, DashboardState, HBars, KpiRow, KpiTile } from './shared';
+import { ChartCard, ChartGrid, DashboardState, HBars, KpiRow, KpiTile, TrendLine } from './shared';
 import { inrPaise, keyLabel, plural, rupeesForChart } from './format';
 
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
@@ -17,7 +17,7 @@ const monthTable = (caption, rows, columns) => ({
 });
 
 /** "↑ 2.1 pts vs Nov" style chip text for a rate (words and an arrow, not color alone). */
-function trendNote(rows, get, unit = ' pts') {
+function trendNote(rows, get, unit = ' pts', { lowerIsBetter = false } = {}) {
   const withValue = rows.filter((r) => get(r) !== null && get(r) !== undefined);
   if (withValue.length < 2) return null;
   const [prev, last] = withValue.slice(-2);
@@ -25,7 +25,7 @@ function trendNote(rows, get, unit = ' pts') {
   if (diff === 0) return { text: `Same as ${keyLabel(prev.month)}`, tone: 'neutral' };
   return {
     text: `${diff > 0 ? '↑' : '↓'} ${Math.abs(diff)}${unit} vs ${keyLabel(prev.month).split(' ')[0]}`,
-    tone: diff > 0 ? 'good' : 'warn',
+    tone: diff > 0 !== lowerIsBetter ? 'good' : 'warn',
   };
 }
 
@@ -85,7 +85,7 @@ export function HrDashboard() {
         <KpiTile
           label="Waiting for a decision"
           value={waiting}
-          note={waiting ? 'Requests to decide' : 'All decided'}
+          note={waiting ? 'Leave, corrections, claims' : 'All decided'}
           tone={waiting ? 'warn' : 'good'}
         />
       </KpiRow>
@@ -122,7 +122,7 @@ export function HrDashboard() {
             ['Rate', (m) => pct(m.attendanceRate)],
           ])}
         >
-          <LineChart
+          <TrendLine
             data={d.months
               .filter((m) => m.attendanceRate !== null)
               .map((m) => ({ label: keyLabel(m.month), value: m.attendanceRate }))}
@@ -250,7 +250,7 @@ export function SelfDashboard() {
   const d = q.data;
   if (!d) return <DashboardState query={q} />;
   const m = d.thisMonth;
-  const lateTrend = trendNote(d.months, (x) => x.late, '');
+  const lateTrend = trendNote(d.months, (x) => x.late, '', { lowerIsBetter: true });
   const available = d.leave.balances.filter((b) => b.available !== null);
   const lastPay = d.payslips.at(-1);
   return (

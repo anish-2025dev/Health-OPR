@@ -5,7 +5,7 @@
  * bars grow, numbers count) and stops under reduced motion or Performance mode.
  */
 import { Card, ErrorMessage, Skeleton } from '@/components/ui';
-import { CountUp } from '@/components/charts';
+import { CountUp, LineChart } from '@/components/charts';
 import { RANGE_OPTIONS } from './format';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
@@ -45,7 +45,15 @@ export function KpiTile({ label, value, note, tone = 'neutral', children }) {
   return (
     <div className="tile lift flex min-w-0 flex-col gap-1 p-4">
       <p className="text-[13px] text-ink-600">{label}</p>
-      <p className="font-display text-[clamp(1.75rem,3.2vw,2.25rem)] leading-none whitespace-nowrap text-ink-900 tabular-nums">
+      <p
+        className={cx(
+          'font-display leading-none whitespace-nowrap text-ink-900 tabular-nums',
+          // Long amounts (₹4,69,439.72) get a smaller size so they never leave the tile.
+          String(value).length > 9
+            ? 'text-[clamp(1.35rem,2vw,1.75rem)]'
+            : 'text-[clamp(1.75rem,3.2vw,2.25rem)]',
+        )}
+      >
         <CountUp value={value} />
       </p>
       {note && (
@@ -196,7 +204,7 @@ export function GroupedBars({ data, series, label, height = 180 }) {
     <figure className="m-0">
       <div role="img" aria-label={label} className="flex items-end gap-1.5 pt-7" style={{ height }}>
         {data.map((d, i) => {
-          const tip = `${d.label}: ${series.map((s, j) => `${s} ${d.values[j]}`).join(', ')}`;
+          const tip = `${d.tipLabel ?? d.label}: ${series.map((s, j) => `${s} ${d.values[j]}`).join(', ')}`;
           return (
             <div
               key={`${d.label}-${i}`}
@@ -238,5 +246,22 @@ export function GroupedBars({ data, series, label, height = 180 }) {
         ))}
       </figcaption>
     </figure>
+  );
+}
+
+/**
+ * A line chart that needs at least two points: with one (a rate on the only day with visits) a
+ * line says nothing, so the single value is written large with its period instead.
+ */
+export function TrendLine({ data, label, format = (v) => v, ...rest }) {
+  if (data.length >= 2) return <LineChart data={data} label={label} format={format} {...rest} />;
+  const [only] = data;
+  return (
+    <div role="img" aria-label={label} className="flex flex-col items-center justify-center py-8">
+      <p className="font-display text-4xl text-ink-900 tabular-nums">
+        <CountUp value={String(format(only.value))} />
+      </p>
+      <p className="mt-1 text-sm text-ink-600">{only.label} · the only period with data</p>
+    </div>
   );
 }

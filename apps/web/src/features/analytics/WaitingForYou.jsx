@@ -24,6 +24,8 @@ const day = (iso) =>
         month: 'short',
       })
     : '';
+/** Rows shown here; the rest are in the approval inbox. */
+const SHOWN = 8;
 const CLAIM = { loan: 'Loan', advance: 'Salary advance', claim: 'Claim' };
 
 /** One row per item, in a single shape: who, what, when, and how it is decided. */
@@ -139,6 +141,11 @@ export function WaitingForYou() {
   if (!sources.length && !others.length) return null;
   const loading = results.some((r) => r.isPending);
   const rows = sources.flatMap((s, i) => rowsOf(s.key, results[i].data));
+  // A few of each kind first (round robin), so loans and payroll are not hidden behind leave.
+  const lists = sources.map((s, i) => rowsOf(s.key, results[i].data));
+  const shown = [];
+  for (let k = 0; shown.length < SHOWN && lists.some((l) => l.length > k); k += 1)
+    for (const l of lists) if (l[k] && shown.length < SHOWN) shown.push(l[k]);
   const pending = rows.filter((r) => !done[r.key]).length;
   const error = results.find((r) => r.error)?.error ?? decide.error;
 
@@ -164,7 +171,7 @@ export function WaitingForYou() {
         <p className="py-4 text-sm text-ink-600">Nothing is waiting for your decision.</p>
       ) : (
         <ul className="stagger divide-y divide-ink-100">
-          {rows.slice(0, 12).map((r) => {
+          {shown.map((r) => {
             const state = done[r.key];
             return (
               <li
@@ -227,9 +234,9 @@ export function WaitingForYou() {
           })}
         </ul>
       )}
-      {rows.length > 12 && (
+      {rows.length > shown.length && (
         <p className="mt-2 text-sm text-ink-600">
-          {rows.length - 12} more in{' '}
+          {rows.length - shown.length} more in{' '}
           <Link to="/approvals" className="text-brand-700 underline">
             approvals
           </Link>
