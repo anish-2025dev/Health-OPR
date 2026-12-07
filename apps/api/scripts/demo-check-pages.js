@@ -169,10 +169,10 @@ try {
     ['doctor', doctor],
     ['nurse', nurse],
   ]) {
-    await page(role, token, 'Wards', '/ipd/wards', 3);
-    await page(role, token, 'Bed board', '/ipd/beds', 12);
-    await page(role, token, 'In hospital now', '/ipd/admissions?status=admitted', 3);
-    await page(role, token, 'Discharged', '/ipd/admissions?status=discharged', 2);
+    await page(role, token, 'Wards', '/ipd/wards', 4);
+    await page(role, token, 'Bed board', '/ipd/beds', 24);
+    await page(role, token, 'In hospital now', '/ipd/admissions?status=admitted', 8);
+    await page(role, token, 'Discharged', '/ipd/admissions?status=discharged', 15);
   }
   await page('clinic', clinic, 'Beds under maintenance', '/ipd/beds?status=maintenance');
 
@@ -183,9 +183,9 @@ try {
     ['doctor', doctor],
   ]) {
     await page(role, token, 'Tax rules', '/billing/tax-rules', 6);
-    await page(role, token, 'All bills', '/billing/bills?status=all', 9);
-    await page(role, token, 'Open bills', '/billing/bills?status=open', 5);
-    await page(role, token, 'Paid bills', '/billing/bills?status=paid', 3);
+    await page(role, token, 'All bills', '/billing/bills?status=all', 50);
+    await page(role, token, 'Open bills', '/billing/bills?status=open', 10);
+    await page(role, token, 'Paid bills', '/billing/bills?status=paid', 20);
   }
   await page('reception', reception, 'Part-paid bills', '/billing/bills?status=partially_paid');
   await page('reception', reception, 'Cancelled bills', '/billing/bills?status=cancelled');
@@ -216,11 +216,11 @@ try {
     ['doctor', doctor],
     ['nurse', nurse],
   ]) {
-    await page(role, token, 'Medicines', '/pharmacy/items', 20);
+    await page(role, token, 'Medicines', '/pharmacy/items', 40);
     await page(role, token, 'Low stock medicines', '/pharmacy/items?status=low', 3);
     await page(role, token, 'Expiring medicines', '/pharmacy/items?status=expiring', 3);
     await page(role, token, 'Pharmacy alerts', '/pharmacy/alerts', 7, alerts);
-    await page(role, token, 'Recent dispenses', '/pharmacy/dispenses', 10);
+    await page(role, token, 'Recent dispenses', '/pharmacy/dispenses', 40);
   }
   await page('pharmacy', pharmacy, 'Patient search', '/patients?q=Rao', 2);
   const medicines = (await call(pharmacy, 'GET', '/pharmacy/items').catch(() => ({ data: [] })))
@@ -249,8 +249,8 @@ try {
   ]) {
     await page(role, token, 'Lab tests', '/lab/tests', 20);
     await page(role, token, 'Lab worklist', '/lab/orders', 8);
-    await page(role, token, 'Released lab results', '/lab/orders?status=released', 5);
-    await page(role, token, 'All lab orders', '/lab/orders?status=all', 15);
+    await page(role, token, 'Released lab results', '/lab/orders?status=released', 40);
+    await page(role, token, 'All lab orders', '/lab/orders?status=all', 60);
   }
   // The front desk follows the status of every order but never sees result values.
   await page(
@@ -293,7 +293,7 @@ try {
     ['clinic', clinic],
     ['doctor', doctor],
   ]) {
-    await page(role, token, 'Ward patients', '/nursing/patients', 4);
+    await page(role, token, 'Ward patients', '/nursing/patients', 8);
     await page(
       role,
       token,
@@ -356,13 +356,18 @@ try {
     await page(role, token, 'My notes', '/clinical/notes?mine=true', 2);
     await page(role, token, 'My drafts', '/clinical/notes?mine=true&status=draft', 1);
   }
+  // Dr. Meera and Dr. Rahul write ward rounds and outpatient notes in the six-week history.
+  for (const role of ['doctor3', 'doctor4']) {
+    const token = await staff(role);
+    await page(role, token, 'My notes', '/clinical/notes?mine=true', 3);
+  }
   for (const [role, token] of [
     ['doctor', doctor],
     ['clinic', clinic],
     ['nurse', nurse],
     ['owner', billingOwner],
   ]) {
-    await page(role, token, 'Signed notes', '/clinical/notes?status=signed', 4);
+    await page(role, token, 'Signed notes', '/clinical/notes?status=signed', 30);
   }
   const signedNotes =
     (await call(doctor, 'GET', '/clinical/notes?status=signed').catch(() => ({ data: [] }))).data ??
@@ -440,8 +445,22 @@ try {
   ]) {
     const intel = '/analytics/intelligence';
     await page(role, token, 'Intelligence sections', intel, 6, (x) => x?.sections?.length ?? 0);
-    await page(role, token, 'Intelligence: beds', intel, 12, (x) => x?.ipd?.beds.total ?? 0);
+    await page(role, token, 'Intelligence: beds', intel, 24, (x) => x?.ipd?.beds.total ?? 0);
     await page(role, token, 'Intelligence: occupied beds', intel, 1, (x) => x?.ipd?.beds.occupied);
+    // Six weeks of history: admissions and discharges in the period, a real lab turnaround (results
+    // released hours after ordering) and money collected this month.
+    await page(role, token, 'Intelligence: admissions in period', intel, 10, (x) =>
+      Number(x?.ipd?.admissionsInPeriod ?? 0),
+    );
+    await page(role, token, 'Intelligence: discharges in period', intel, 10, (x) =>
+      Number(x?.ipd?.dischargesInPeriod ?? 0),
+    );
+    await page(role, token, 'Intelligence: lab turnaround above 0 h', intel, 1, (x) =>
+      Number(x?.diagnostics?.medianTurnaroundHours ?? 0) > 0 ? 1 : 0,
+    );
+    await page(role, token, 'Intelligence: collected in period', intel, 1, (x) =>
+      positive(x?.billing?.period.collectedPaise),
+    );
     await page(role, token, 'Intelligence: lab orders', intel, 5, (x) =>
       sum(x?.diagnostics?.byStatus),
     );
