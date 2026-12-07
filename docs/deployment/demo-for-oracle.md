@@ -19,14 +19,14 @@ api ──TLS──▶ db (PostgreSQL 17, demo database only)      api ──▶
 migrate: one-shot, migrations + bootstrap before api starts (render.yaml's build command)
 ```
 
-| Render (`demo2`)                                   | Oracle VM (`demo_for_oracle`)                                        |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `render.yaml` build command (both websites + API)  | `deploy/oracle/demo/api.Dockerfile` (the same builds, same `VITE_*`) |
-| Environment from `render.yaml`                     | `x-api-env` in `deploy/oracle/demo/docker-compose.yml` (same values) |
-| Address from `RENDER_EXTERNAL_URL`                 | `FRONTEND_URL=https://<DEMO_DOMAIN>`                                 |
-| Neon database `healthos_demo` (`sslmode=require`)  | `db` container, database `healthos_demo` (`sslmode=verify-full`)     |
-| No Redis (rate limits in memory)                   | Redis container (rate limits survive an API restart)                 |
-| Free plan sleeps; reset when the first visitor arrives | Never sleeps; reset between 03:00 and 03:15 IST                  |
+| Render (`demo2`)                                       | Oracle VM (`demo_for_oracle`)                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------- |
+| `render.yaml` build command (both websites + API)      | `deploy/oracle/demo/api.Dockerfile` (the same builds, same `VITE_*`) |
+| Environment from `render.yaml`                         | `x-api-env` in `deploy/oracle/demo/docker-compose.yml` (same values) |
+| Address from `RENDER_EXTERNAL_URL`                     | `FRONTEND_URL=https://<DEMO_DOMAIN>`                                 |
+| Neon database `healthos_demo` (`sslmode=require`)      | `db` container, database `healthos_demo` (`sslmode=verify-full`)     |
+| No Redis (rate limits in memory)                       | Redis container (rate limits survive an API restart)                 |
+| Free plan sleeps; reset when the first visitor arrives | Never sleeps; reset between 03:00 and 03:15 IST                      |
 
 A blueprint test (`apps/api/tests/deployment-blueprint.test.js`) fails when a variable set in
 `render.yaml` is missing from the Oracle demo or has another value. Only two are Render-only:
@@ -101,6 +101,10 @@ digits and simple symbols) and writes `deploy/oracle/demo/.env` with fresh rando
 the `DEMO_PASSWORD` environment variable instead (never as an argument). The file stays on the VM:
 `.gitignore` excludes it and it is never committed. It never overwrites an existing `.env`.
 
+The database passwords are fixed when the database volume is first created. If you ever make a new
+`.env`, also delete the old (fictional) database with `docker compose down -v` before starting, or
+migrations fail with `password authentication failed for user "healthos_app"`.
+
 Then the database's TLS certificate (the production kit's script, writing into the demo folder):
 
 ```bash
@@ -114,8 +118,8 @@ docker compose up -d --build
 docker compose ps        # db, redis, api healthy; migrate exited 0; caddy running
 ```
 
-The first build takes several minutes. At the first start the API loads the demo hospital (about a
-minute); meanwhile API calls answer "Fresh sample data is being loaded" (503 `DEMO_REFRESHING`).
+The first build takes several minutes. At the first start the API loads the demo hospital (about
+1.5 minutes on a test machine with the six-week HMS data); meanwhile API calls answer "Fresh sample data is being loaded" (503 `DEMO_REFRESHING`).
 
 ## 6. Verify
 
@@ -145,7 +149,7 @@ logs.
 
 The same code as on Render (`apps/api/src/demo/daily-reset.js`): at startup and every 15 minutes
 the API checks whether the demo data was created before the last 03:00 IST; if so it drops the demo
-database's tables, runs the migrations and seeds Sunrise Hospital again (about a minute; API calls
+database's tables, runs the migrations and seeds Sunrise Hospital again (about 1.5 minutes; API calls
 answer 503 `DEMO_REFRESHING` meanwhile, the websites still load). The VM never sleeps, so this happens
 between 03:00 and 03:15 IST every night. Look for `demo reset: done` in `docker compose logs api`.
 

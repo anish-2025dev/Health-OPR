@@ -278,6 +278,7 @@ apps/
 docs/                      requirements, architecture, decisions (ADRs), deployment, operations
 deploy/oracle/             final deployment: one Oracle Cloud VM (Docker Compose, Caddy, PostgreSQL, backups)
 render.yaml                temporary Render deployment (API, two websites, Redis)
+deploy/oracle/demo/        demo_for_oracle only: the client demo on one Oracle VM (never main)
 docker-compose.yml         PostgreSQL + Redis for local development only
 ```
 
@@ -350,7 +351,10 @@ backups with an encrypted off-server copy, a monthly restore drill). Step-by-ste
 
 The current Render + Neon deployment of `main` ([`render.yaml`](render.yaml),
 [docs/deployment/render-neon.md](docs/deployment/render-neon.md)) is **temporary** and will be shut
-down at go-live. The `demo` branch is obsolete and will be deleted. Day-to-day
+down at go-live. The `demo` branch is obsolete and will be deleted. The client demo runs from branch
+`demo2` on Render; branch `demo_for_oracle` (= `demo2` + [`deploy/oracle/demo`](deploy/oracle/demo))
+runs the same demo on one Oracle Cloud VM for a trial:
+[docs/deployment/demo-for-oracle.md](docs/deployment/demo-for-oracle.md). Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 

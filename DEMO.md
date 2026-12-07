@@ -22,6 +22,11 @@ it a few minutes before a meeting.
 
 Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
 
+**On Oracle Cloud (trial):** branch `demo_for_oracle` runs this same demo (same hospital, logins,
+nightly reset and codes on screen) on one Oracle VM with its own database, at its own address and
+with its own demo password. It never sleeps. Guide, regression checklist and switch-over:
+[docs/deployment/demo-for-oracle.md](docs/deployment/demo-for-oracle.md).
+
 ## How to sign in
 
 | Who                              | Where             | How                                                                   |

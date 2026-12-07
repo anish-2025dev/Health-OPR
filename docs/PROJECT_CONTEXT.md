@@ -775,6 +775,17 @@ bootstrap admin password, set up backups and run the first restore drill (record
 providers (MSG91 DLT templates, WhatsApp authentication template, private claim-file bucket), then
 shut down Render + Neon and delete `demo`.
 
+**Client demo:** branch `demo2` on Render (`render.yaml`, one free service `healthos-demo2-api` + a
+Neon project; guide `docs/deployment/demo2-setup.md`). Branch **`demo_for_oracle`** (2026-12-07) =
+`demo2` + `deploy/oracle/demo` (demo only, never ported): the same demo on **one Oracle Cloud VM**
+for a trial before moving off Render: Caddy for one `DEMO_DOMAIN`, the API image built like
+render.yaml's build command (serves `/`, `/platform`, `/patient/`), its own PostgreSQL 17 (TLS,
+non-superuser app role, `healthos_demo`), Redis, the same `render.yaml` variables (blueprint test;
+Render-only: `NODE_VERSION`, `DATABASE_MIGRATION_URL`), no backups (nightly reset). CI job
+`demo-oracle` builds and starts it and checks websites, logins, headers and every demo page. Not yet
+created on Oracle (owner action). Guide with regression checklist, switch-over and rollback:
+`docs/deployment/demo-for-oracle.md`. Render keeps deploying only `demo2`.
+
 **Temporary Render deployment** (until go-live): `render.yaml` (API, staff site, patient site, Redis;
 exactly one service runs `db:migrate`, enforced by `tests/deployment-blueprint.test.js`), guide
 `docs/deployment/render-neon.md`. `render.decoupled.yaml` is a future option only.

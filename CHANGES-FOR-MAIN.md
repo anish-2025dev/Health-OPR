@@ -245,3 +245,13 @@ everywhere.
 **Port checklist for every phase:** cherry-pick its `demo2(port):` commits onto a branch from
 `main`; run every check in `AGENTS.md`; copy the phase's lines from `docs/PROJECT_CONTEXT.md`,
 `docs/api.md` and `README.md`; open a pull request into `main` for the owner.
+
+# Branch `demo_for_oracle` (2026-12-07): demo only, never ported
+
+`demo_for_oracle` = `demo2` + the files that run the same client demo on one Oracle Cloud VM:
+`deploy/oracle/demo/` (compose, Caddyfile, api.Dockerfile, `.env.example`, scripts),
+`docs/deployment/demo-for-oracle.md`, CI job `demo-oracle` and the branch in CI's push filter, a
+blueprint test, and `.gitignore`/`.dockerignore` lines. **None of it goes to `main`** (or into
+`demo2`). The only shared file touched is `deploy/oracle/scripts/make-db-certs.sh`: an optional folder
+argument, default unchanged; not needed on `main`. New demo work reaches `demo_for_oracle` from
+`demo2` by pull request, never the other way.
