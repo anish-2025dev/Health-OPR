@@ -102,6 +102,11 @@ Per `docs/audit/DEMO2_AUDIT_2026-12-06.md` and `CHANGES-FOR-MAIN.md`:
   - `main` has **65 commits** not on `demo2` (QA programme Q0–Q9, two concurrency bug fixes in `54ea7f3`, Render/Neon files removed for Oracle Cloud).
   - `demo2` has **33 commits** not on `main` (2026-11-24 product/UI updates in `CHANGES-FOR-MAIN.md` + demo-only runtime files: `render.yaml`, `apps/api/src/demo/daily-reset.js`, `apps/api/src/demo/websites.js`, `apps/api/scripts/demo-seed-more.js`, `DEMO.md`).
   - `apps/*/src` differs across **134 files**.
+
+> **2026-12-07 (owner):** P0–P8 are built. New work now branches from and opens pull requests into
+> **`demo_for_oracle`** (the client demo); `demo2` is a frozen reference. Read "`demo2`" in the
+> rules below as "`demo_for_oracle`". Porting to `main`: `CHANGES-FOR-MAIN.md`.
+
 - **Critical Git Rule (`b0b04e0` & `CHANGES-FOR-MAIN.md`):**
   - **NEVER** run `git merge main` into `demo2` (it will delete `demo2`'s Render/demo files).
   - **NEVER** run `git merge demo2` into `main` (it will pollute `main` with demo-only bypasses like `DEMO_ALL_CODES=true`).

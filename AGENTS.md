@@ -22,10 +22,21 @@ before speed.
    get approval.
 3. Implement only the approved phase and keep the app runnable (`make up && make migrate && make dev`).
 4. Every schema change ships with a **Knex migration**. Every business rule ships with **tests**.
-5. Work on a feature branch and open a pull request into `main`; the owner reviews and merges. A
-   temporary Render deployment of `main` may redeploy on merge. Branch `demo` is obsolete (old client
-   demo, to be deleted): never update it or merge `main` into it. The final deployment will be Azure or
-   Oracle Cloud on a new database (see `docs/PROJECT_CONTEXT.md`).
+5. Work on a feature branch; the owner reviews and merges every pull request. Branch roles (owner,
+   2026-12-07):
+   - **Demo work** (anything for the client demo): branch from `demo_for_oracle` and open the pull
+     request into **`demo_for_oracle`**, the client demo. Keep product commits (`demo2(port):`) and
+     demo-only commits (`demo2(demo-only):`) apart, and add each commit's row to
+     `CHANGES-FOR-MAIN.md` in the same pull request.
+   - **`demo2` is frozen** (old Render demo, kept as a reference): never update it unless the owner
+     asks.
+   - **Product work for `main`**: branch from `main`, pull request into `qa` (staging), then `qa` →
+     `main`, release tag and production deploy (`docs/operations/release-process.md` on `main`).
+     Product changes from the demo are ported this way using `CHANGES-FOR-MAIN.md`.
+   - **Never merge `main` into a demo branch** (`demo_for_oracle`, `demo2`) and never merge a demo
+     branch into `main`; a fix moves between them only by cherry-pick in a pull request.
+   - Branch `demo` is obsolete (old client demo, to be deleted): never update it. The final deployment
+     is Oracle Cloud on a new database (see `docs/PROJECT_CONTEXT.md`).
 6. Before declaring work done, run and pass:
 
 ```bash
