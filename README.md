@@ -319,25 +319,30 @@ The ones you'll most likely touch:
 
 ---
 
-## Theme ("Sunset Arcade")
+## Theme ("Glass": Glacier light / Provence dark)
 
 All colors, fonts and motion live in one file: [`apps/web/src/styles/index.css`](apps/web/src/styles/index.css).
 
-- **Change a color:** edit its `--t-…` value. The `:root` block is the light theme (the default),
-  and `:root[data-theme='dark']` is the dark theme. Every screen picks up the change.
+- **Change a color:** edit its `--t-…` value. The `:root` block is the light theme (Glacier) and
+  `:root[data-theme='dark']` the dark theme (Provence); both define the same roles. Every screen
+  picks up the change.
 - **Use roles, not raw colors:** `ink-*` is for text and backgrounds, `brand-*` for links and active
   items, `success-*`, `warning-*`, `danger-*` and `info-*` for status, and `surface` for cards.
-  `primary`, `accent`, `reward` and `pop` are fixed brand colors. Do not use Tailwind's default palette
-  (no green or blue).
+  `surface`/`sunk`/`glass` for panels, `chart-1..3` for data series. `primary`/`accent` is the accent
+  (text on it: `on-primary`), `reward` is the focus ring. Do not use Tailwind's default palette.
 - **Contrast:** status colors are always paired with an icon or a word. Check any new text color
   against its background for at least 4.5:1.
 - **Shared components:** buttons, inputs, cards, badges, alerts and the loader are in
-  `apps/web/src/components/ui.jsx`.
-- **Fonts:** Bricolage Grotesque (headings) and Inter (body) ship with the site through
-  `@fontsource-variable`, so there are no outside requests and the security policy is unchanged.
-- **Viewer settings:** the light/dark toggle and **Performance mode** (turns animations off) are
-  stored per browser (`apps/web/src/lib/theme.js`). The system "reduce motion" setting is always
-  respected.
+  `apps/web/src/components/ui.jsx`; charts (`Sparkline`, `LineChart`, `BarChart`, `RingGauge`,
+  `Donut`, `CountUp`) in `components/charts.jsx`; `Drawer`, `Toast` (with Undo) and `CheckTick` in
+  `components/overlays.jsx`; the start-up `LoadingScreen` in `components/LoadingScreen.jsx`.
+- **Fonts:** Gloock (headings, big numbers) and Schibsted Grotesk (body) ship with the site through
+  `@fontsource/gloock` and `@fontsource-variable/schibsted-grotesk` (both SIL Open Font License 1.1),
+  so there are no outside requests and the security policy (`font-src 'self'`) is unchanged.
+- **Viewer settings:** the theme follows the device (light/dark) until the person picks one with the
+  toggle in the header; that choice and **Performance mode** (no animations, no glass blur) are stored
+  per browser (`apps/web/src/lib/theme.js`). The system "reduce motion" setting always turns every
+  animation off; nothing in the background ever moves.
 
 ---
 
