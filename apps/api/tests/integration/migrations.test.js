@@ -48,6 +48,31 @@ const publicTables = async () =>
     await db.raw(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename`)
   ).rows.map((r) => r.tablename);
 
+/**
+ * Drops the throwaway database. `WITH (FORCE)` ends leftover sessions, but the test role is not a
+ * superuser and may not end PostgreSQL's own background workers: autovacuum often starts on the
+ * new database right after the migrations ("permission denied to terminate process"). A plain DROP
+ * makes PostgreSQL stop its autovacuum workers itself, so fall back to that, retrying briefly while
+ * the database is still in use.
+ */
+async function dropThrowawayDatabase(admin) {
+  try {
+    await admin.raw(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    return;
+  } catch (error) {
+    if (error.code !== '42501') throw error; // insufficient_privilege
+  }
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      await admin.raw(`DROP DATABASE IF EXISTS ${dbName}`);
+      return;
+    } catch (error) {
+      if (error.code !== '55006' || attempt === 10) throw error; // object_in_use
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}
+
 beforeAll(async () => {
   if (!/^[a-z0-9_]*_migrations_test$/.test(dbName))
     throw new Error(`unsafe database name ${dbName}`);
@@ -55,7 +80,7 @@ beforeAll(async () => {
   adminUrl.pathname = '/postgres';
   const admin = knex({ client: 'pg', connection: adminUrl.toString() });
   try {
-    await admin.raw(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    await dropThrowawayDatabase(admin);
     await admin.raw(`CREATE DATABASE ${dbName}`);
   } finally {
     await admin.destroy();
@@ -73,7 +98,7 @@ afterAll(async () => {
   adminUrl.pathname = '/postgres';
   const admin = knex({ client: 'pg', connection: adminUrl.toString() });
   try {
-    await admin.raw(`DROP DATABASE IF EXISTS ${dbName} WITH (FORCE)`);
+    await dropThrowawayDatabase(admin);
   } finally {
     await admin.destroy();
   }
