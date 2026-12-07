@@ -34,9 +34,12 @@ import {
 import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
+import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { Spinner } from '@/components/ui';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { OpsLayout } from './OpsLayout';
+
+const OPS_PRODUCTS = ['SUNTEK_OPS'];
 
 function RequirePermission({ permission, allow, children }) {
   const auth = useAuth();
@@ -206,6 +209,7 @@ export function OpsAppContent() {
             </RequirePermission>
           }
         />
+        <Route path="insights" element={<MyAnalyticsPage products={OPS_PRODUCTS} />} />
         <Route
           path="intelligence"
           element={

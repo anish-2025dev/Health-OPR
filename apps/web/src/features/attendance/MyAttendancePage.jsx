@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
@@ -161,6 +162,14 @@ export function MyAttendancePage() {
       <PageHeader
         title="My attendance"
         description={`${me.employee.fullName} · ${me.employee.employeeNumber}`}
+        actions={
+          <Link
+            to="/insights?view=me"
+            className="inline-flex min-h-11 items-center rounded-[14px] bg-sunk px-4 text-sm font-semibold text-ink-900 hover:bg-ink-200"
+          >
+            My analytics →
+          </Link>
+        }
       />
       <div className="space-y-6">
         <MarkAttendanceCard />

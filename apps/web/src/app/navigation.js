@@ -1,4 +1,5 @@
 import { canSeeRequests, canSeeTasks, productVisible } from './access';
+import { viewsFor } from '@/features/role-analytics/views';
 
 /**
  * The whole menu in one place (owner request 2026-11-24: grouped, no duplicates, each role sees only
@@ -28,6 +29,14 @@ export const NAV_GROUPS = [
         label: 'Hospital intelligence',
         product: 'SUNTEK_OPS',
         show: has('intelligence.read'),
+      },
+      {
+        to: '/insights',
+        label: 'My analytics',
+        product: null,
+        // Plain employees open their own figures from My attendance, so their short menu stays
+        // unfolded; anyone with a role dashboard gets the menu item (their own view is a tab there).
+        show: (a) => viewsFor(a).some((v) => v.id !== 'me'),
       },
       {
         to: '/approvals',

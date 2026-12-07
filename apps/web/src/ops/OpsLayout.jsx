@@ -3,6 +3,7 @@ import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
+import { viewsFor } from '@/features/role-analytics/views';
 
 const OPS_NAV = [
   {
@@ -12,6 +13,7 @@ const OPS_NAV = [
     show: (a) => a.can('appointments.read') || a.can('queue.manage'),
   },
   { to: '/clinic', label: 'Clinic today', permission: 'appointments.read' },
+  { to: '/insights', label: 'My analytics', show: (a) => viewsFor(a, ['SUNTEK_OPS']).length > 0 },
   {
     to: '/reception',
     label: 'Reception & queue',

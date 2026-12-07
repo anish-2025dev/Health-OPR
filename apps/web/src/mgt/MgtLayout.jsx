@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useUnreadMessages } from '@/features/messages/shared';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
+import { viewsFor } from '@/features/role-analytics/views';
 
 const MGT_NAV = [
   {
@@ -14,6 +15,7 @@ const MGT_NAV = [
     show: (a) => !a.me.roles.every((r) => r.role === 'employee'),
   },
   { to: '/owner', label: 'Owner dashboard', permission: 'owner.dashboard' },
+  { to: '/insights', label: 'My analytics', show: (a) => viewsFor(a, ['SUNTEK_MGT']).length > 0 },
   { to: '/my-attendance', label: 'My attendance', show: (a) => Boolean(a.me.employee) },
   { to: '/my-tasks', label: 'My tasks', show: (a) => Boolean(a.me.employee) },
   { to: '/my-leave', label: 'My leave', show: (a) => Boolean(a.me.employee) },

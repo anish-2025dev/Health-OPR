@@ -20,6 +20,7 @@ const MGT = [
   'messages',
   'org-structure',
   'otp',
+  'people-analytics',
 ];
 const OPS = [
   'clinic',
@@ -35,6 +36,7 @@ const OPS = [
   'nursing',
   'clinical',
   'intelligence',
+  'role-analytics',
 ];
 
 function importsOf(dir) {
