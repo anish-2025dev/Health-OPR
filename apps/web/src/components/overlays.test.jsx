@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -16,6 +17,17 @@ describe('Toast', () => {
     expect(onClose).toHaveBeenCalled();
     vi.useRealTimers();
   });
+
+  it('does not restart its timer when the parent passes a new onClose', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    const { rerender } = render(<Toast message="Saved" onClose={() => onClose()} />);
+    act(() => vi.advanceTimersByTime(3000));
+    rerender(<Toast message="Saved" onClose={() => onClose()} />);
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
+  });
 });
 
 describe('Drawer', () => {
@@ -30,6 +42,27 @@ describe('Drawer', () => {
     expect(screen.getByRole('dialog', { name: 'Request details' })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps focus in a field while the parent re-renders with a new onClose', async () => {
+    function Parent() {
+      const [text, setText] = useState('');
+      return (
+        <Drawer open title="Request details" onClose={() => setText('')}>
+          <label>
+            Comment
+            <input value={text} onChange={(e) => setText(e.target.value)} />
+          </label>
+        </Drawer>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Parent />);
+    const field = screen.getByLabelText('Comment');
+    await user.click(field);
+    await user.keyboard('ok');
+    expect(field).toHaveFocus();
+    expect(field).toHaveValue('ok');
   });
 
   it('renders nothing while closed', () => {
