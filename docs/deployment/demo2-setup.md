@@ -1,5 +1,11 @@
 # Setting up the client demo (branch `demo2`)
 
+> **2026-12-07 (owner): `demo2` is a frozen reference.** The client demo is now branch
+> `demo_for_oracle` on an Oracle Cloud VM ([demo-for-oracle.md](demo-for-oracle.md)), and all new
+> demo work goes there by pull request. `demo2` and its Render service are kept as they are and are
+> not updated unless the owner asks. Where this guide says "pull request into `demo2`", that now
+> applies to `demo_for_oracle` only.
+
 The client demo is a separate copy of HealthOS for showing every feature to prospective clients. It
 runs on **free plans**, uses its **own database**, contains only **fictional** data, needs **no SMS or
 WhatsApp account**, and **resets itself every night at 03:00 IST**. The branch `demo2` is never merged
@@ -126,17 +132,18 @@ render.yaml value is missing from that job.
 
 ## Keeping the demo up to date with `main`
 
-The demo shows what is on `main` plus the demo-only changes. **Never merge `main` into `demo2`**
-(owner, 2026-12-06): it would delete `demo2`'s Render and demo files. A fix from `main` is
-cherry-picked onto a feature branch and comes in through a pull request into `demo2`:
+Since 2026-12-07 `demo2` is frozen: fixes and new work go into `demo_for_oracle` instead. **Never
+merge `main` into a demo branch** (owner, 2026-12-06): it would delete the Render and demo files. A
+fix from `main` is cherry-picked onto a feature branch and comes in through a pull request into
+`demo_for_oracle`:
 
 ```bash
-git checkout -b feature/port-<topic> demo2
+git checkout -b feature/port-<topic> origin/demo_for_oracle
 git cherry-pick -x <commit on main>
-git push origin feature/port-<topic>   # then open a pull request into demo2
+git push origin feature/port-<topic>   # then open a pull request into demo_for_oracle
 ```
 
-**Never open a pull request from `demo2` into `main`.** `main` is the product (final deployment on
+**Never open a pull request from a demo branch into `main`.** `main` is the product (final deployment on
 Oracle Cloud) and must never contain the demo setup. On 2026-11-23 PR #32 merged `demo2` into `main`
 by mistake and was reverted by PR #33 (`f7c0370`). What to port the other way is listed in
 `CHANGES-FOR-MAIN.md`.

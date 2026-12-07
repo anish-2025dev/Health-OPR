@@ -1,22 +1,132 @@
-# Changes made on `demo2` to bring to `main`
+# Changes made on the demo branches to bring to `main`
 
-`demo2` is the client demo; `main` is the product. Features are built and shown on `demo2` first,
-then ported to `main` by cherry-picking **only the product commits**. This file is the porting
-record: every round lists what to port and what is demo only.
+**This file is the complete porting plan** from the client demo to the product. Every commit on
+`demo_for_oracle` that is not on `main` is listed here as **port**, **demo only** or **docs**
+(appendix A), so nothing built for the demo is forgotten.
 
-| Round                                  | Status on `demo2`       | Port to `main`                         |
-| -------------------------------------- | ----------------------- | -------------------------------------- |
-| 1. 2026-11-24 test report and requests | done                    | **not ported yet** (sections 1–5b)     |
-| 2. 2026-12-03 no "demo" wording        | done                    | nothing to port (demo only, section 7) |
-| 3. 2026-12 HMS integration             | planned, phase by phase | each phase listed in section 8         |
+**Branch roles (owner, 2026-12-07):**
 
-**Commit rule from round 3 on:** product changes and demo-only changes never share a commit.
-Product commits start with `demo2(port):`, demo-only commits (seed data, `DEMO.md`, Render, demo
-switches) with `demo2(demo-only):`. List all port commits of a round with:
+| Branch            | Role                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `main`            | The product. Not updated since 2026-11-24; it is brought up to date from this file through its own process (feature branch → `qa` → `main` → release tag → production deploy). |
+| `qa`              | Staging: every change for `main` goes in by pull request first; CI deploys it to staging automatically.                                                                        |
+| `demo_for_oracle` | **The client demo** (Oracle Cloud VM). All new demo work lands here: feature branch from `demo_for_oracle` → pull request into `demo_for_oracle`.                              |
+| `demo2`           | **Frozen reference** (Render). The old client demo, kept as it is; no longer updated unless the owner asks. Everything on it is already on `demo_for_oracle`.                  |
+
+**Never** merge `main` into a demo branch, or a demo branch into `main` (PR #32 did that by mistake
+on 2026-11-23 and was reverted by PR #33). Product changes reach `main` only by cherry-picking the
+commits listed here.
+
+## How to port (main's release process)
+
+Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
+table** (a round or an HMS phase), in the order of the table:
+
+1. Branch from `main` and cherry-pick the row's commits with `-x` (so `main` records where each came
+   from):
+
+   ```bash
+   git fetch origin
+   git checkout -b port/<row> origin/main
+   git cherry-pick -x <commit> <commit> ...
+   ```
+
+2. Resolve conflicts with the row's notes (section "Conflicts to expect on `main`"). Two rules
+   always apply:
+   - a **demo-only file** (`DEMO.md`, `render.yaml`, `apps/api/src/demo/*`, `scripts/seed-demo.js`,
+     `demo-seed-more.js`, `demo-seed-hms.js`, `demo-check-pages.js`, `apps/web/src/lib/demo.js`,
+     `DemoPanel.jsx`, `deploy/oracle/demo/*`, `exports/*`) keeps `main`'s version, or stays deleted
+     where `main` deleted it;
+   - **docs** (`README.md`, `docs/PROJECT_CONTEXT.md`, `docs/api.md`): write `main`'s text by hand
+     from the demo's text; never paste the demo banners or demo addresses.
+3. Run every check of `AGENTS.md` **and** `main`'s QA checks (they exist only on `main`):
+
+   ```bash
+   npm run lint && npm run format:check && npm test && npm run build
+   npm run test:integration --workspace apps/api   # includes contract.test.js and migrations.test.js
+   npm run qa:check-tests                          # every new test file listed in one test:* script
+   npm run qa:db-tests                             # pgTAP: RLS forced, policies, money types
+   ```
+
+   and the browser tests (`e2e/`), which follow menus and labels that round 1 changes.
+
+4. Open a pull request **into `qa`**. When CI is green, merge; CI deploys **staging**. Check the
+   change on staging (fictional data only).
+5. Open a pull request **`qa` → `main`**; the owner reviews and merges. Create the release tag
+   `vYYYY.MM.DD` on that `main` commit and run **Deploy to production** (manual, by tag).
+6. In a pull request into `demo_for_oracle`, set the row's status in the master table to
+   **ported** with the `main` commit or PR number. (This file lives only on the demo branches.)
+
+## Master table (complete; port in this order)
+
+Status of every row on 2026-12-07: **not ported**. Commits are on `demo_for_oracle` (the same
+hashes are on `demo2` for everything up to P8 and the six-week data).
+
+| #   | Row (branch name)                              | What                                                                                                 | Commits (port)                                                                                                      | Migrations | Port?                             | Preconditions / notes                                                                                                                               | Status     |
+| --- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------- | --------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| 1   | Security updates (`port/security-deps`)        | `cross-spawn` 7.1.2 (GHSA-ghv9-86vm-4v8m, critical), `minimatch` 11.0.10 (GHSA-3924-r96c-gp9w)       | 9ee547c, 4cf72ec (lockfile only)                                                                                    | —          | yes                               | Do not cherry-pick the lockfile: on `main` run `npm update cross-spawn minimatch` (or `npm audit fix`) and check `npm audit`                        | not ported |
+| 2   | Round 1, 2026-11-24 (`port/round1-2026-11-24`) | Test report fixes and owner requests: sections 1–5b below                                            | 9557b61 (web files only), 0cf21a9, 79ef54b, 57b871f, c7f6ff0 (not `seed-demo.js`), 7f44c44, ac22214 (e2e line only) | —          | yes                               | Tell hospitals about the role changes (section 3). Remove the demo banner from `AppLayout.jsx`. Update `main`'s e2e and screen tests                | not ported |
+| 2b  | WhatsApp retry job only when WhatsApp is on    | `api/v1/index.js`: the retry sweep is not started when `WHATSAPP_PROVIDER` is empty                  | e74fe2a (only `apps/api/src/api/v1/index.js`)                                                                       | —          | optional (with row 2)             | Small and safe; the rest of the commit (render.yaml, DEMO.md) is demo only                                                                          | not ported |
+| 3   | HMS docs and P1 (`port/hms-p1-profile`)        | HMS roadmap and the owner's prototype (P3–P8 commits edit the roadmap); employee **My profile**      | dc14e93 (only the two `docs/` files and `.prettierignore`), fe0fbb8 (only `.gitleaks.toml`), 0a0a2f0                | —          | yes                               | Needs row 2 (`app/navigation.js`)                                                                                                                   | not ported |
+| 4   | HMS P2 (`port/hms-p2-ipd`)                     | Encounters, wards, beds, admissions, transfer, discharge                                             | 5919542                                                                                                             | 33, 34     | yes                               | Rows 2–3 first                                                                                                                                      | not ported |
+| 5   | HMS P3 (`port/hms-p3-billing`)                 | Patient billing and payments; GST rates as effective-dated data                                      | 9448e74                                                                                                             | 35         | yes                               | Real GST rates are entered per hospital as data after a tax adviser confirms them (the demo's sample rates are not a source)                        | not ported |
+| 6   | HMS P4 (`port/hms-p4-pharmacy`)                | Pharmacy inventory, FEFO dispensing billed to the open bill; roles `pharmacist`, `lab_technician`    | 9e58b79, 8c470fb                                                                                                    | 36         | yes                               | Row 5 first                                                                                                                                         | not ported |
+| 7   | HMS P5 (`port/hms-p5-lab`)                     | Lab and radiology orders, results, release, billed to the open bill                                  | 8bb076b                                                                                                             | 37         | yes                               | Row 5 first                                                                                                                                         | not ported |
+| 8   | HMS P8 (`port/hms-p8-intelligence`)            | Hospital intelligence (read-only aggregates)                                                         | c1029ae                                                                                                             | —          | yes, **without** nursing/clinical | Until rows 9–10 are ported, drop the `nursing` and `clinical` sections from `SECTIONS` and their queries, cards and tests                           | not ported |
+| 9   | HMS P6 (`port/hms-p6-nursing`)                 | Nursing station: vital signs, intake/output, notes for admitted patients                             | 1aafe2c                                                                                                             | 38         | **after review**                  | **Legal/DPDP review** of clinical data first (owner 2026-12-06). Renumber migration 38 (section "Migration numbering")                              | not ported |
+| 10  | HMS P7 (`port/hms-p7-clinical`)                | Consultations: signed notes, addenda, prescriptions, patient history                                 | 8a3a0ca                                                                                                             | 39         | **after review**                  | **Legal/DPDP review and clinical sign-off** first. Renumber migration 39. Then put back P8's `nursing`/`clinical` sections (`port/hms-p8-clinical`) | not ported |
+| —   | Q5 race fixes                                  | Bookings and claims idempotency races                                                                | 671a4cb                                                                                                             | —          | no (already on `main`: 54ea7f3)   | —                                                                                                                                                   | on main    |
+| —   | Demo only (never port)                         | Seed data, `DEMO.md`, Render, Oracle demo kit, shared-login protection, daily reset, codes on screen | see appendix A                                                                                                      | —          | **no**                            | —                                                                                                                                                   | —          |
+| —   | Docs (never port)                              | demo2 audit, phase rows, porting records, sign-in sheet                                              | see appendix A                                                                                                      | —          | no                                | —                                                                                                                                                   | —          |
+
+## Conflicts to expect on `main`
+
+Merge base `60e924b` (2026-11-23). Since then `main` gained the QA programme Q0–Q9, the staging and
+release process, Oracle-only deployment (Render files and `DEMO.md` deleted) and dependency updates
+(`git diff --stat 60e924b origin/main`: 186 files). Files that **both** sides changed, per row:
+
+| Row            | Files `main` also changed (since `60e924b`)                                                                                                                                                                          | What to do                                                                                                                                                                                                                                                          |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1              | `package-lock.json` (518 lines: dependabot and npm updates)                                                                                                                                                          | Regenerate on `main` (row 1 notes)                                                                                                                                                                                                                                  |
+| 2 (§1)         | `apps/web/src/app/Root.jsx` (`EnvironmentBanner`, 50249d0), `apps/web/src/lib/api-client.js` (a0eecf2)                                                                                                               | Keep both: `EnvironmentBanner` and `ServiceStatus`; the retry logic around `main`'s two-line change. `LoginPage.jsx` / `EmployeeLoginPage.jsx` carry demo hunks (`DEMO_MODE`, `@/lib/demo`) in the context: keep `main`'s, add only the "session ended" notice      |
+| 2 (§2)         | none, but `patient-accounts/index.js` has demo hunks (`DEMO_NUMBER`) that `main` reverted                                                                                                                            | Take only the "no hospital product" check                                                                                                                                                                                                                           |
+| 2 (§3)         | `apps/api/src/modules/hr-claims/service.js` (Q5 fix 54ea7f3)                                                                                                                                                         | Keep `main`'s Q5 lines; add the owner-approval limit                                                                                                                                                                                                                |
+| 2 (§4)         | none in the commit's files, but `AppLayout.jsx` imports `@/lib/demo` (absent on `main`); `main`'s screen tests (`src/test/RecordedScreens.test.jsx` + fixtures, `*Screens.test.jsx`) and e2e specs walk the old menu | Remove the `DEMO_MODE` banner; update those tests to the grouped menu and the new page guards                                                                                                                                                                       |
+| 2 (§5)         | `apps/api/scripts/seed-demo.js`; `e2e/tests/journeys.spec.js` was **deleted** on `main`                                                                                                                              | Keep `main`'s seed. The whole-rupee change (B19) breaks `main`'s `e2e/tests/loans.spec.js` (`'₹5,000.00 a month from salary'` → `'₹5,000 a month from salary'`). If the owner dashboard response changed shape, update `docs/openapi/healthos.yaml` (contract test) |
+| 2 (§5b)        | `.gitleaks.toml` already allows `admin:admin` on `main`                                                                                                                                                              | Do **not** port `.gitleaksignore`                                                                                                                                                                                                                                   |
+| 3              | `.prettierignore`, `.gitleaks.toml`, `docs/PROJECT_CONTEXT.md`, `docs/api.md`                                                                                                                                        | Add the lines by hand                                                                                                                                                                                                                                               |
+| 4–10           | `apps/api/package.json`, `apps/web/package.json` (the `test:mgt`/`test:ops`/`test:platform` lists changed on `main`), `README.md`, `docs/PROJECT_CONTEXT.md`, `docs/api.md`                                          | Add each new test file to exactly one list (`npm run qa:check-tests`); docs by hand. Optional: document the new endpoints in `docs/openapi/healthos.yaml`; every documented operation must then be exercised with a 2xx in `contract.test.js`                       |
+| 8 without 9–10 | the P8 commit edits files after P6/P7 (`permissions.js`, `navigation.js`, `access.js`, `App.jsx`, `OpsApp.jsx`, `product-boundaries.test.js`, `route-authorization.test.js`)                                         | Expect conflicts in these lines; keep only the P8 parts                                                                                                                                                                                                             |
+| all            | `.semgrep/healthos.yml`, `apps/api/tests/static-security.test.js`, `apps/api/tests/db/*.sql`, `apps/api/tests/integration/migrations.test.js` (new on `main`)                                                        | New code must pass them: Semgrep rules, pgTAP schema checks, and every migration's `down` must roll back to an empty schema with no functions left                                                                                                                  |
+
+## Migration numbering
+
+- `main`'s last migration is `20261122000032_product_brand_names.js`; it has **no** migration after
+  the merge base (also none on `qa`). The demo adds `20261206000033` … `20261206000039`. No
+  timestamp collides and the order is the same, so rows 4–7 can keep their file names.
+- **Rows 9 and 10 (migrations 38, 39) wait for a review.** If `main` gets any newer migration in the
+  meantime (for example from a later feature), rename `…038_nursing_observations.js` and
+  `…039_clinical_notes.js` to the next free timestamps on `main` when they are ported, so they run
+  after everything already applied in production. Migration 39 depends on 33 (encounters) and 36
+  (`pharmacy_dispenses`), not on 38; 38 depends on 34 (`ipd_admissions`). The demo databases are
+  rebuilt every night, so a rename on `main` needs no change on the demo branches.
+- Before each pull request run `main`'s `apps/api/tests/integration/migrations.test.js` (apply all,
+  roll all back, apply again) and `npm run qa:db-tests`: they do not exist on the demo branches, so
+  migrations 33–39 have not been checked by them yet.
+
+## Keeping this file complete
+
+**Every pull request into `demo_for_oracle` adds its rows here in the same pull request:** a
+`demo2(port):` commit gets a master-table row (or extends one) with its commit, migrations, tests and
+preconditions; a `demo2(demo-only):` commit gets its line in appendix A. Product changes and
+demo-only changes never share a commit. To check that nothing is missing:
 
 ```bash
-git log --reverse --format='%h %s' origin/main..origin/demo2 --grep='^demo2(port):'
+git log --reverse --no-merges --format='%h %ad %s' --date=short origin/main..origin/demo_for_oracle
 ```
+
+Every hash it prints must appear in appendix A (a commit that adds its own line cannot know its
+hash: it is listed by its subject).
 
 # Round 1: 2026-11-24
 
@@ -28,29 +138,20 @@ requests of the same day. It was built and tested on `demo2` (Render + Neon, fic
 No database migration was needed: permissions are defined in code
 (`apps/api/src/modules/staff-access/permissions.js`), and everything else is code and seed data.
 
-## How to bring it over
+## How to bring it over (master-table row 2)
 
-`demo2` = `main` + demo-only files. **Never merge `demo2` into `main`.** Port the product changes by
-cherry-picking the commits below onto a feature branch from `main`, then open a pull request:
+Branch from `main` and cherry-pick, then follow "How to port" at the top:
 
 ```bash
-git checkout -b port/demo2-2026-11-24 origin/main
-git cherry-pick 0cf21a9 79ef54b 57b871f c7f6ff0 7f44c44
+git checkout -b port/round1-2026-11-24 origin/main
+git cherry-pick -x 0cf21a9 79ef54b 57b871f c7f6ff0 7f44c44
 ```
 
-Then bring the **product parts** of `9557b61` by hand (see section 1: only the web files). Skip
+Then bring the **product parts** of `9557b61` by hand (section 1: only the web files), the e2e line
+of `ac22214` into `main`'s `e2e/tests/loans.spec.js` (section 5b) and, optionally, the WhatsApp
+retry-job guard of `e74fe2a` (`apps/api/src/api/v1/index.js` only; master-table row 2b). Skip
 `14a961f` (demo seed). Where a cherry-pick touches a demo-only file (`apps/api/scripts/seed-demo.js`,
 `demo-seed-more.js`, `demo-check-pages.js`, `DEMO.md`), keep `main`'s version of that file.
-
-Before the pull request, as always:
-
-```bash
-npm run lint && npm run format:check && npm test && npm run build
-```
-
-```bash
-npm run test:integration --workspace apps/api
-```
 
 ## 1. Sessions never end because the server is waking up (report B03): port the web part
 
@@ -164,19 +265,20 @@ database: the API rightly refuses past dates), `lib/money.test.js`.
 
 ## 5b. CI fixes found after pushing: port
 
-- `e2e/tests/journeys.spec.js`: expects "₹5,000 a month" (whole rupees, B19). Port with section 5.
-- **Secret scan (gitleaks) fails on every branch** since QA commit `670c03e`
-  (`scripts/qa/sonar.sh`, branches `qa`, `feature/q*`, `chore/*`, …): it flags `curl -u admin:admin`,
-  SonarQube's documented default login on a throwaway localhost server inside CI. Not a real
-  credential. CI checks out all branches, so the finding breaks `demo2` and `main` too. Fix
-  applied on `demo2`: `.gitleaksignore` with that one fingerprint. Add the same file on `main`
-  and `qa` (or change the script to read the login from a variable) when you review it.
+- `e2e/tests/journeys.spec.js`: expects "₹5,000 a month" (whole rupees, B19). **On `main` this file
+  was deleted** (QA Q1 split it into `e2e/tests/*.spec.js`): make the same change in `main`'s
+  `e2e/tests/loans.spec.js` (`'₹5,000.00 a month from salary'` → `'₹5,000 a month from salary'`)
+  with section 5.
+- **Secret scan (gitleaks)** flagged `curl -u admin:admin` in `scripts/qa/sonar.sh` (SonarQube's
+  documented default login on a throwaway localhost server inside CI; not a real credential). The
+  demo branches ignore that one fingerprint in `.gitleaksignore`. **Nothing to port:** `main`'s
+  `.gitleaks.toml` already allows `admin:admin` (checked 2026-12-07).
 
 ## 6. Demo data: demo only (do not port)
 
 `apps/api/src/demo/daily-reset.js` has a `DEMO_SEED_VERSION`: when it changes, the next start
 (deploy) reloads the demo instead of keeping the old data until 03:00 IST. Raise it with every
-seed change on `demo2`.
+seed change on `demo_for_oracle`.
 
 `apps/api/scripts/seed-demo.js` and `demo-seed-more.js`: six months of attendance with approved
 payroll, a busy morning (people checked in today), varied reasons, Christmas and a hospital
@@ -217,13 +319,13 @@ All of it is demo-only and must **not** be ported:
 `CheckInButton.jsx` are ported in round 1 and their demo wording changed in round 2. On `main` keep
 the product wording (for example "Your session ended").
 
-# Round 3: 2026-12 HMS integration (in progress)
+# Round 3: 2026-12 HMS integration (P0–P8 built on `demo2`, 2026-12-06)
 
 ## 8. Hospital modules and employee profile
 
 Source: `docs/roadmap/hms-integration-roadmap.md` (owner, 2026-12-06), from the prototype
 `docs/reference/healthos-integrated-v2.1.html`. Built one phase at a time, each with its plan
-approved first (`AGENTS.md`). Fill in the commits when a phase lands.
+approved first (`AGENTS.md`). Master-table rows 3–10 at the top give the porting order.
 
 | Phase | Content                                                                                                                                                                                                                                    | Migration | Port to `main`                                                                                                                    | Commits                                  |
 | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
@@ -238,20 +340,102 @@ approved first (`AGENTS.md`). Fill in the commits when a phase lands.
 | P8    | **Hospital intelligence** (`GET /analytics/intelligence`, page `/intelligence`, cards on the owner dashboard and "Clinic today"; read-only aggregates; permission `intelligence.read`, each section also needs its module read permission) | —         | yes (its `nursing` and `clinical` sections only together with P6/P7; drop them from `SECTIONS` otherwise)                         | c1029ae, docs                            |
 | each  | Demo records for the phase, `DEMO_MINIMUMS`, `DEMO_SEED_VERSION`, `DEMO.md`                                                                                                                                                                | —         | **no** (demo only)                                                                                                                |                                          |
 
-Migration numbers are the next free ones on both branches (both end at 32 on 2026-12-06). If
-`main` adds a migration first, renumber the ported file before merging so the order is the same
-everywhere.
+Migration numbers: see "Migration numbering" at the top of this file (rows 9 and 10 may need new
+timestamps when they are ported).
 
-**Port checklist for every phase:** cherry-pick its `demo2(port):` commits onto a branch from
-`main`; run every check in `AGENTS.md`; copy the phase's lines from `docs/PROJECT_CONTEXT.md`,
-`docs/api.md` and `README.md`; open a pull request into `main` for the owner.
+**Port checklist for every phase:** follow "How to port" at the top: cherry-pick its `demo2(port):`
+commits onto a branch from `main`; run every check in `AGENTS.md` and `main`'s QA checks; write the
+phase's lines in `docs/PROJECT_CONTEXT.md`, `docs/api.md` and `README.md` by hand; pull request into
+`qa`, check on staging, then `qa` → `main`, release tag and production deploy.
 
 # Branch `demo_for_oracle` (2026-12-07): demo only, never ported
 
-`demo_for_oracle` = `demo2` + the files that run the same client demo on one Oracle Cloud VM:
-`deploy/oracle/demo/` (compose, Caddyfile, api.Dockerfile, `.env.example`, scripts),
+`demo_for_oracle` = everything on `demo2` + the files that run the client demo on one Oracle Cloud
+VM: `deploy/oracle/demo/` (compose, Caddyfile, api.Dockerfile, `.env.example`, scripts),
 `docs/deployment/demo-for-oracle.md`, CI job `demo-oracle` and the branch in CI's push filter, a
-blueprint test, and `.gitignore`/`.dockerignore` lines. **None of it goes to `main`** (or into
-`demo2`). The only shared file touched is `deploy/oracle/scripts/make-db-certs.sh`: an optional folder
-argument, default unchanged; not needed on `main`. New demo work reaches `demo_for_oracle` from
-`demo2` by pull request, never the other way.
+blueprint test, and `.gitignore`/`.dockerignore` lines. **None of it goes to `main`.** The only shared
+file touched is `deploy/oracle/scripts/make-db-certs.sh`: an optional folder argument, default
+unchanged; not needed on `main`.
+
+**Since 2026-12-07 (owner) `demo_for_oracle` is the client demo** and all new demo work lands here
+directly (feature branch from `demo_for_oracle` → pull request into `demo_for_oracle`). `demo2` is a
+frozen reference on Render and is not updated unless the owner asks; nothing flows from
+`demo_for_oracle` into `demo2`.
+
+# Appendix A: every commit on `demo_for_oracle` not on `main` (audit 2026-12-07)
+
+Output of
+`git log --reverse --no-merges --format='%h %ad %s' --date=short origin/main..origin/demo_for_oracle`
+(59 commits at `26d9f4c`), each classified. **Port** = master-table row; **demo** = never ported;
+**docs** = demo records, never ported unless a row says so; **on main** = nothing to do.
+
+| Commit  | Date       | Subject (short)                                                              | Class                      | Row / note                                                                                              |
+| ------- | ---------- | ---------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| cccf43d | 2026-11-23 | fix the platform-console 401 (seed failed on Fridays)                        | demo                       | seed, daily reset, `DemoPanel.jsx`                                                                      |
+| f2e033a | 2026-11-23 | seed every demo scenario, per-module minimums, CI check                      | demo                       | `demo-seed-more.js`, CI `demo-seed`, test helper `shift-clock.mjs` (used only by that job)              |
+| 66de5d7 | 2026-11-23 | every page of every role has demo data, checked automatically                | demo                       | `demo-check-pages.js`                                                                                   |
+| a083359 | 2026-11-23 | Update render.yaml                                                           | demo                       | Render                                                                                                  |
+| fe988d6 | 2026-11-23 | Update render.yaml                                                           | demo                       | Render                                                                                                  |
+| c05de97 | 2026-11-23 | one Render service serves the API and both websites                          | demo                       | `demo/websites.js`, `DEMO_SERVE_WEB`, `patientSiteUrl` in `lib/demo.js` (main has no `lib/demo.js`)     |
+| e7763c7 | 2026-11-23 | pause background jobs while the nightly reset rebuilds the database          | demo                       | `core/jobs.js` pause is used only by the reset                                                          |
+| e74fe2a | 2026-11-23 | switch WhatsApp off                                                          | demo + **port (optional)** | row 2b: only the retry-job guard in `api/v1/index.js`; render.yaml/DEMO.md are demo                     |
+| eafa316 | 2026-11-23 | open the port before the demo reseed so Render does not cancel the deploy    | demo                       | `server.js` + reset (Render start-up)                                                                   |
+| de2f1d2 | 2026-11-23 | 3+ leave requests, an advance and a loan per employee; new DEMO.md           | demo                       | seed                                                                                                    |
+| 9557b61 | 2026-11-24 | the nightly reset no longer loops or signs people out                        | **port** (web) + demo      | row 2, §1                                                                                               |
+| 0cf21a9 | 2026-11-24 | a product never bought or cancelled does not exist                           | **port**                   | row 2, §2                                                                                               |
+| 79ef54b | 2026-11-24 | tighter roles; the owner approves loans above HR's limit                     | **port**                   | row 2, §3                                                                                               |
+| 57b871f | 2026-11-24 | grouped menu, phone layout, one-tap check-in, 'Waiting for me'               | **port**                   | row 2, §4                                                                                               |
+| c7f6ff0 | 2026-11-24 | fix the data and date issues from the test report                            | **port** (not the seed)    | row 2, §5                                                                                               |
+| 14a961f | 2026-11-24 | richer demo data (six months, a busy morning, varied requests)               | demo                       | seed                                                                                                    |
+| 7f44c44 | 2026-11-24 | owner dashboard shows payroll waiting for approval                           | **port**                   | row 2, §5                                                                                               |
+| a001bc9 | 2026-11-24 | two owners and two admins; DEMO.md, PROJECT_CONTEXT, CHANGES-FOR-MAIN        | demo + docs                | seed and records                                                                                        |
+| b49fcdf | 2026-11-24 | reload the demo on deploy when the seed version changes                      | demo                       | `DEMO_SEED_VERSION`                                                                                     |
+| ac22214 | 2026-11-24 | CI green again: e2e whole rupees; gitleaks false positive                    | **port** (e2e line only)   | row 2, §5b (`.gitleaksignore` not needed on main)                                                       |
+| 2956033 | 2026-12-03 | remove the word Demo from seeded names and records                           | demo                       | §7                                                                                                      |
+| d1b9f05 | 2026-12-03 | hospital code sunrise, logins @sunrise.test                                  | demo                       | §7                                                                                                      |
+| 68808df | 2026-12-03 | no 'demo' in any text the app shows                                          | demo                       | §7 (demo-code wording only; check §7 note when porting row 2)                                           |
+| 9ee547c | 2026-12-03 | update cross-spawn to 7.1.2 (GHSA-ghv9-86vm-4v8m)                            | **port**                   | row 1 (**added 2026-12-07**: `main` still has 7.0.6)                                                    |
+| 46b6bb9 | 2026-12-03 | DEMO.md: drop the note about the old hospital code                           | demo                       | —                                                                                                       |
+| 6ee45a8 | 2026-12-03 | read an old demo2 hospital code as sunrise                                   | demo                       | `config/env.js` `DEMO_*`, `lib/demo.js`                                                                 |
+| c812ec3 | 2026-12-03 | sign-in sheet (exports/sunrise-logins.xlsx)                                  | demo                       | —                                                                                                       |
+| 4bc7dd6 | 2026-12-06 | audit of the branch before new features                                      | docs                       | `docs/audit/DEMO2_AUDIT_2026-12-06.md`, demo record                                                     |
+| dc14e93 | 2026-12-06 | HMS integration roadmap, prototype and porting record                        | docs, **port with row 3**  | roadmap, prototype, `.prettierignore` lines (P3–P8 commits edit the roadmap)                            |
+| 671a4cb | 2026-12-06 | bring main's Q5 idempotency race fixes (54ea7f3)                             | on main                    | —                                                                                                       |
+| 4cf72ec | 2026-12-06 | update minimatch (GHSA-3924-r96c-gp9w)                                       | **port**                   | row 1 (`main` still has 11.0.9)                                                                         |
+| 80cff13 | 2026-12-06 | protect the shared demo logins while the nightly reset is on                 | demo                       | `demo/protection.js` and its hooks in `users.routes.js`, `auth.service.js`, `platform`, `subscriptions` |
+| 79788d9 | 2026-12-06 | CI job that rehearses the Render demo deploy                                 | demo                       | CI                                                                                                      |
+| 913b1a9 | 2026-12-06 | P0 docs: hospital code, HMS decisions, no merging main                       | docs                       | —                                                                                                       |
+| fe0fbb8 | 2026-12-06 | CI fixes: keep .env until compose is done; prototype storage key in gitleaks | demo, **port with row 3**  | only the `.gitleaks.toml` line for the prototype                                                        |
+| 0a0a2f0 | 2026-12-06 | employee My profile                                                          | **port**                   | row 3                                                                                                   |
+| cc039bf | 2026-12-06 | P1 check that every employee login reads /me/profile                         | demo                       | —                                                                                                       |
+| e5d2805 | 2026-12-06 | P1 porting record                                                            | docs                       | —                                                                                                       |
+| 5919542 | 2026-12-06 | HMS P2 encounters, wards, beds, admissions                                   | **port**                   | row 4                                                                                                   |
+| c8c8da1 | 2026-12-06 | P2 demo wards, beds and admissions                                           | demo                       | —                                                                                                       |
+| 9448e74 | 2026-12-06 | HMS P3 patient billing and payments                                          | **port**                   | row 5                                                                                                   |
+| 8e54fba | 2026-12-06 | P3 demo tax rules, bills and payments                                        | demo                       | —                                                                                                       |
+| 9e58b79 | 2026-12-06 | HMS P4 pharmacy inventory and FEFO dispensing                                | **port**                   | row 6                                                                                                   |
+| efed25b | 2026-12-06 | P4 demo medicines, batches and dispenses; pharmacist logins                  | demo                       | —                                                                                                       |
+| 8c470fb | 2026-12-06 | P4 pharmacy queries write the branch-local date inline                       | **port**                   | row 6                                                                                                   |
+| 8bb076b | 2026-12-06 | HMS P5 lab and radiology                                                     | **port**                   | row 7                                                                                                   |
+| 5dc07a1 | 2026-12-06 | P5 demo lab tests, orders and results                                        | demo                       | —                                                                                                       |
+| 1aafe2c | 2026-12-06 | HMS P6 nursing station                                                       | **port after review**      | row 9                                                                                                   |
+| 2a8636c | 2026-12-06 | P6 demo alert ranges and nursing readings                                    | demo                       | —                                                                                                       |
+| 8a3a0ca | 2026-12-06 | HMS P7 clinical consultations                                                | **port after review**      | row 10                                                                                                  |
+| 43c526a | 2026-12-06 | P7 demo consultation notes, prescriptions and a dispense                     | demo                       | —                                                                                                       |
+| c1029ae | 2026-12-06 | HMS P8 hospital intelligence                                                 | **port**                   | row 8                                                                                                   |
+| e9bcfa5 | 2026-12-06 | P8 intelligence page checks                                                  | demo                       | —                                                                                                       |
+| acd3203 | 2026-12-06 | WIP demo_for_oracle: Oracle VM demo stack                                    | demo                       | Oracle demo kit                                                                                         |
+| 0a67c27 | 2026-12-07 | six weeks of HMS demo history                                                | demo                       | `demo-seed-hms.js`                                                                                      |
+| 749cc9c | 2026-12-07 | DEMO.md hospital history and HMS pages; sign-in sheet                        | demo                       | —                                                                                                       |
+| 3fd5eeb | 2026-12-07 | sign-in sheet names the data PR (#79)                                        | demo                       | —                                                                                                       |
+| 5770662 | 2026-12-07 | demo_for_oracle in README, DEMO.md, PROJECT_CONTEXT, CHANGES-FOR-MAIN        | docs                       | —                                                                                                       |
+| 26d9f4c | 2026-12-07 | Oracle VM demo stack complete and verified                                   | demo                       | Oracle demo kit                                                                                         |
+| (this)  | 2026-12-07 | porting plan audit, branch roles: demo_for_oracle is the client demo         | docs                       | this file, branch-role docs                                                                             |
+
+**Merge commits** (no own changes to port): PRs #34–#37 (2026-11-23 demo2 rounds), `d15e777`,
+#68–#76 (HMS P0–P8), #79 (six-week data), `723079d` (demo2 into `demo_for_oracle`), and `dded1a2`,
+which records `main`'s revert of PR #32 with `git merge -s ours`. **PR #32's own commits**
+(`069b0e5`, `38af0b3`, `c1620fc`, `cce65c5`, `f1449f3`, 2026-11-22: the Render demo, daily reset, codes
+on screen) are reachable from
+`main` and so do not appear in the log above, but `main` reverted them (`f7c0370`): they are
+**demo only** and must stay out of `main`.

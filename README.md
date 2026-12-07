@@ -351,10 +351,20 @@ backups with an encrypted off-server copy, a monthly restore drill). Step-by-ste
 
 The current Render + Neon deployment of `main` ([`render.yaml`](render.yaml),
 [docs/deployment/render-neon.md](docs/deployment/render-neon.md)) is **temporary** and will be shut
-down at go-live. The `demo` branch is obsolete and will be deleted. The client demo runs from branch
-`demo2` on Render; branch `demo_for_oracle` (= `demo2` + [`deploy/oracle/demo`](deploy/oracle/demo))
-runs the same demo on one Oracle Cloud VM for a trial:
-[docs/deployment/demo-for-oracle.md](docs/deployment/demo-for-oracle.md). Day-to-day
+down at go-live. The `demo` branch is obsolete and will be deleted.
+
+**Branches (owner, 2026-12-07):**
+
+| Branch            | Role                                                                                                                                                                                    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `main`            | The product. Changes: feature branch → pull request into `qa` → `qa` → `main` → release tag → production deploy                                                                         |
+| `qa`              | Staging (deployed automatically after each merge)                                                                                                                                       |
+| `demo_for_oracle` | **The client demo**, on one Oracle Cloud VM ([`deploy/oracle/demo`](deploy/oracle/demo), [guide](docs/deployment/demo-for-oracle.md)). All new demo work: pull request into this branch |
+| `demo2`           | Frozen reference of the demo on Render ([guide](docs/deployment/demo2-setup.md)); not updated unless the owner asks                                                                     |
+
+`main` is never merged into a demo branch and a demo branch is never merged into `main`. Product
+changes made on the demo reach `main` through [`CHANGES-FOR-MAIN.md`](CHANGES-FOR-MAIN.md), the
+complete porting plan. Day-to-day
 operations (monitoring, backups, incidents, adding a hospital) are in
 [docs/operations/runbook.md](docs/operations/runbook.md).
 

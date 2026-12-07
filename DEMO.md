@@ -1,14 +1,18 @@
-# HealthOS client demo (`demo2`)
+# HealthOS client demo (`demo_for_oracle`)
 
 A complete, working copy of HealthOS loaded with **fictional** people, for showing clients how every
-role handles every scenario. It runs from the **`demo2` branch** (never merged into `main`) on
-Render's free plan with **its own Neon database**.
+role handles every scenario. **The demo shown to clients runs from branch `demo_for_oracle`** (owner,
+2026-12-07) on one Oracle Cloud VM with **its own PostgreSQL database**, and all new demo work goes
+into that branch. Branch `demo2` (Render's free plan, its own Neon database) runs the same demo as
+it was on 2026-12-07 and is a **frozen reference**, not updated unless the owner asks. Neither demo
+branch is ever merged into `main`.
 
 - **No API keys needed.** No SMS or WhatsApp account is connected: every sign-in code (OTP) is
   **shown on the screen**, for any mobile number. Messages are only written to the server log.
 - **Fresh every morning.** At 03:00 IST the demo wipes itself and reloads the data below with
   today's dates, so "today's queue" is always today. Anything a client changes is gone next day.
-- **One address.** Render service `healthos-demo2-api` serves everything:
+- **One address.** The API serves everything from one address (on Oracle: `https://<DEMO_DOMAIN>`;
+  on the Render reference: service `healthos-demo2-api`):
 
 | Website                   | Path                            |
 | ------------------------- | ------------------------------- |
@@ -17,15 +21,10 @@ Render's free plan with **its own Neon database**.
 | Platform console (Suntek) | `/platform`                     |
 | Patient website           | `/patient/`                     |
 
-The free server sleeps after about 15 idle minutes; the first page then takes up to a minute. Open
-it a few minutes before a meeting.
-
-Setting it up from zero: [docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
-
-**On Oracle Cloud (trial):** branch `demo_for_oracle` runs this same demo (same hospital, logins,
-nightly reset and codes on screen) on one Oracle VM with its own database, at its own address and
-with its own demo password. It never sleeps. Guide, regression checklist and switch-over:
-[docs/deployment/demo-for-oracle.md](docs/deployment/demo-for-oracle.md).
+The Oracle VM never sleeps. Setting it up from zero, regression checklist and switch-over:
+[docs/deployment/demo-for-oracle.md](docs/deployment/demo-for-oracle.md). The Render reference
+(frozen) sleeps after about 15 idle minutes on the free plan; its guide is
+[docs/deployment/demo2-setup.md](docs/deployment/demo2-setup.md).
 
 ## How to sign in
 
@@ -38,8 +37,8 @@ with its own demo password. It never sleeps. Guide, regression checklist and swi
 
 **Hospital code:** `sunrise` (Sunrise Hospital). Every staff email ends in `@sunrise.test`.
 
-**Demo password:** the `DEMO_PASSWORD` set on the Render service (never stored in this repository).
-It opens only this demo.
+**Demo password:** the `DEMO_PASSWORD` set on the server (`deploy/oracle/demo/.env` on the Oracle VM,
+the service's settings on Render; never stored in this repository). It opens only this demo.
 
 ## How the app is organised (new on 24 Nov)
 
@@ -166,8 +165,9 @@ screen for any number.
 | Lab & radiology (worklist, an order)       | `/lab`, `/lab/orders/:id`                   | lab technicians (`lab@`, `lab2@`), doctors, nurses, reception (status only), managers    |
 | Nursing station, a patient's chart         | `/nursing`, `/nursing/admissions/:id`       | nurses (`nurse@`, `nurse2@`) record; doctors read; clinic manager, admin, owner          |
 
-On the live site every path is under `https://healthos-demo2-api-6m1j.onrender.com` (for example
-`/login`, `/employee-login`, `/patient/`, `/platform`). The sign-in sheet
+On the live site every path is under the demo's address: `https://<DEMO_DOMAIN>` on the Oracle VM
+(the client demo), or `https://healthos-demo2-api-6m1j.onrender.com` on the frozen Render reference
+(for example `/login`, `/employee-login`, `/patient/`, `/platform`). The sign-in sheet
 `exports/sunrise-logins.xlsx` lists every login, page and API endpoint with its full address.
 
 ## Six weeks of hospital history (what to look at)
@@ -454,5 +454,7 @@ average stay, a median lab turnaround of a few hours, billed and collected amoun
   employee and fails if a page would be empty (409 checks, including 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
+- CI job `demo-oracle` builds and starts the Oracle demo stack and checks the websites, logins,
+  headers and every demo page.
 - CI job `demo-rehearsal` builds and starts the demo exactly as Render does (render.yaml's commands
   and settings), then checks the three websites, the owner and console sign-ins and every page.

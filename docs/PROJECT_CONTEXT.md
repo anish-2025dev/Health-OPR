@@ -1,10 +1,16 @@
 # HealthOS: complete project context
 
-> **You are on the `demo2` branch: the client demo** (owner request 2026-11-22). It is `main` plus a few
-> demo-only changes (free Render blueprint, codes on screen for any number, no SMS/WhatsApp keys,
-> nightly reset to fresh fictional data, demo logins box). It is **never merged into `main`**, and
-> `main` is **never merged into `demo2`**: a fix from `main` is cherry-picked in a pull request.
-> Guide: `docs/deployment/demo2-setup.md`, logins: `DEMO.md`.
+> **You are on a demo branch.** Branch roles (owner, 2026-12-07): **`demo_for_oracle` is the client
+> demo** (Oracle Cloud VM) and all new demo work lands there (feature branch → pull request into
+> `demo_for_oracle`); **`demo2`** (Render) is a **frozen reference**, not updated unless the owner
+> asks; **`main`** is the product, brought up to date from `demo_for_oracle` through its own process
+> (feature branch → `qa` → `main` → release tag → production deploy) using `CHANGES-FOR-MAIN.md` as
+> the complete list. A demo branch is `main` plus demo-only changes (free Render blueprint or the
+> Oracle demo kit, codes on screen for any number, no SMS/WhatsApp keys, nightly reset to fresh
+> fictional data, demo logins box). It is **never merged into `main`**, and `main` is **never merged
+> into a demo branch**: a fix from `main` is cherry-picked in a pull request. Guides:
+> `docs/deployment/demo-for-oracle.md` (and the frozen `docs/deployment/demo2-setup.md`), logins:
+> `DEMO.md`.
 >
 > 2026-11-23: PR #32 (demo2 → main) was merged by mistake and reverted on `main` by PR #33; `demo2`
 > records the revert with `git merge -s ours` and now includes PR #31 (brand rename). The demo seed
@@ -55,8 +61,9 @@
 > 18 %, to be verified with a tax adviser); new staff roles `pharmacist` and `lab_technician`;
 > dispensing medicine adds a pharmacy line to the patient's open bill (opening one if none). Each
 > phase is a **feature branch `feature/hms-pN-...` and a pull request into `demo2`**. A future branch
-> `demo_for_oracle` = `demo2` plus the Oracle deployment files; both are kept working. No other
-> branch is touched. P0: `main`'s Q5 race fixes, the `minimatch` advisory, **shared-login
+> `demo_for_oracle` = `demo2` plus the Oracle deployment files; both are kept working (superseded
+> 2026-12-07: new work goes into `demo_for_oracle`, `demo2` is frozen). No other branch is touched.
+> P0: `main`'s Q5 race fixes, the `minimatch` advisory, **shared-login
 > protection** (`src/demo/protection.js`, only with `DEMO_RESET_DAILY`: the demo hospital's logins
 > and `@sunrise.test` console logins cannot change password, are never locked, keep their roles and
 > status; the console cannot suspend, re-plan or reconfigure the demo hospital, answer
@@ -145,6 +152,15 @@ INSUFFICIENT_STOCK`), needs an `Idempotency-Key`, and in the same transaction ad
 > module's read permission. Optional `branchId` (own branches only) and `from`/`to` (default last
 > 30 days, at most 366). Suntek-OPR only: an HR-only organization's owner dashboard is unchanged.
 
+> 2026-12-07 (owner): **`demo_for_oracle` becomes THE client demo**; `demo2` becomes a frozen
+> reference (Render), no longer updated unless the owner asks. New demo work goes into
+> `demo_for_oracle` directly (this replaces the 2026-12-06 rule "pull requests into `demo2`, then
+> `demo2` → `demo_for_oracle`"). `main`, not updated since 2026-11-24, will be brought up to date
+> from `demo_for_oracle` through `main`'s release process, and the owner does not want to miss any
+> change: `CHANGES-FOR-MAIN.md` is now the complete, ordered porting plan (master table, conflicts
+> to expect on `main`, migration numbering, and appendix A classifying every commit not on `main`).
+> Every pull request into `demo_for_oracle` adds its row there in the same pull request.
+
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
 decisions taken and why, and where everything lives. It was written from the code and Git history
 (not from memory), on 2026-11-13, at commit `38efeda`.
@@ -152,22 +168,32 @@ decisions taken and why, and where everything lives. It was written from the cod
 If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
 whenever a feature, decision, setting or deployment fact changes.
 
-**Last updated 2026-12-06** on `demo2` (HMS phase P8; see the banner above). Before that, 2026-11-22
-after PRs #2–#27 were merged into `main` (commit `0ee3bc6`): every section was re-checked against the
-code. All planned build phases are merged; what remains is the
+**Last updated 2026-12-07** on `demo_for_oracle` (branch roles and porting plan; see the banner
+above). Before that, 2026-11-22 after PRs #2–#27 were merged into `main` (commit `0ee3bc6`): every
+section was re-checked against the code. All planned build phases are merged; what remains is the
 owner's go-live work (§12, §16).
 
 ### Existing application status (verified current state vs history)
 
 - This is an **existing HealthOS application**, not a new project. Verified features and evidence:
   `docs/audit/FEATURE_INVENTORY.md`.
-- **Branches (2026-11-22):** `main` (the product), the obsolete `demo` (to be deleted) and **`demo2`**:
-  the new **client demo** (owner request 2026-11-22). `demo2` = `main` + demo-only changes (free Render
-  blueprint, own Neon database, sign-in codes on screen for any number, no SMS/WhatsApp keys, WhatsApp
-  switched off (`WHATSAPP_PROVIDER` empty, owner 2026-11-23; the WhatsApp retry job then does not
-  start), nightly 03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**, and
-  `main` is never merged into it: fixes from `main` are cherry-picked in a pull request. Guide on that
-  branch: `docs/deployment/demo2-setup.md`.
+- **Branches (owner, 2026-12-07):**
+
+  | Branch            | Role                                                                                                                                                                                                              |
+  | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `main`            | The product (final deployment: Oracle Cloud, new database). Changes go feature branch → PR into `qa` → PR `qa` → `main` → release tag → manual production deploy (`docs/operations/release-process.md` on `main`) |
+  | `qa`              | Staging: CI deploys it automatically after every merge                                                                                                                                                            |
+  | `demo_for_oracle` | **The client demo** (one Oracle Cloud VM, `docs/deployment/demo-for-oracle.md`). All new demo work: feature branch from `demo_for_oracle` → PR into `demo_for_oracle`                                             |
+  | `demo2`           | **Frozen reference** (Render + Neon, `docs/deployment/demo2-setup.md`). Not updated unless the owner asks; everything on it is also on `demo_for_oracle`                                                          |
+  | `demo`            | Obsolete old client demo, to be deleted                                                                                                                                                                           |
+
+  A demo branch = `main` + demo-only changes (Render blueprint or the Oracle demo kit, own database,
+  sign-in codes on screen for any number, no SMS/WhatsApp keys, WhatsApp switched off
+  (`WHATSAPP_PROVIDER` empty, owner 2026-11-23; the WhatsApp retry job then does not start), nightly
+  03:00 IST reset to fresh fictional data, demo logins box). It is **never merged into `main`**, and
+  `main` is never merged into it: fixes from `main` are cherry-picked in a pull request. Product
+  changes reach `main` only through `CHANGES-FOR-MAIN.md`.
+
 - **Current deployments are temporary (owner, 2026-11-21).** A teammate has deployed `main` on
   Render; the old `demo` branch (`219cba9`, pre-Suntek code) runs the old client demo. Both will be
   shut down at go-live. **Treat `demo` as if it did not exist**: it is not updated, `main` is never
@@ -212,16 +238,16 @@ in §13 are done and the Oracle deployment (§12) is running.
 
 ## 2. People, repository, deployment
 
-| Item                     | Value                                                                                                                                                                                                                                                                                     |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository               | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branches → PR → owner merges). **Branch `demo`** = obsolete old client demo, to be deleted. The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible                                      |
-| Product owner            | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                           |
-| Teammate seen in history | **Nikhil Negi**: edited `render.yaml` directly on GitHub (free plan, migrations in build, API URL `healthos-api-gjr1`)                                                                                                                                                                    |
-| Hosting (final)          | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                         |
-| Hosting (temporary)      | **Render** (Singapore) + **Neon PostgreSQL 17**: `healthos-api`, `healthos-web`, `healthos-patient`, `healthos-redis`. Shut down at go-live                                                                                                                                               |
-| Live API URL             | `https://healthos-api-gjr1.onrender.com` (both static sites rewrite `/api/*` to it)                                                                                                                                                                                                       |
-| Live web URLs            | Assigned by Render; not recorded in the repo. Check the Render dashboard                                                                                                                                                                                                                  |
-| CI                       | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Semgrep; **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill) |
+| Item                     | Value                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository               | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branch → PR into `qa` → `qa` → `main` → release tag; owner merges). **Branch `demo_for_oracle`** = the client demo (2026-12-07); **`demo2`** = frozen reference; **`demo`** = obsolete, to be deleted (branch roles: "Existing application status" above). The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible |
+| Product owner            | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                                                                                                                                                     |
+| Teammate seen in history | **Nikhil Negi**: edited `render.yaml` directly on GitHub (free plan, migrations in build, API URL `healthos-api-gjr1`)                                                                                                                                                                                                                                                                                              |
+| Hosting (final)          | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                                                                                                                                                   |
+| Hosting (temporary)      | **Render** (Singapore) + **Neon PostgreSQL 17**: `healthos-api`, `healthos-web`, `healthos-patient`, `healthos-redis`. Shut down at go-live                                                                                                                                                                                                                                                                         |
+| Live API URL             | `https://healthos-api-gjr1.onrender.com` (both static sites rewrite `/api/*` to it)                                                                                                                                                                                                                                                                                                                                 |
+| Live web URLs            | Assigned by Render; not recorded in the repo. Check the Render dashboard                                                                                                                                                                                                                                                                                                                                            |
+| CI                       | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Semgrep; **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill)                                                                                                                           |
 
 ## 3. Product decisions made by the owner (do not silently reverse)
 
@@ -239,7 +265,7 @@ in §13 are done and the Oracle deployment (§12) is running.
 | **WhatsApp may register patients** (owner reversed the original "never creates profiles" rule on 2026-11-13), with privacy notice first and family members pending staff check                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ADR 0010                                                                 |
 | **Platform console** for onboarding hospitals with one-time owner invite links                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ADR 0011                                                                 |
 | **Bulk employee upload** from Excel/CSV                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `docs/api.md`                                                            |
-| Git policy: work on a feature branch and open a PR into `main`; **the owner reviews and merges**. Never update or merge into `demo`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `AGENTS.md`, conversation 2026-11-21                                     |
+| Git policy: work on a feature branch; product changes go by PR into `qa`, then `qa` → `main` (**the owner reviews and merges**); demo work goes by PR into `demo_for_oracle` (2026-12-07). Never merge `main` into a demo branch or a demo branch into `main`; never update `demo` or `demo2` (frozen) unless the owner asks                                                                                                                                                                                                                                                                                                                         | `AGENTS.md`, conversations 2026-11-21 and 2026-12-07                     |
 | **2026-11-22 uploads:** only **claim/loan evidence** is uploaded (tasks and leave stay text); files go to the **cheapest object storage, never PostgreSQL** (S3-compatible adapter: Oracle Object Storage, Cloudflare R2, AWS S3); photos compressed in the browser to about 1 MB, PDFs up to 5 MB, 3 per request; insurance/other evidence deleted **90 days after the decision**, loan/advance evidence **60 days after full repayment**; detailed payroll is **kept** until the payroll adviser confirms a period (then an owner reminder + download before deletion)                                                                             | `modules/hr-claims/attachments.js`, `integrations/storage`, migration 28 |
 | **2026-11-21 loans and advances:** the owner switches loans and salary advances on or off **separately** (off by default) and sets the **most HR may approve** for each; owners do **not** approve, they see the loan analytics; HR approves up to the limit (a lower amount is allowed) and sets the number of months; the money is paid out **in one go** and a **Finance** user records the expected date, then the paid date and reference; repayment is a **fixed monthly payroll deduction** starting the month after payout (last month takes the remainder); terms are fixed at approval, so later setting changes never alter earlier loans | `modules/hr-claims/loans.js`, migration 26                               |
 | **2026-11-21 sign-in codes:** employee sign-in and attendance codes go on **WhatsApp from one Suntek number**; if WhatsApp fails, SMS is used only when the organization's **SMS fallback** is on (owner or Suntek can switch it; on by default); employee numbers are entered by HR and need no extra verification (patient number changes do, P8)                                                                                                                                                                                                                                                                                                  | `modules/otp`, `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`            |
@@ -775,16 +801,18 @@ bootstrap admin password, set up backups and run the first restore drill (record
 providers (MSG91 DLT templates, WhatsApp authentication template, private claim-file bucket), then
 shut down Render + Neon and delete `demo`.
 
-**Client demo:** branch `demo2` on Render (`render.yaml`, one free service `healthos-demo2-api` + a
-Neon project; guide `docs/deployment/demo2-setup.md`). Branch **`demo_for_oracle`** (2026-12-07) =
-`demo2` + `deploy/oracle/demo` (demo only, never ported): the same demo on **one Oracle Cloud VM**
-for a trial before moving off Render: Caddy for one `DEMO_DOMAIN`, the API image built like
+**Client demo (owner, 2026-12-07):** branch **`demo_for_oracle`** is the demo shown to clients and
+receives all new demo work. It = everything on `demo2` + `deploy/oracle/demo` (demo only, never
+ported): the demo on **one Oracle Cloud VM**: Caddy for one `DEMO_DOMAIN`, the API image built like
 render.yaml's build command (serves `/`, `/platform`, `/patient/`), its own PostgreSQL 17 (TLS,
 non-superuser app role, `healthos_demo`), Redis, the same `render.yaml` variables (blueprint test;
 Render-only: `NODE_VERSION`, `DATABASE_MIGRATION_URL`), no backups (nightly reset). CI job
-`demo-oracle` builds and starts it and checks websites, logins, headers and every demo page. Not yet
-created on Oracle (owner action). Guide with regression checklist, switch-over and rollback:
-`docs/deployment/demo-for-oracle.md`. Render keeps deploying only `demo2`.
+`demo-oracle` builds and starts it and checks websites, logins, headers and every demo page. The VM
+itself is an owner action (not recorded here as created yet). Guide with regression checklist,
+switch-over and rollback: `docs/deployment/demo-for-oracle.md`. Branch `demo2` on Render
+(`render.yaml`, one free service `healthos-demo2-api` + a Neon project; guide
+`docs/deployment/demo2-setup.md`) is a **frozen reference**: Render keeps deploying only `demo2`,
+which is no longer updated unless the owner asks.
 
 **Temporary Render deployment** (until go-live): `render.yaml` (API, staff site, patient site, Redis;
 exactly one service runs `db:migrate`, enforced by `tests/deployment-blueprint.test.js`), guide

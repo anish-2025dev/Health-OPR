@@ -1,13 +1,21 @@
 # The client demo on one Oracle Cloud VM (branch `demo_for_oracle`)
 
-**Demo only, never `main`.** Branch `demo_for_oracle` is `demo2` plus the files in
-[`deploy/oracle/demo`](../../deploy/oracle/demo). It runs **the same demo** as `demo2` does on Render
+**Demo only, never `main`.** **Branch `demo_for_oracle` is the client demo** (owner, 2026-12-07):
+the demo shown to clients, and the branch that receives all new demo work. It is everything on
+`demo2` plus the files in [`deploy/oracle/demo`](../../deploy/oracle/demo). It runs **the same demo** as `demo2` did on Render
 ([demo2-setup.md](demo2-setup.md)): the seeded Sunrise Hospital, the same logins
 ([DEMO.md](../../DEMO.md)), the nightly reset at 03:00 IST, the shared-login protection, sign-in
 codes on screen, and no SMS or WhatsApp. The difference is where it runs: one Oracle Cloud VM with
 **its own PostgreSQL database** on the same server, instead of Render + Neon.
 
-`demo2` on Render is not changed by any of this and keeps working. Render deploys only `demo2`.
+`demo2` on Render is a **frozen reference**: it is not changed by any of this, keeps working as it
+is, and is no longer updated unless the owner asks. Render deploys only `demo2`.
+
+| Branch            | Role (owner, 2026-12-07)                                                                      |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `demo_for_oracle` | The client demo; new demo work goes here by pull request                                      |
+| `demo2`           | Frozen reference on Render; not updated unless the owner asks                                 |
+| `main`            | The product; product changes reach it from here only through `CHANGES-FOR-MAIN.md` (via `qa`) |
 
 ```text
 Internet ──443──▶ caddy (HTTPS for DEMO_DOMAIN) ──▶ api :4000
@@ -161,8 +169,12 @@ when the container is recreated.
 
 ## 9. Updating
 
-New demo work lands on `demo2` first (pull requests into `demo2`); it reaches this branch through a
-pull request from `demo2` into `demo_for_oracle` (never the other way). Then on the VM:
+New demo work goes **directly into `demo_for_oracle`** (owner, 2026-12-07): a feature branch from
+`demo_for_oracle` and a pull request into `demo_for_oracle`. Keep product commits (`demo2(port):`)
+and demo-only commits (`demo2(demo-only):`) apart, and add each commit's row to
+[`CHANGES-FOR-MAIN.md`](../../CHANGES-FOR-MAIN.md) in the same pull request. Never merge `main` into
+this branch (cherry-pick a fix from `main` in a pull request instead), never merge this branch into
+`main`, and do not update `demo2` unless the owner asks. Then on the VM:
 
 ```bash
 sudo /opt/healthos-demo/deploy/oracle/demo/scripts/update.sh
@@ -222,6 +234,7 @@ the other. Both reset every night, so nothing needs to be moved.
    do not delete it, its Neon project or branch `demo2`.
 
 **Rollback:** point the DNS record (or the address you share) back at Render. `demo2` on Render was
-never changed, so it works as before; if it was suspended, resume it in the Render dashboard (the
+never changed, so it works as before, but it shows the demo as frozen on 2026-12-07 (none of the
+demo work added to `demo_for_oracle` after that); if it was suspended, resume it in the Render dashboard (the
 free plan may take a minute to wake). Stop the VM's stack with `docker compose down` if needed; its
 data is fictional and is recreated at the next start.
