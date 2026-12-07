@@ -33,7 +33,7 @@ email/password sign-ins are not limited.
 | `POST /auth/login`                                                                  | public, rate-limited                              | Email + password → access token + refresh cookie                                                                                                                                                                   |
 | `POST /auth/refresh`                                                                | refresh cookie + `X-Requested-With: healthos-web` | Rotate refresh token, new access token                                                                                                                                                                             |
 | `POST /auth/logout`                                                                 | refresh cookie + header                           | End the session                                                                                                                                                                                                    |
-| `GET /auth/me`                                                                      | signed in                                         | User, organization, roles, permissions, branch scope                                                                                                                                                               |
+| `GET /auth/me`                                                                      | signed in                                         | User, organization, roles, permissions, branch scope, `modules` (`{ nursing, clinical }` switches)                                                                                                                 |
 | `POST /auth/change-password`                                                        | signed in                                         | Change own password; signs out other sessions                                                                                                                                                                      |
 | `GET /organizations/current`                                                        | signed in                                         | Current organization                                                                                                                                                                                               |
 | `PATCH /organizations/current`                                                      | `organization.manage`                             | Update name, legal name, timezone; `otpSmsFallback` (owner only, else 403)                                                                                                                                         |
@@ -230,8 +230,12 @@ a draft.
 
 ## Nursing station (HMS P6)
 
-Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`). Built on `demo2` with
-fictional data; port to main only after a legal/DPDP review. Readings belong to an admission of the
+Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`) and the `nursing` module switch.
+
+**Module switch (owner decision D1, migration 40):** off for every hospital until Suntek switches it
+on (`PUT /platform/organizations/:id/modules/nursing`). While off, its permissions are removed from
+every request and its routes answer `403 MODULE_DISABLED` (`details.module`).
+Readings belong to an admission of the
 caller's branch scope (others look absent: 404). **Readings are append-only** (database trigger):
 a correction is a new reading that names the one it replaces. **No clinical thresholds in code and no
 early-warning score:** a reading is flagged `low`/`high` only against the organization's own alert
@@ -256,8 +260,13 @@ never their values or the note.
 
 ## Clinical consultations (HMS P7)
 
-Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`). Built on `demo2` with
-fictional data; port to main only after a legal/DPDP review and clinical sign-off. A note belongs to
+Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`) and the `clinical` module switch
+(switched on only after a legal/DPDP review and clinical sign-off).
+
+**Module switch (owner decision D1, migration 40):** off for every hospital until Suntek switches it
+on (`PUT /platform/organizations/:id/modules/clinical`). While off, its permissions are removed from
+every request and its routes answer `403 MODULE_DISABLED` (`details.module`).
+A note belongs to
 one encounter (an OPD visit opened from a queue token or appointment, or an inpatient stay) and to the
 doctor who wrote it. **A draft is visible only to its author** (others get 404); a **signed** note is
 visible to every holder of `clinical.read` in branch scope and **never changes** (database trigger);
@@ -426,6 +435,8 @@ give access; `grace_period` gives **no** access until a grace policy is defined.
 | `GET /platform/products`                                     | platform admin                                   | Catalog                                                                                                                                                                                                                                                                                                      |
 | `GET /platform/organizations/:id/subscriptions`              | platform admin                                   | Every product with stored/effective status, `hasAccess`, dates, `version`, `allowedStatuses`, plus history                                                                                                                                                                                                   |
 | `PUT /platform/organizations/:id/otp-sms-fallback`           | platform admin                                   | Body `{ enabled, reason }`. Switches SMS fallback for employee sign-in codes; both audit logs                                                                                                                                                                                                                |
+| `GET /platform/organizations/:id/modules`                    | platform admin                                   | `data`: per gated module (`nursing`, `clinical`) its `code`, `label` and `enabled` (no row = off)                                                                                                                                                                                                            |
+| `PUT /platform/organizations/:id/modules/:code`              | platform admin                                   | Body `{ enabled, reason }` (reason 5–500 chars). Unknown module or hospital `404`. Repeat-safe: the same value again changes nothing and is not audited; a change writes both audit logs (`module.switched_on`/`module.switched_off`, `platform.module_switched`). Returns the list as GET does              |
 | `PUT /platform/organizations/:id/subscriptions/:productCode` | platform admin                                   | Body `{ status, startsAt?, expiresAt?, graceUntil?, reason, expectedVersion? }`. Invalid transition `400 INVALID_TRANSITION`; trial without expiry `400 TRIAL_NEEDS_EXPIRY`; stale `expectedVersion` `409 VERSION_CONFLICT`; planned product `409 PRODUCT_NOT_AVAILABLE`. Writes history and both audit logs |
 | `GET /subscriptions`                                         | organization owner/admin (`organization.manage`) | Own organization's products, read-only. Owners cannot change subscriptions                                                                                                                                                                                                                                   |
 

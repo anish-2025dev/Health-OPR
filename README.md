@@ -224,33 +224,33 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 
 ## Everyday commands
 
-| Command                                                  | What it does                                                                                      |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                             |
-| `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload               |
-| `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                  |
-| `npm run seed:demo`                                      | Create a demo hospital with fictional data (`-- --slug other` for another one)                    |
-| `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                    |
-| `make test`                                              | Run the automated unit tests across API and Web                                                   |
-| `npm run test:mgt`                                       | Run Suntek-HRS domain unit tests (API + Web)                                                      |
-| `npm run test:ops`                                       | Run Suntek-OPR domain unit tests (API + Web)                                                      |
-| `npm run test:platform`                                  | Run Platform Console domain unit tests (API + Web)                                                |
-| `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                      |
-| `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                               |
-| `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor |
-| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                     |
-| `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)           |
-| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)  |
-| `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                |
-| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)     |
-| `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                      |
-| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                  |
-| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)    |
-| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                 |
-| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)  |
-| `make lint`                                              | ESLint and Prettier checks                                                                        |
-| `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                  |
-| `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                  |
+| Command                                                  | What it does                                                                                                                              |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                                                                     |
+| `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload                                                       |
+| `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                                                          |
+| `npm run seed:demo`                                      | Create a sample hospital with fictional data (`-- --slug other` for another one; staging needs `-- --allow-deployed`, production refuses) |
+| `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                                                            |
+| `make test`                                              | Run the automated unit tests across API and Web                                                                                           |
+| `npm run test:mgt`                                       | Run Suntek-HRS domain unit tests (API + Web)                                                                                              |
+| `npm run test:ops`                                       | Run Suntek-OPR domain unit tests (API + Web)                                                                                              |
+| `npm run test:platform`                                  | Run Platform Console domain unit tests (API + Web)                                                                                        |
+| `npm run build:all`                                      | Compile production bundles for all 4 surfaces (`dist-mgt`, `dist-ops`, etc.)                                                              |
+| `npm run test:integration --workspace apps/api`          | API tests against a real PostgreSQL test database (`make up` first)                                                                       |
+| `npm run test:integration:coverage --workspace apps/api` | Integration tests with a coverage report (`apps/api/coverage/integration`); fails below the floor                                         |
+| `npm run test:coverage --workspace apps/web`             | Web tests with a coverage report (`apps/web/coverage`); fails below the floor                                                             |
+| `npm run e2e`                                            | Browser tests of the critical journeys (`make up` first; recreates `healthos_e2e_test`)                                                   |
+| `npm run test:record-fixtures --workspace apps/web`      | Re-record the web screen-test fixtures from the API with E2E data (`apps/web/src/test/recorder`)                                          |
+| `npm run qa:a11y-summary`                                | After `npm run e2e`: accessibility findings (axe) by rule and page                                                                        |
+| `npm run qa:check-tests`                                 | Every unit test file is in exactly one domain list; prints the test inventory (QA, `docs/qa`)                                             |
+| `semgrep scan --config .semgrep/ --error apps`           | Project security rules (AGENTS.md hard rules); CI runs them with `npm audit`                                                              |
+| `npm run qa:semgrep-test`                                | Every Semgrep rule still catches its examples in `.semgrep/healthos.js` (Docker)                                                          |
+| `npm run qa:trivy-deps`                                  | Trivy: HIGH/CRITICAL vulnerabilities in `package-lock.json` fail (Docker; `docs/qa/README.md`)                                            |
+| `npm run qa:trivy-config`                                | Trivy: Dockerfiles and Compose files (project checks in `.trivy/checks`) (Docker)                                                         |
+| `npm run qa:db-tests`                                    | pgTAP checks of the migrated schema and guards (needs pgTAP and `pg_prove`; `docs/qa/README.md`)                                          |
+| `make lint`                                              | ESLint and Prettier checks                                                                                                                |
+| `npm run build`                                          | Production builds of both websites (`apps/web/dist` and `apps/web/dist-patient`)                                                          |
+| `docker compose down -v`                                 | **Deletes** the local database and starts fresh (then `make up`, `make migrate`)                                                          |
 
 Before committing, everything below must pass (CI runs the same):
 
