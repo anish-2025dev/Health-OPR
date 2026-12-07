@@ -56,6 +56,8 @@ export function presentMe(auth) {
     organization: auth.organization,
     roles: auth.roles.map((r) => ({ ...r, label: ROLES[r.role]?.label ?? r.role })),
     permissions: [...auth.permissions].sort(),
+    // Gated modules switched on for this hospital (D1); their permissions are absent while off.
+    modules: { ...(auth.modules ?? {}) },
     branchIds: auth.branchIds,
     employee: auth.employee,
     departmentScope: auth.departmentScope ?? null,

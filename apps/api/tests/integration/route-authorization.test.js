@@ -179,7 +179,7 @@ function call(r, token) {
 
 beforeAll(async () => {
   routes = listRoutes(app);
-  const t = await createTenant(db, 'authz');
+  const t = await createTenant(db, 'authz', { modules: ['nursing', 'clinical'] });
   const roles = Object.keys(ROLES).filter(
     (r) => !['organization_owner', 'organization_admin', 'employee'].includes(r),
   );

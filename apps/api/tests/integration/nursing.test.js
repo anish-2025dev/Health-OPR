@@ -60,8 +60,8 @@ const correct = (who, obs, body, k = key()) =>
   who.post(`/nursing/observations/${obs.id}/correct`, body, { 'Idempotency-Key': k });
 
 beforeAll(async () => {
-  t = await createTenant(db, 'nurse');
-  other = await createTenant(db, 'nurseb');
+  t = await createTenant(db, 'nurse', { modules: ['nursing', 'clinical'] });
+  other = await createTenant(db, 'nurseb', { modules: ['nursing', 'clinical'] });
   otherOwner = api((await login(app, other.owner.email)).token);
   manager = await as(t.organization.id, ['clinic_manager'], 'cm');
   reception = await as(t.organization.id, ['receptionist'], 'rec');
@@ -441,7 +441,7 @@ describe('isolation and scope', () => {
 
 describe('product gate', () => {
   it('cancelled Suntek-OPR hides nursing (404); suspended makes it read-only (403)', async () => {
-    const g = await createTenant(db, 'nursegate');
+    const g = await createTenant(db, 'nursegate', { modules: ['nursing', 'clinical'] });
     const gOwner = api((await login(app, g.owner.email)).token);
     expect((await gOwner.get('/nursing/patients')).status).toBe(200);
     const setOps = (status) =>

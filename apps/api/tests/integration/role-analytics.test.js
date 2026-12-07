@@ -329,8 +329,8 @@ async function seedBranch(x, org, branchId, users) {
 }
 
 beforeAll(async () => {
-  A = await createTenant(db, 'roles');
-  B = await createTenant(db, 'rolesb');
+  A = await createTenant(db, 'roles', { modules: ['nursing', 'clinical'] });
+  B = await createTenant(db, 'rolesb', { modules: ['nursing', 'clinical'] });
   doctorUserA1 = await addUser(db, A.organization.id, ['doctor'], 'ra-doc1');
   doctorUserA2 = await addUser(db, A.organization.id, ['doctor'], 'ra-doc2');
   const doctorB = await addUser(db, B.organization.id, ['doctor'], 'ra-docb');

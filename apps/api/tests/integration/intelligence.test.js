@@ -442,8 +442,8 @@ async function seedRanges(x, org) {
 }
 
 beforeAll(async () => {
-  A = await createTenant(db, 'intel');
-  B = await createTenant(db, 'intelb');
+  A = await createTenant(db, 'intel', { modules: ['nursing', 'clinical'] });
+  B = await createTenant(db, 'intelb', { modules: ['nursing', 'clinical'] });
   await sys(db, async (x) => {
     [north] = await x('branches')
       .insert({ organization_id: A.organization.id, name: 'North', code: 'NORTH' })
@@ -684,7 +684,7 @@ describe('product gate', () => {
     });
 
   it('a suspended hospital product still reads; a cancelled one does not exist', async () => {
-    const t = await createTenant(db, 'intelgate');
+    const t = await createTenant(db, 'intelgate', { modules: ['nursing', 'clinical'] });
     const owner = api((await login(app, t.owner.email)).token);
     expect((await owner.get('/analytics/intelligence')).status).toBe(200);
     await setOps(t.organization.id, 'suspended');

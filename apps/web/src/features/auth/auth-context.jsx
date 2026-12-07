@@ -89,6 +89,10 @@ export function AuthProvider({ children }) {
       },
       refreshMe: loadMe,
       can: (permission) => Boolean(state.me?.permissions.includes(permission)),
+      // Modules Suntek switches on per hospital after a review (nursing, clinical). The server
+      // already leaves their permissions out while they are off; this covers pages that use a
+      // shared permission (the patient history needs patients.read and the clinical module).
+      moduleOn: (code) => Boolean(state.me?.modules?.[code]),
     }),
     [state, loadMe, signOutLocally],
   );

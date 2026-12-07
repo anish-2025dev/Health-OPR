@@ -51,7 +51,7 @@ const suffix = () => randomUUID().slice(0, 8);
 export async function createTenant(
   db,
   label = 'org',
-  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'], slug } = {},
+  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'], slug, modules = [] } = {},
 ) {
   const s = suffix();
   const result = await createOrganizationWithOwner(db, {
@@ -78,7 +78,28 @@ export async function createTenant(
       );
     });
   }
+  if (modules.length) await switchModulesOn(db, result.organization.id, modules);
   return result;
+}
+
+/**
+ * Switches gated modules on for a test organization (D1; production default: off until Suntek
+ * switches them on after the review).
+ */
+export async function switchModulesOn(db, organizationId, modules = ['nursing', 'clinical']) {
+  await withSystem(db, (t) =>
+    t('organization_module_switches')
+      .insert(
+        modules.map((code) => ({
+          organization_id: organizationId,
+          module_code: code,
+          enabled: true,
+          reason: 'Test organization',
+        })),
+      )
+      .onConflict(['organization_id', 'module_code'])
+      .merge(['enabled']),
+  );
 }
 
 /** Adds a user with the given roles and a known password (no forced change). */

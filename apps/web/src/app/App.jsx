@@ -350,7 +350,7 @@ export function App() {
         <Route
           path="patients/:id/timeline"
           element={
-            <RequirePermission permission="patients.read">
+            <RequirePermission allow={(a) => a.can('patients.read') && a.moduleOn('clinical')}>
               <PatientTimelinePage />
             </RequirePermission>
           }

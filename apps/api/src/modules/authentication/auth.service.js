@@ -3,6 +3,7 @@ import { AppError, unauthorized } from '../../core/errors.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { recordAudit } from '../audit/index.js';
 import { permissionsFor } from '../staff-access/permissions.js';
+import { moduleSwitches, withoutSwitchedOffModules } from '../subscriptions/modules.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
 import { hashToken, newRefreshToken } from './tokens.js';
 
@@ -407,6 +408,8 @@ export function createAuthService({ db, config, tokens }) {
           throw unauthorized();
         }
         const allBranches = assignments.some((a) => a.branch_id === null);
+        // Modules a hospital may use only after a review (D1): their permissions exist only while on.
+        const modules = await moduleSwitches(trx, organizationId);
         return {
           userId,
           organizationId,
@@ -422,7 +425,8 @@ export function createAuthService({ db, config, tokens }) {
           },
           roles: assignments.map((a) => ({ role: a.role_key, branchId: a.branch_id })),
           roleKeys,
-          permissions: permissionsFor(roleKeys),
+          permissions: withoutSwitchedOffModules(permissionsFor(roleKeys), modules),
+          modules,
           // Q-11: a department manager's task and shift-request scope (their own department).
           departmentScope:
             roleKeys.includes('department_manager') && employee?.department_id

@@ -31,6 +31,8 @@ const me = (role, permissions) => ({
   organization: ORG,
   roles: [{ role, label: role, branchId: null }],
   permissions,
+  // The clinical module is switched on for this fictional hospital (owner decision D1).
+  modules: { nursing: true, clinical: true },
   branchIds: null,
   employee: null,
   products: PRODUCTS,
@@ -344,6 +346,14 @@ describe('Consultations (HMS P7)', () => {
     expect(await screen.findByRole('heading', { name: 'Visits' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Consultation notes' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Prescriptions' })).toBeNull();
+  });
+
+  it('without the clinical module the patient history page does not open', async () => {
+    renderAt('/patients/p1/timeline', {
+      ...RECEPTION,
+      modules: { nursing: false, clinical: false },
+    });
+    expect(await screen.findByText('No access')).toBeTruthy();
   });
 
   it('reception has no consultations page', async () => {

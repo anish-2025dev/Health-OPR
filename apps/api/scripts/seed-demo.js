@@ -119,6 +119,19 @@ await withSystem(db, async (trx) => {
   );
 });
 
+// The fictional sample hospital shows every module. A real hospital gets nursing and clinical notes
+// only after Suntek's review (owner decision D1; platform console, "Modules that need a review").
+await withSystem(db, (trx) =>
+  trx('organization_module_switches').insert(
+    ['nursing', 'clinical'].map((code) => ({
+      organization_id: org,
+      module_code: code,
+      enabled: true,
+      reason: 'Fictional sample hospital (development or staging only)',
+    })),
+  ),
+);
+
 // ---- run the API in-process (SMS is captured in memory, never sent)
 const memorySms = createMemorySms();
 const app = createApp({

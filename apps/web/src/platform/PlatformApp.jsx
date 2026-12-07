@@ -20,6 +20,7 @@ import {
   setPlatformToken,
 } from './platform-api';
 import { ProductsCard } from './ProductsCard';
+import { ModulesCard } from './ModulesCard';
 import { AgreementsPage } from './AgreementsPage';
 
 /**
@@ -545,6 +546,7 @@ function Hospital() {
           </p>
         </Card>
         <ProductsCard orgId={id} />
+        <ModulesCard orgId={id} />
         <Card title="Employee sign-in codes">
           <p className="text-sm text-ink-700">
             Codes go on WhatsApp from the Suntek number. SMS fallback is{' '}

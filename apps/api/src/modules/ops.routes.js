@@ -20,6 +20,7 @@ import { pharmacyRouter } from './pharmacy/index.js';
 import { labRouter } from './lab/index.js';
 import { nursingRouter } from './nursing/index.js';
 import { clinicalRouter } from './clinical/index.js';
+import { requireModule } from './subscriptions/modules.js';
 import { intelligenceRouter } from './intelligence/index.js';
 import { roleAnalyticsRouter } from './role-analytics/index.js';
 
@@ -70,8 +71,9 @@ export function createOpsRouter({
   router.use('/billing', authenticate, billingRouter({ db }));
   router.use('/pharmacy', authenticate, pharmacyRouter({ db }));
   router.use('/lab', authenticate, labRouter({ db }));
-  router.use('/nursing', authenticate, nursingRouter({ db }));
-  router.use('/clinical', authenticate, clinicalRouter({ db }));
+  // Gated modules (D1): off for a hospital until Suntek switches them on after the review.
+  router.use('/nursing', authenticate, requireModule('nursing'), nursingRouter({ db }));
+  router.use('/clinical', authenticate, requireModule('clinical'), clinicalRouter({ db }));
   router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
   router.use('/analytics', intelligenceRouter({ db, authenticate }));
   router.use('/analytics', roleAnalyticsRouter({ db, authenticate }));
