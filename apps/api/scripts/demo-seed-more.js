@@ -15,6 +15,7 @@
 import { withSystem } from '../src/core/db.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localParts } from '../src/core/time.js';
+import { seedHmsHistory } from './demo-seed-hms.js';
 
 /** Minimum records per module for a convincing demo (checked after seeding). */
 export const DEMO_MINIMUMS = {
@@ -25,7 +26,7 @@ export const DEMO_MINIMUMS = {
   doctors: 4,
   doctor_schedules: 20,
   doctor_time_off: 2,
-  patients: 15,
+  patients: 30, // 17 families' members plus 17 more for the hospital history
   appointments: 10,
   queue_entries: 100,
   consents: 30,
@@ -46,36 +47,41 @@ export const DEMO_MINIMUMS = {
   platform_admins: 2,
   platform_audit_logs: 5,
   user_invites: 1,
-  // HMS P2: 3 wards, 12 beds, 4 in hospital + 2 discharged (+ 1 bed under maintenance).
-  wards: 3,
-  beds: 12,
-  ipd_admissions: 6,
-  encounters: 6,
-  // HMS P3: the owner's sample GST rules (6 categories) and 9 bills in every state, with payments.
+  // HMS P2 (+ density): 4 wards, 24 beds; ~34 admissions over six weeks (4 with a transfer),
+  // 10 in hospital now (+ 1 bed under maintenance).
+  wards: 4,
+  beds: 24,
+  ipd_admissions: 30,
+  encounters: 50,
+  // HMS P3 (+ density): the owner's sample GST rules (6 categories); ~70 bills in every state over
+  // six weeks (admissions and outpatient visits), ~50 payments by cash, card and UPI.
   tax_rules: 6,
-  patient_bills: 9,
-  bill_line_items: 20,
-  bill_payments: 5,
-  // HMS P4: 20 medicines, batches (low stock, near expiry, expired), dispenses billed to patients.
-  inventory_items: 20,
-  inventory_batches: 26,
-  inventory_movements: 40,
-  pharmacy_dispenses: 10,
-  // HMS P5: 15 lab and 5 radiology tests; 17 orders in every status, some results abnormal.
+  patient_bills: 50,
+  bill_line_items: 250,
+  bill_payments: 40,
+  // HMS P4 (+ density): 42 medicines, ~60 batches (low stock, near expiry, expired), six weeks of
+  // dispenses billed to patients (most against signed prescriptions).
+  inventory_items: 40,
+  inventory_batches: 55,
+  inventory_movements: 120,
+  pharmacy_dispenses: 60,
+  // HMS P5 (+ density): 15 lab and 5 radiology tests; ~100 orders over six weeks in every status,
+  // released hours after ordering, some abnormal.
   diagnostic_tests: 20,
   diagnostic_test_parameters: 40,
-  diagnostic_orders: 15,
-  diagnostic_results: 9,
-  diagnostic_result_values: 20,
-  // HMS P6: sample alert ranges (8 vitals) and about 3 days of readings for the 4 patients in a bed.
+  diagnostic_orders: 80,
+  diagnostic_results: 70,
+  diagnostic_result_values: 200,
+  // HMS P6 (+ density): sample alert ranges (8 vitals); readings every 4–6 hours for everyone in a
+  // bed now and some for past stays; two corrections.
   vital_alert_ranges: 8,
-  nursing_observations: 45,
-  // HMS P7: signed and draft consultation notes by Dr. Kavya and Dr. Arjun, prescriptions (some
-  // dispensed), an addendum.
-  clinical_notes: 6,
-  prescriptions: 4,
-  prescription_items: 5,
-  clinical_note_addenda: 1,
+  nursing_observations: 250,
+  // HMS P7 (+ density): signed ward-round and outpatient notes by all four doctors, a few drafts,
+  // prescriptions (most dispensed), addenda.
+  clinical_notes: 50,
+  prescriptions: 30,
+  prescription_items: 45,
+  clinical_note_addenda: 2,
 };
 
 const PLATFORM_WIDE = [
@@ -136,6 +142,9 @@ export async function seedMore(ctx) {
   };
   const P = patients;
   const E = (name) => emp[name].id;
+  // Shared between the master-data sections and the later ones (HMS P4/P5).
+  const medIds = {};
+  const labTests = {};
 
   // ---------------------------------------------------------------- clinic: today's queue
   await section("today's queue", async () => {
@@ -1197,10 +1206,16 @@ export async function seedMore(ctx) {
     const branchId = doctors.A.branch.id;
     const beds = {};
     await as('clinic', async () => {
+      // 4 wards, 24 beds (the B13+ beds and the maternity ward hold the six-week history).
       const wards = [
-        ['General Ward', 'general', ['B01', 'B02', 'B03', 'B04', 'B05', 'B06']],
-        ['ICU', 'icu', ['B07', 'B08', 'B09']],
-        ['Private Room', 'private', ['B10', 'B11', 'B12']],
+        [
+          'General Ward',
+          'general',
+          ['B01', 'B02', 'B03', 'B04', 'B05', 'B06', 'B13', 'B14', 'B15', 'B16'],
+        ],
+        ['ICU', 'icu', ['B07', 'B08', 'B09', 'B17', 'B18']],
+        ['Private Room', 'private', ['B10', 'B11', 'B12', 'B19', 'B20']],
+        ['Maternity Ward', 'general', ['M01', 'M02', 'M03', 'M04']],
       ];
       for (const [name, wardType, codes] of wards) {
         const ward = await call('POST', '/ipd/wards', { branchId, name, wardType });
@@ -1259,11 +1274,12 @@ export async function seedMore(ctx) {
   });
 
   // ---------------------------------------------------------------- billing and payments (HMS P3)
-  await section('tax rules, bills and payments', async () => {
+  await section('tax rules', async () => {
     // GST rates are data. These are the owner's sample rates (decision 2026-12-06), to be verified
     // with a tax adviser before real use; they apply from the start of the financial year.
     const fyStart = (() => {
-      const d = addDays(today, -30);
+      // Back far enough for the six weeks of history bills.
+      const d = addDays(today, -60);
       const year = Number(d.slice(0, 4)) - (Number(d.slice(5, 7)) < 4 ? 1 : 0);
       return `${year}-04-01`;
     })();
@@ -1287,180 +1303,10 @@ export async function seedMore(ctx) {
         await call('POST', `/billing/tax-rules/${rule.id}/approve`);
       }
     });
-
-    const admissions = await as('clinic', () => call('GET', '/ipd/admissions?status=all&limit=50'));
-    const stayOf = (name) =>
-      admissions.data.find((a) => a.patient.fullName === name && a.status !== 'transferred');
-    const branchId = doctors.A.branch.id;
-    const line = (category, description, unitPrice, quantity = '1', daysAgo = 0) => ({
-      category,
-      description,
-      unitPrice,
-      quantity,
-      serviceDate: addDays(today, -daysAgo),
-    });
-    // [patient, inpatient?, lines, end state, payments [amount, method, reference], login, days ago]
-    const bills = [
-      [
-        'Harish Bhat',
-        true,
-        [
-          line('bed', 'ICU bed (per day)', '4500', '3', 3),
-          line('procedure', 'Central line insertion', '3500', '1', 3),
-          line('pharmacy', 'IV antibiotics (3 days)', '840.50', '3', 2),
-          line('diagnostic', 'Arterial blood gas', '900', '2', 2),
-        ],
-        'draft',
-        [],
-        'reception',
-        3,
-      ],
-      [
-        'Gopal Krishnan',
-        true,
-        [
-          line('bed', 'General ward bed (per day)', '1500', '2', 2),
-          line('consultation', 'Physician round', '600', '2', 1),
-        ],
-        'draft',
-        [],
-        'reception',
-        2,
-      ],
-      [
-        'Sunita Patel',
-        true,
-        [line('bed', 'Private room (per day)', '3000', '1', 1)],
-        'draft',
-        [],
-        'clinic',
-        1,
-      ],
-      [
-        'Arun Mishra',
-        true,
-        [
-          line('bed', 'General ward bed (per day)', '1500', '4', 6),
-          line('consultation', 'Physician round', '600', '4', 5),
-          line('pharmacy', 'Discharge medicines', '420', '1', 2),
-          line('other', 'Medical records copy', '150', '1', 2),
-        ],
-        'finalized',
-        [
-          ['5000', 'cash', null],
-          ['4047.40', 'upi', 'UPI-48213907'],
-        ],
-        'reception',
-        6,
-      ],
-      [
-        'Meenal Desai',
-        true,
-        [
-          line('bed', 'Private room (per day)', '3000', '3', 4),
-          line('diagnostic', 'Complete blood count', '450', '1', 4),
-          line('other', 'Attendant meals', '250', '3', 2),
-        ],
-        'finalized',
-        [['6000', 'card', 'CARD-7731']],
-        'clinic',
-        4,
-      ],
-      [
-        'Asha Rao',
-        false,
-        [
-          line('consultation', 'OPD consultation', '500', '1', 1),
-          line('diagnostic', 'Thyroid profile', '800', '1', 1),
-        ],
-        'finalized',
-        [['1300', 'upi', 'UPI-30019245']],
-        'reception',
-        1,
-      ],
-      [
-        'Fatima Khan',
-        false,
-        [line('consultation', 'OPD consultation', '700', '1', 0)],
-        'finalized',
-        [],
-        'reception',
-        0,
-      ],
-      [
-        'Neha Gupta',
-        false,
-        [
-          line('consultation', 'OPD consultation', '500', '1', 2),
-          line('pharmacy', 'Antacid tablets', '95', '2', 2),
-        ],
-        'cancelled',
-        [],
-        'reception',
-        2,
-      ],
-      [
-        'Tanvi Chopra',
-        false,
-        [
-          line('consultation', 'OPD consultation', '700', '1', 1),
-          line('pharmacy', 'Vitamin D3 sachets', '60', '4', 1),
-          line('consultation', 'Follow-up discount', '-200', '1', 1),
-        ],
-        'finalized',
-        [['768.80', 'cash', null]],
-        'reception',
-        1,
-      ],
-    ];
-    const DAY = 86_400_000;
-    for (const [patient, inpatient, lines, state, payments, login, ago] of bills) {
-      const stay = inpatient ? stayOf(patient) : null;
-      const bill = await as(login, async () => {
-        const opened = await call(
-          'POST',
-          '/billing/bills',
-          stay
-            ? { patientId: P[patient], admissionId: stay.id }
-            : { patientId: P[patient], branchId },
-        );
-        for (const l of lines) await call('POST', `/billing/bills/${opened.id}/lines`, l);
-        if (state === 'finalized') await call('POST', `/billing/bills/${opened.id}/finalize`);
-        if (state === 'cancelled') {
-          await call('POST', `/billing/bills/${opened.id}/cancel`, {
-            reason: 'Opened twice; charges billed on the next visit',
-          });
-        }
-        return opened;
-      });
-      for (const [i, [amount, method, reference]] of payments.entries()) {
-        await as('reception', () =>
-          call(
-            'POST',
-            `/billing/bills/${bill.id}/payments`,
-            { amount, method, reference },
-            { 'Idempotency-Key': `seed-pay-${bill.id.slice(0, 8)}-${i}` },
-          ),
-        );
-      }
-      // Spread the bills over the past days (the API stamps "now"). Demo data only; lines and
-      // payments are append-only and keep today's time.
-      const openedAt = new Date(Date.now() - ago * DAY - 2 * 3_600_000);
-      await withSystem(db, (trx) =>
-        trx('patient_bills')
-          .where({ organization_id: org, id: bill.id })
-          .update({
-            created_at: openedAt,
-            ...(state === 'finalized'
-              ? { finalized_at: new Date(openedAt.getTime() + 3_600_000) }
-              : {}),
-          }),
-      );
-    }
   });
 
   // ---------------------------------------------------------------- pharmacy (HMS P4)
-  await section('pharmacy stock and dispenses', async () => {
+  await section('pharmacy stock', async () => {
     const branchId = doctors.A.branch.id;
     // [name, generic, form, strength, unit, reorder level, price, batches [no, expiry in days, qty, cost]]
     const medicines = [
@@ -1685,8 +1531,266 @@ export async function seedMore(ctx) {
         '40.00',
         [['CIP-2607', 210, 15, '18.00']],
       ],
+      // Added for the six-week history (HMS density): everyday medicines with plenty of stock,
+      // two low-stock injections and one more batch close to expiry.
+      [
+        'Domperidone',
+        'Domperidone',
+        'tablet',
+        '10 mg',
+        'tablet',
+        50,
+        '2.50',
+        [
+          ['DOM-2609', 280, 300, '0.95'],
+          ['DOM-2702', 500, 200, '1.00'],
+        ],
+      ],
+      [
+        'Montelukast',
+        'Montelukast sodium',
+        'tablet',
+        '10 mg',
+        'tablet',
+        40,
+        '9.00',
+        [['MNT-2611', 360, 200, '4.10']],
+      ],
+      [
+        'Losartan',
+        'Losartan potassium',
+        'tablet',
+        '50 mg',
+        'tablet',
+        60,
+        '6.50',
+        [
+          ['LOS-2610', 330, 250, '2.80'],
+          ['LOS-2707', 480, 150, '2.90'],
+        ],
+      ],
+      [
+        'Glimepiride',
+        'Glimepiride',
+        'tablet',
+        '1 mg',
+        'tablet',
+        60,
+        '4.50',
+        [
+          ['GLM-2608', 300, 220, '1.90'],
+          ['GLM-2703', 470, 150, '2.00'],
+        ],
+      ],
+      [
+        'Calcium carbonate',
+        'Calcium carbonate with vitamin D3',
+        'tablet',
+        '500 mg',
+        'tablet',
+        80,
+        '3.00',
+        [
+          ['CAL-2612', 400, 400, '1.20'],
+          ['CAL-2705', 520, 400, '1.25'],
+        ],
+      ],
+      [
+        'Ferrous sulphate',
+        'Ferrous sulphate with folic acid',
+        'tablet',
+        '200 mg',
+        'tablet',
+        80,
+        '1.50',
+        [
+          ['FER-2610', 350, 300, '0.55'],
+          ['FER-2704', 500, 300, '0.60'],
+        ],
+      ],
+      [
+        'Levocetirizine',
+        'Levocetirizine dihydrochloride',
+        'tablet',
+        '5 mg',
+        'tablet',
+        40,
+        '4.00',
+        [
+          ['LCZ-2611', 380, 200, '1.60'],
+          ['LCZ-2705', 500, 100, '1.70'],
+        ],
+      ],
+      [
+        'Aceclofenac',
+        'Aceclofenac',
+        'tablet',
+        '100 mg',
+        'tablet',
+        60,
+        '5.00',
+        [
+          ['ACF-2609', 290, 250, '2.10'],
+          ['ACF-2704', 470, 150, '2.20'],
+        ],
+      ],
+      [
+        'Metronidazole',
+        'Metronidazole',
+        'tablet',
+        '400 mg',
+        'tablet',
+        50,
+        '2.20',
+        [
+          ['MTZ-2610', 320, 200, '0.90'],
+          ['MTZ-2703', 460, 150, '0.95'],
+        ],
+      ],
+      [
+        'Doxycycline',
+        'Doxycycline hyclate',
+        'capsule',
+        '100 mg',
+        'capsule',
+        40,
+        '6.00',
+        [
+          ['DOX-2605', 40, 30, '2.70'],
+          ['DOX-2708', 380, 100, '2.80'],
+        ],
+      ],
+      [
+        'Prednisolone',
+        'Prednisolone',
+        'tablet',
+        '10 mg',
+        'tablet',
+        40,
+        '2.80',
+        [['PRD-2610', 330, 150, '1.10']],
+      ],
+      [
+        'Lactulose',
+        'Lactulose',
+        'syrup',
+        '100 ml',
+        'bottle',
+        15,
+        '140.00',
+        [['LAC-2609', 270, 30, '75.00']],
+      ],
+      [
+        'Salbutamol nebules',
+        'Salbutamol sulphate',
+        'other',
+        '2.5 mg',
+        'respule',
+        40,
+        '12.00',
+        [['SBN-2608', 250, 120, '5.50']],
+      ],
+      [
+        'Insulin regular',
+        'Human insulin (regular)',
+        'injection',
+        '40 IU/ml',
+        'vial',
+        10,
+        '165.00',
+        [['INR-2606', 200, 4, '120.00']],
+      ],
+      [
+        'Enoxaparin',
+        'Enoxaparin sodium',
+        'injection',
+        '40 mg',
+        'syringe',
+        15,
+        '320.00',
+        [['ENX-2607', 230, 8, '240.00']],
+      ],
+      [
+        'Ringer lactate',
+        'Compound sodium lactate',
+        'infusion',
+        '500 ml',
+        'bottle',
+        30,
+        '55.00',
+        [
+          ['RL-2609', 280, 120, '26.00'],
+          ['RL-2702', 430, 100, '27.00'],
+        ],
+      ],
+      [
+        'Dextrose',
+        'Dextrose 5 %',
+        'infusion',
+        '500 ml',
+        'bottle',
+        30,
+        '48.00',
+        [['DX5-2609', 300, 100, '23.00']],
+      ],
+      [
+        'Aspirin',
+        'Acetylsalicylic acid',
+        'tablet',
+        '75 mg',
+        'tablet',
+        60,
+        '1.20',
+        [
+          ['ASP-2611', 390, 300, '0.40'],
+          ['ASP-2708', 600, 200, '0.42'],
+        ],
+      ],
+      [
+        'Clopidogrel',
+        'Clopidogrel bisulfate',
+        'tablet',
+        '75 mg',
+        'tablet',
+        40,
+        '7.00',
+        [['CLP-2610', 340, 150, '3.00']],
+      ],
+      [
+        'Levothyroxine',
+        'Levothyroxine sodium',
+        'tablet',
+        '50 mcg',
+        'tablet',
+        60,
+        '1.80',
+        [['LVT-2612', 420, 300, '0.70']],
+      ],
+      [
+        'Cefixime',
+        'Cefixime',
+        'tablet',
+        '200 mg',
+        'tablet',
+        40,
+        '11.00',
+        [
+          ['CFM-2609', 300, 120, '5.20'],
+          ['CFM-2706', 450, 80, '5.40'],
+        ],
+      ],
+      [
+        'Chlorhexidine mouthwash',
+        'Chlorhexidine gluconate',
+        'other',
+        '0.2 %',
+        'bottle',
+        10,
+        '95.00',
+        [['CHX-2610', 310, 24, '48.00']],
+      ],
     ];
-    const ids = {};
+    const ids = medIds;
     const batchIds = {};
     let n = 0;
     await as('pharmacy', async () => {
@@ -1773,37 +1877,37 @@ export async function seedMore(ctx) {
         { 'Idempotency-Key': 'seed-exp-PVI-2601' },
       ),
     );
-
-    // Dispenses through the real API: each one lands on the patient's open bill with 12 % GST.
-    const dispenses = [
-      ['pharmacy', 'Harish Bhat', 'Ceftriaxone', 3],
-      ['pharmacy', 'Harish Bhat', 'Pantoprazole', 6],
-      ['pharmacy', 'Gopal Krishnan', 'Paracetamol', 10],
-      ['pharmacy2', 'Gopal Krishnan', 'Amlodipine', 10],
-      ['pharmacy', 'Sunita Patel', 'Ondansetron', 4],
-      ['pharmacy2', 'Asha Rao', 'Cetirizine', 10],
-      ['pharmacy', 'Fatima Khan', 'Amoxicillin', 20],
-      ['pharmacy2', 'Rohit Sharma', 'Metformin', 30],
-      ['pharmacy2', 'Rohit Sharma', 'Atorvastatin', 15],
-      ['pharmacy', 'Tanvi Chopra', 'ORS', 4],
-      ['pharmacy', 'Manoj Patel', 'Azithromycin', 3],
-      ['pharmacy2', 'Neha Gupta', 'Ibuprofen', 10],
-    ];
-    for (const [i, [login, patient, medicine, quantity]] of dispenses.entries()) {
-      await as(login, () =>
-        call(
-          'POST',
-          '/pharmacy/dispenses',
-          { patientId: P[patient], itemId: ids[medicine], quantity },
-          { 'Idempotency-Key': `seed-disp-${i}-${medicine.replace(/\W/g, '')}` },
-        ),
+    // Stock arrived over the past months (the API stamps "now"): receipts 50–110 days back and the
+    // stock-count adjustments 46 days back, before the six weeks of dispensing. Demo data only.
+    await withSystem(db, async (trx) => {
+      const fresh = await trx('inventory_batches')
+        .where({ organization_id: org })
+        .whereNotIn('batch_no', ['CS-2502', 'PVI-2601'])
+        .orderBy('batch_no')
+        .select('id');
+      await trx.raw(
+        'ALTER TABLE inventory_movements DISABLE TRIGGER inventory_movements_immutable',
       );
-    }
+      for (const [i, b] of fresh.entries()) {
+        await trx('inventory_batches')
+          .where({ organization_id: org, id: b.id })
+          .update({ received_at: new Date(Date.now() - (50 + ((i * 7) % 60)) * DAY) });
+      }
+      await trx.raw(
+        `UPDATE inventory_movements m SET created_at = CASE m.movement_type
+            WHEN 'receive' THEN b.received_at
+            ELSE ?::timestamptz END
+           FROM inventory_batches b
+          WHERE b.organization_id = m.organization_id AND b.id = m.batch_id
+            AND m.organization_id = ? AND m.movement_type IN ('receive', 'adjust')`,
+        [new Date(Date.now() - 46 * DAY), org],
+      );
+      await trx.raw('ALTER TABLE inventory_movements ENABLE TRIGGER inventory_movements_immutable');
+    });
   });
 
   // ---------------------------------------------------------------- lab and radiology (HMS P5)
-  await section('lab tests, orders and results', async () => {
-    const branchId = doctors.A.branch.id;
+  await section('lab tests', async () => {
     // Reference ranges are sample values for training, plausible but not from a laboratory.
     const SAMPLE = 'Sample reference ranges for training; verify with the laboratory before use';
     const n = (name, unit, refLow, refHigh) => ({
@@ -1816,7 +1920,7 @@ export async function seedMore(ctx) {
     });
     const txt = (name, refText) => ({ name, valueType: 'text', refText });
     // [code, name, sample, price, parameters]
-    const labTests = [
+    const labTestDefs = [
       [
         'CBC',
         'Complete blood count',
@@ -1947,9 +2051,9 @@ export async function seedMore(ctx) {
       ['CT-HEAD', 'CT head (plain)', 'ct', '2800'],
       ['MRI-LS', 'MRI lumbar spine', 'mri', '6500'],
     ];
-    const tests = {};
+    const tests = labTests;
     await as('clinic', async () => {
-      for (const [code, name, sampleType, price, parameters] of labTests) {
+      for (const [code, name, sampleType, price, parameters] of labTestDefs) {
         tests[code] = await call('POST', '/lab/tests', {
           code,
           name,
@@ -1970,8 +2074,257 @@ export async function seedMore(ctx) {
         });
       }
     });
+  });
 
-    const admissions = await as('clinic', () => call('GET', '/ipd/admissions?status=all&limit=50'));
+  // ---------------------------------------------------------------- nursing station (HMS P6)
+  await section('nursing alert ranges', async () => {
+    // SAMPLE alert ranges for training only: each hospital's clinical team sets its own (the
+    // software has no built-in thresholds and calculates no score).
+    await as('clinic', () =>
+      call('PUT', '/nursing/ranges', {
+        ranges: [
+          { vital: 'temperature', low: '36.1', high: '37.8' },
+          { vital: 'pulse', low: 60, high: 100 },
+          { vital: 'resp_rate', low: 12, high: 20 },
+          { vital: 'bp_systolic', low: 90, high: 140 },
+          { vital: 'bp_diastolic', low: 60, high: 90 },
+          { vital: 'spo2', low: 94, high: null },
+          { vital: 'pain_score', low: null, high: 3 },
+          { vital: 'blood_sugar', low: 70, high: 180 },
+        ],
+        note: 'Sample ranges for training; set by your clinical team',
+      }),
+    );
+  });
+
+  // ---------------------------------------------------------------- hospital history (HMS density)
+  // About six weeks of admissions, ward rounds, outpatient visits, lab work, dispensing and bills,
+  // through the real API and back-dated afterwards (see demo-seed-hms.js). Runs after the master
+  // data (tax rules, medicines, tests, alert ranges) and before today's scenarios below.
+  await section('hospital history', async () => {
+    const history = await seedHmsHistory({
+      call,
+      as,
+      db,
+      org,
+      today,
+      doctors,
+      patients: P,
+      medIds,
+      labTests,
+    });
+    warnings.push(...history.warnings.map((w) => `hospital history: ${w}`));
+  });
+
+  await section('bills and payments', async () => {
+    const admissions = await as('clinic', () =>
+      call('GET', '/ipd/admissions?status=all&limit=200'),
+    );
+    const stayOf = (name) =>
+      admissions.data.find((a) => a.patient.fullName === name && a.status !== 'transferred');
+    const branchId = doctors.A.branch.id;
+    const line = (category, description, unitPrice, quantity = '1', daysAgo = 0) => ({
+      category,
+      description,
+      unitPrice,
+      quantity,
+      serviceDate: addDays(today, -daysAgo),
+    });
+    // [patient, inpatient?, lines, end state, payments [amount, method, reference], login, days ago]
+    const bills = [
+      [
+        'Harish Bhat',
+        true,
+        [
+          line('bed', 'ICU bed (per day)', '4500', '3', 3),
+          line('procedure', 'Central line insertion', '3500', '1', 3),
+          line('pharmacy', 'IV antibiotics (3 days)', '840.50', '3', 2),
+          line('diagnostic', 'Arterial blood gas', '900', '2', 2),
+        ],
+        'draft',
+        [],
+        'reception',
+        3,
+      ],
+      [
+        'Gopal Krishnan',
+        true,
+        [
+          line('bed', 'General ward bed (per day)', '1500', '2', 2),
+          line('consultation', 'Physician round', '600', '2', 1),
+        ],
+        'draft',
+        [],
+        'reception',
+        2,
+      ],
+      [
+        'Sunita Patel',
+        true,
+        [line('bed', 'Private room (per day)', '3000', '1', 1)],
+        'draft',
+        [],
+        'clinic',
+        1,
+      ],
+      [
+        'Arun Mishra',
+        true,
+        [
+          line('bed', 'General ward bed (per day)', '1500', '4', 6),
+          line('consultation', 'Physician round', '600', '4', 5),
+          line('pharmacy', 'Discharge medicines', '420', '1', 2),
+          line('other', 'Medical records copy', '150', '1', 2),
+        ],
+        'finalized',
+        [
+          ['5000', 'cash', null],
+          ['4047.40', 'upi', 'UPI-48213907'],
+        ],
+        'reception',
+        6,
+      ],
+      [
+        'Meenal Desai',
+        true,
+        [
+          line('bed', 'Private room (per day)', '3000', '3', 4),
+          line('diagnostic', 'Complete blood count', '450', '1', 4),
+          line('other', 'Attendant meals', '250', '3', 2),
+        ],
+        'finalized',
+        [['6000', 'card', 'CARD-7731']],
+        'clinic',
+        4,
+      ],
+      [
+        'Asha Rao',
+        false,
+        [
+          line('consultation', 'OPD consultation', '500', '1', 1),
+          line('diagnostic', 'Thyroid profile', '800', '1', 1),
+        ],
+        'finalized',
+        [['1300', 'upi', 'UPI-30019245']],
+        'reception',
+        1,
+      ],
+      [
+        'Fatima Khan',
+        false,
+        [line('consultation', 'OPD consultation', '700', '1', 0)],
+        'finalized',
+        [],
+        'reception',
+        0,
+      ],
+      [
+        'Neha Gupta',
+        false,
+        [
+          line('consultation', 'OPD consultation', '500', '1', 2),
+          line('pharmacy', 'Antacid tablets', '95', '2', 2),
+        ],
+        'cancelled',
+        [],
+        'reception',
+        2,
+      ],
+      [
+        'Tanvi Chopra',
+        false,
+        [
+          line('consultation', 'OPD consultation', '700', '1', 1),
+          line('pharmacy', 'Vitamin D3 sachets', '60', '4', 1),
+          line('consultation', 'Follow-up discount', '-200', '1', 1),
+        ],
+        'finalized',
+        [['768.80', 'cash', null]],
+        'reception',
+        1,
+      ],
+    ];
+    const DAY = 86_400_000;
+    for (const [patient, inpatient, lines, state, payments, login, ago] of bills) {
+      const stay = inpatient ? stayOf(patient) : null;
+      const bill = await as(login, async () => {
+        const opened = await call(
+          'POST',
+          '/billing/bills',
+          stay
+            ? { patientId: P[patient], admissionId: stay.id }
+            : { patientId: P[patient], branchId },
+        );
+        for (const l of lines) await call('POST', `/billing/bills/${opened.id}/lines`, l);
+        if (state === 'finalized') await call('POST', `/billing/bills/${opened.id}/finalize`);
+        if (state === 'cancelled') {
+          await call('POST', `/billing/bills/${opened.id}/cancel`, {
+            reason: 'Opened twice; charges billed on the next visit',
+          });
+        }
+        return opened;
+      });
+      for (const [i, [amount, method, reference]] of payments.entries()) {
+        await as('reception', () =>
+          call(
+            'POST',
+            `/billing/bills/${bill.id}/payments`,
+            { amount, method, reference },
+            { 'Idempotency-Key': `seed-pay-${bill.id.slice(0, 8)}-${i}` },
+          ),
+        );
+      }
+      // Spread the bills over the past days (the API stamps "now"). Demo data only; lines and
+      // payments are append-only and keep today's time.
+      const openedAt = new Date(Date.now() - ago * DAY - 2 * 3_600_000);
+      await withSystem(db, (trx) =>
+        trx('patient_bills')
+          .where({ organization_id: org, id: bill.id })
+          .update({
+            created_at: openedAt,
+            ...(state === 'finalized'
+              ? { finalized_at: new Date(openedAt.getTime() + 3_600_000) }
+              : {}),
+          }),
+      );
+    }
+  });
+
+  await section('pharmacy dispenses', async () => {
+    const ids = medIds;
+    // Dispenses through the real API: each one lands on the patient's open bill with 12 % GST.
+    const dispenses = [
+      ['pharmacy', 'Harish Bhat', 'Ceftriaxone', 3],
+      ['pharmacy', 'Harish Bhat', 'Pantoprazole', 6],
+      ['pharmacy', 'Gopal Krishnan', 'Paracetamol', 10],
+      ['pharmacy2', 'Gopal Krishnan', 'Amlodipine', 10],
+      ['pharmacy', 'Sunita Patel', 'Ondansetron', 4],
+      ['pharmacy2', 'Asha Rao', 'Cetirizine', 10],
+      ['pharmacy', 'Fatima Khan', 'Amoxicillin', 20],
+      ['pharmacy2', 'Rohit Sharma', 'Metformin', 30],
+      ['pharmacy2', 'Rohit Sharma', 'Atorvastatin', 15],
+      ['pharmacy', 'Tanvi Chopra', 'ORS', 4],
+      ['pharmacy', 'Manoj Patel', 'Azithromycin', 3],
+      ['pharmacy2', 'Neha Gupta', 'Ibuprofen', 10],
+    ];
+    for (const [i, [login, patient, medicine, quantity]] of dispenses.entries()) {
+      await as(login, () =>
+        call(
+          'POST',
+          '/pharmacy/dispenses',
+          { patientId: P[patient], itemId: ids[medicine], quantity },
+          { 'Idempotency-Key': `seed-disp-${i}-${medicine.replace(/\W/g, '')}` },
+        ),
+      );
+    }
+  });
+
+  await section('lab orders and results', async () => {
+    const branchId = doctors.A.branch.id;
+    const tests = labTests;
+    const admissions = await as('clinic', () =>
+      call('GET', '/ipd/admissions?status=all&limit=200'),
+    );
     const inHospital = (name) =>
       admissions.data.find((a) => a.patient.fullName === name && a.status === 'admitted')?.id;
     // [orderer, patient, codes, priority, final status, lab values or [findings, impression]]
@@ -2039,6 +2392,7 @@ export async function seedMore(ctx) {
       lab: ['collect', 'start', 'result', 'release'],
       radiology: ['start', 'result', 'release'],
     };
+    const todaysOrders = [];
     const REACHED = {
       collect: 'sample_collected',
       start: 'in_progress',
@@ -2061,6 +2415,7 @@ export async function seedMore(ctx) {
         ),
       );
       const tech = i % 2 ? 'lab2' : 'lab';
+      todaysOrders.push(...placed.data.map((o) => o.id));
       for (const o of placed.data) {
         if (status === 'cancelled') {
           await as(login, () =>
@@ -2092,27 +2447,42 @@ export async function seedMore(ctx) {
         }
       }
     }
+    // Today's orders were placed over the last few hours, and results take time (the API stamps
+    // "now", which would show a turnaround of zero). Demo data only.
+    await withSystem(db, async (trx) => {
+      await trx.raw('ALTER TABLE diagnostic_orders DISABLE TRIGGER diagnostic_orders_final');
+      await trx.raw('ALTER TABLE diagnostic_results DISABLE TRIGGER diagnostic_results_final');
+      for (const [i, id] of todaysOrders.entries()) {
+        const t = Date.now() - (150 + i * 8) * 60_000;
+        const after = (minutes) => trx.raw('?::timestamptz', [new Date(t + minutes * 60_000)]);
+        const step = (column, minutes) =>
+          trx.raw(`CASE WHEN ${column} IS NULL THEN NULL ELSE ?::timestamptz END`, [
+            new Date(t + minutes * 60_000),
+          ]);
+        await trx('diagnostic_orders')
+          .where({ organization_id: org, id })
+          .update({
+            ordered_at: new Date(t),
+            sample_collected_at: step('sample_collected_at', 20),
+            started_at: step('started_at', 45),
+            resulted_at: step('resulted_at', 110),
+            released_at: step('released_at', 140),
+            cancelled_at: step('cancelled_at', 25),
+            updated_at: after(140),
+          });
+        await trx('diagnostic_results')
+          .where({ organization_id: org, order_id: id })
+          .update({
+            entered_at: new Date(t + 110 * 60_000),
+            updated_at: new Date(t + 110 * 60_000),
+          });
+      }
+      await trx.raw('ALTER TABLE diagnostic_results ENABLE TRIGGER diagnostic_results_final');
+      await trx.raw('ALTER TABLE diagnostic_orders ENABLE TRIGGER diagnostic_orders_final');
+    });
   });
 
-  // ---------------------------------------------------------------- nursing station (HMS P6)
-  await section('nursing ranges and observations', async () => {
-    // SAMPLE alert ranges for training only: each hospital's clinical team sets its own (the
-    // software has no built-in thresholds and calculates no score).
-    await as('clinic', () =>
-      call('PUT', '/nursing/ranges', {
-        ranges: [
-          { vital: 'temperature', low: '36.1', high: '37.8' },
-          { vital: 'pulse', low: 60, high: 100 },
-          { vital: 'resp_rate', low: 12, high: 20 },
-          { vital: 'bp_systolic', low: 90, high: 140 },
-          { vital: 'bp_diastolic', low: 60, high: 90 },
-          { vital: 'spo2', low: 94, high: null },
-          { vital: 'pain_score', low: null, high: 3 },
-          { vital: 'blood_sugar', low: 70, high: 180 },
-        ],
-        note: 'Sample ranges for training; set by your clinical team',
-      }),
-    );
+  await section('nursing observations', async () => {
     const HOUR = 3_600_000;
     // A smooth, repeatable wobble so the readings look taken by hand.
     const wob = (i, k, amp) => Math.round(Math.sin(i * 1.7 + k) * amp);
