@@ -211,7 +211,8 @@ export function selfAttendanceRouter({ db, otp }) {
         workDate,
         today: day ? presentDay(day, emp.branch.timeZone) : null,
         smsAvailable:
-          otp.smsProvider !== 'none' || otp.demoCodeAllowed(req.auth.organization.slug, emp.mobile),
+          otp.smsProvider !== 'none' ||
+          otp.stagingCodeAllowed(req.auth.organization.slug, emp.mobile),
       };
     });
     res.json(result);
@@ -237,7 +238,7 @@ export function selfAttendanceRouter({ db, otp }) {
           action,
         },
         ip: req.ip ?? null,
-        demo: otp.demoCodeAllowed(req.auth.organization.slug, emp.mobile),
+        demo: otp.stagingCodeAllowed(req.auth.organization.slug, emp.mobile),
       });
       return { challenge, action, emp, geo };
     });

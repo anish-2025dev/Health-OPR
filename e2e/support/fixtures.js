@@ -23,10 +23,9 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
  * so it can never come back. Moderate and minor findings are reported only.
  */
 const BLOCKING = new Set(['critical', 'serious']);
-const KNOWN_ISSUES = new Set([
-  // Sunset Arcade theme text/background pairs below WCAG AA 4.5:1 (found 2026-11-23, Q1).
-  'color-contrast',
-]);
+// Empty since 2026-12-08: the 'color-contrast' entry (found 2026-11-23, Q1) was measured mid
+// entrance animation; after the animations finish, both themes pass in every journey.
+const KNOWN_ISSUES = new Set([]);
 
 /** Clears sign-in rate-limit counters and earlier codes (throwaway E2E database and Redis only). */
 export async function resetSignInLimits() {
@@ -63,6 +62,16 @@ export const test = base.extend({
   /** `await a11y('page name')` runs axe on the current page. */
   a11y: async ({ page }, use, testInfo) => {
     await use(async (name) => {
+      // Measure what a reader sees: entrance animations fade text in from transparent, and axe
+      // run mid-fade reports colours the page never settles on. Infinite animations are skipped.
+      await page.evaluate(() =>
+        Promise.all(
+          globalThis.document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       const summary = violations.map((v) => ({
         page: name,
@@ -98,8 +107,8 @@ export async function staffLogin(page, email, password = E2E.password) {
   await expect(page).not.toHaveURL(/\/login$/);
 }
 
-/** The demo code panel shows the 6-digit code instead of an SMS (demo numbers only). */
-export async function demoCode(page) {
+/** The staging code panel shows the 6-digit code instead of an SMS (sample numbers only). */
+export async function stagingCode(page) {
   const panel = page.getByText(/No SMS is sent here/);
   await expect(panel).toBeVisible();
   return (await panel.textContent()).match(/(\d{6})/)[1];
@@ -110,7 +119,7 @@ export async function employeeLogin(page, mobile, company = E2E.org) {
   await page.getByLabel('Company code').fill(company);
   await page.getByLabel('Mobile number').fill(mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByLabel('6-digit code').fill(await stagingCode(page));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/employee-login/);
 }
@@ -119,7 +128,7 @@ export async function patientLogin(page, mobile) {
   await page.goto(PATIENT);
   await page.getByLabel('Mobile number').fill(mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByLabel('6-digit code').fill(await stagingCode(page));
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
 }
 
@@ -163,6 +172,6 @@ export async function selectByText(select, text) {
  */
 export async function expectSignedIn(page, home) {
   await expect(page.getByRole('button', { name: /account menu/ })).toBeVisible();
-  if (home) await expect(page).toHaveURL(new RegExp(`${home}$`));
-  else await expect(page).not.toHaveURL(/\/(login|change-password)$/);
+  if (!home) throw new Error('expectSignedIn needs the page the role lands on');
+  await expect(page).toHaveURL(new RegExp(`${home}$`));
 }

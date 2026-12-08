@@ -29,7 +29,9 @@ test('owner adds a nurse, who must set their own password at first sign-in', asy
   await page.getByLabel('New password', { exact: true }).fill('Nurse-only-Passw0rd!');
   await page.getByLabel('Confirm new password').fill('Nurse-only-Passw0rd!');
   await page.getByRole('button', { name: 'Change password' }).click();
-  await expectSignedIn(page);
+  // A nurse's first page: the nursing station is switched off in this fictional hospital (decision
+  // D1), so the first page the nurse can open is reception (`homePath` in navigation.js).
+  await expectSignedIn(page, '/reception');
 
   // A nurse has no access to user management.
   await page.goto(`${STAFF}/users`);

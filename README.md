@@ -155,7 +155,7 @@ On Windows, use WSL2 (Ubuntu) and run everything inside it.
 5. **Load a demo hospital** with fictional patients, doctors, employees and two weeks of history
 
    ```bash
-   npm run seed:demo
+   npm run seed:sample
    ```
 
    It prints the demo logins and a password. **Copy them now**, because the password is shown only once.
@@ -229,7 +229,7 @@ Then run steps 4–6 above and open the forwarded ports **5173** and **5174**.
 | `make up` / `make down`                                  | Start / stop PostgreSQL and Redis (your data is kept)                                                                                     |
 | `make dev`                                               | Run the API (:4000), staff app (:5173) and patient website (:5174) with auto-reload                                                       |
 | `make migrate` / `make rollback`                         | Apply / undo database migrations                                                                                                          |
-| `npm run seed:demo`                                      | Create a sample hospital with fictional data (`-- --slug other` for another one; staging needs `-- --allow-deployed`, production refuses) |
+| `npm run seed:sample`                                    | Create a sample hospital with fictional data (`-- --slug other` for another one; staging needs `-- --allow-deployed`, production refuses) |
 | `npm run org:create --workspace apps/api -- …`           | Create a real organization and its owner login                                                                                            |
 | `make test`                                              | Run the automated unit tests across API and Web                                                                                           |
 | `npm run test:mgt`                                       | Run Suntek-HRS domain unit tests (API + Web)                                                                                              |
@@ -276,7 +276,7 @@ apps/
       db/migrations/       every database change (Knex)
       integrations/        SMS (MSG91) and WhatsApp (Meta) adapters
       modules/             one folder per feature: patients, clinic, hr-attendance, hr-payroll, …
-    scripts/               org:create and seed:demo
+    scripts/               org:create and seed:sample
     tests/                 unit tests; tests/integration = API + database tests
   web/                     React 19 + Vite + Tailwind; builds BOTH websites
     src/app/               staff/employee app (routes, layout)
@@ -378,20 +378,22 @@ automatically; production is deployed by hand from a release tag. See
 
 ## More documentation
 
-| Topic                                    | Document                                                                                             |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Full API list                            | [docs/api.md](docs/api.md)                                                                           |
-| Attendance, leave, payroll rules         | [docs/requirements/hr-attendance-leave-payroll.md](docs/requirements/hr-attendance-leave-payroll.md) |
-| Patients, family links, consent          | [docs/requirements/patients-consent.md](docs/requirements/patients-consent.md)                       |
-| Appointments and queue                   | [docs/requirements/appointments-queue.md](docs/requirements/appointments-queue.md)                   |
-| WhatsApp and SMS                         | [docs/requirements/whatsapp-sms.md](docs/requirements/whatsapp-sms.md)                               |
-| Messages to employees                    | [docs/requirements/employee-messages.md](docs/requirements/employee-messages.md)                     |
-| Architecture and security                | [docs/architecture](docs/architecture)                                                               |
-| Design decisions                         | [docs/adr](docs/adr)                                                                                 |
-| What's done and what's next              | [docs/roadmap.md](docs/roadmap.md)                                                                   |
-| Original requirements                    | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
-| QA testing pipeline (branch `qa`)        | [docs/qa/README.md](docs/qa/README.md)                                                               |
-| Rules for contributors and coding agents | [AGENTS.md](AGENTS.md)                                                                               |
+| Topic                                      | Document                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Full API list                              | [docs/api.md](docs/api.md)                                                                           |
+| Attendance, leave, payroll rules           | [docs/requirements/hr-attendance-leave-payroll.md](docs/requirements/hr-attendance-leave-payroll.md) |
+| Patients, family links, consent            | [docs/requirements/patients-consent.md](docs/requirements/patients-consent.md)                       |
+| Appointments and queue                     | [docs/requirements/appointments-queue.md](docs/requirements/appointments-queue.md)                   |
+| WhatsApp and SMS                           | [docs/requirements/whatsapp-sms.md](docs/requirements/whatsapp-sms.md)                               |
+| Messages to employees                      | [docs/requirements/employee-messages.md](docs/requirements/employee-messages.md)                     |
+| Architecture and security                  | [docs/architecture](docs/architecture)                                                               |
+| Design decisions                           | [docs/adr](docs/adr)                                                                                 |
+| What's done and what's next                | [docs/roadmap.md](docs/roadmap.md)                                                                   |
+| Owner decisions OD-1–OD-10, open questions | [docs/owner-decisions.md](docs/owner-decisions.md)                                                   |
+| Full project context and decision log      | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)                                                   |
+| Original requirements                      | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
+| QA testing pipeline (branch `qa`)          | [docs/qa/README.md](docs/qa/README.md)                                                               |
+| Rules for contributors and coding agents   | [AGENTS.md](AGENTS.md)                                                                               |
 
 ---
 

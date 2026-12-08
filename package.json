@@ -34,7 +34,7 @@
     "db:rollback": "npm run db:rollback --workspace apps/api",
     "db:make": "npm run db:make --workspace apps/api --",
     "dev:patient": "npm run dev:patient --workspace apps/web",
-    "seed:demo": "npm run seed:demo --workspace apps/api --",
+    "seed:sample": "npm run seed:sample --workspace apps/api --",
     "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js",
     "qa:check-tests": "node scripts/qa/check-test-lists.js",
     "qa:a11y-summary": "node scripts/qa/a11y-summary.js",

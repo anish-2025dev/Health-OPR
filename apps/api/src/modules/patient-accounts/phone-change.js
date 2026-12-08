@@ -8,7 +8,7 @@ import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
 import { recordAudit } from '../audit/index.js';
 import { upsertContact } from '../patients/service.js';
 import { patientReadOnlyError, productWriteAllowed } from '../subscriptions/gate.js';
-import { demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
+import { stagingCodesEnabled, isSampleNumber } from '../../core/staging-codes.js';
 
 /**
  * Patient phone number change with OTP verification (Suntek Part 2 §12).
@@ -80,8 +80,11 @@ export function registerPhoneChangeRoutes(router, { db, config, sms, rateLimitSt
     if (phone === req.patient.phone) {
       throw new AppError(400, 'SAME_NUMBER', 'This is already your number.');
     }
-    if (demoCodesEnabled(config) && (isDemoNumber(phone) || isDemoNumber(req.patient.phone))) {
-      throw new AppError(403, 'DEMO_NUMBER', 'Numbers cannot be changed on demo accounts.');
+    if (
+      stagingCodesEnabled(config) &&
+      (isSampleNumber(phone) || isSampleNumber(req.patient.phone))
+    ) {
+      throw new AppError(403, 'SAMPLE_NUMBER', 'Numbers cannot be changed on demo accounts.');
     }
     await db.transaction(async (trx) => {
       await asSystem(trx);

@@ -1,5 +1,5 @@
 /**
- * DEMO2 ONLY: about six weeks of hospital history for the HMS screens (called by demo-seed-more.js
+ * DEMO2 ONLY: about six weeks of hospital history for the HMS screens (called by sample-seed-more.js
  * after the master data: wards and beds, tax rules, medicines, tests and alert ranges).
  *
  * - ~22 past admissions (3 with a transfer) and 6 patients in a bed now, each with an encounter,

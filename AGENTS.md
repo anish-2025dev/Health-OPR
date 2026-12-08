@@ -28,9 +28,9 @@ before speed.
    staging from `qa`, production from release tags on `main`. Do not add Render or other hosting
    configuration. Branch roles (owner, 2026-12-07):
    - **`main`**: the product. **`qa`**: staging.
-   - **`demo_for_oracle`**: the client demo (one Oracle VM, fictional data, nightly reset). Its
-     product changes reach `main` through its `CHANGES-FOR-MAIN.md`, by cherry-pick in a pull request
-     into `qa`. **`demo2`**: frozen reference of the old Render demo; never touched.
+   - **`demo_for_oracle`**: the client demo (one Oracle VM, fictional data, nightly reset). A product
+     change made there reaches `main` by cherry-pick in a pull request into `qa`. **`demo2`**: the
+     earlier Render demo, frozen and still used by testers; never touched.
    - **Never merge `main` into a demo branch and never merge a demo branch into `main`.** The
      2026-12-07 release came through `release/from-demo` (the demo with its demo-only parts removed,
      then `main` merged in), not by merging the demo branch.

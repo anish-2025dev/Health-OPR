@@ -22,7 +22,7 @@ import {
 } from '@/features/patients/format';
 import { QUEUE_STATUS, timeOf, todayIst } from '@/features/clinic/format';
 import { TrackPage } from '@/features/clinic/QueuePages';
-import { DemoCode } from '@/components/DemoCode';
+import { StagingCode } from '@/components/StagingCode';
 import {
   patientFetch,
   refreshPatientSession,
@@ -147,7 +147,7 @@ function SignIn({ title = 'Sign in with your phone number' }) {
             onChange={(e) => setPhone(e.target.value)}
           />
         </Field>
-        {sent && <DemoCode code={demoCode} />}
+        {sent && <StagingCode code={demoCode} />}
         {sent && (
           <Field label="6-digit code" htmlFor="scode">
             <Input

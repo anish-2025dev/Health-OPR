@@ -73,7 +73,7 @@ try {
     else if (!env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 12)
       warn('DEMO_PASSWORD (12+ characters) is required to create the demo hospital');
     else {
-      const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-demo.js');
+      const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-sample.js');
       const r = spawnSync(process.execPath, [script, '--slug', code, '--allow-deployed'], {
         stdio: 'inherit',
         env,

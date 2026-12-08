@@ -308,10 +308,12 @@ export function OwnerDashboardPage() {
                       </dd>
                     </div>
                   ))}
-                  <div className="col-span-2 text-ink-600">
-                    Recovered this month:{' '}
-                    {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
-                    {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
+                  <div className="col-span-2">
+                    <dt className="font-medium text-ink-700">Recovered this month</dt>
+                    <dd className="text-ink-600">
+                      {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
+                      {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
+                    </dd>
                   </div>
                 </dl>
               )}
@@ -382,7 +384,7 @@ export function OwnerDashboardPage() {
           {auth.can('audit.read') && (
             <p className="text-sm text-ink-600">
               Who approved or changed what:{' '}
-              <Link to="/audit" className="text-brand-700 hover:underline">
+              <Link to="/audit" className="text-brand-700 underline">
                 open the audit log
               </Link>
               .
