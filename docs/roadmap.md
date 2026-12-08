@@ -16,10 +16,10 @@ starts only after its plan is approved (`AGENTS.md`).
 
 ## Next
 
-| #   | Work                                  | Notes                                                                                                                          |
-| --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Repository cleanup                    | done 2026-12-08 (PRs #86–#89 and this one; plan in git history)                                                                |
-| 2   | Several products in one repository    | Shared `core` plus one module per product (HRMS, health, later retail or factory); plan comes for approval after the cleanup   |
-| 3   | Go-live                               | Owner actions: Oracle VMs and DNS, staging secrets, providers (MSG91 DLT templates, Meta WhatsApp template, claim-file bucket) |
-| 4   | Performance tests (QA Q7)             | Waits for the staging VM                                                                                                       |
-| 5   | Professional reviews before real data | Lawyer (DPDP Act, privacy notice), payroll adviser (statutory rules, TDS), tax adviser (GST rates), external penetration test  |
+| #   | Work                                  | Notes                                                                                                                               |
+| --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Repository cleanup                    | done 2026-12-08 (PRs #86–#89 and this one; plan in git history)                                                                     |
+| 2   | Several products in one repository    | Plan approved 2026-12-09 (`docs/architecture/multi-product-plan.md`, ADR 0012): phases M0–M8, about 28 PRs; M0 (ADR and docs) first |
+| 3   | Go-live                               | Owner actions: Oracle VMs and DNS, staging secrets, providers (MSG91 DLT templates, Meta WhatsApp template, claim-file bucket)      |
+| 4   | Performance tests (QA Q7)             | Waits for the staging VM                                                                                                            |
+| 5   | Professional reviews before real data | Lawyer (DPDP Act, privacy notice), payroll adviser (statutory rules, TDS), tax adviser (GST rates), external penetration test       |

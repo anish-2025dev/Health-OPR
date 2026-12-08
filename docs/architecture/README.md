@@ -24,8 +24,9 @@ Redis. The API serves several **products** from one codebase:
 - **Module switches.** Inside Suntek-OPR, `nursing` and `clinical` are also switched per hospital
   (`subscriptions/modules.js`, migration 40), off until Suntek switches them on.
 - **One deployment or several.** `PRODUCT_MODE` (`all`, `mgt`, `ops`, `platform`) mounts only the chosen
-  routers, so products can run as separate services later without code changes. Today one API runs
-  `all`.
+  product routers. Today every mode still builds all services and starts all background jobs, and
+  production runs one API in `all`. Running one API copy per product needs the work in ADR 0012
+  (registry, jobs worker, routing); see the plan's section 14.
 
 ## Request path
 
@@ -67,6 +68,8 @@ API starts. Staging deploys from `qa`, production from release tags on `main`
 
 ## Next: more products in the same repository
 
-Retail, factory or other products are added as new product modules on the same shared core, with
-their own migrations and test list, keeping the boundary test. The detailed plan comes for approval
-after the repository cleanup (`docs/roadmap.md`).
+Approved 2026-12-09: [ADR 0012](../adr/0012-product-registry-and-boundaries.md) and the plan
+[`multi-product-plan.md`](multi-product-plan.md) (phases M0–M8). Each product gets its own folder and
+manifest in a product registry; tests enforce imports, table ownership, routes and page permissions;
+the known permission leak and the fail-open gate are fixed first. The reviews of the plan, their
+findings and why earlier versions failed are in [`multi-product-reviews.md`](multi-product-reviews.md).

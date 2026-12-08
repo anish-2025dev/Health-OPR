@@ -46,6 +46,14 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** Multi-product plan approved (ADR 0012, `docs/architecture/multi-product-plan.md`,
+  version 6, after three reviews: `docs/architecture/multi-product-reviews.md`). One repository, one
+  API image, one database; products in their own folders behind a registry. Fixed first (M1b): the
+  gate fails closed for a product missing from the catalog, permissions of roles from products a
+  client does not use are switched off, and `/auth/me` lists only used products. Go-live gates for
+  real data: tested restore against owner-set RPO/RTO, MFA for privileged accounts, the RLS bypass not
+  switchable by the app's normal login, and the security review. Nothing implemented yet; M0 is docs
+  only.
 - **2026-12-07** D1–D5 for the release: nursing and clinical notes per hospital, off by default; one
   release; the owner tested the demo on Oracle first; each branch keeps only its own docs; a realistic
   sample hospital for staging, refused in production. No Undo on approvals (no approve endpoint can be
@@ -769,19 +777,20 @@ templates, the private claim-file bucket.
 
 ## 15. Where to find more
 
-| Topic                     | File                                                                |
-| ------------------------- | ------------------------------------------------------------------- |
-| Original requirements     | `docs/healthos-platform-project-spec.json`                          |
-| Rules for contributors    | `AGENTS.md`                                                         |
-| Setup and overview        | `README.md`                                                         |
-| API reference             | `docs/api.md`                                                       |
-| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                  |
-| Patients and consent      | `docs/requirements/patients-consent.md`                             |
-| Queue                     | `docs/requirements/appointments-queue.md`                           |
-| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                 |
-| Messages                  | `docs/requirements/employee-messages.md`                            |
-| Architecture and security | `docs/architecture/README.md`, `docs/architecture/tenancy-model.md` |
-| Decisions                 | `docs/adr/0001`–`0011`                                              |
-| Roadmap                   | `docs/roadmap.md`                                                   |
-| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`     |
-| Operations                | `docs/operations/runbook.md`                                        |
+| Topic                     | File                                                                  |
+| ------------------------- | --------------------------------------------------------------------- |
+| Original requirements     | `docs/healthos-platform-project-spec.json`                            |
+| Rules for contributors    | `AGENTS.md`                                                           |
+| Setup and overview        | `README.md`                                                           |
+| API reference             | `docs/api.md`                                                         |
+| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                    |
+| Patients and consent      | `docs/requirements/patients-consent.md`                               |
+| Queue                     | `docs/requirements/appointments-queue.md`                             |
+| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                   |
+| Messages                  | `docs/requirements/employee-messages.md`                              |
+| Architecture and security | `docs/architecture/README.md`, `docs/architecture/tenancy-model.md`   |
+| Decisions                 | `docs/adr/0001`–`0012`                                                |
+| Multi-product plan        | `docs/architecture/multi-product-plan.md`, `multi-product-reviews.md` |
+| Roadmap                   | `docs/roadmap.md`                                                     |
+| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`       |
+| Operations                | `docs/operations/runbook.md`                                          |
