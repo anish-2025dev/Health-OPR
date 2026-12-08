@@ -1,5 +1,5 @@
 /**
- * DEMO2 ONLY: the second half of the demo seed (called by scripts/seed-demo.js). Fills every screen
+ * DEMO2 ONLY: the second half of the demo seed (called by scripts/seed-sample.js). Fills every screen
  * with enough fictional records to demonstrate each scenario: today's queue in every state, past,
  * future, cancelled and rescheduled appointments, doctor leave, tasks in every status, claims and
  * salary advances, attendance corrections, profile and shift change requests, leave in every state,
@@ -15,7 +15,7 @@
 import { withSystem } from '../src/core/db.js';
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localParts } from '../src/core/time.js';
-import { seedHmsHistory } from './demo-seed-hms.js';
+import { seedHmsHistory } from './sample-seed-hms.js';
 
 /** Minimum records per module for a convincing demo (checked after seeding). */
 export const DEMO_MINIMUMS = {
@@ -2099,7 +2099,7 @@ export async function seedMore(ctx) {
 
   // ---------------------------------------------------------------- hospital history (HMS density)
   // About six weeks of admissions, ward rounds, outpatient visits, lab work, dispensing and bills,
-  // through the real API and back-dated afterwards (see demo-seed-hms.js). Runs after the master
+  // through the real API and back-dated afterwards (see sample-seed-hms.js). Runs after the master
   // data (tax rules, medicines, tests, alert ranges) and before today's scenarios below.
   await section('hospital history', async () => {
     const history = await seedHmsHistory({

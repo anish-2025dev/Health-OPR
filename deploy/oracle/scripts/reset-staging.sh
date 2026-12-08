@@ -23,7 +23,7 @@ compose up -d db redis
 compose run --rm migrate
 log "reset-staging: loading the fictional hospital $DEMO_HOSPITAL_CODE"
 compose run --rm --no-deps -e DEMO_PASSWORD="$STAGING_DEMO_PASSWORD" --workdir /repo/apps/api api \
-  node scripts/seed-demo.js --slug "$DEMO_HOSPITAL_CODE" --allow-deployed > /dev/null
+  node scripts/seed-sample.js --slug "$DEMO_HOSPITAL_CODE" --allow-deployed > /dev/null
 compose up -d
 if wait_healthy; then
   notify "staging reset to fresh fictional data ($DEMO_HOSPITAL_CODE)"

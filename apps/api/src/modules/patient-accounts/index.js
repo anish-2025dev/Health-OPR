@@ -13,7 +13,7 @@ import { recordAudit } from '../audit/index.js';
 import { hashToken, newRefreshToken } from '../authentication/tokens.js';
 import { requireCsrfHeader } from '../authentication/middleware.js';
 import { upsertContact } from '../patients/service.js';
-import { demoCodesEnabled, isDemoNumber } from '../../core/demo.js';
+import { stagingCodesEnabled, isSampleNumber } from '../../core/staging-codes.js';
 import { registerPhoneChangeRoutes } from './phone-change.js';
 
 /**
@@ -190,13 +190,13 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
         ip: req.ip ?? null,
       });
       // Demo deployment: the demo hospital's fictional numbers get the code on screen, not by SMS.
-      if (demoCodesEnabled(config) && isDemoNumber(phone)) return code;
+      if (stagingCodesEnabled(config) && isSampleNumber(phone)) return code;
       try {
         await sms.sendOtp({ to: phone, code, purpose: 'patient_login' });
       } catch (err) {
         if (err instanceof SmsNotConfiguredError) {
           // The demo has no SMS account: only its fictional numbers can sign in.
-          if (demoCodesEnabled(config)) {
+          if (stagingCodesEnabled(config)) {
             throw new AppError(
               503,
               'DEMO_NUMBERS_ONLY',
@@ -373,13 +373,13 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
     if (!gate.allowed) throw patientReadOnlyError();
     // Demo numbers sign in without SMS, so they may only join the demo hospital.
     if (
-      demoCodesEnabled(config) &&
-      isDemoNumber(req.patient.phone) &&
+      stagingCodesEnabled(config) &&
+      isSampleNumber(req.patient.phone) &&
       org.slug !== config.DEMO_HOSPITAL_CODE
     ) {
       throw new AppError(
         403,
-        'DEMO_NUMBER',
+        'SAMPLE_NUMBER',
         'Demo numbers can only be used with the demo hospital.',
       );
     }

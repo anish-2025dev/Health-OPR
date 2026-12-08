@@ -2,7 +2,7 @@ import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto'
 import { AppError } from '../../core/errors.js';
 import { withTenant } from '../../core/db.js';
 import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
-import { demoCodeAllowed } from '../../core/demo.js';
+import { stagingCodeAllowed } from '../../core/staging-codes.js';
 
 export const OTP_TTL_SECONDS = 300;
 export const OTP_MAX_ATTEMPTS = 5;
@@ -88,7 +88,8 @@ export function createOtpService({ db, config, sms, whatsapp = null, logger = nu
   return {
     smsProvider: sms.provider,
     /** Demo deployment: codes for the demo hospital's fictional numbers are shown, not sent. */
-    demoCodeAllowed: (organizationSlug, phone) => demoCodeAllowed(config, organizationSlug, phone),
+    stagingCodeAllowed: (organizationSlug, phone) =>
+      stagingCodeAllowed(config, organizationSlug, phone),
 
     /** Creates a challenge and sends the code. Must run inside the tenant transaction `trx`. */
     async issue(

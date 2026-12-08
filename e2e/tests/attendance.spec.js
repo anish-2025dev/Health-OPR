@@ -1,4 +1,4 @@
-import { E2E, STAFF, demoCode, employeeLogin, expect, test } from '../support/fixtures.js';
+import { E2E, STAFF, stagingCode, employeeLogin, expect, test } from '../support/fixtures.js';
 
 // Attendance (owner decision): the phone must be inside the branch radius AND the employee must enter
 // the code sent to their own mobile. Browser geolocation is simulated; the branch point is fictional.
@@ -34,7 +34,7 @@ test('inside the branch radius, the employee checks in with the code', async ({
   await page.goto(`${STAFF}/my-attendance`);
   await a11y('my attendance');
   await page.getByRole('button', { name: 'Check in' }).click();
-  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByLabel('6-digit code').fill(await stagingCode(page));
   await page.getByRole('button', { name: 'Confirm check in' }).click();
   await expect(page.getByText(/Checked in at \d{2}:\d{2}/)).toBeVisible();
 });

@@ -50,7 +50,7 @@ export function createEmployeeLogin({ db, otp, authService }) {
           purpose: 'employee_login',
           mobile: found.employee.mobile_e164,
           ip,
-          demo: otp.demoCodeAllowed(found.org.slug, found.employee.mobile_e164),
+          demo: otp.stagingCodeAllowed(found.org.slug, found.employee.mobile_e164),
         }),
       );
       return r.demoCode ? { demoCode: r.demoCode } : {};
