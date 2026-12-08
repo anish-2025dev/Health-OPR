@@ -1,286 +1,67 @@
 # HealthOS: complete project context
 
-> **You are on a demo branch.** Branch roles (owner, 2026-12-07): **`demo_for_oracle` is the client
-> demo** (Oracle Cloud VM) and all new demo work lands there (feature branch → pull request into
-> `demo_for_oracle`); **`demo2`** (Render) is a **frozen reference**, not updated unless the owner
-> asks; **`main`** is the product, brought up to date from `demo_for_oracle` through its own process
-> (feature branch → `qa` → `main` → release tag → production deploy) using `CHANGES-FOR-MAIN.md` as
-> the complete list. A demo branch is `main` plus demo-only changes (free Render blueprint or the
-> Oracle demo kit, codes on screen for any number, no SMS/WhatsApp keys, nightly reset to fresh
-> fictional data, demo logins box). It is **never merged into `main`**, and `main` is **never merged
-> into a demo branch**: a fix from `main` is cherry-picked in a pull request. Guides:
-> `docs/deployment/demo-for-oracle.md` (and the frozen `docs/deployment/demo2-setup.md`), logins:
-> `DEMO.md`.
->
-> 2026-11-23: PR #32 (demo2 → main) was merged by mistake and reverted on `main` by PR #33; `demo2`
-> records the revert with `git merge -s ours` and now includes PR #31 (brand rename). The demo seed
-> no longer fails on Fridays, creates the platform logins first, and the nightly reset re-seeds a
-> seed that did not finish (this was the cause of the platform-console 401).
->
-> 2026-11-23 (later): the demo seed covers every implemented scenario (`scripts/demo-seed-more.js`:
-> 5 hospitals in the platform console, 4 doctors, 17 patients, 16 employees, today's queue in every
-> state, tasks, claims, corrections, profile/shift requests, payroll awaiting approval, privacy
-> requests). It prints a per-module count and exits non-zero below the minimums; CI job
-> `demo-seed` runs it for all 7 weekdays with no API keys. Logins and contents: `DEMO.md`.
->
-> 2026-11-23 (evening): the demo is now ONE Render service (`healthos-demo2-api`) that serves the
-> API, the staff app (`/`), the platform console (`/platform`) and the patient site (`/patient/`),
-> reading its own address from `RENDER_EXTERNAL_URL` (`DEMO_SERVE_WEB=true`). Re-created services
-> got a new suffix and the hardcoded `/api` forwarding broke every sign-in; this removes it.
->
-> 2026-11-23 (owner request): every one of the 16 demo employees has **3+ leave requests** (approved
-> in the past, pending, rejected, some cancelled; decided by their own manager/team leader, else HR)
-> and **one salary advance and one loan** rotating through pending / awaiting payout / paid with an
-> instalment recovered / rejected. Minimums raised (48 leave, 36 claims); `demo:check-pages` checks
-> 3+ leave and 2+ claims per employee (175 checks). The seed also no longer fails in January–February
-> (current-year opening balances) or on the 1st–2nd of a month (decided attendance corrections stay
-> out of last month's locked payroll). The demo database moved to a new Neon project
-> `healthos-demo2` (Singapore); the old Neon projects had been deleted. `DEMO.md` rewritten by role and
-> scenario.
->
-> 2026-11-24 (owner's test report + requests; full list and what to port: `CHANGES-FOR-MAIN.md`):
-> products never bought or **cancelled are invisible** (API 404, no menus), suspended stays view
-> only; **admin** has everything except new owner-only permissions (`owner.dashboard`,
-> `agreements.manage`, `payroll.approve`) and cannot create admins; **clinic manager** has no HR
-> data; the **owner approves loans above HR's limit**; **grouped menu** (`app/navigation.js`),
-> phone menu, breadcrumbs, role-based first page, **Waiting for me** inbox, **Check in / Check out
-> in the header** (location + code; demo shows the code); task start/deadline not before today
-> (IST); owner dashboard numbers unified with their pages and a Clinic section; demo seed has six
-> months of history; the nightly reseed runs with a heap cap (free-plan out-of-memory loop).
->
-> 2026-12-03: the demo hospital code is **`sunrise`** (Sunrise Hospital, logins `@sunrise.test`) and
-> no seeded name, record or on-screen text says "demo". An old `DEMO_HOSPITAL_CODE` /
-> `VITE_DEMO_HOSPITAL_CODE` of `demo2` is read as `sunrise` (`config/env.js`, `web/src/lib/demo.js`),
-> so the Render service reloads as `sunrise` without a manual step.
->
-> 2026-12-06: audit of the branch before new features (`docs/audit/DEMO2_AUDIT_2026-12-06.md`) and
-> the **HMS integration roadmap** (`docs/roadmap/hms-integration-roadmap.md`, phases P0–P8; porting
-> record in `CHANGES-FOR-MAIN.md` §8). Owner decisions: clinical notes and nursing vitals are built
-> on `demo2` with fictional data (P6/P7); GST rates are **data** (effective-dated, per category,
-> never constants; demo sample rates consultation/diagnostic/bed/procedure 0 %, pharmacy 12 %, other
-> 18 %, to be verified with a tax adviser); new staff roles `pharmacist` and `lab_technician`;
-> dispensing medicine adds a pharmacy line to the patient's open bill (opening one if none). Each
-> phase is a **feature branch `feature/hms-pN-...` and a pull request into `demo2`**. A future branch
-> `demo_for_oracle` = `demo2` plus the Oracle deployment files; both are kept working (superseded
-> 2026-12-07: new work goes into `demo_for_oracle`, `demo2` is frozen). No other branch is touched.
-> P0: `main`'s Q5 race fixes, the `minimatch` advisory, **shared-login
-> protection** (`src/demo/protection.js`, only with `DEMO_RESET_DAILY`: the demo hospital's logins
-> and `@sunrise.test` console logins cannot change password, are never locked, keep their roles and
-> status; the console cannot suspend, re-plan or reconfigure the demo hospital, answer
-> `403 DEMO_PROTECTED`; visitors' own hospitals are unaffected) and CI job **Demo deploy rehearsal
-> (as on Render)** (render.yaml's build, start and environment, then `scripts/demo-rehearsal-check.js` and
-> `demo:check-pages`).
->
-> 2026-12-06 **P2** (migrations 33–34): **encounters** (patient visits) and **inpatient care**:
-> wards, beds, a bed board, admit, transfer and discharge (`/encounters`, `/ipd/*`; web page
-> **Admissions & beds** at `/admissions`). Admission locks the bed (`FOR UPDATE`), checks the
-> `Idempotency-Key` under the lock and relies on partial unique indexes (one active admission per bed
-> and per patient). New permissions `ipd.read`, `ipd.manage` and `ipd.notes` (admission notes and
-> discharge summaries: clinical staff only, never reception).
->
-> 2026-12-06 **P3** (migration 35): **patient billing and payments** (`/billing/*`; web page
-> **Billing & payments** at `/billing`, tax rules at `/billing/tax-rules`). GST is **data**:
-> `tax_rules` (category, rate, effective dates, source reference, draft → approved; approved rules are
-> immutable, only owner/admin hold `tax_rules.manage`). Each bill line looks up the approved rule in
-> force for its category and service date and **snapshots** its id and rate (no rule → `422
-TAX_RULE_MISSING`). One draft bill per patient and branch; a finalized bill never changes
-> (database triggers); corrections are a cancellation (no payments yet) or a negative adjustment
-> line while still a draft. Payments need an `Idempotency-Key`, lock the bill and can never exceed
-> the total. `addLineToOpenBill` lets P4 (pharmacy dispense) add a line to the patient's open bill.
-> New permissions `billing.read/manage/pay`, `tax_rules.manage`.
->
-> 2026-12-06 **P4** (migration 36): **pharmacy inventory and dispensing** (`/pharmacy/*`; web page
-> **Pharmacy** at `/pharmacy`, item detail at `/pharmacy/items/:id`). Items per branch with a sale
-> price and reorder level; batches with expiry and quantity (never below zero); an append-only stock
-> ledger (`inventory_movements`). Dispensing locks the item and its batches, takes the batch that
-> expires first and **never an expired one** (expired on its expiry date), refuses short stock (`409
-INSUFFICIENT_STOCK`), needs an `Idempotency-Key`, and in the same transaction adds a pharmacy line
-> with its GST rule to the patient's open bill (owner decision 2026-12-06); no tax rule → the whole
-> dispense rolls back (`422`). New roles **`pharmacist`** and **`lab_technician`** (the latter has
-> patient look-up only until P5). New permissions `pharmacy.read/manage/dispense`.
->
-> 2026-12-06 **P5** (migration 37): **lab and radiology** (`/lab/*`; web page **Lab & radiology** at
-> `/lab`, order detail at `/lab/orders/:id`). A test catalogue (lab tests with result fields and
-> reference ranges; radiology studies with a modality; org-wide or per branch, price). Doctors and
-> receptionists order tests (walk-ins; owner decision 2026-12-06) with an `Idempotency-Key`; each
-> test is a `diagnostic` line (0 % in the demo rules) on the patient's open bill in the same
-> transaction (no tax rule → `422`, nothing ordered). Lab technicians collect samples, enter
-> results (abnormal flag computed from the range) or a typed radiology report (findings and
-> impression; no files) and release them. Status machine enforced in the service; **released results
-> are immutable** (a correction is a new order; database triggers). Cancelling only before sample
-> collection; the charge leaves a draft bill, on a finalized bill it stays. Result values are
-> clinical: `lab.results` (not the front desk, like `ipd.notes`); results are staff-only, not in
-> the patient app. New permissions `lab.read/order/process/release/results/manage`.
->
-> 2026-12-06 **P6** (migration 38): **nursing station** (`/nursing/*`; web page **Nursing station**
-> at `/nursing`, a stay's chart at `/nursing/admissions/:id`). Built on `demo2` with fictional data
-> by owner decision; **port to main only after a legal/DPDP review** (it reverses the pilot decision
-> "no clinical records"). Nurses record vital signs (temperature, pulse, respiratory rate, BP, SpO2,
-> pain 0–10, optional blood sugar, intake/output) and a nursing note for **admitted** patients, with
-> an `Idempotency-Key`. Readings are **append-only** (database trigger); a correction is a new row
-> naming the reading it replaces, with a reason. **No clinical threshold is in the code and no
-> early-warning score is computed:** each organization keeps its own `vital_alert_ranges` (set by
-> owner/admin/clinic manager) and readings outside them are flagged low/high in colour and word. The
-> demo seed's ranges are marked "Sample ranges for training; set by your clinical team". Input
-> limits (pulse 0–300, SpO2 0–100 …) only reject typing errors. New permissions
-> `nursing.read/record/manage` (doctors read; reception, pharmacy, lab and HR none).
->
-> 2026-12-06 **P7** (migration 39): **clinical consultations** (`/clinical/*`; web pages
-> **Consultations** at `/consultations` (a doctor's worklist), a note at `/consultations/notes/:id`,
-> and **Patient history** at `/patients/:id/timeline`). Built on `demo2` with fictional data by owner
-> decision; **port to main only after a legal/DPDP review and clinical sign-off** (it reverses the
-> pilot decision "no clinical records"). A doctor starts a consultation from a queue token,
-> appointment or admitted patient (an OPD encounter is opened once per visit) and writes a note
-> (chief complaint, history, examination, assessment with an optional free-text ICD-10 code, plan,
-> follow-up date) with a prescription (structured free-text lines, optionally linked to a pharmacy
-> item). A draft is seen only by its author; the author signs it and the note and prescription
-> become **immutable** (database triggers); corrections are append-only addenda. **No clinical rules
-> in code** (no diagnosis suggestions, no dose or interaction checks). Pharmacists see signed
-> prescriptions only (never the note) and dispense against a line through `POST /pharmacy/dispenses`
-> (`prescriptionItemId`). The patient history shows each section only with its permission (checked on
-> the server). New permissions `clinical.read/write/sign` and `prescriptions.read`; **clinical
-> authorship belongs to doctors**: owners, admins and clinic managers read but never write or sign
-> (decided 2026-12-06), nurses read, reception and lab none.
->
-> 2026-12-06 **P8** (no migration): **hospital intelligence** (`GET /analytics/intelligence`, web
-> page **Hospital intelligence** at `/intelligence` plus a summary card on the owner dashboard and
-> on "Clinic today"). Read-only aggregates of P2–P7 data for the caller's branches: beds and
-> occupancy, admissions/discharges and average length of stay, lab orders by status, pending and
-> median turnaround, billed/collected (today, month to date, period; paise strings) and outstanding,
-> low stock and expiry, out-of-range nursing readings (counts only), signed notes and drafts. New
-> permission `intelligence.read` (owner, admin, clinic manager); each section also needs that
-> module's read permission. Optional `branchId` (own branches only) and `from`/`to` (default last
-> 30 days, at most 366). Suntek-OPR only: an HR-only organization's owner dashboard is unchanged.
->
-> 2026-12-07 (owner: "analytics and animations are a crucial part of the company") **role
-> analytics dashboards** (no migration). One animated dashboard per role at **My analytics**
-> (`/insights`, a tab per role the person holds; plain employees open it from My attendance so their
-> short menu stays unfolded): clinic manager, doctor (own numbers only), front desk, ward (nurse,
-> counts only), pharmacy, lab, HR and the employee's own figures. Endpoints
-> `GET /analytics/role/<clinic|doctor|nursing|pharmacy|lab|reception>?range=today|14d|6m` (Suntek-OPR)
-> and `GET /analytics/role/hr`, `GET /me/analytics` (Suntek-HRS). The **owner dashboard** gains a
-> board on top (KPI tiles, patients seen by range, staff in today ring, six months of payroll,
-> collections, and **Waiting for you**), the month sections stay below. Waiting for you approves
-> leave and attendance corrections inline (tick and toast) or from a details drawer (reject needs a
-> comment); loans/claims (amount and months to decide) and payroll (approval is final) open their
-> page. **No Undo** (decided 2026-12-07): no approve endpoint can be reversed (cancelling approved
-> leave is a different action), so the toast says where to reverse it instead of faking an undo.
-
-> 2026-12-07 (owner): **`demo_for_oracle` becomes THE client demo**; `demo2` becomes a frozen
-> reference (Render), no longer updated unless the owner asks. New demo work goes into
-> `demo_for_oracle` directly (this replaces the 2026-12-06 rule "pull requests into `demo2`, then
-> `demo2` → `demo_for_oracle`"). `main`, not updated since 2026-11-24, will be brought up to date
-> from `demo_for_oracle` through `main`'s release process, and the owner does not want to miss any
-> change: `CHANGES-FOR-MAIN.md` is now the complete, ordered porting plan (master table, conflicts
-> to expect on `main`, migration numbering, and appendix A classifying every commit not on `main`).
-> Every pull request into `demo_for_oracle` adds its row there in the same pull request.
-
 **Read this first.** It is the single source of truth for what HealthOS is, what has been built, the
-decisions taken and why, and where everything lives. It was written from the code and Git history
-(not from memory), on 2026-11-13, at commit `38efeda`.
+decisions taken and why, and where everything lives. It is written from the code and Git history, not
+from memory. If this file and the code ever disagree, **the code wins**: fix this file in the same
+change. Update it whenever a feature, decision, setting or deployment fact changes.
 
-If this file and the code ever disagree, **the code wins**: fix this file in the same change. Update it
-whenever a feature, decision, setting or deployment fact changes.
+**Last checked against the code:** 2026-12-07, `main` after the release from the demo (PR #84).
 
-**Last updated 2026-12-07** on `demo_for_oracle` (branch roles and porting plan; see the banner
-above). Before that, 2026-11-22 after PRs #2–#27 were merged into `main` (commit `0ee3bc6`): every
-section was re-checked against the code. All planned build phases are merged; what remains is the
-owner's go-live work (§12, §16).
+## 0. Current state
 
-### Existing application status (verified current state vs history)
+- **Branches and process (owner, 2026-12-07).** `main` is the product; `qa` is staging. Work goes on a
+  feature branch → pull request into `qa` → pull request `qa` → `main` → release tag → manual
+  production deploy (`docs/operations/release-process.md`). Client demos live on their own branches
+  and are **never merged into `main`**, and `main` is never merged into them:
+  - `demo_for_oracle`: the client demo on one Oracle Cloud VM (fictional data, nightly reset).
+  - `demo2`: the earlier demo on Render, **frozen** (not updated), still deployed and used by testers.
+  - Demo-only code (nightly wipe, shared-login protection, every code on screen, demo login panel)
+    never enters `main`; `apps/api/tests/no-demo-runtime.test.js` fails if it does.
+- **Release 2026-12-07 (PRs #83–#85).** Everything built on the demo branches came to `main` in one
+  release: hospital operations HMS P2–P8 (visits and inpatient care, billing, pharmacy, lab and
+  radiology, nursing station, consultation notes and prescriptions, hospital intelligence), role
+  analytics dashboards, the glass theme and the round-1 fixes, with migrations 33–40.
+- **Nursing and clinical notes are off for every hospital (decision D1).** A Suntek platform admin
+  switches them on per hospital (platform console "Modules" card, migration 40,
+  `subscriptions/modules.js`) only after a legal/DPDP review, and for clinical notes also clinical
+  sign-off. While off, their permissions are removed and their routes answer `403 MODULE_DISABLED`.
+- **Sample hospital (decision D5).** `npm run seed:demo` creates a fictional hospital with six weeks of
+  hospital data: in development, on staging with `-- --allow-deployed`, and **never in production**
+  (`scripts/seed-guard.js`).
+- **Deployment: Oracle Cloud only** (`deploy/oracle`): staging from `qa`, production from release tags
+  on `main` (§12). Staging deploys only once the repository variable `STAGING_SSH_HOST` and its
+  secrets are set (`docs/deployment/staging.md`); until then a merge into `qa` deploys nothing.
+  The final deployment starts from a new, empty database. No Render or Neon configuration remains in
+  the repository; a test fails if it returns.
+- **QA pipeline** (`docs/qa/README.md`; every pull request is judged by one `QA gate` job): unit tests
+  split by product (`test:mgt`, `test:ops`, `test:platform`), integration tests against PostgreSQL 17
+  and Redis 7 (tenant isolation, RLS, concurrency, migrations up/down, OpenAPI contract), pgTAP schema
+  and guard checks, Playwright journeys with axe accessibility checks, Newman, Semgrep, Trivy,
+  gitleaks, OWASP ZAP and SonarQube. SonarQube and the Semgrep registry rules report only (owner,
+  2026-12-07). Performance tests (Q7) wait for the staging VM.
+- **Measured 2026-12-07** (release branch): lint and format clean; API unit 314, web unit 299,
+  integration 551, pgTAP 30, Playwright 35, all passing; builds pass.
+- **Open items:** §13, and the repository cleanup in `docs/operations/cleanup-plan.md`.
 
-- This is an **existing HealthOS application**, not a new project. Verified features and evidence:
-  `docs/audit/FEATURE_INVENTORY.md`.
-- **Branches (owner, 2026-12-07):** `main` = the product (feature branch → PR into `qa` → PR `qa` →
-  `main` → release tag → manual production deploy, `docs/operations/release-process.md`); `qa` =
-  staging; **`demo_for_oracle`** = the client demo (one Oracle Cloud VM, fictional data, nightly reset,
-  codes on screen; its guide and `CHANGES-FOR-MAIN.md` live on that branch only); **`demo2`** = frozen
-  reference of the old Render demo; `demo` was deleted. A demo branch is never merged into `main` and
-  `main` is never merged into a demo branch.
-- **Release from the demo (owner, 2026-12-07).** Everything built on the demo branches (HMS P1–P8,
-  migrations 33–39, round-1 fixes, glass theme, role analytics) came to `main` in one release through
-  `release/from-demo`: `demo_for_oracle` with its demo-only parts removed (nightly wipe, shared-login
-  protection, every code on screen, single-service hosting, demo login panel, Render files), then
-  `main` merged in once. `apps/api/tests/no-demo-runtime.test.js` fails if demo-only code returns.
-  Plan and owner decisions D1–D5: `docs/operations/release-from-demo-plan.md` on branch
-  `docs/release-from-demo-plan`. D1: nursing (P6) and clinical notes (P7) are per-hospital modules,
-  **off by default** (migration 40, `subscriptions/modules.js`, platform console "Modules" card).
-  The fictional sample hospital (`scripts/seed-demo.js`, with six weeks of hospital data) runs in
-  development, on staging with `--allow-deployed`, and **never in production** (`scripts/seed-guard.js`).
-- **Branch `qa` (owner request 2026-11-23):** the QA testing area. Created from `main` (`60e924b`); the
-  automated testing pipeline is built there phase by phase (Q0–Q9, `docs/qa/README.md`) and merged
-  into `main` by pull request when the owner decides (Q0–Q2 merged 2026-11-23: tests, CI and docs
-  only, no application code). **`main-before-qa`** keeps `main` exactly as it was before that merge
-  (`60e924b`), to restore if ever needed. `demo2` is never touched by QA work.
-- **Staging server (owner, 2026-11-23; replaces "no staging environment"):** a permanent staging VM
-  separate from production (`docs/deployment/staging.md`). `qa` deploys there automatically after CI;
-  production is deployed by hand from a release tag on `main` (`docs/operations/release-process.md`).
-  Alerts: GitHub email (Monitor workflow issues) and Telegram. Staging shows a STAGING banner, holds
-  fictional data only and can never send SMS/WhatsApp (`deploy/oracle/scripts/lib.sh` checks).
-  Kit built and rehearsed in CI (`staging-kit`, green since 2026-11-23 run 123); the VMs, DNS and
-  GitHub secrets are owner actions.
-- **QA Q3 static security (owner, 2026-11-24):** Dependabot weekly into `qa` (npm, Actions, Docker,
-  Compose; security updates to `main`); Trivy from a digest-pinned image (never `trivy-action`,
-  hijacked March 2026) blocks on HIGH/CRITICAL dependency and configuration findings and on fixable
-  HIGH/CRITICAL findings in the images built here (PostgreSQL/Redis and unfixed findings are
-  reported); ten more project Semgrep rules instead of CodeQL; SonarQube Cloud free plan (tests and
-  fixtures excluded, about 40k lines) with a temporary in-CI SonarQube until `SONAR_TOKEN` is set
-  (`docs/qa/sonarqube-cloud.md`), report only. The scans made the web images non-root (Caddy uid
-  10001, 2.8 → 2.11), removed npm from the API image and bound the dev database/Redis to
-  127.0.0.1. Owner reviews the reported findings two weeks after the merge (`docs/qa/README.md`).
-- **QA Q4 database tests (2026-11-24):** pgTAP (`apps/api/tests/db`, `npm run qa:db-tests`, `qa.yml`)
-  checks the migrated schema against the hard rules (RLS forced on every tenant table with two named
-  platform-level exceptions, keys, types, timestamptz, statutory-rule columns) and the nine
-  immutability/append-only guards on fictional rows; `tests/integration/migrations.test.js` applies,
-  rolls back and re-applies all migrations and requires an identical schema.
-- **QA Q5 transactions and concurrency (2026-11-24):** `tests/integration/concurrency.test.js` fires
-  parallel requests at the real API and database (bookings, walk-in tokens, leave quota, claims, loan
-  repayments, payroll approval) and checks that a payroll approval refused half-way leaves no
-  repayment, audit entry or message. It found and fixed two idempotency bugs: a booking retried while
-  the first request was still running got an error instead of the booking (the key is now checked
-  again under the doctor lock), and a parallel claim retry got a 500 (now `ON CONFLICT DO NOTHING`
-  and the stored claim). A claim key used by another employee now returns `409
-IDEMPOTENCY_KEY_REUSED` instead of that employee's claim. A durability test keeps PostgreSQL's
-  `fsync`/`synchronous_commit`/`full_page_writes` on in the Oracle stack.
-- **QA Q6 API contract (2026-11-24):** `docs/openapi/healthos.yaml` (OpenAPI 3.1, 24 critical
-  operations). `tests/integration/contract.test.js` validates every response of the critical flows
-  against it (ajv) and fails if a documented path disappears; Redocly lints it and Newman runs
-  `qa/newman` (112 assertions: auth, 401/403/404, idempotency, money as strings) against the
-  E2E-seeded API in `qa.yml`, both from images pinned by digest.
-- **QA Q7 performance: postponed** (owner, 2026-11-24) until the Oracle staging VM exists.
-- **QA Q8 runtime security (2026-11-24):** OWASP ZAP 2.17 in `qa.yml`, only against throwaway stacks:
-  a signed-in active scan of every OpenAPI operation (`qa/zap/api-scan.yaml`; first run about 12,000
-  attack requests, no 5xx, no High/Medium/Low alert) and a passive scan of the production-like
-  `deploy/oracle` stack (`qa/zap/baseline.yaml`). High-risk alerts block unless accepted with a reason
-  in `qa/zap/accepted.json`; the rest are reported.
-- **QA Q9 gate (2026-11-24):** `ci.yml` calls `qa.yml` on every pull request and ends with one
-  `QA gate` job (`scripts/qa/gate.js`): one summary table per run; fails if any job failed or was
-  cancelled. The push after a merge into `qa` repeats nothing unless staging is set up (saves Actions
-  minutes on the free private allowance); pushes to `main` run the full CI. Owner: require `QA gate`
-  in branch protection for `qa` and `main`.
-- **Oracle Cloud only (owner, 2026-11-24; replaces the 2026-11-21 note).** The project deploys only to
-  Oracle Cloud (`deploy/oracle`): staging from `qa`, production from release tags on `main`, local
-  development with `docker-compose.yml`. All Render and Neon configuration was removed from the
-  repository (`render.yaml`, `render.decoupled.yaml`, `docs/deployment/render-neon.md`, `DEMO.md`,
-  `docs/deployment/demo-setup.md`); a test fails if they return. The **only** live deployment today is
-  the `demo2` client demo on Render, from its own branch (API
-  `https://healthos-demo2-api-6m1j.onrender.com`); it is shut down at go-live. All other Render services
-  and the GitHub **Settings → Environments** entries (`<branch> - <service>`, written by Render's
-  GitHub integration, not by our workflows) are old and unused: the owner deletes them. **Treat `demo`
-  as if it did not exist.**
-- **Final deployment (owner, 2026-11-22): one Oracle Cloud Always Free VM with PostgreSQL on the same
-  server**, a **new, empty database**, using `deploy/oracle` (§12). No data from Render or Neon is
-  carried over.
-- Suntek work is merged into `main` through reviewed pull requests (PRs #2–#27): P0, P1 (S-6), P2,
-  P3a–P3d, P4, P5 (a+b), P6, P7 (a–f), P8 and the P10 deployment kit are **TESTED** (see §16).
-- **No staging environment exists.** Nothing on the Suntek branches has been staged or
-  production-validated.
-- Latest measured tests (2026-11-22, `main` at `0ee3bc6`; CI uses PostgreSQL 17 + Redis 7):
-  lint/format clean; API unit 202/202; web 62/62; builds pass; API integration 367/367; browser E2E
-  4/4; npm audit and Semgrep clean; the `deploy-kit` CI job starts the production stack and runs a
-  backup and restore drill.
-- Open findings and their status: `docs/audit/REMEDIATION_LOG.md`. Plan: `docs/IMPLEMENTATION_PLAN.md`.
-- Business rules that must not change without owner approval: §3 and `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`.
+### Decision log (most recent first; details in §3 and §8)
+
+- **2026-12-07** D1–D5 for the release: nursing and clinical notes per hospital, off by default; one
+  release; the owner tested the demo on Oracle first; each branch keeps only its own docs; a realistic
+  sample hospital for staging, refused in production. No Undo on approvals (no approve endpoint can be
+  reversed). Role analytics dashboards. SonarQube stays report-only.
+- **2026-12-06** HMS P0–P8 built with fictional data; GST rates are effective-dated data per category,
+  never constants (sample rates to be verified with a tax adviser); new roles `pharmacist` and
+  `lab_technician`; dispensing medicine adds a line to the patient's open bill.
+- **2026-11-24** Products never bought or cancelled are invisible (API 404, no menus); suspended stays
+  view only. The admin has everything except the owner-only `owner.dashboard`, `agreements.manage` and
+  `payroll.approve`, and cannot create admins. The clinic manager sees no HR data. **The owner
+  approves loans above HR's limit.** Grouped menu, role-based first page, "Waiting for me" inbox,
+  check in/out in the header, task start and deadline not before today (IST). Oracle Cloud only.
+- **2026-11-23** `qa` branch and the QA programme (Q0–Q9); permanent staging VM separate from
+  production; production deploys only from release tags.
+- **2026-11-22** Product names Suntek-HRS (`SUNTEK_MGT`) and Suntek-OPR (`SUNTEK_OPS`); one Oracle
+  Cloud Always Free VM with PostgreSQL on the same server.
+- Earlier decisions: §3.
 
 ---
 
@@ -308,43 +89,42 @@ in §13 are done and the Oracle deployment (§12) is running.
 
 ## 2. People, repository, deployment
 
-| Item                     | Value                                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository               | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branch → PR into `qa` → `qa` → `main` → release tag; owner merges). **`demo_for_oracle`** = the client demo; **`demo2`** = frozen reference. The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible                                                                                              |
-| Product owner            | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                                                                                                                                    |
-| Teammate seen in history | **Nikhil Negi**: edited `render.yaml` directly on GitHub (free plan, migrations in build, API URL `healthos-api-gjr1`)                                                                                                                                                                                                                                                                             |
-| Hosting (final)          | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                                                                                                                                  |
-| Hosting (temporary)      | None for the product. Only the `demo2` client demo runs on Render (its own branch); shut down at go-live                                                                                                                                                                                                                                                                                           |
-| Live API URL             | Demo only: `https://healthos-demo2-api-6m1j.onrender.com` (`demo2`). The product is not deployed until the Oracle VMs exist                                                                                                                                                                                                                                                                        |
-| Live web URLs            | Product: none yet (Oracle VMs pending). Demo: Render dashboard                                                                                                                                                                                                                                                                                                                                     |
-| CI                       | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Trivy + Semgrep (rules proven by examples); **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill, Trivy image scan); `staging-kit`. `qa.yml`: test inventory, SonarQube |
+| Item                | Value                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository          | `github.com/anish-2025dev/health-opr`. **Branch `main`** = the product (feature branch → PR into `qa` → `qa` → `main` → release tag; owner merges). **`demo_for_oracle`** = the client demo; **`demo2`** = frozen reference. The original spec mentioned `Negi270804/Hlt-OPR`, which was inaccessible                                                                                              |
+| Product owner       | The user in the build conversations (account owner of the repo)                                                                                                                                                                                                                                                                                                                                    |
+| Hosting (final)     | **Oracle Cloud Always Free VM** (Mumbai or Hyderabad), Docker Compose from `deploy/oracle`: Caddy (HTTPS, both websites, `/api` proxy), API, PostgreSQL 17, Redis. Not created yet (owner action)                                                                                                                                                                                                  |
+| Hosting (temporary) | None for the product. The client demos run from their own branches: `demo_for_oracle` (Oracle VM) and the frozen `demo2` (Render, used by testers)                                                                                                                                                                                                                                                 |
+| Live API URL        | Product: not deployed yet (Oracle VMs pending). Demos: see their own branches                                                                                                                                                                                                                                                                                                                      |
+| Live web URLs       | Product: none yet (Oracle VMs pending)                                                                                                                                                                                                                                                                                                                                                             |
+| CI                  | GitHub Actions `.github/workflows/ci.yml`: lint, format, unit tests per product, all surface builds; services job (migrations, integration tests, readiness smoke); Playwright E2E; npm audit + Trivy + Semgrep (rules proven by examples); **gitleaks** secret scan; `deploy-kit` (production stack, backup, restore drill, Trivy image scan); `staging-kit`. `qa.yml`: test inventory, SonarQube |
 
 ## 3. Product decisions made by the owner (do not silently reverse)
 
-| Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | Where recorded                                                           |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Stack: "MERN-style" but **PostgreSQL** chosen over MongoDB (relational, RLS, money, transactions) → effectively PERN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | ADR 0002, 0003                                                           |
-| Deploy on **one Oracle Cloud Always Free VM, database on the same server** (owner, 2026-11-22; replaces the earlier Render + Neon plan, which stays only until go-live)                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `deploy/oracle`, `docs/deployment/oracle-cloud.md`                       |
-| **Attendance**: no QR. Employee opens app → taps Check in → server verifies phone location inside branch radius (**default 10 m**, per branch) → SMS OTP to the employee's own mobile → saved only if **both** pass. First mark = in, second = out                                                                                                                                                                                                                                                                                                                                                                                                   | `docs/requirements/hr-attendance-leave-payroll.md` §2.3                  |
-| Logins: staff = **email + password**; employees = **company code + mobile + OTP** (account auto-created on first OTP sign-in); patients = **phone + OTP** on the patient website                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ADR 0008, 0009                                                           |
-| HR and clinic built **in parallel**; **day rate basis chosen by admin** (calendar / working / fixed days); **leave approval levels configurable per leave type** (1 or 2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | HR requirements doc                                                      |
-| Employees see their own OT, leave, late entries, holidays, half days; admins configure deductions/policies; payslips from attendance (late + half-day deductions)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | HR requirements doc                                                      |
-| **No statutory rates hardcoded**; the org's adviser enters and approves effective-dated rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | ADR 0007                                                                 |
-| Medical history / clinical notes: **out of scope for the pilot** (built as HMS P6/P7 with fictional data, owner decision 2026-12-06). **2026-12-07 decision D1:** the code ships to `main` with the release from the demo, but nursing and clinical notes are **off for every hospital** until Suntek switches them on per hospital (platform console, migration 40) after a legal/DPDP review, and for clinical notes also clinical sign-off                                                                                                                                                                                                        | This file                                                                |
-| **Patient website on its own address**; one patient account can join many hospitals with each hospital's code (once); each hospital keeps its own records. **Cross-hospital history sharing is a future, consent-based feature, not built**                                                                                                                                                                                                                                                                                                                                                                                                          | ADR 0009                                                                 |
-| **WhatsApp may register patients** (owner reversed the original "never creates profiles" rule on 2026-11-13), with privacy notice first and family members pending staff check                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ADR 0010                                                                 |
-| **Platform console** for onboarding hospitals with one-time owner invite links                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | ADR 0011                                                                 |
-| **Bulk employee upload** from Excel/CSV                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `docs/api.md`                                                            |
-| Git policy: work on a feature branch; product changes go by PR into `qa`, then `qa` → `main` (**the owner reviews and merges**); demo work goes by PR into `demo_for_oracle` (2026-12-07). Never merge `main` into a demo branch or a demo branch into `main`; never update `demo` or `demo2` (frozen) unless the owner asks                                                                                                                                                                                                                                                                                                                         | `AGENTS.md`, conversations 2026-11-21 and 2026-12-07                     |
-| **2026-11-22 uploads:** only **claim/loan evidence** is uploaded (tasks and leave stay text); files go to the **cheapest object storage, never PostgreSQL** (S3-compatible adapter: Oracle Object Storage, Cloudflare R2, AWS S3); photos compressed in the browser to about 1 MB, PDFs up to 5 MB, 3 per request; insurance/other evidence deleted **90 days after the decision**, loan/advance evidence **60 days after full repayment**; detailed payroll is **kept** until the payroll adviser confirms a period (then an owner reminder + download before deletion)                                                                             | `modules/hr-claims/attachments.js`, `integrations/storage`, migration 28 |
-| **2026-11-21 loans and advances:** the owner switches loans and salary advances on or off **separately** (off by default) and sets the **most HR may approve** for each; owners do **not** approve, they see the loan analytics; HR approves up to the limit (a lower amount is allowed) and sets the number of months; the money is paid out **in one go** and a **Finance** user records the expected date, then the paid date and reference; repayment is a **fixed monthly payroll deduction** starting the month after payout (last month takes the remainder); terms are fixed at approval, so later setting changes never alter earlier loans | `modules/hr-claims/loans.js`, migration 26                               |
-| **2026-11-21 sign-in codes:** employee sign-in and attendance codes go on **WhatsApp from one Suntek number**; if WhatsApp fails, SMS is used only when the organization's **SMS fallback** is on (owner or Suntek can switch it; on by default); employee numbers are entered by HR and need no extra verification (patient number changes do, P8)                                                                                                                                                                                                                                                                                                  | `modules/otp`, `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`            |
-| **2026-11-22 brand:** the products are named **Suntek-HRS** (HR, code `SUNTEK_MGT`) and **Suntek-OPR** (hospital operations, code `SUNTEK_OPS`); "HealthOS" is shown as **Suntek** in the app. New hexagon "S" logo in the Sunset colors (`apps/web/public/logo.svg`, also the favicon). Internal identifiers (product codes, `PRODUCT_MODE`, folders, cookie and package names) keep their old names on purpose                                                                                                                                                                                                                                     | migration 32, `apps/web/public/logo.svg`                                 |
-| **2026-11-22 P7 decisions:** department managers see only their own department plus their own reports (Q-11); a team is the people under the same manager or team leader (Q-12); task and leave details stay text in the database, only claim/loan evidence is uploaded                                                                                                                                                                                                                                                                                                                                                                              | `auth.departmentScope`, `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`   |
-| **2026-11-21 deployment decision:** `demo` is obsolete and will be deleted after `main` is complete (treat it as non-existent; never merge into it); the current Render deployment of `main` is temporary; the final deployment is Azure or Oracle Cloud (cheaper one) on a **new database**, with no data carried over                                                                                                                                                                                                                                                                                                                              | Owner, conversation 2026-11-21                                           |
-| **2026-11-22 decisions:** no Render: the product will run locally, then deploy to **Oracle Cloud** (chosen later the same day: Always Free VM, database on the same server; no paid service without approval); no staging environment for now; demo clients will **register again** on the real product (no subscription backfill); a new agreement version must be **re-accepted** before the product can be used; a second device is allowed (device registration is information only); max two active employee sessions                                                                                                                           | `docs/audit/OWNER_DECISIONS_RECONCILIATION.md`                           |
-| **2026-11-23 staging and releases:** permanent staging VM (Oracle Always Free, separate from production) deployed automatically from `qa`; production only by a manual "Deploy to production" run with a release tag on `main` that passed CI, by people in `PRODUCTION_DEPLOYERS`; alerts by GitHub email and Telegram; STAGING banner (build setting `VITE_ENV_LABEL`); Oracle account to be on Pay As You Go with a budget alert                                                                                                                                                                                                                  | `docs/deployment/staging.md`, `docs/operations/release-process.md`       |
-| **2026-11-23 QA pipeline:** repository stays **private**; only free tools (no Snyk; Semgrep instead of CodeQL, which needs paid Code Security on private repos; SonarQube Cloud free plan or a temporary in-CI SonarQube); ACID/concurrency tests in **Vitest on real PostgreSQL** (not pytest); Knex stays the only migration tool (no Flyway/Liquibase, ADR 0005); heavy jobs (k6, ZAP, image scans) kept off the fast per-push path                                                                                                                                                                                                               | `docs/qa/README.md`                                                      |
+| Decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Where recorded                                                           |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Stack: "MERN-style" but **PostgreSQL** chosen over MongoDB (relational, RLS, money, transactions) → effectively PERN                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | ADR 0002, 0003                                                           |
+| Deploy on **one Oracle Cloud Always Free VM, database on the same server** (owner, 2026-11-22; replaces the earlier Render + Neon plan, which stays only until go-live)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `deploy/oracle`, `docs/deployment/oracle-cloud.md`                       |
+| **Attendance**: no QR. Employee opens app → taps Check in → server verifies phone location inside branch radius (**default 10 m**, per branch) → SMS OTP to the employee's own mobile → saved only if **both** pass. First mark = in, second = out                                                                                                                                                                                                                                                                                                                                                                                                                                       | `docs/requirements/hr-attendance-leave-payroll.md` §2.3                  |
+| Logins: staff = **email + password**; employees = **company code + mobile + OTP** (account auto-created on first OTP sign-in); patients = **phone + OTP** on the patient website                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         | ADR 0008, 0009                                                           |
+| HR and clinic built **in parallel**; **day rate basis chosen by admin** (calendar / working / fixed days); **leave approval levels configurable per leave type** (1 or 2)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | HR requirements doc                                                      |
+| Employees see their own OT, leave, late entries, holidays, half days; admins configure deductions/policies; payslips from attendance (late + half-day deductions)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | HR requirements doc                                                      |
+| **No statutory rates hardcoded**; the org's adviser enters and approves effective-dated rules                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | ADR 0007                                                                 |
+| Medical history / clinical notes: **out of scope for the pilot** (built as HMS P6/P7 with fictional data, owner decision 2026-12-06). **2026-12-07 decision D1:** the code ships to `main` with the release from the demo, but nursing and clinical notes are **off for every hospital** until Suntek switches them on per hospital (platform console, migration 40) after a legal/DPDP review, and for clinical notes also clinical sign-off                                                                                                                                                                                                                                            | This file                                                                |
+| **Patient website on its own address**; one patient account can join many hospitals with each hospital's code (once); each hospital keeps its own records. **Cross-hospital history sharing is a future, consent-based feature, not built**                                                                                                                                                                                                                                                                                                                                                                                                                                              | ADR 0009                                                                 |
+| **WhatsApp may register patients** (owner reversed the original "never creates profiles" rule on 2026-11-13), with privacy notice first and family members pending staff check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ADR 0010                                                                 |
+| **Platform console** for onboarding hospitals with one-time owner invite links                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | ADR 0011                                                                 |
+| **Bulk employee upload** from Excel/CSV                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | `docs/api.md`                                                            |
+| Git policy: work on a feature branch; product changes go by PR into `qa`, then `qa` → `main` (**the owner reviews and merges**); demo work goes by PR into `demo_for_oracle` (2026-12-07). Never merge `main` into a demo branch or a demo branch into `main`; never update `demo` or `demo2` (frozen) unless the owner asks                                                                                                                                                                                                                                                                                                                                                             | `AGENTS.md`, conversations 2026-11-21 and 2026-12-07                     |
+| **2026-11-22 uploads:** only **claim/loan evidence** is uploaded (tasks and leave stay text); files go to the **cheapest object storage, never PostgreSQL** (S3-compatible adapter: Oracle Object Storage, Cloudflare R2, AWS S3); photos compressed in the browser to about 1 MB, PDFs up to 5 MB, 3 per request; insurance/other evidence deleted **90 days after the decision**, loan/advance evidence **60 days after full repayment**; detailed payroll is **kept** until the payroll adviser confirms a period (then an owner reminder + download before deletion)                                                                                                                 | `modules/hr-claims/attachments.js`, `integrations/storage`, migration 28 |
+| **2026-11-21 loans and advances:** the owner switches loans and salary advances on or off **separately** (off by default) and sets the **most HR may approve** for each; HR approves up to the limit and **the owner approves above it** (changed 2026-11-24; until then owners did not approve) (a lower amount is allowed) and sets the number of months; the money is paid out **in one go** and a **Finance** user records the expected date, then the paid date and reference; repayment is a **fixed monthly payroll deduction** starting the month after payout (last month takes the remainder); terms are fixed at approval, so later setting changes never alter earlier loans | `modules/hr-claims/loans.js`, migration 26                               |
+| **2026-11-21 sign-in codes:** employee sign-in and attendance codes go on **WhatsApp from one Suntek number**; if WhatsApp fails, SMS is used only when the organization's **SMS fallback** is on (owner or Suntek can switch it; on by default); employee numbers are entered by HR and need no extra verification (patient number changes do, P8)                                                                                                                                                                                                                                                                                                                                      | `modules/otp`, `docs/owner-decisions.md`                                 |
+| **2026-11-22 brand:** the products are named **Suntek-HRS** (HR, code `SUNTEK_MGT`) and **Suntek-OPR** (hospital operations, code `SUNTEK_OPS`); "HealthOS" is shown as **Suntek** in the app. New hexagon "S" logo in the Sunset colors (`apps/web/public/logo.svg`, also the favicon). Internal identifiers (product codes, `PRODUCT_MODE`, folders, cookie and package names) keep their old names on purpose                                                                                                                                                                                                                                                                         | migration 32, `apps/web/public/logo.svg`                                 |
+| **2026-11-22 P7 decisions:** department managers see only their own department plus their own reports (Q-11); a team is the people under the same manager or team leader (Q-12); task and leave details stay text in the database, only claim/loan evidence is uploaded                                                                                                                                                                                                                                                                                                                                                                                                                  | `auth.departmentScope`, `docs/owner-decisions.md`                        |
+| **2026-11-21 deployment decision:** `demo` is obsolete and will be deleted after `main` is complete (treat it as non-existent; never merge into it); the current Render deployment of `main` is temporary; the final deployment is Azure or Oracle Cloud (cheaper one) on a **new database**, with no data carried over                                                                                                                                                                                                                                                                                                                                                                  | Owner, conversation 2026-11-21                                           |
+| **2026-11-22 decisions:** no Render: the product will run locally, then deploy to **Oracle Cloud** (chosen later the same day: Always Free VM, database on the same server; no paid service without approval); no staging environment for now; demo clients will **register again** on the real product (no subscription backfill); a new agreement version must be **re-accepted** before the product can be used; a second device is allowed (device registration is information only); max two active employee sessions                                                                                                                                                               | `docs/owner-decisions.md`                                                |
+| **2026-11-23 staging and releases:** permanent staging VM (Oracle Always Free, separate from production) deployed automatically from `qa`; production only by a manual "Deploy to production" run with a release tag on `main` that passed CI, by people in `PRODUCTION_DEPLOYERS`; alerts by GitHub email and Telegram; STAGING banner (build setting `VITE_ENV_LABEL`); Oracle account to be on Pay As You Go with a budget alert                                                                                                                                                                                                                                                      | `docs/deployment/staging.md`, `docs/operations/release-process.md`       |
+| **2026-11-23 QA pipeline:** repository stays **private**; only free tools (no Snyk; Semgrep instead of CodeQL, which needs paid Code Security on private repos; SonarQube Cloud free plan or a temporary in-CI SonarQube); ACID/concurrency tests in **Vitest on real PostgreSQL** (not pytest); Knex stays the only migration tool (no Flyway/Liquibase, ADR 0005); heavy jobs (k6, ZAP, image scans) kept off the fast per-push path                                                                                                                                                                                                                                                   | `docs/qa/README.md`                                                      |
 
 ## 4. Architecture in one page
 
@@ -431,7 +211,7 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 
 **Deployment status of migrations:** 1–32 are on `main`; 33–40 (HMS P2–P7 and the module switches) come to `main` with the release from the demo (`release/from-demo`, 2026-12-07). Nursing (38) and clinical notes (39) ship **switched off for every hospital**: Suntek turns them on per hospital (migration 40) only after the legal/DPDP review, and for clinical notes also after clinical sign-off. The old `demo` branch has 1–13 only and is
 not updated. On the Oracle VM the one-shot `migrate` service applies them before the API starts. The final deployment starts from a **new, empty database** and runs every migration once,
-so the state of the current Render/Neon databases does not matter (the old Neon check, Q-16, is closed).
+so no data from earlier hosting is carried over (the old Neon check, Q-16, is closed).
 
 IDs are UUIDs; money is `numeric` and handled as strings or BigInt paise; timestamps are `timestamptz`;
 `date` columns come back as `'YYYY-MM-DD'` strings (pg type parser).
@@ -728,7 +508,7 @@ Other building blocks:
   `removeLineBySource` when the bill is still a draft, and leaves it on a finalized/paid bill (the
   answer says so; settle through billing). Result values never go to the audit log. Results are not
   shown in the patient app (owner decision 2026-12-06).
-- **Nursing station** (HMS P6; demo2 only, port after a legal/DPDP review): readings belong to an
+- **Nursing station** (HMS P6; off per hospital until switched on after a legal/DPDP review, decision D1): readings belong to an
   admission and are accepted only while it is `admitted` (service with a share lock on the admission,
   so a discharge committing at the same moment is seen, and a database trigger). A stay is one
   encounter: after a bed transfer the chart continues (the trend reads every admission row of the
@@ -741,7 +521,7 @@ Other building blocks:
   no range means no flag. No early-warning score. The audit log records which readings were taken,
   never values or notes. Ranges apply to the whole organization; only organization-wide staff change
   them (`409 RANGES_ORG_WIDE`).
-- **Clinical consultations** (HMS P7; demo2 only, port after a legal/DPDP review and clinical
+- **Clinical consultations** (HMS P7; off per hospital until switched on after a legal/DPDP review and clinical
   sign-off): a note belongs to one encounter and to the doctor (linked doctor profile) who wrote it.
   Starting a consultation from a queue token or appointment opens the visit's OPD encounter once
   (advisory lock per visit) and returns the doctor's open draft for it, or a new one (partial unique
@@ -889,8 +669,7 @@ how long database backups are kept in the backup bucket.
 **Owner go-live steps** (guide §1–§10): create the VM in Mumbai or Hyderabad and reserve its IP, open
 ports 80/443, point two DNS names at it, fill `deploy/oracle/.env`, start the stack, change the
 bootstrap admin password, set up backups and run the first restore drill (record it, R-8), connect the
-providers (MSG91 DLT templates, WhatsApp authentication template, private claim-file bucket), then
-shut down Render + Neon and delete `demo`.
+providers (MSG91 DLT templates, WhatsApp authentication template, private claim-file bucket).
 
 No Render deployment of the product (removed 2026-11-24; `tests/deployment-blueprint.test.js`
 fails if Render files return and checks that exactly one Oracle service runs migrations).
@@ -901,8 +680,8 @@ Operations guide: `docs/operations/runbook.md` (Oracle VMs only).
 
 **Not built:**
 
-- Clinical notes on `main` (pilot decision; built on `demo2` only as HMS P6/P7, port after a
-  legal/DPDP review and clinical sign-off). Clinical P7 does not include: diagnosis suggestions,
+- Nursing and clinical notes are built (HMS P6/P7) but **off for every hospital** until Suntek switches
+  them on after a legal/DPDP review and clinical sign-off (decision D1). Clinical P7 does not include: diagnosis suggestions,
   dose or interaction checks (deliberately none), an ICD-10 code list, printed prescriptions,
   e-prescriptions, notes or prescriptions in the patient app, co-signing or delegation, templates,
   attachments, notes by nurses, or ending the queue visit from the note.
@@ -947,12 +726,18 @@ Operations guide: `docs/operations/runbook.md` (Oracle VMs only).
 - TDS is a manual monthly amount.
 - Patients are visible to all branches of a hospital.
 - Times are shown in IST.
-- The temporary Render free plan sleeps when idle (not an issue on the Oracle VM).
+
+**Open findings from the 2026-11-21 audit** (status as last recorded; the audit files are in git
+history): S-8 job failures are only logged; S-9 the `*.code` redaction also hides PostgreSQL error
+codes; S-11 GPS position and device ID are reported by the phone (documented limitation); D-2/D-3
+doctors and departments wait for a decision on clinical departments; R-8 the restore drill must be
+run and recorded on the real VM. Closed since: S-10 (`minimatch`, HMS P0), T-5/T-6 (E2E and coverage
+floors exist), R-2 (staging kit built).
 
 **Needs professionals before real data:**
 
 - A lawyer: DPDP Act and privacy notice text (including on WhatsApp). The final hosting is in India
-  (Oracle Mumbai/Hyderabad); the temporary Render/Neon setup is in Singapore.
+  (Oracle Mumbai/Hyderabad).
 - A payroll adviser: statutory rules and TDS.
 - An external penetration test before scale-up.
 
@@ -978,25 +763,22 @@ Operations guide: `docs/operations/runbook.md` (Oracle VMs only).
 
 ## 15. Where to find more
 
-| Topic                     | File                                                            |
-| ------------------------- | --------------------------------------------------------------- |
-| Original requirements     | `docs/healthos-platform-project-spec.json`                      |
-| Rules for contributors    | `AGENTS.md`                                                     |
-| Setup and overview        | `README.md`                                                     |
-| API reference             | `docs/api.md`                                                   |
-| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`              |
-| Patients and consent      | `docs/requirements/patients-consent.md`                         |
-| Queue                     | `docs/requirements/appointments-queue.md`                       |
-| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                             |
-| Messages                  | `docs/requirements/employee-messages.md`                        |
-| Architecture and security | `docs/architecture/*.md` (including `security-review.md`)       |
-| Decisions                 | `docs/adr/0001`–`0011`                                          |
-| Roadmap                   | `docs/roadmap.md`                                               |
-| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md` |
-| Operations                | `docs/operations/runbook.md`                                    |
-| Suntek Ecosystem Arch     | `docs/architecture/suntek-*-architecture.md`                    |
-| Integration Contracts     | `docs/architecture/integration-contracts.md`                    |
-| Migration Plan & Risks    | `docs/architecture/migration-plan-and-risk-analysis.md`         |
+| Topic                     | File                                                                |
+| ------------------------- | ------------------------------------------------------------------- |
+| Original requirements     | `docs/healthos-platform-project-spec.json`                          |
+| Rules for contributors    | `AGENTS.md`                                                         |
+| Setup and overview        | `README.md`                                                         |
+| API reference             | `docs/api.md`                                                       |
+| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                  |
+| Patients and consent      | `docs/requirements/patients-consent.md`                             |
+| Queue                     | `docs/requirements/appointments-queue.md`                           |
+| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                 |
+| Messages                  | `docs/requirements/employee-messages.md`                            |
+| Architecture and security | `docs/architecture/README.md`, `docs/architecture/tenancy-model.md` |
+| Decisions                 | `docs/adr/0001`–`0011`                                              |
+| Roadmap                   | `docs/roadmap.md`                                                   |
+| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`     |
+| Operations                | `docs/operations/runbook.md`                                        |
 
 ## 16. Suntek Ecosystem Restructuring Status (corrected 2026-11-22)
 
@@ -1016,7 +798,6 @@ staging environment) → **PRODUCTION-VALIDATED**.
 | Domain CI matrix                                                                      | yes         | runs                                                             | gaps found and fixed 2026-11-22 (all tests + staff build now in CI)                                  | —      | —                    |
 | RLS across migrations                                                                 | yes         | yes (55/57 tenant tables forced; 2 platform-level by design)     | composite FKs added by 18                                                                            | no     | no                   |
 | Tasks, claims, device, shift/profile requests, owner dashboard (API + screens)        | yes         | yes                                                              | object-level access reviewed; 5 defects fixed                                                        | no     | no                   |
-| Phase 0 audit (`docs/audit/*`)                                                        | yes         | —                                                                | owner review pending                                                                                 | —      | —                    |
 | P2: two-session limit, second device allowed                                          | yes         | yes                                                              | partly                                                                                               | no     | no                   |
 | P3: products, subscriptions, agreements, read-only enforcement, 3-day expiry warnings | yes         | yes                                                              | partly                                                                                               | no     | no                   |
 | P4: WhatsApp employee sign-in codes (one Suntek number, SMS fallback switch)          | yes         | yes                                                              | needs Meta template to go live                                                                       | no     | no                   |
@@ -1027,8 +808,7 @@ staging environment) → **PRODUCTION-VALIDATED**.
 | P7 a–f: claim files, department scope, messages, leave approvers, task review, shifts | yes         | yes (API + screens)                                              | partly                                                                                               | no     | no                   |
 | P10: Oracle VM kit (Compose, Caddy, TLS database, backups, restore drill)             | yes         | yes (local rehearsal + CI `deploy-kit`)                          | rehearsed end to end locally                                                                         | no     | no                   |
 
-Details: `docs/audit/EXISTING_SYSTEM_AUDIT.md`, `docs/audit/REMEDIATION_LOG.md`,
-`docs/IMPLEMENTATION_PLAN.md`.
+Since 2026-12-07 everything above is on `main`; staging and production validation wait for the Oracle VMs.
 
 ### Remaining work (2026-11-22)
 

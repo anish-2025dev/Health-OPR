@@ -17,7 +17,7 @@ let docA;
 let docB;
 const patients = [];
 // The queue tests book slots "today". Doctors' days end at 23:55 and past slots can't be booked, so
-// a fixed timezone made these tests fail when run late at night there (T-1 in docs/audit). Run the
+// a fixed timezone made these tests fail when run late at night there (audit finding T-1, 2026-11-21). Run the
 // clinic in a timezone where it is currently daytime instead; "today" follows that timezone.
 const ZONES = [
   'Asia/Kolkata',

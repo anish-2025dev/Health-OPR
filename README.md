@@ -378,20 +378,22 @@ automatically; production is deployed by hand from a release tag. See
 
 ## More documentation
 
-| Topic                                    | Document                                                                                             |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| Full API list                            | [docs/api.md](docs/api.md)                                                                           |
-| Attendance, leave, payroll rules         | [docs/requirements/hr-attendance-leave-payroll.md](docs/requirements/hr-attendance-leave-payroll.md) |
-| Patients, family links, consent          | [docs/requirements/patients-consent.md](docs/requirements/patients-consent.md)                       |
-| Appointments and queue                   | [docs/requirements/appointments-queue.md](docs/requirements/appointments-queue.md)                   |
-| WhatsApp and SMS                         | [docs/requirements/whatsapp-sms.md](docs/requirements/whatsapp-sms.md)                               |
-| Messages to employees                    | [docs/requirements/employee-messages.md](docs/requirements/employee-messages.md)                     |
-| Architecture and security                | [docs/architecture](docs/architecture)                                                               |
-| Design decisions                         | [docs/adr](docs/adr)                                                                                 |
-| What's done and what's next              | [docs/roadmap.md](docs/roadmap.md)                                                                   |
-| Original requirements                    | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
-| QA testing pipeline (branch `qa`)        | [docs/qa/README.md](docs/qa/README.md)                                                               |
-| Rules for contributors and coding agents | [AGENTS.md](AGENTS.md)                                                                               |
+| Topic                                      | Document                                                                                             |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| Full API list                              | [docs/api.md](docs/api.md)                                                                           |
+| Attendance, leave, payroll rules           | [docs/requirements/hr-attendance-leave-payroll.md](docs/requirements/hr-attendance-leave-payroll.md) |
+| Patients, family links, consent            | [docs/requirements/patients-consent.md](docs/requirements/patients-consent.md)                       |
+| Appointments and queue                     | [docs/requirements/appointments-queue.md](docs/requirements/appointments-queue.md)                   |
+| WhatsApp and SMS                           | [docs/requirements/whatsapp-sms.md](docs/requirements/whatsapp-sms.md)                               |
+| Messages to employees                      | [docs/requirements/employee-messages.md](docs/requirements/employee-messages.md)                     |
+| Architecture and security                  | [docs/architecture](docs/architecture)                                                               |
+| Design decisions                           | [docs/adr](docs/adr)                                                                                 |
+| What's done and what's next                | [docs/roadmap.md](docs/roadmap.md)                                                                   |
+| Owner decisions OD-1–OD-10, open questions | [docs/owner-decisions.md](docs/owner-decisions.md)                                                   |
+| Full project context and decision log      | [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)                                                   |
+| Original requirements                      | [docs/healthos-platform-project-spec.json](docs/healthos-platform-project-spec.json)                 |
+| QA testing pipeline (branch `qa`)          | [docs/qa/README.md](docs/qa/README.md)                                                               |
+| Rules for contributors and coding agents   | [AGENTS.md](AGENTS.md)                                                                               |
 
 ---
 
