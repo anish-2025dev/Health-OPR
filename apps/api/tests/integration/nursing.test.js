@@ -185,8 +185,25 @@ describe('recording readings', () => {
         .where({ entity_id: res.body.id, action: 'nursing.observation_recorded' })
         .first(),
     );
-    expect(audit.metadata.readings).toContain('pulse');
-    expect(JSON.stringify(audit.metadata)).not.toMatch(/118|Feverish/);
+    // Exact shape, not a substring search: the metadata holds three random UUIDs, and a search for
+    // "118" failed whenever one of them contained those digits (about 1 run in 70).
+    expect(audit.metadata).toEqual({
+      correlationId: expect.any(String),
+      admissionId: admissions[0].id,
+      patientId: patients[0].id,
+      readings: [
+        'temperatureC',
+        'pulse',
+        'respRate',
+        'bpSystolic',
+        'bpDiastolic',
+        'spo2',
+        'painScore',
+        'intakeMl',
+        'outputMl',
+      ],
+      withNote: true,
+    });
   });
 
   it('the ward list shows the latest reading with flags and the count of the last 24 h', async () => {

@@ -163,6 +163,6 @@ export async function selectByText(select, text) {
  */
 export async function expectSignedIn(page, home) {
   await expect(page.getByRole('button', { name: /account menu/ })).toBeVisible();
-  if (home) await expect(page).toHaveURL(new RegExp(`${home}$`));
-  else await expect(page).not.toHaveURL(/\/(login|change-password)$/);
+  if (!home) throw new Error('expectSignedIn needs the page the role lands on');
+  await expect(page).toHaveURL(new RegExp(`${home}$`));
 }
