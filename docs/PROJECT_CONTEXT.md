@@ -46,6 +46,12 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M1a guard rails (tests only, nothing moved): boundary rules for imports, tables and
+  `withSystem` (`apps/api/tests/product-boundaries.test.js`, web too); snapshots of routes with
+  class and product, audit actions, role permissions, undocumented routes (may only shrink) and the
+  database objects; a subscription-state matrix per route class; WhatsApp entry points; high-risk
+  routes across organizations and branches, by root path and alias. Open questions they raised:
+  plan section 7, "M1a notes".
 - **2026-12-09** Multi-product plan approved (ADR 0012, `docs/architecture/multi-product-plan.md`,
   version 6, after three reviews: `docs/architecture/multi-product-reviews.md`). One repository, one
   API image, one database; products in their own folders behind a registry. Fixed first (M1b): the

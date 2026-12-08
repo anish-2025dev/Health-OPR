@@ -390,6 +390,30 @@ What decision 15 means for the two M3 migrations:
 About 28 pull requests in all. M4 and M6d are the large, mechanical ones. After M8, retail or factory
 starts like any product: requirements first, then its own phases.
 
+### M1a notes (2026-12-09)
+
+What the M1a tests found on today's code. Each is recorded as current behaviour in a test, so any
+change to it is a reviewed diff; none was changed in M1a.
+
+1. **G1 confirmed.** With the product missing from the catalog, staff writes, patient writes and the
+   WhatsApp bot are all let through (`product-matrix.test.js`, state "missing catalog row"). M1b
+   PR 1 changes those cells to 503 `PRODUCT_NOT_CONFIGURED`.
+2. **Patient pages when the hospital product is cancelled or never bought.** Staff get 404, but the
+   public clinic page and a signed-in patient's own page still answer 200. Patient writes are
+   refused (403), so nothing can be changed. **Question for the owner:** should those pages also
+   disappear (404), or stay readable?
+3. **Payroll runs and branch-limited staff.** A run created for the whole organization can be read,
+   and deleted while it is a draft, by a payroll manager limited to one branch
+   (`cross-boundary.test.js`). **Question for the owner:** should whole-organization runs need an
+   organization-wide payroll role?
+4. **Users and branch-limited admins.** An organization admin limited to one branch can rename a
+   user of another branch (users have no branch) but cannot change their roles. Recorded; same
+   question as 3, for user management.
+5. **Database error state.** It can't be produced from an integration test without stubbing
+   internals, so its test arrives with the fix in M1b PR 1 (decision 13), as a unit test of the gate.
+6. Another organization gets 404 on every high-risk route, by root path and by `/mgt` or `/ops`
+   alias, and changes nothing. Patients are visible to all branches by decision (PROJECT_CONTEXT).
+
 ## 8. The archived ADRs 0012–0023
 
 They were proposals (status "Proposed", 2026-11-30) and were never adopted.
