@@ -39,8 +39,10 @@ The analysis also found security defects that must be fixed before the code is r
    one entry in each registry plus product-owned files (folders, migrations, tests). It needs no
    product-specific edits to other shared modules.
 2. **Ownership.**
-   - 23 tables are shared platform tables: identity and access, audit, platform console, products and
-     subscriptions, agreements, and patient identity.
+   - 19 tables are shared platform tables (18 today, plus `roles` in M3a): identity and access,
+     audit, platform console, products and subscriptions, and agreements. Amended 2026-12-09 by the
+     owner: patient identity (the four patient-account tables) is OPR data, so that all
+     patient-related information can be separated from HRS later (plan decision 21).
    - Every other table belongs to the product whose migration created it.
    - Products import only `core`, `integrations`, `shared` and themselves, and read only their own
      tables plus shared ones.
@@ -87,7 +89,7 @@ The analysis also found security defects that must be fixed before the code is r
     Until the jobs worker exists, production runs one API copy.
 
 11. **Go-live gates** for real patient or employee data:
-    - a tested restore against owner-set RPO/RTO;
+    - a tested restore meeting RPO 24 hours and RTO 8 hours (owner, 2026-12-09);
     - MFA for owners, admins and platform admins;
     - the RLS bypass no longer switchable by the app's normal database login;
     - the security review.

@@ -129,7 +129,7 @@ describe('ownership is complete', () => {
   });
 
   it('the shared table list is closed and every shared table exists', () => {
-    expect(SHARED_TABLES).toHaveLength(22);
+    expect(SHARED_TABLES).toHaveLength(18);
     const created = new Set(migrationTables().map((t) => t.table));
     expect(SHARED_TABLES.filter((t) => !created.has(t))).toEqual([]);
   });
@@ -254,7 +254,7 @@ const SCRIPT_PRODUCTS = {
   'apps/api/scripts/seed-sample.js': ['hrs', 'opr'],
   'apps/api/tests/integration/helpers.js': [],
   'e2e/seed.js': [],
-  'e2e/support/fixtures.js': ['hrs'],
+  'e2e/support/fixtures.js': ['hrs', 'opr'],
 };
 
 describe('seeds and test set-up (rule 2)', () => {
