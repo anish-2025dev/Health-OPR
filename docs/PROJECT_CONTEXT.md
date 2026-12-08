@@ -46,6 +46,9 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M1b PR 1: the product gate fails closed. A product missing from the catalog gives
+  `503 PRODUCT_NOT_CONFIGURED` with an error log on staff, patient and WhatsApp paths (it was let
+  through: finding G1); a database error stays an error. Dead `42P01` catch in doctors removed.
 - **2026-12-09** M1a guard rails (tests only, nothing moved): boundary rules for imports, tables and
   `withSystem` (`apps/api/tests/product-boundaries.test.js`, web too); snapshots of routes with
   class and product, audit actions, role permissions, undocumented routes (may only shrink) and the
@@ -484,7 +487,8 @@ Other building blocks:
   an organization owner must accept the current agreement, and again for each new version. A product
   without an active/trial subscription or with a pending agreement is **read-only** for signed-in
   users (`PRODUCT_READ_ONLY` on writes); a product never subscribed is hidden from menus.
-  `ENTITLEMENT_MODE=log|off` is the rollback switch. The patient website and WhatsApp bot are
+  A product missing from the catalog is refused with `503 PRODUCT_NOT_CONFIGURED` and an error
+  log (M1b, G1). `ENTITLEMENT_MODE=log|off` is the rollback switch. The patient website and WhatsApp bot are
   read-only too (P3d). Owners get an in-app notice and, with a DLT template configured, an SMS 3 days
   before a subscription expires.
 - **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,

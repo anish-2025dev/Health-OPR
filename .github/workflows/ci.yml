@@ -92,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `staff` is the default build (apps/web/dist) that Render's healthos-web deploys.
+        # `staff` is the default build (apps/web/dist), the one the Oracle web image serves.
         surface: [staff, mgt, ops, patient, platform]
     steps:
       - uses: actions/checkout@v7

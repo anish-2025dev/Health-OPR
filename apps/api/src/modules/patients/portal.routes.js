@@ -103,7 +103,7 @@ export function portalRouter({
               where: 'patient_portal',
             }),
           );
-          if (!gate.allowed) throw patientReadOnlyError();
+          if (!gate.allowed) throw patientReadOnlyError(gate);
         }
         req.portal = { org, contact };
         next();

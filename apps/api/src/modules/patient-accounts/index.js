@@ -365,12 +365,13 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
         organizationId: org.id,
         productCode: 'SUNTEK_OPS',
         where: 'patient_join',
+        logger: req.log,
       }),
     );
     // A hospital that does not use the hospital product (HRMS only) does not exist for patients.
     if (gate.access && !gate.access.visible)
       throw notFound('No hospital found with this code. Check the code with the reception.');
-    if (!gate.allowed) throw patientReadOnlyError();
+    if (!gate.allowed) throw patientReadOnlyError(gate);
     // Demo numbers sign in without SMS, so they may only join the demo hospital.
     if (
       stagingCodesEnabled(config) &&
