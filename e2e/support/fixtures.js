@@ -23,10 +23,9 @@ const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
  * so it can never come back. Moderate and minor findings are reported only.
  */
 const BLOCKING = new Set(['critical', 'serious']);
-const KNOWN_ISSUES = new Set([
-  // Sunset Arcade theme text/background pairs below WCAG AA 4.5:1 (found 2026-11-23, Q1).
-  'color-contrast',
-]);
+// Empty since 2026-12-08: the 'color-contrast' entry (found 2026-11-23, Q1) was measured mid
+// entrance animation; after the animations finish, both themes pass in every journey.
+const KNOWN_ISSUES = new Set([]);
 
 /** Clears sign-in rate-limit counters and earlier codes (throwaway E2E database and Redis only). */
 export async function resetSignInLimits() {
@@ -63,6 +62,16 @@ export const test = base.extend({
   /** `await a11y('page name')` runs axe on the current page. */
   a11y: async ({ page }, use, testInfo) => {
     await use(async (name) => {
+      // Measure what a reader sees: entrance animations fade text in from transparent, and axe
+      // run mid-fade reports colours the page never settles on. Infinite animations are skipped.
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
+            .map((a) => a.finished.catch(() => {})),
+        ),
+      );
       const { violations } = await new AxeBuilder({ page }).withTags(AXE_TAGS).analyze();
       const summary = violations.map((v) => ({
         page: name,
