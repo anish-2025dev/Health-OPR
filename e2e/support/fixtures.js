@@ -66,7 +66,7 @@ export const test = base.extend({
       // run mid-fade reports colours the page never settles on. Infinite animations are skipped.
       await page.evaluate(() =>
         Promise.all(
-          document
+          globalThis.document
             .getAnimations()
             .filter((a) => a.effect?.getComputedTiming().iterations !== Infinity)
             .map((a) => a.finished.catch(() => {})),
