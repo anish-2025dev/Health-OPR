@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { withTenant } from '../../core/db.js';
-import { organizationAccess } from '../subscriptions/access.js';
+import { organizationAccess, usedProductCodes } from '../subscriptions/access.js';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { rateLimit } from '../../core/rate-limit.js';
@@ -215,11 +215,15 @@ export function authRouter({
   router.get('/me', authenticate, async (req, res) => {
     // Products the organization can use, for navigation and read-only notices. The server still
     // enforces access on every request (subscriptions/gate.js).
-    const products = db
+    // Only products the organization uses are listed (R2, decision 23), so a client never learns
+    // of products it does not have; all of them while entitlement is not enforced.
+    const all = db
       ? await withTenant(db, req.auth.organizationId, (trx) =>
           organizationAccess(trx, req.auth.organizationId),
         )
       : [];
+    const used = usedProductCodes(all, config.ENTITLEMENT_MODE ?? 'enforce');
+    const products = all.filter((p) => used.has(p.product));
     res.json({
       ...presentMe(req.auth),
       products,

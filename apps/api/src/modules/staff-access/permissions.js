@@ -335,6 +335,38 @@ export const ROLE_KEYS = Object.freeze(Object.keys(ROLES));
 /** Roles only an organization owner may grant or revoke (an admin cannot create owners or admins). */
 export const OWNER_ONLY_ROLES = Object.freeze(['organization_owner', 'organization_admin']);
 
+/** Roles every organization can use, whatever it subscribes to (plan section 5). */
+export const SHARED_ROLES = Object.freeze(['organization_owner', 'organization_admin']);
+
+/** The product each other role belongs to (plan section 5). A test checks every role is placed. */
+export const ROLE_PRODUCTS = Object.freeze({
+  hr_manager: 'SUNTEK_MGT',
+  payroll_manager: 'SUNTEK_MGT',
+  department_manager: 'SUNTEK_MGT',
+  team_leader: 'SUNTEK_MGT',
+  finance_manager: 'SUNTEK_MGT',
+  employee: 'SUNTEK_MGT',
+  clinic_manager: 'SUNTEK_OPS',
+  receptionist: 'SUNTEK_OPS',
+  doctor: 'SUNTEK_OPS',
+  nurse: 'SUNTEK_OPS',
+  pharmacist: 'SUNTEK_OPS',
+  lab_technician: 'SUNTEK_OPS',
+});
+
+/** Is `roleKey` usable by an organization that uses `usedProducts` (a Set of product codes)? */
+export const roleInUse = (roleKey, usedProducts) =>
+  SHARED_ROLES.includes(roleKey) ||
+  (roleKey in ROLE_PRODUCTS && usedProducts.has(ROLE_PRODUCTS[roleKey]));
+
+/**
+ * The assignments that count right now (finding R1, decision 12): those of shared roles and of roles
+ * whose product the organization uses. The others stay stored and count again on re-subscription.
+ * Permissions, roles shown, branch scope and department scope all derive from this list.
+ */
+export const activeAssignments = (assignments, usedProducts) =>
+  assignments.filter((a) => roleInUse(a.role_key, usedProducts));
+
 export function permissionsFor(roleKeys) {
   const set = new Set();
   for (const key of roleKeys) for (const p of ROLES[key]?.permissions ?? []) set.add(p);

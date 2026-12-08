@@ -11,8 +11,12 @@ import {
   PERMISSIONS,
   requirePermission,
   ROLE_KEYS,
+  roleInUse,
   ROLES,
 } from './permissions.js';
+
+/** Products the caller's organization uses, from the auth context (R1, decision 12). */
+const usedBy = (auth) => new Set(auth.usedProducts ?? []);
 
 const roleAssignmentSchema = z.object({
   role: z.enum(ROLE_KEYS),
@@ -48,7 +52,8 @@ const updateSchema = z
 
 const setRolesSchema = z.object({ roles: z.array(roleAssignmentSchema).min(1).max(20) }).strict();
 
-const presentUser = (u, assignments) => ({
+// Roles of products the organization does not use stay stored but are not shown (decision 12).
+const presentUser = (u, assignments, used) => ({
   id: u.id,
   fullName: u.full_name,
   email: u.email,
@@ -58,12 +63,18 @@ const presentUser = (u, assignments) => ({
   lastLoginAt: u.last_login_at,
   createdAt: u.created_at,
   roles: assignments
-    .filter((a) => a.user_id === u.id)
+    .filter((a) => a.user_id === u.id && roleInUse(a.role_key, used))
     .map((a) => ({ role: a.role_key, label: ROLES[a.role_key].label, branchId: a.branch_id })),
 });
 
 async function assertAssignable(trx, auth, roles) {
+  const used = usedBy(auth);
   for (const { role } of roles) {
+    // A role of a product the organization does not use is answered like an unknown role, so the
+    // product's existence is not revealed.
+    if (!roleInUse(role, used)) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Unknown role in role assignment');
+    }
     if (!canAssignRole(auth.roleKeys, role)) {
       throw forbidden(`Only an organization owner can assign the "${ROLES[role].label}" role`);
     }
@@ -99,7 +110,7 @@ export function usersRouter({ db }) {
 
   router.get('/roles', requirePermission(PERMISSIONS.USERS_READ), (req, res) => {
     res.json({
-      data: ROLE_KEYS.map((key) => ({
+      data: ROLE_KEYS.filter((key) => roleInUse(key, usedBy(req.auth))).map((key) => ({
         key,
         label: ROLES[key].label,
         permissions: ROLES[key].permissions,
@@ -120,7 +131,7 @@ export function usersRouter({ db }) {
       });
       return { users, assignments };
     });
-    res.json({ data: users.map((u) => presentUser(u, assignments)) });
+    res.json({ data: users.map((u) => presentUser(u, assignments, usedBy(req.auth))) });
   });
 
   /** Creates a staff user with a one-time temporary password, returned once to the admin. */
@@ -165,7 +176,7 @@ export function usersRouter({ db }) {
         organization_id: req.auth.organizationId,
         user_id: user.id,
       });
-      return presentUser(user, assignments);
+      return presentUser(user, assignments, usedBy(req.auth));
     });
 
     res.status(201).json({ user: created, temporaryPassword });
@@ -207,7 +218,7 @@ export function usersRouter({ db }) {
         organization_id: req.auth.organizationId,
         user_id: user.id,
       });
-      return presentUser(updated, assignments);
+      return presentUser(updated, assignments, usedBy(req.auth));
     });
     res.json(result);
   });
@@ -220,10 +231,13 @@ export function usersRouter({ db }) {
         throw forbidden('You cannot change your own roles');
       }
       await assertAssignable(trx, req.auth, body.roles);
-      const existing = await trx('user_role_assignments').where({
-        organization_id: req.auth.organizationId,
-        user_id: user.id,
-      });
+      // Only roles the organization can use are replaced; assignments of roles whose product it
+      // does not use stay stored, untouched, for a re-subscription (decision 12).
+      const used = usedBy(req.auth);
+      const replaceable = ROLE_KEYS.filter((key) => roleInUse(key, used));
+      const existing = await trx('user_role_assignments')
+        .where({ organization_id: req.auth.organizationId, user_id: user.id })
+        .whereIn('role_key', replaceable);
       // Removing an owner role is also owner-only.
       for (const a of existing) {
         const kept = body.roles.some((r) => r.role === a.role_key && r.branchId === a.branch_id);
@@ -235,6 +249,7 @@ export function usersRouter({ db }) {
       }
       await trx('user_role_assignments')
         .where({ organization_id: req.auth.organizationId, user_id: user.id })
+        .whereIn('role_key', replaceable)
         .delete();
       await trx('user_role_assignments')
         .insert(
@@ -261,7 +276,7 @@ export function usersRouter({ db }) {
         organization_id: req.auth.organizationId,
         user_id: user.id,
       });
-      return presentUser(user, assignments);
+      return presentUser(user, assignments, usedBy(req.auth));
     });
     res.json(result);
   });
