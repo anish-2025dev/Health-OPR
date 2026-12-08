@@ -1,6 +1,6 @@
 /**
- * DEMO2 ONLY: the second half of the demo seed (called by scripts/seed-sample.js). Fills every screen
- * with enough fictional records to demonstrate each scenario: today's queue in every state, past,
+ * The second half of the sample seed (called by scripts/seed-sample.js; development and staging
+ * only). Fills every screen with enough fictional records to show each scenario: today's queue in every state, past,
  * future, cancelled and rescheduled appointments, doctor leave, tasks in every status, claims and
  * salary advances, attendance corrections, profile and shift change requests, leave in every state,
  * payroll awaiting approval, patient privacy requests, and several hospitals in the platform console.
@@ -8,7 +8,7 @@
  * Everything goes through the real API (validation, permissions, audit), as the signed-in role that
  * would do it in real life. Each scenario is a separate section: if one fails (for example no free
  * slot is left late in the evening), it is reported and the rest still runs. The summary at the end
- * counts the records per module and flags any module below its demo minimum.
+ * counts the records per module and flags any module below its sample minimum.
  *
  * All people, numbers and hospitals are fictional. Money is in rupees as strings (claims in paise).
  */

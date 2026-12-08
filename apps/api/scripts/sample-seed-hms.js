@@ -1,5 +1,5 @@
 /**
- * DEMO2 ONLY: about six weeks of hospital history for the HMS screens (called by sample-seed-more.js
+ * About six weeks of hospital history for the HMS screens (called by sample-seed-more.js
  * after the master data: wards and beds, tax rules, medicines, tests and alert ranges).
  *
  * - ~22 past admissions (3 with a transfer) and 6 patients in a bed now, each with an encounter,
@@ -10,7 +10,7 @@
  *
  * Everything goes through the real API in time order, as the role that does it in real life. The
  * API stamps "now"; afterwards the timestamps are moved to when each step happened (system updates,
- * with the append-only guards switched off inside that one transaction). Demo data only: every
+ * with the append-only guards switched off inside that one transaction). Sample data only: every
  * person, case and number is fictional, and the clinical text is generic sample text, not advice.
  */
 import { withSystem } from '../src/core/db.js';

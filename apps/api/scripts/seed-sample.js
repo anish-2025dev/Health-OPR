@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * Creates a complete DEMO hospital with fictional data, so you can try every screen locally.
+ * Creates a complete sample hospital with fictional data, so every screen can be tried locally and
+ * on staging.
  *
  *   npm run seed:sample                 # organization code "sunrise"
- *   npm run seed:sample -- --slug other # another demo organization
+ *   npm run seed:sample -- --slug other # another sample organization
  *
  * - Development by default. On staging it runs only with --allow-deployed (scripts/reset-staging.sh
  *   loads it into a staging database of its own); in production it always refuses (seed-guard.js).
