@@ -3,7 +3,7 @@
 #
 # Creates the role the API connects as. It is deliberately NOT a superuser and has no BYPASSRLS,
 # because PostgreSQL row-level security does not apply to those, so tenant isolation would go
-# untested. This mirrors Neon, where the default owner role is not a superuser.
+# untested. The production stack (deploy/oracle) uses the same kind of role.
 # CREATEDB lets the integration tests create their own *_test database. Local development only.
 set -euo pipefail
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * DEMO2 ONLY: proves that every demo page has something to show. Signs in as each role (with
+ * Proves that every page of the sample hospital has something to show. Signs in as each role (with
  * DEMO_PASSWORD, employees with an on-screen code) and calls the same API the web page calls, then
  * checks a minimum number of records. Exits non-zero if any page would be empty.
  *

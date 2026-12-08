@@ -18,7 +18,7 @@ starts only after its plan is approved (`AGENTS.md`).
 
 | #   | Work                                  | Notes                                                                                                                          |
 | --- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Repository cleanup                    | `docs/operations/cleanup-plan.md` (approved 2026-12-07)                                                                        |
+| 1   | Repository cleanup                    | done 2026-12-08 (PRs #86–#89 and this one; plan in git history)                                                                |
 | 2   | Several products in one repository    | Shared `core` plus one module per product (HRMS, health, later retail or factory); plan comes for approval after the cleanup   |
 | 3   | Go-live                               | Owner actions: Oracle VMs and DNS, staging secrets, providers (MSG91 DLT templates, Meta WhatsApp template, claim-file bucket) |
 | 4   | Performance tests (QA Q7)             | Waits for the staging VM                                                                                                       |

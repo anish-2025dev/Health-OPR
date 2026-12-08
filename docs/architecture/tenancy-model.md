@@ -39,7 +39,7 @@ Isolation is enforced in three layers:
 
    A query made outside both helpers sees **no tenant rows** and cannot insert any (fail closed).
    The settings are transaction-local (`set_config(..., true)`), so they never leak to another request
-   through pooled connections, including Neon's PgBouncer transaction pooling.
+   through pooled connections, including a PgBouncer-style transaction pooler.
 
    **The API's database role must not be a superuser or have `BYPASSRLS`**, because PostgreSQL skips RLS
    for those. The API checks this at startup and refuses to start in staging/production. Local compose

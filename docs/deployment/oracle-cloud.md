@@ -200,8 +200,8 @@ older release needs no manual step.
 1. Steps 1–7 done, the first restore drill PASSED and recorded. The staging server is running
    (`docs/deployment/staging.md`) and the release has passed there.
 2. Providers live: MSG91 DLT templates, WhatsApp authentication template, claim-file bucket.
-3. Shut down the temporary Render services and the Neon database (no data is carried over).
-4. Delete the obsolete `demo` branch and its Render services.
+3. Shut down any remaining Render services and the Neon database of the earlier demo (no data is
+   carried over; `demo2` stays while testers use it).
 
 ## Troubleshooting
 
