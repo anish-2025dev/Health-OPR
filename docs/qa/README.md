@@ -159,9 +159,13 @@ Every journey runs axe (WCAG 2.1 A and AA) on the pages it visits. Critical and 
 fail the journey, except known issues listed in `KNOWN_ISSUES` in `e2e/support/fixtures.js`.
 `npm run qa:a11y-summary` (also a CI step) lists every finding by rule and page.
 
-| Known issue (2026-11-23)                                                                                                                                                                                                       | Status                                                 |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
-| `color-contrast` (serious): about 130 elements (varies with data) below the WCAG AA 4.5:1 ratio on the dashboard, patient clinic page, patient profile, payroll run and platform hospitals pages (Sunset Arcade theme colours) | Reported to the owner; a product fix, not done on `qa` |
+axe runs after the page's entrance animations finish, so it measures the colours a reader sees.
+There are no known issues (2026-12-08): the `color-contrast` finding of 2026-11-23 (about 130
+elements, 1.0 to 2.9:1) was measured while text was still fading in. With the wait, every journey
+passes contrast in both the light and dark theme, and a deliberately too-light text colour still
+fails it. The sign-in journey checks the owner dashboard after its data loads; that found and fixed
+two intermittent findings (a definition list row without `dt`/`dd`, and the audit link marked by
+colour only).
 
 ## Web screen tests (Q2)
 

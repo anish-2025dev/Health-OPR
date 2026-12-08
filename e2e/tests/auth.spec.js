@@ -20,6 +20,9 @@ test('staff signs in and out', async ({ page, a11y }) => {
   await a11y('staff login');
   await staffLogin(page, E2E.owner);
   await expectSignedIn(page, '/owner');
+  // Check the dashboard once its data has loaded (the audit link is the last section), not the
+  // loading state: the loaded page is where accessibility problems were found intermittently.
+  await expect(page.getByRole('link', { name: 'open the audit log' })).toBeVisible();
   await a11y('dashboard');
   await page.getByRole('button', { name: /account menu/ }).click();
   await page.getByRole('button', { name: /sign out/i }).click();

@@ -114,15 +114,16 @@ The concern was that tests were changed just to get a merge through. What was ch
 
 ### 4b. Loosened. Tighten them (Phase 4 PR)
 
-| Test                                                           | What was loosened                                                                       | Fix                                                                         |
-| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `apps/web/src/app/Surfaces.test.jsx`                           | `getByRole` → `getAllByRole(...).length > 0` for the Employees/Attendance/Payroll links | assert the exact number of links (menu + breadcrumbs), or scope to the menu |
-| `e2e/tests/users.spec.js`                                      | after first sign-in, only "signed in and not on /login" is checked                      | assert the nurse's exact home page                                          |
-| `e2e/support/fixtures.js`: `KNOWN_ISSUES = ['color-contrast']` | 128 elements on 7 pages fail WCAG AA contrast and do not fail the test                  | fix the theme's colour pairs, then remove `color-contrast` from the list    |
+| Test                                                           | What was loosened                                                                       | Fix                                                                                      |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `apps/web/src/app/Surfaces.test.jsx`                           | `getByRole` → `getAllByRole(...).length > 0` for the Employees/Attendance/Payroll links | assert the exact number of links (menu + breadcrumbs), or scope to the menu              |
+| `e2e/tests/users.spec.js`                                      | after first sign-in, only "signed in and not on /login" is checked                      | assert the nurse's exact home page                                                       |
+| `e2e/support/fixtures.js`: `KNOWN_ISSUES = ['color-contrast']` | 128 elements on 7 pages fail WCAG AA contrast and do not fail the test                  | done: measured mid-animation; axe now waits, the list is empty (no colour change needed) |
 
 ### 4c. Real test bugs found and fixed this week (keep)
 
 - Leave race test: read the wrong leave year from about 8 December (PR #83).
+- Nursing audit check: searched metadata holding random UUIDs for "118", failing about 1 run in 70 (PR #88).
 - Migrations test: could not drop its database while autovacuum ran (PR #85).
 - Staging release rehearsal: deployed the old release onto the new schema (PR #83).
 
