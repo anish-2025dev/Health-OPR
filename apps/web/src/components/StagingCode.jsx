@@ -1,5 +1,5 @@
-/** Shown only on the demo deployment, for the demo hospital's fictional numbers. */
-export function DemoCode({ code }) {
+/** Shown only on staging, for the fictional sample hospital's numbers (the code is not sent by SMS). */
+export function StagingCode({ code }) {
   if (!code) return null;
   return (
     <div

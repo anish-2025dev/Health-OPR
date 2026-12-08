@@ -4,7 +4,7 @@
  * DEMO_PASSWORD, employees with an on-screen code) and calls the same API the web page calls, then
  * checks a minimum number of records. Exits non-zero if any page would be empty.
  *
- *   npm run demo:check-pages --workspace apps/api -- --slug sunrise
+ *   npm run sample:check-pages --workspace apps/api -- --slug sunrise
  *
  * Read-only: it only signs in and reads (sign-ins create sessions, nothing else).
  */

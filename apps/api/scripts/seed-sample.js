@@ -2,8 +2,8 @@
 /**
  * Creates a complete DEMO hospital with fictional data, so you can try every screen locally.
  *
- *   npm run seed:demo                 # organization code "sunrise"
- *   npm run seed:demo -- --slug other # another demo organization
+ *   npm run seed:sample                 # organization code "sunrise"
+ *   npm run seed:sample -- --slug other # another demo organization
  *
  * - Development by default. On staging it runs only with --allow-deployed (scripts/reset-staging.sh
  *   loads it into a staging database of its own); in production it always refuses (seed-guard.js).
@@ -32,7 +32,7 @@ import {
 import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
 import { localDate } from '../src/modules/clinic/calc.js';
 import { sampleSeedRefusal } from './seed-guard.js';
-import { seedMore } from './demo-seed-more.js';
+import { seedMore } from './sample-seed-more.js';
 
 const { values } = parseArgs({
   options: {
@@ -775,7 +775,7 @@ try {
   );
 
   // ---- everything else: today's queue, more appointments, tasks, claims, requests, payroll in
-  // progress, privacy requests and more hospitals in the platform console (scripts/demo-seed-more.js)
+  // progress, privacy requests and more hospitals in the platform console (scripts/sample-seed-more.js)
   const summary = await seedMore({
     call,
     asUser,

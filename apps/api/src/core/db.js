@@ -27,8 +27,8 @@ export function createDb(config) {
 /**
  * Runs `fn(trx)` in a transaction scoped to one organization. PostgreSQL row-level security then
  * rejects rows from other tenants, even if a query forgets its organization_id filter. The setting is
- * transaction-local, so it never leaks through pooled connections (safe with Neon's PgBouncer
- * transaction pooling).
+ * transaction-local, so it never leaks through pooled connections (also safe behind a
+ * transaction-mode pooler such as PgBouncer).
  *
  * Repositories must still filter by organization_id explicitly; RLS is the second layer.
  */

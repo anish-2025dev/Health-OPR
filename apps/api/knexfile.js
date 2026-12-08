@@ -8,8 +8,8 @@ dotenv.config({ path: path.resolve(here, '../../.env'), quiet: true });
 /**
  * Knex configuration used by the app and the migration CLI. Migrations are the only way to change schema.
  *
- * DATABASE_MIGRATION_URL (optional) lets migrations use a direct, non-pooled connection, for example
- * Neon's non "-pooler" host, while the running app uses the pooled DATABASE_URL.
+ * DATABASE_MIGRATION_URL (optional) lets migrations use a different connection from the app, for
+ * example a direct one when the app's DATABASE_URL goes through a connection pooler.
  */
 export default {
   client: 'pg',

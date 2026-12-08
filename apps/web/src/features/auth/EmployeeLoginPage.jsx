@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { useAuth } from './auth-context';
-import { DemoCode } from '@/components/DemoCode';
+import { StagingCode } from '@/components/StagingCode';
 import { takeSessionEnded } from '@/lib/session-ended';
 
 const COMPANY_KEY = 'healthos.companyCode';
@@ -118,7 +118,7 @@ export function EmployeeLoginPage() {
           ) : (
             <form onSubmit={verify} className="space-y-4" noValidate>
               {info && <Alert tone="green">{info}</Alert>}
-              <DemoCode code={demoCode} />
+              <StagingCode code={demoCode} />
               <Field label="6-digit code" htmlFor="code">
                 <Input
                   id="code"

@@ -107,7 +107,7 @@ describe('demo sign-in codes', () => {
       .post('/api/v1/patient/clinics')
       .set(bearer(token))
       .send({ code: other.organization.slug });
-    expect(wrong.body.error.code).toBe('DEMO_NUMBER');
+    expect(wrong.body.error.code).toBe('SAMPLE_NUMBER');
     const right = await request(app)
       .post('/api/v1/patient/clinics')
       .set(bearer(token))

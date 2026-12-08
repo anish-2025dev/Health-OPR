@@ -25,7 +25,7 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   switches them on per hospital (platform console "Modules" card, migration 40,
   `subscriptions/modules.js`) only after a legal/DPDP review, and for clinical notes also clinical
   sign-off. While off, their permissions are removed and their routes answer `403 MODULE_DISABLED`.
-- **Sample hospital (decision D5).** `npm run seed:demo` creates a fictional hospital with six weeks of
+- **Sample hospital (decision D5).** `npm run seed:sample` creates a fictional hospital with six weeks of
   hospital data: in development, on staging with `-- --allow-deployed`, and **never in production**
   (`scripts/seed-guard.js`).
 - **Deployment: Oracle Cloud only** (`deploy/oracle`): staging from `qa`, production from release tags
@@ -357,7 +357,7 @@ Other building blocks:
   marketing choices → confirm.
 - STOP withdraws WhatsApp consent. No medical details in any message.
 
-**Demo sign-in codes** (`core/demo.js`):
+**Demo sign-in codes** (`core/staging-codes.js`):
 
 - Only when `SMS_DEMO_CODES=true` **and** `DEMO_HOSPITAL_CODE` is set (demo deployment only).
 - For the demo hospital's fictional numbers `+91 90000 00xxx`, employee sign-in, attendance and
@@ -626,13 +626,13 @@ connected as a superuser or BYPASSRLS database role.
 
 Local commands (full guide in `README.md`):
 
-| Step                                                                                                      | Command                                                                                                                 |
-| --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Install and create `.env`                                                                                 | `make setup`                                                                                                            |
-| Start PostgreSQL and Redis                                                                                | `make up`                                                                                                               |
-| Create the tables                                                                                         | `make migrate`                                                                                                          |
-| Load a fictional demo hospital with **2 logins of every type** and a month of activity (prints them once) | `npm run seed:demo`; on staging add `-- --allow-deployed`; refused in production; `DEMO_PASSWORD` sets a fixed password |
-| Run API :4000, staff app :5173 and patient website :5174                                                  | `make dev`                                                                                                              |
+| Step                                                                                                      | Command                                                                                                                   |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Install and create `.env`                                                                                 | `make setup`                                                                                                              |
+| Start PostgreSQL and Redis                                                                                | `make up`                                                                                                                 |
+| Create the tables                                                                                         | `make migrate`                                                                                                            |
+| Load a fictional demo hospital with **2 logins of every type** and a month of activity (prints them once) | `npm run seed:sample`; on staging add `-- --allow-deployed`; refused in production; `DEMO_PASSWORD` sets a fixed password |
+| Run API :4000, staff app :5173 and patient website :5174                                                  | `make dev`                                                                                                                |
 
 - In development, SMS and WhatsApp messages (including OTPs) are **printed in the API terminal**.
 - Other commands:

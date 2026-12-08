@@ -98,8 +98,8 @@ export async function staffLogin(page, email, password = E2E.password) {
   await expect(page).not.toHaveURL(/\/login$/);
 }
 
-/** The demo code panel shows the 6-digit code instead of an SMS (demo numbers only). */
-export async function demoCode(page) {
+/** The staging code panel shows the 6-digit code instead of an SMS (sample numbers only). */
+export async function stagingCode(page) {
   const panel = page.getByText(/No SMS is sent here/);
   await expect(panel).toBeVisible();
   return (await panel.textContent()).match(/(\d{6})/)[1];
@@ -110,7 +110,7 @@ export async function employeeLogin(page, mobile, company = E2E.org) {
   await page.getByLabel('Company code').fill(company);
   await page.getByLabel('Mobile number').fill(mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByLabel('6-digit code').fill(await stagingCode(page));
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page).not.toHaveURL(/employee-login/);
 }
@@ -119,7 +119,7 @@ export async function patientLogin(page, mobile) {
   await page.goto(PATIENT);
   await page.getByLabel('Mobile number').fill(mobile);
   await page.getByRole('button', { name: 'Send code' }).click();
-  await page.getByLabel('6-digit code').fill(await demoCode(page));
+  await page.getByLabel('6-digit code').fill(await stagingCode(page));
   await page.getByRole('button', { name: 'Verify and sign in' }).click();
 }
 
