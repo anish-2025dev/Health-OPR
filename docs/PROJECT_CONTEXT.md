@@ -46,6 +46,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M1b PR 2: roles follow products (R1, R2). Roles of products an organization does
+  not use are not listed or assignable; existing assignments stay stored but grant nothing (no
+  permissions, roles or branch scope) until the product is used again. `/auth/me` lists only used
+  products. Closes the leak where an HRS-only company's Clinic manager could read the staff list.
 - **2026-12-09** M1b PR 1: the product gate fails closed. A product missing from the catalog gives
   `503 PRODUCT_NOT_CONFIGURED` with an error log on staff, patient and WhatsApp paths (it was let
   through: finding G1); a database error stays an error. Dead `42P01` catch in doctors removed.

@@ -72,6 +72,15 @@ export async function organizationAccess(trx, organizationId, now = new Date()) 
   });
 }
 
+/**
+ * Product codes the organization uses (plan decision 12): the visible ones, or every product when
+ * entitlement is not enforced (`log`/`off` rollback switch). A product missing from the catalog is
+ * never in the list, so roles of an unknown product grant nothing.
+ */
+export function usedProductCodes(accessList, mode = 'enforce') {
+  return new Set(accessList.filter((a) => mode !== 'enforce' || a.visible).map((a) => a.product));
+}
+
 export async function productAccess(trx, organizationId, productCode, now = new Date()) {
   const all = await organizationAccess(trx, organizationId, now);
   return all.find((a) => a.product === productCode) ?? null;

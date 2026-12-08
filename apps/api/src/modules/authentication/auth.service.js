@@ -2,7 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { AppError, unauthorized } from '../../core/errors.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { recordAudit } from '../audit/index.js';
-import { permissionsFor } from '../staff-access/permissions.js';
+import { activeAssignments, permissionsFor } from '../staff-access/permissions.js';
+import { organizationAccess, usedProductCodes } from '../subscriptions/access.js';
 import { moduleSwitches, withoutSwitchedOffModules } from '../subscriptions/modules.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
 import { hashToken, newRefreshToken } from './tokens.js';
@@ -378,9 +379,15 @@ export function createAuthService({ db, config, tokens }) {
         ) {
           throw unauthorized();
         }
-        const assignments = await trx('user_role_assignments')
+        const stored = await trx('user_role_assignments')
           .where({ organization_id: organizationId, user_id: userId })
           .select('role_key', 'branch_id');
+        // Roles of products the organization does not use grant nothing (R1, decision 12).
+        const usedProducts = usedProductCodes(
+          await organizationAccess(trx, organizationId),
+          config.ENTITLEMENT_MODE ?? 'enforce',
+        );
+        const assignments = activeAssignments(stored, usedProducts);
         const roleKeys = [...new Set(assignments.map((a) => a.role_key))];
         // Employee profile linked to this login (staff can also be employees).
         const employee = await trx('employees')
@@ -400,7 +407,8 @@ export function createAuthService({ db, config, tokens }) {
               .count({ n: '*' })
               .first()
           : { n: 0 };
-        const employeeOnly = roleKeys.length > 0 && roleKeys.every((r) => r === 'employee');
+        const storedKeys = stored.map((a) => a.role_key);
+        const employeeOnly = storedKeys.length > 0 && storedKeys.every((r) => r === 'employee');
         if (
           employeeOnly &&
           (!employee || !['active', 'on_notice'].includes(employee.employment_status))
@@ -425,6 +433,7 @@ export function createAuthService({ db, config, tokens }) {
           },
           roles: assignments.map((a) => ({ role: a.role_key, branchId: a.branch_id })),
           roleKeys,
+          usedProducts: [...usedProducts].sort(),
           permissions: withoutSwitchedOffModules(permissionsFor(roleKeys), modules),
           modules,
           // Q-11: a department manager's task and shift-request scope (their own department).
