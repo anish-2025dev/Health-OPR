@@ -4,6 +4,9 @@ The automated testing pipeline for Suntek-HRS / Suntek-OPR (HealthOS). It is bui
 phase by phase, and merged into `main` when the owner decides. Q0–Q2 were merged on 2026-11-23
 (owner request); later phases follow the same path.
 
+Besides the automated checks, `main` gets an independent review by several AI agents after larger
+releases; the prompts and the verification steps are in [`ai-review-prompts.md`](ai-review-prompts.md).
+
 ## Branch rules
 
 | Branch           | Role                                                                   | QA work                                                              |
