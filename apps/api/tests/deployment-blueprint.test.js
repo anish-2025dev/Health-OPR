@@ -208,8 +208,7 @@ describe('Production Environment Validation', () => {
   const validProduction = {
     APP_ENV: 'production',
     APP_SECRET_KEY: 'x'.repeat(48),
-    DATABASE_URL:
-      'postgresql://app:pw@ep-xyz-pooler.ap-southeast-1.aws.neon.tech/healthos?sslmode=require',
+    DATABASE_URL: 'postgres://healthos_app:pw@db:5432/healthos?sslmode=verify-full',
     FRONTEND_URL: 'https://app.example-hospital.in',
     MGT_FRONTEND_URL: 'https://hrs.example-hospital.in',
     OPS_FRONTEND_URL: 'https://opr.example-hospital.in',
