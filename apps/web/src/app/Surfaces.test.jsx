@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/features/auth/auth-context';
@@ -98,10 +98,10 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     expect(screen.getByText('HRMS')).toBeInTheDocument();
     expect(screen.getByText('Suntek-HRS · Workforce Operations')).toBeInTheDocument();
 
-    // Verify Workforce navigation items are present
-    expect(screen.getAllByRole('link', { name: 'Employees' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: 'Attendance' }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('link', { name: 'Payroll' }).length).toBeGreaterThan(0);
+    // Verify Workforce navigation items are present, exactly once in the Workforce menu
+    const mainNav = screen.getByRole('navigation', { name: 'Workforce' });
+    for (const name of ['Employees', 'Attendance', 'Payroll'])
+      expect(within(mainNav).getAllByRole('link', { name })).toHaveLength(1);
 
     // Verify Clinical navigation items are strictly absent
     expect(screen.queryByRole('link', { name: 'Patients' })).not.toBeInTheDocument();
