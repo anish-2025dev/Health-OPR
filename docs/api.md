@@ -489,6 +489,11 @@ accept an agreement. `GET /auth/me` returns `products` (per product: `writable`,
 
 Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
 
+**Product missing from the catalog (M1b):** a deployment error, never "allowed". Staff requests
+(reads too) get `503 PRODUCT_NOT_CONFIGURED`; patient writes get the same status with the usual
+patient message; the WhatsApp bot replies that the service is not available. Each case writes an
+error log. A database error while checking stays a `500`. In `log` mode it is only logged.
+
 **Public hospital routes (P3d):** the patient website and the WhatsApp bot follow the same rule.
 While Suntek-OPR is read-only, patients can still view; registering, consents, privacy requests,
 booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that

@@ -97,8 +97,9 @@ export function registerPhoneChangeRoutes(router, { db, config, sms, rateLimitSt
           organizationId: m.organization_id,
           productCode: 'SUNTEK_OPS',
           where: 'patient_phone_change',
+          logger: req.log,
         });
-        if (!gate.allowed) throw patientReadOnlyError();
+        if (!gate.allowed) throw patientReadOnlyError(gate);
       }
       await asSystem(trx);
 

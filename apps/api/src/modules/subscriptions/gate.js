@@ -21,6 +21,9 @@ const MESSAGES = {
  * cancelled is invisible: every request answers 404. When it is visible but not writable
  * (suspended, expired, agreement pending), reads still work and every create/change is refused
  * with 403 PRODUCT_READ_ONLY (owner decision: read-only).
+ * A product missing from the catalog is a deployment error, never "allowed": 503
+ * PRODUCT_NOT_CONFIGURED with an error log (plan decision 13, finding G1). A database error stays an
+ * error (500). In `log` mode (the rollback switch) both are only logged.
  * The result is kept on `req.productAccess` for handlers that need it.
  */
 export function withProductGate(authenticate, { db, config, logger, productCode }) {
@@ -36,8 +39,16 @@ export function withProductGate(authenticate, { db, config, logger, productCode 
         req.productAccess = { ...(req.productAccess ?? {}), [productCode]: access };
         // Never bought or cancelled: the product does not exist for this organization. Leave this
         // product's router so shared routes still work elsewhere and everything else ends in 404.
-        if (access && !access.visible && mode === 'enforce') return next('router');
-        if (!access || access.writable || SAFE_METHODS.has(req.method)) return next();
+        if (!access) {
+          (req.log ?? logger)?.error(
+            { product: productCode, method: req.method, path: req.originalUrl },
+            'product missing from the catalog',
+          );
+          if (mode === 'log') return next();
+          return next(notConfiguredError(productCode, 'This product is not configured.'));
+        }
+        if (!access.visible && mode === 'enforce') return next('router');
+        if (access.writable || SAFE_METHODS.has(req.method)) return next();
         if (mode === 'log') {
           (req.log ?? logger)?.warn(
             {
@@ -67,6 +78,9 @@ export function withProductGate(authenticate, { db, config, logger, productCode 
     });
 }
 
+const notConfiguredError = (productCode, message) =>
+  new AppError(503, 'PRODUCT_NOT_CONFIGURED', message, { details: { product: productCode } });
+
 /** Shown to patients when the hospital's product is read-only. The billing reason is not revealed. */
 export const PATIENT_UNAVAILABLE =
   'Online services for this hospital are not available right now. Please contact the hospital.';
@@ -74,6 +88,7 @@ export const PATIENT_UNAVAILABLE =
 /**
  * For routes outside the staff gate (patient website, WhatsApp bot): may this organization change
  * data in `productCode` right now? Honours ENTITLEMENT_MODE (`log` logs and allows, `off` allows).
+ * A product missing from the catalog is refused (`notConfigured: true`) with an error log.
  */
 export async function productWriteAllowed(
   trx,
@@ -82,7 +97,12 @@ export async function productWriteAllowed(
   const mode = config?.ENTITLEMENT_MODE ?? 'enforce';
   if (mode === 'off') return { allowed: true, access: null };
   const access = await productAccess(trx, organizationId, productCode);
-  if (!access || access.writable) return { allowed: true, access };
+  if (!access) {
+    logger?.error({ product: productCode, where }, 'product missing from the catalog');
+    if (mode === 'log') return { allowed: true, access };
+    return { allowed: false, access, notConfigured: true };
+  }
+  if (access.writable) return { allowed: true, access };
   if (mode === 'log') {
     logger?.warn(
       { product: productCode, reason: access.reason, where },
@@ -93,9 +113,14 @@ export async function productWriteAllowed(
   return { allowed: false, access };
 }
 
-/** 403 for patient-facing writes when the hospital product is read-only. */
-export const patientReadOnlyError = () =>
-  new AppError(403, 'PRODUCT_READ_ONLY', PATIENT_UNAVAILABLE, {
-    product: 'suntek-ops',
-    details: { product: 'SUNTEK_OPS' },
-  });
+/**
+ * The refusal for a patient-facing write: 403 when the hospital product is read-only, 503 when the
+ * product is missing from the catalog. Patients see the same message either way.
+ */
+export const patientReadOnlyError = (gate) =>
+  gate?.notConfigured
+    ? notConfiguredError('SUNTEK_OPS', PATIENT_UNAVAILABLE)
+    : new AppError(403, 'PRODUCT_READ_ONLY', PATIENT_UNAVAILABLE, {
+        product: 'suntek-ops',
+        details: { product: 'SUNTEK_OPS' },
+      });

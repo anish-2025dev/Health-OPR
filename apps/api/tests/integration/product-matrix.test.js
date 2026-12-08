@@ -127,15 +127,16 @@ async function botAnswer() {
 const NF = '404 ROUTE_NOT_FOUND';
 const RO = '403 PRODUCT_READ_ONLY';
 const STATES = ['suspended', 'expired', 'cancelled', 'never bought', 'missing catalog row'];
-// Today a product missing from the catalog is let through (finding G1); M1b changes these cells to
-// 503 PRODUCT_NOT_CONFIGURED. Until then they record the gap so the fix is a reviewed change.
+// A product missing from the catalog is refused, reads included: 503 PRODUCT_NOT_CONFIGURED
+// (finding G1, decision 13; before M1b it was let through).
+const NC = '503 PRODUCT_NOT_CONFIGURED';
 const staffRead = {
   active: '200',
   suspended: '200',
   expired: '200',
   cancelled: NF,
   'never bought': NF,
-  'missing catalog row': '200',
+  'missing catalog row': NC,
 };
 const staffWrite = {
   active: '201',
@@ -143,7 +144,7 @@ const staffWrite = {
   expired: RO,
   cancelled: NF,
   'never bought': NF,
-  'missing catalog row': '201',
+  'missing catalog row': NC,
 };
 const same = (answer) => Object.fromEntries(['active', ...STATES].map((k) => [k, answer]));
 
@@ -244,7 +245,7 @@ const ROWS = [
     count: () => count('patients'),
     ...same(RO),
     active: '201',
-    'missing catalog row': '201',
+    'missing catalog row': NC,
   },
   {
     name: 'WhatsApp webhook and bot',
@@ -252,7 +253,6 @@ const ROWS = [
     run: botAnswer,
     ...same('200 unavailable'),
     active: '200 served',
-    'missing catalog row': '200 served',
   },
   {
     name: 'platform console',
