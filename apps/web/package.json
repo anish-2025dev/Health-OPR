@@ -29,24 +29,24 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.13",
-    "@vitejs/plugin-react": "^6.3.0",
-    "@vitest/coverage-v8": "^5.1.1",
+    "@testing-library/user-event": "^14.6.14",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4.3.5",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@fontsource-variable/schibsted-grotesk": "5.3.0",
     "@fontsource/gloock": "5.3.0",
-    "@hookform/resolvers": "^7.0.8",
+    "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.108.2",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
-    "react-router": "^8.5.2",
+    "react-router": "^8.5.3",
     "read-excel-file": "^9.3.20",
     "zod": "^4.6.7"
   }
