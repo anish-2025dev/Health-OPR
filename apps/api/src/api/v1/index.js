@@ -15,7 +15,7 @@ import { auditRouter } from '../../shared/audit/index.js';
 import { createMemoryStore } from '../../core/rate-limit.js';
 import { createSmsSender } from '../../integrations/sms/index.js';
 import { createWhatsAppSender } from '../../integrations/whatsapp/index.js';
-import { createOtpService } from '../../modules/otp/index.js';
+import { createOtpService } from '../../products/hrs/modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
 import { createEmployeeLogin } from '../../shared/authentication/employee-login.js';
 import { createPlatformDomainRouter } from '../../shared/platform.routes.js';

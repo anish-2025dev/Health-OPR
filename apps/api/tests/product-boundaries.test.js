@@ -34,7 +34,7 @@ import {
 const IMPORT_EXCEPTIONS = [
   {
     from: 'src/api/v1/index.js',
-    to: 'src/modules/otp/index.js',
+    to: 'src/products/hrs/modules/otp/index.js',
     why: 'Employee sign-in (shared /auth) sends its code through the HRS OTP service',
     until: 'M5 (employee sign-in moves into HRS)',
   },
@@ -66,9 +66,9 @@ const WITH_SYSTEM_EXCEPTIONS = [
 
 /** `trx(table)` where `table` comes from a literal list in the same file, which the scan reads. */
 const VARIABLE_TABLE_EXCEPTIONS = [
-  'src/modules/hr-employees/import.js',
-  'src/modules/hr-employees/index.js',
-  'src/modules/org-structure/index.js',
+  'src/products/hrs/modules/hr-employees/import.js',
+  'src/products/hrs/modules/hr-employees/index.js',
+  'src/products/hrs/modules/org-structure/index.js',
   'src/shared/platform/index.js',
 ];
 

@@ -15,7 +15,7 @@ import {
   seriesStep,
   wholeMinutes,
 } from '../src/modules/role-analytics/role-analytics.rules.js';
-import { attendanceRate } from '../src/modules/people-analytics/people-analytics.service.js';
+import { attendanceRate } from '../src/products/hrs/modules/people-analytics/people-analytics.service.js';
 
 describe('reporting ranges (core/ranges.js)', () => {
   it('today is 24 hour buckets of one day', () => {

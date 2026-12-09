@@ -2,7 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays, dayOfWeek, localParts } from '../../src/modules/hr-attendance/calc.js';
+import {
+  addDays,
+  dayOfWeek,
+  localParts,
+} from '../../src/products/hrs/modules/hr-attendance/calc.js';
 import { localDate } from '../../src/modules/clinic/calc.js';
 
 // QA Q5: requests that race. Real PostgreSQL, real API, many requests fired at once with

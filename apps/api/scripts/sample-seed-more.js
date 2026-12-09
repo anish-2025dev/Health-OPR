@@ -13,7 +13,7 @@
  * All people, numbers and hospitals are fictional. Money is in rupees as strings (claims in paise).
  */
 import { withSystem } from '../src/core/db.js';
-import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
+import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
 import { localParts } from '../src/core/time.js';
 import { seedHmsHistory } from './sample-seed-hms.js';
 

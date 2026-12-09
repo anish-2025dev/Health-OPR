@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateClaimStats } from '../src/modules/hr-claims/calc.js';
+import { calculateClaimStats } from '../src/products/hrs/modules/hr-claims/calc.js';
 
 describe('Financial Claims calculations (calc.js)', () => {
   it('correctly calculates claim totals, amounts in paise, and outstanding loans', () => {

@@ -27,7 +27,7 @@ import { createMemorySms } from '../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../src/integrations/whatsapp/index.js';
 import { createOrganizationWithOwner } from '../src/shared/organizations/index.js';
 import { generateTemporaryPassword, hashPassword } from '../src/shared/authentication/passwords.js';
-import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
+import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
 import { localDate } from '../src/modules/clinic/calc.js';
 import { sampleSeedRefusal } from './seed-guard.js';
 import { seedMore } from './sample-seed-more.js';

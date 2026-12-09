@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays, dayOfWeek, zonedToUtc } from '../../src/modules/hr-attendance/calc.js';
+import {
+  addDays,
+  dayOfWeek,
+  zonedToUtc,
+} from '../../src/products/hrs/modules/hr-attendance/calc.js';
 
 const { app, db, sms } = setupTestApp();
 const MONTH = '2026-10';

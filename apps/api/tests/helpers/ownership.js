@@ -24,22 +24,7 @@ export const PRODUCTS = ['hrs', 'opr'];
  * product code to src/products/<key>/modules).
  */
 const MODULES = {
-  hrs: [
-    'device',
-    'hr-attendance',
-    'hr-claims',
-    'hr-employees',
-    'hr-leave',
-    'hr-payroll',
-    'hr-statutory',
-    'messages',
-    'org-structure',
-    'otp',
-    'people-analytics',
-    'reminders',
-    'retention',
-    'tasks',
-  ],
+  hrs: ['messages', 'reminders', 'retention', 'tasks'],
   opr: [
     'billing',
     'clinic',
@@ -60,7 +45,6 @@ const MODULES = {
 
 /** Router files directly in src/modules. */
 const MODULE_FILES = {
-  'mgt.routes.js': 'hrs',
   'ops.routes.js': 'opr',
 };
 
