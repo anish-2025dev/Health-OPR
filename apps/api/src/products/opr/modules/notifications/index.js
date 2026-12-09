@@ -1,7 +1,7 @@
-import { withTenant } from '../../core/db.js';
+import { withTenant } from '../../../../core/db.js';
 import { communicationAllowed } from '../patients/service.js';
-import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
-import { WhatsAppNotConfiguredError } from '../../integrations/whatsapp/index.js';
+import { SmsNotConfiguredError } from '../../../../integrations/sms/index.js';
+import { WhatsAppNotConfiguredError } from '../../../../integrations/whatsapp/index.js';
 
 const TZ = 'Asia/Kolkata';
 export const formatDay = (date) =>

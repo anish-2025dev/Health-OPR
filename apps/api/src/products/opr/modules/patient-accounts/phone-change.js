@@ -1,14 +1,17 @@
 import { createHmac, randomInt, randomUUID, timingSafeEqual } from 'node:crypto';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
-import { AppError } from '../../core/errors.js';
-import { maskMobile, mobileSchema } from '../../core/phone.js';
-import { rateLimit } from '../../core/rate-limit.js';
-import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
-import { recordAudit } from '../../shared/audit/index.js';
+import { validate } from '../../../../core/validate.js';
+import { AppError } from '../../../../core/errors.js';
+import { maskMobile, mobileSchema } from '../../../../core/phone.js';
+import { rateLimit } from '../../../../core/rate-limit.js';
+import { SmsNotConfiguredError } from '../../../../integrations/sms/index.js';
+import { recordAudit } from '../../../../shared/audit/index.js';
 import { upsertContact } from '../patients/service.js';
-import { patientReadOnlyError, productWriteAllowed } from '../../shared/subscriptions/gate.js';
-import { stagingCodesEnabled, isSampleNumber } from '../../core/staging-codes.js';
+import {
+  patientReadOnlyError,
+  productWriteAllowed,
+} from '../../../../shared/subscriptions/gate.js';
+import { stagingCodesEnabled, isSampleNumber } from '../../../../core/staging-codes.js';
 
 /**
  * Patient phone number change with OTP verification (Suntek Part 2 §12).

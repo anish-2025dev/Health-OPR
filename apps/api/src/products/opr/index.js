@@ -1,8 +1,8 @@
 import product from './product.js';
 import { createOpsRouter } from '../../modules/ops.routes.js';
-import { createNotifier } from '../../modules/notifications/index.js';
-import { createWhatsAppProcessor } from '../../modules/whatsapp/routes.js';
-import { countActivePatients } from '../../modules/patients/usage.js';
+import { createNotifier } from './modules/notifications/index.js';
+import { createWhatsAppProcessor } from './modules/whatsapp/routes.js';
+import { countActivePatients } from './modules/patients/usage.js';
 
 /** Suntek-OPR as the registry sees it: fixed export names, checked by `registry.js`. */
 export { product };

@@ -7,7 +7,7 @@ import {
   dayOfWeek,
   localParts,
 } from '../../src/products/hrs/modules/hr-attendance/calc.js';
-import { localDate } from '../../src/modules/clinic/calc.js';
+import { localDate } from '../../src/products/opr/modules/clinic/calc.js';
 
 // QA Q5: requests that race. Real PostgreSQL, real API, many requests fired at once with
 // Promise.all. Each test states what must hold however the requests interleave. Fictional people only.

@@ -15,7 +15,7 @@ rules:
         - /apps/api/src/products/hrs/modules/people-analytics/
         - /apps/api/src/products/hrs/modules/org-structure/
         - /apps/api/src/shared/branches/
-        - /apps/api/src/modules/notifications/
+        - /apps/api/src/products/opr/modules/notifications/
         - /apps/api/src/shared/staff-access/
     pattern: withSystem(...)
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanName, parseDob } from '../src/modules/whatsapp/registration.js';
+import { cleanName, parseDob } from '../src/products/opr/modules/whatsapp/registration.js';
 
 describe('cleanName', () => {
   it('tidies spacing and single-case words, keeps mixed-case words as typed', () => {

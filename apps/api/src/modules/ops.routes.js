@@ -1,16 +1,24 @@
 import { Router } from 'express';
-import { patientsRouter } from './patients/routes.js';
-import { privacyRouter } from './patients/privacy.routes.js';
-import { portalRouter } from './patients/portal.routes.js';
+import { patientsRouter } from '../products/opr/modules/patients/routes.js';
+import { privacyRouter } from '../products/opr/modules/patients/privacy.routes.js';
+import { portalRouter } from '../products/opr/modules/patients/portal.routes.js';
 import {
   authenticatePatient as authenticatePatientMiddleware,
   createPatientTokens,
   patientAccountRouter,
   patientAuthRouter,
-} from './patient-accounts/index.js';
-import { appointmentsRouter, doctorsRouter, queueRouter, trackingRouter } from './clinic/routes.js';
-import { whatsappSettingsRouter, whatsappWebhookRouter } from './whatsapp/routes.js';
-import { clinicAnalyticsRouter } from './clinic/analytics.js';
+} from '../products/opr/modules/patient-accounts/index.js';
+import {
+  appointmentsRouter,
+  doctorsRouter,
+  queueRouter,
+  trackingRouter,
+} from '../products/opr/modules/clinic/routes.js';
+import {
+  whatsappSettingsRouter,
+  whatsappWebhookRouter,
+} from '../products/opr/modules/whatsapp/routes.js';
+import { clinicAnalyticsRouter } from '../products/opr/modules/clinic/analytics.js';
 import { branchesRouter } from '../shared/branches/index.js';
 import { encountersRouter } from './encounters/index.js';
 import { ipdRouter } from './ipd/index.js';

@@ -159,7 +159,8 @@ describe('reception registration', () => {
     expect(
       history.body.data.filter((c) => c.purpose === 'whatsapp_service').map((c) => c.status),
     ).toEqual(['withdrawn', 'granted']);
-    const { communicationAllowed } = await import('../../src/modules/patients/service.js');
+    const { communicationAllowed } =
+      await import('../../src/products/opr/modules/patients/service.js');
     const allowed = await sys(db, (x) =>
       communicationAllowed(x, t.organization.id, asha.id, 'whatsapp'),
     );

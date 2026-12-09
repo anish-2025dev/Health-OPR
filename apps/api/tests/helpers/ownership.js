@@ -26,19 +26,14 @@ export const PRODUCTS = ['hrs', 'opr'];
 const MODULES = {
   opr: [
     'billing',
-    'clinic',
     'clinical',
     'encounters',
     'intelligence',
     'ipd',
     'lab',
-    'notifications',
     'nursing',
-    'patient-accounts',
-    'patients',
     'pharmacy',
     'role-analytics',
-    'whatsapp',
   ],
 };
 

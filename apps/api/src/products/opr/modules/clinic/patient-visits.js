@@ -1,4 +1,4 @@
-import { AppError } from '../../core/errors.js';
+import { AppError } from '../../../../core/errors.js';
 
 /**
  * Keeps bookings and queue tokens consistent when a patient record stops being usable.

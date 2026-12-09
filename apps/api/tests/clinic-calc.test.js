@@ -4,7 +4,7 @@ import {
   buildSlots,
   queueOrder,
   queuePosition,
-} from '../src/modules/clinic/calc.js';
+} from '../src/products/opr/modules/clinic/calc.js';
 
 const TZ = 'Asia/Kolkata';
 const morning = {
