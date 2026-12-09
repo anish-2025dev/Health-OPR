@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { notFound, forbidden } from '../../core/errors.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
 import {
   baseClaimQuery,
   decideClaim,
@@ -14,7 +14,7 @@ import {
 } from './service.js';
 import { calculateClaimStats } from './calc.js';
 import { LOAN_TYPES, getLoanSettings, presentLoanSettings, recordPayout } from './loans.js';
-import { recordAudit, auditContext } from '../audit/index.js';
+import { recordAudit, auditContext } from '../../shared/audit/index.js';
 import {
   MAX_PDF_BYTES,
   addAttachment,

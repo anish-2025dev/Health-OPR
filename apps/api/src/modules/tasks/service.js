@@ -1,8 +1,8 @@
 import { isOverdue } from './calc.js';
 import { notFound, forbidden, conflict } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { createEmployeeMessage } from '../messages/index.js';
-import { PERMISSIONS } from '../staff-access/permissions.js';
+import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
 
 /**
  * Object-level access to one task (prevents IDOR). `task` is a row from baseTaskQuery.

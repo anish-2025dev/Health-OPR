@@ -19,18 +19,11 @@ export const MIGRATIONS = path.join(SRC, 'db/migrations');
 
 export const PRODUCTS = ['hrs', 'opr'];
 
-/** Module folders under src/modules, by owner. */
+/**
+ * Module folders still under src/modules, by owner (plan M4 moves them: shared code to src/shared,
+ * product code to src/products/<key>/modules).
+ */
 const MODULES = {
-  shared: [
-    'agreements',
-    'audit',
-    'authentication',
-    'branches',
-    'organizations',
-    'platform',
-    'staff-access',
-    'subscriptions',
-  ],
   hrs: [
     'device',
     'hr-attendance',
@@ -69,7 +62,6 @@ const MODULES = {
 const MODULE_FILES = {
   'mgt.routes.js': 'hrs',
   'ops.routes.js': 'opr',
-  'platform.routes.js': 'shared',
 };
 
 /**

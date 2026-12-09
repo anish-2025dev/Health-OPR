@@ -46,6 +46,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M4 (API folders move, plan §6), one pull request per module family. M4a: shared
+  modules (`agreements`, `audit`, `authentication`, `branches`, `organizations`, `platform`,
+  `staff-access`, `subscriptions`, `platform.routes.js`) move from `apps/api/src/modules/` to
+  `apps/api/src/shared/`. Only file paths and import lines change; Semgrep rule paths follow.
 - **2026-12-09** M3 (plan M3a and M3b, decision 15): migrations 41 and 42. Role keys and module
   switches now point at catalogs (`roles`, `product_modules`) by foreign key instead of CHECK lists.
   No permission and no API response changed; what a role may do stays in code. The catalog holds

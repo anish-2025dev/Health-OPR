@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PASSWORD, addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 
 // Product catalog and subscriptions (Suntek Part 2 §6–7). Fictional data only.
 const { app, db } = setupTestApp();

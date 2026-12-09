@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import knex from 'knex';
 import { migrationsDir, testDatabaseUrl } from './test-db.js';
-import { ROLE_KEYS, ROLE_PRODUCTS } from '../../src/modules/staff-access/permissions.js';
+import { ROLE_KEYS, ROLE_PRODUCTS } from '../../src/shared/staff-access/permissions.js';
 
 // Plan M3a and M3b (decision 15): migrations 41 (roles catalog) and 42 (module switches point at
 // the module catalog), run up and down on a database that holds every current role and both

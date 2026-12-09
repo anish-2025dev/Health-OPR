@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SHARED_PERMISSIONS } from '../src/modules/staff-access/shared-permissions.js';
+import { SHARED_PERMISSIONS } from '../src/shared/staff-access/shared-permissions.js';
 import {
   BRANCH_ONLY_ROLES,
   CLINICIAN_ONLY,
@@ -7,7 +7,7 @@ import {
   ROLES,
   ROLE_PRODUCTS,
   SHARED_ROLES,
-} from '../src/modules/staff-access/permissions.js';
+} from '../src/shared/staff-access/permissions.js';
 import { PRODUCT_PERMISSIONS, combinePermissions } from '../src/products/roles.js';
 
 // Role files split per product (plan M2b, P5). The combined catalog must be what it was before the

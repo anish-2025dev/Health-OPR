@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, forbidden, notFound } from '../../core/errors.js';
-import { auditContext, recordAudit } from '../audit/index.js';
-import { PERMISSIONS } from '../staff-access/permissions.js';
+import { auditContext, recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
 import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
 
 const P = PERMISSIONS;

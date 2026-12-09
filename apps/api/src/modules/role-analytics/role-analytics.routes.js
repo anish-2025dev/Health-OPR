@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validate } from '../../core/validate.js';
-import { PERMISSIONS as P, requirePermission } from '../staff-access/permissions.js';
+import { PERMISSIONS as P, requirePermission } from '../../shared/staff-access/permissions.js';
 import { doctorQuery, roleQuery } from './role-analytics.schemas.js';
 import * as service from './role-analytics.service.js';
 

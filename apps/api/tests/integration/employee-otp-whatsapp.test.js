@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PASSWORD, addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 
 // P4: employee sign-in codes on WhatsApp from one Suntek number, SMS fallback switched by the owner
 // or Suntek (owner decision 2026-11-21). Fictional numbers only.

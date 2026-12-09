@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { AppError } from '../../core/errors.js';
 import { validate } from '../../core/validate.js';
-import { PERMISSIONS as P, requirePermission } from '../staff-access/permissions.js';
+import { PERMISSIONS as P, requirePermission } from '../../shared/staff-access/permissions.js';
 import { hrQuery, selfQuery } from './people-analytics.schemas.js';
 import * as service from './people-analytics.service.js';
 

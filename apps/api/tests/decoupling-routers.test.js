@@ -3,7 +3,7 @@ import express from 'express';
 import request from 'supertest';
 import { createMgtRouter } from '../src/modules/mgt.routes.js';
 import { createOpsRouter } from '../src/modules/ops.routes.js';
-import { createPlatformDomainRouter } from '../src/modules/platform.routes.js';
+import { createPlatformDomainRouter } from '../src/shared/platform.routes.js';
 import { apiV1Router } from '../src/api/v1/index.js';
 import { loadConfig } from '../src/config/env.js';
 

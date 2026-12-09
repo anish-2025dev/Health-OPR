@@ -55,8 +55,8 @@ const { createMemoryStore } = await import('../apps/api/src/core/rate-limit.js')
 const { createMemorySms } = await import('../apps/api/src/integrations/sms/index.js');
 const { createMemoryWhatsApp } = await import('../apps/api/src/integrations/whatsapp/index.js');
 const { createOrganizationWithOwner } =
-  await import('../apps/api/src/modules/organizations/index.js');
-const { hashPassword } = await import('../apps/api/src/modules/authentication/passwords.js');
+  await import('../apps/api/src/shared/organizations/index.js');
+const { hashPassword } = await import('../apps/api/src/shared/authentication/passwords.js');
 
 const config = loadConfig();
 const db = createDb(config);

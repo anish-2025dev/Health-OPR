@@ -1,5 +1,5 @@
 import { withSystem } from '../../core/db.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 
 /**
  * Background retention job for claim evidence files (owner decisions 2026-11-22). Cross-tenant system

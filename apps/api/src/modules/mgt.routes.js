@@ -16,7 +16,7 @@ import { statutoryRouter } from './hr-statutory/routes.js';
 import { payrollRouter, selfPayslipRouter } from './hr-payroll/routes.js';
 import { hrsAnalyticsRouter } from './people-analytics/sections.js';
 import { peopleAnalyticsRouter, selfAnalyticsRouter } from './people-analytics/index.js';
-import { branchesRouter } from './branches/index.js';
+import { branchesRouter } from '../shared/branches/index.js';
 
 /**
  * Suntek-HRS (HRMS) Domain Router.

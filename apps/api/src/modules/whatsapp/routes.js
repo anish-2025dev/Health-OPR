@@ -1,13 +1,13 @@
 import { timingSafeEqual } from 'node:crypto';
-import { PATIENT_UNAVAILABLE, productWriteAllowed } from '../subscriptions/gate.js';
+import { PATIENT_UNAVAILABLE, productWriteAllowed } from '../../shared/subscriptions/gate.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { AppError } from '../../core/errors.js';
 import { normalizeMobile } from '../../core/phone.js';
-import { auditContext, recordAudit } from '../audit/index.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { auditContext, recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
 import { parseInboundMessages, verifyWebhookSignature } from '../../integrations/whatsapp/index.js';
 import { handleMessage } from './bot.js';
 

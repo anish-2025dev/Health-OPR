@@ -3,7 +3,7 @@ import {
   activeAssignments,
   payrollScope,
   scopeAllowed,
-} from '../src/modules/staff-access/permissions.js';
+} from '../src/shared/staff-access/permissions.js';
 
 // Owner decisions of 2026-12-09: owner and admin cover the whole organization; a payroll manager
 // is limited to branches, and other roles never widen the payroll scope.

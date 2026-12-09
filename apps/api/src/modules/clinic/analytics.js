@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { withTenant } from '../../core/db.js';
 import { AppError, forbidden } from '../../core/errors.js';
-import { PERMISSIONS } from '../staff-access/permissions.js';
+import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
 import { addDays } from '../../core/time.js';
 
 const P = PERMISSIONS;

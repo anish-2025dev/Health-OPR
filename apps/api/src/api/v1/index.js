@@ -1,24 +1,24 @@
 import { Router } from 'express';
-import { runExpiryWarnings } from '../../modules/subscriptions/expiry-warnings.js';
-import { subscriptionsRouter } from '../../modules/subscriptions/routes.js';
-import { agreementsRouter } from '../../modules/agreements/routes.js';
+import { runExpiryWarnings } from '../../shared/subscriptions/expiry-warnings.js';
+import { subscriptionsRouter } from '../../shared/subscriptions/routes.js';
+import { agreementsRouter } from '../../shared/agreements/routes.js';
 import { startIntervalJob } from '../../core/jobs.js';
 import { healthRouter } from './health.routes.js';
-import { createAuthService } from '../../modules/authentication/auth.service.js';
-import { authRouter } from '../../modules/authentication/auth.routes.js';
-import { authenticate as authenticateMiddleware } from '../../modules/authentication/middleware.js';
-import { createTokenService } from '../../modules/authentication/tokens.js';
-import { organizationsRouter } from '../../modules/organizations/index.js';
-import { branchesRouter } from '../../modules/branches/index.js';
-import { usersRouter } from '../../modules/staff-access/users.routes.js';
-import { auditRouter } from '../../modules/audit/index.js';
+import { createAuthService } from '../../shared/authentication/auth.service.js';
+import { authRouter } from '../../shared/authentication/auth.routes.js';
+import { authenticate as authenticateMiddleware } from '../../shared/authentication/middleware.js';
+import { createTokenService } from '../../shared/authentication/tokens.js';
+import { organizationsRouter } from '../../shared/organizations/index.js';
+import { branchesRouter } from '../../shared/branches/index.js';
+import { usersRouter } from '../../shared/staff-access/users.routes.js';
+import { auditRouter } from '../../shared/audit/index.js';
 import { createMemoryStore } from '../../core/rate-limit.js';
 import { createSmsSender } from '../../integrations/sms/index.js';
 import { createWhatsAppSender } from '../../integrations/whatsapp/index.js';
 import { createOtpService } from '../../modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
-import { createEmployeeLogin } from '../../modules/authentication/employee-login.js';
-import { createPlatformDomainRouter } from '../../modules/platform.routes.js';
+import { createEmployeeLogin } from '../../shared/authentication/employee-login.js';
+import { createPlatformDomainRouter } from '../../shared/platform.routes.js';
 import { buildProducts, productHooks } from '../../products/registry.js';
 
 /**

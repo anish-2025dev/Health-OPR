@@ -1,6 +1,6 @@
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import * as repo from './encounters.repository.js';
 import { canAdmitInto, canChangeStatusByHand, isEditable } from './encounters.rules.js';
 

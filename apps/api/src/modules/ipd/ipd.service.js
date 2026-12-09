@@ -1,13 +1,13 @@
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, forbidden, notFound } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import {
   admitIntoEncounter,
   assertDoctorAtBranch,
   dischargeEncounter,
   openInpatientEncounter,
 } from '../encounters/index.js';
-import { PERMISSIONS as P } from '../staff-access/permissions.js';
+import { PERMISSIONS as P } from '../../shared/staff-access/permissions.js';
 import * as repo from './ipd.repository.js';
 import {
   bedRefusal,

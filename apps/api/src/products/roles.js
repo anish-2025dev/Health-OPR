@@ -1,7 +1,7 @@
 import {
   SHARED_OWNER_ONLY,
   SHARED_PERMISSIONS,
-} from '../modules/staff-access/shared-permissions.js';
+} from '../shared/staff-access/shared-permissions.js';
 import hrsProduct from './hrs/product.js';
 import oprProduct from './opr/product.js';
 import * as hrs from './hrs/permissions.js';

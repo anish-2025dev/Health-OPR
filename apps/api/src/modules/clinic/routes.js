@@ -4,8 +4,8 @@ import { validate } from '../../core/validate.js';
 import { isUuid, withSystem, withTenant } from '../../core/db.js';
 import { AppError, forbidden, notFound } from '../../core/errors.js';
 import { rateLimit } from '../../core/rate-limit.js';
-import { auditContext, recordAudit } from '../audit/index.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { auditContext, recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
 import { ACTIVE_QUEUE_STATUSES, localDate, queueOrder, queuePosition } from './calc.js';
 import {
   addWalkIn,

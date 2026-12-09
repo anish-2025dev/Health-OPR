@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createTenant, setupTestApp, sys } from './helpers.js';
-import { runExpiryWarnings } from '../../src/modules/subscriptions/expiry-warnings.js';
+import { runExpiryWarnings } from '../../src/shared/subscriptions/expiry-warnings.js';
 import { createMemorySms, SmsNotConfiguredError } from '../../src/integrations/sms/index.js';
 
 // 3-day subscription expiry warning (Suntek Part 2 §9). Fictional data only.

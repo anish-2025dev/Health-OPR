@@ -5,9 +5,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // Neither lets the request through. `log` mode (the rollback switch) only logs.
 const access = vi.fn();
 vi.mock('../src/core/db.js', () => ({ withTenant: (_db, _org, fn) => fn({}) }));
-vi.mock('../src/modules/subscriptions/access.js', () => ({ productAccess: () => access() }));
+vi.mock('../src/shared/subscriptions/access.js', () => ({ productAccess: () => access() }));
 const { withProductGate, productWriteAllowed, patientReadOnlyError } =
-  await import('../src/modules/subscriptions/gate.js');
+  await import('../src/shared/subscriptions/gate.js');
 
 const logger = { error: vi.fn(), warn: vi.fn() };
 const authenticate = (req, _res, next) => {

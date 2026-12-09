@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { addLineToOpenBill, removeLineBySource } from '../billing/index.js';
-import { PERMISSIONS as P } from '../staff-access/permissions.js';
+import { PERMISSIONS as P } from '../../shared/staff-access/permissions.js';
 import * as repo from './lab.repository.js';
 import {
   allowedActions,

@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PASSWORD, addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 import { withTenant } from '../../src/core/db.js';
 
 // Owner decision D1 (2026-12-07): nursing records (HMS P6) and consultation notes with

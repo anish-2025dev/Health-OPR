@@ -48,7 +48,7 @@ const TABLE_EXCEPTIONS = [
     until: 'dated exception; reviewed at each separation step',
   },
   {
-    file: 'src/modules/authentication/employee-login.js',
+    file: 'src/shared/authentication/employee-login.js',
     tables: ['employees', 'employee_device_registrations'],
     why: 'C2: employee mobile-code sign-in lives in shared authentication',
     until: 'M5 (becomes an HRS sign-in method)',
@@ -69,7 +69,7 @@ const VARIABLE_TABLE_EXCEPTIONS = [
   'src/modules/hr-employees/import.js',
   'src/modules/hr-employees/index.js',
   'src/modules/org-structure/index.js',
-  'src/modules/platform/index.js',
+  'src/shared/platform/index.js',
 ];
 
 const sourceFiles = walk(SRC).filter((f) => !f.includes(`${path.sep}migrations${path.sep}`));

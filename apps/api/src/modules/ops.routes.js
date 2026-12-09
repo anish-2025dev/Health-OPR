@@ -11,7 +11,7 @@ import {
 import { appointmentsRouter, doctorsRouter, queueRouter, trackingRouter } from './clinic/routes.js';
 import { whatsappSettingsRouter, whatsappWebhookRouter } from './whatsapp/routes.js';
 import { clinicAnalyticsRouter } from './clinic/analytics.js';
-import { branchesRouter } from './branches/index.js';
+import { branchesRouter } from '../shared/branches/index.js';
 import { encountersRouter } from './encounters/index.js';
 import { ipdRouter } from './ipd/index.js';
 import { billingRouter } from './billing/index.js';
@@ -19,7 +19,7 @@ import { pharmacyRouter } from './pharmacy/index.js';
 import { labRouter } from './lab/index.js';
 import { nursingRouter } from './nursing/index.js';
 import { clinicalRouter } from './clinical/index.js';
-import { requireModule } from './subscriptions/modules.js';
+import { requireModule } from '../shared/subscriptions/modules.js';
 import { intelligenceRouter } from './intelligence/index.js';
 import { roleAnalyticsRouter } from './role-analytics/index.js';
 

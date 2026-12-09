@@ -1,6 +1,6 @@
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import * as repo from './nursing.repository.js';
 import { FLUIDS, VITALS, flagsFor, sameObservationRequest, vitalByKey } from './nursing.rules.js';
 

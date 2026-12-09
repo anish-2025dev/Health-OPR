@@ -57,7 +57,7 @@ What the product is (verify in the code, do not trust this summary either):
   and WhatsApp.
 - API code: apps/api/src/modules/<module>/ as routes -> service -> repository.
   Migrations: apps/api/src/db/migrations. Roles and permissions:
-  apps/api/src/modules/staff-access/permissions.js. Web: apps/web/src (app, mgt, ops, patient,
+  apps/api/src/shared/staff-access/permissions.js. Web: apps/web/src (app, mgt, ops, patient,
   platform, features/<feature>). Tests: apps/api/tests (unit), apps/api/tests/integration,
   apps/api/tests/db (pgTAP), apps/web/src/**/*.test.jsx, e2e/tests (Playwright).
 
@@ -225,7 +225,7 @@ branches, more products in the same repository (retail, factory, other verticals
 same shared core), more developers, and separate deployments per product later.
 
 Read docs/architecture/README.md, docs/adr/*.md, apps/api/src/app.js, apps/api/src/api/v1/index.js,
-apps/api/src/modules/*.routes.js, apps/api/src/core, apps/api/src/modules/subscriptions,
+apps/api/src/modules/*.routes.js, apps/api/src/core, apps/api/src/shared/subscriptions,
 apps/api/tests/product-boundaries.test.js, apps/web/vite.config.js and deploy/oracle.
 
 Assess, with evidence:
