@@ -46,6 +46,13 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** Owner answers to the plan's questions (plan section 15): restore targets **RPO 24
+  hours, RTO 8 hours** to start (daily backup copied off the server plus a timed, manually tested
+  restore); **all patient-related information must be separable from HRS** later (records, phone
+  numbers, sign-in codes, sessions, hospital links), so the patient-account tables are now OPR data,
+  not shared (LEGAL: TO VERIFY by a lawyer whether separation is ever required); starting budget
+  per API copy about **1 vCPU, 1 GB, at most 5 PostgreSQL connections**, applied when copies are
+  split and raised with measured traffic. Patient data inventory: plan section 15a.
 - **2026-12-09** M1b PR 2: roles follow products (R1, R2). Roles of products an organization does
   not use are not listed or assignable; existing assignments stay stored but grant nothing (no
   permissions, roles or branch scope) until the product is used again. `/auth/me` lists only used
@@ -64,7 +71,7 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   API image, one database; products in their own folders behind a registry. Fixed first (M1b): the
   gate fails closed for a product missing from the catalog, permissions of roles from products a
   client does not use are switched off, and `/auth/me` lists only used products. Go-live gates for
-  real data: tested restore against owner-set RPO/RTO, MFA for privileged accounts, the RLS bypass not
+  real data: tested restore meeting RPO 24 h / RTO 8 h, MFA for privileged accounts, the RLS bypass not
   switchable by the app's normal login, and the security review. Nothing implemented yet; M0 is docs
   only.
 - **2026-12-07** D1–D5 for the release: nursing and clinical notes per hospital, off by default; one
@@ -170,7 +177,8 @@ Redis      Rate limits only (fails open; DB lockouts still protect logins).
   **also** filter by `organization_id` in SQL.
 - `withSystem()` (bypass) is only for pre-tenant lookups: login by email, refresh token,
   organization by code, patient tracking code, WhatsApp number → hospital, invite token. It is also
-  used for platform-level tables (patient accounts, platform console aggregates) and the WhatsApp
+  used for tables that span organizations (patient accounts, which are OPR data; platform console
+  aggregates) and the WhatsApp
   retry sweep.
 - The API refuses to start in production as a superuser or BYPASSRLS database role.
 
@@ -198,7 +206,7 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 6   | statutory                      | statutory_rules (immutable when approved), employee_statutory                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 7   | patients_consent               | patient_settings, privacy_notice_versions, contacts, patients, contact_patient_links, consents, patient_duplicate_flags, data_principal_requests                                                                                                                                                                                                                                                                                                                                                                             |
 | 8   | appointments_queue             | doctors, doctor_schedules, doctor_time_off, appointments, queue_counters, queue_entries                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 9   | patient_accounts               | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (platform-level, no tenant RLS)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 9   | patient_accounts               | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (OPR patient identity across hospitals, no tenant RLS)                                                                                                                                                                                                                                                                                                                                                                             |
 | 10  | whatsapp_notifications         | whatsapp_channels, whatsapp_inbound_events, whatsapp_conversations, notification_log                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | employee_messages              | employee_messages, employee_message_recipients                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 12  | platform_admin                 | platform_admins, platform_sessions, platform_audit_logs, user_invites (tenant RLS)                                                                                                                                                                                                                                                                                                                                                                                                                                           |

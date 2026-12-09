@@ -125,10 +125,6 @@ export const SHARED_TABLES = [
   'organization_module_switches',
   'product_agreements',
   'agreement_acceptances',
-  'patient_accounts',
-  'patient_account_otps',
-  'patient_account_sessions',
-  'patient_account_clinics',
 ];
 
 const BASELINE = {
@@ -195,6 +191,12 @@ const BASELINE = {
     'ipd_admissions',
     'notification_log',
     'nursing_observations',
+    // Patient identity: OPR data, across hospitals inside OPR (owner decision 2026-12-09, plan
+    // decision 21): it must be separable together with the clinical records.
+    'patient_account_clinics',
+    'patient_account_otps',
+    'patient_account_sessions',
+    'patient_accounts',
     'patient_bills',
     'patient_duplicate_flags',
     'patient_settings',
