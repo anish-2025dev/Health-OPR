@@ -46,6 +46,17 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M1c: owner's access decisions (plan M1a notes 2–4). **Owner and admin roles cover
+  the whole organization**: the API refuses them limited to a branch, and such a stored row grants
+  nothing. **A payroll manager is limited to branches** (`BRANCH_ONLY_ROLES`): it must be assigned
+  with a branch, sees and runs only those branches' payroll (`auth.payrollBranchIds`, separate from
+  the general branch scope so other roles never widen it), and cannot change configuration that
+  applies to every branch (payroll settings, components, policies, statutory rules: owner/admin
+  only, `hr-payroll/scope.js`). Payroll runs for the whole organization are owner/admin only. An
+  organization-wide payroll manager assigned earlier stops working until a branch is assigned; a
+  global payroll role may come later. **Patient website:** a hospital without Suntek-OPR is "not
+  on our platform at the moment" for visitors (404, same as an unknown code); a patient who already
+  joined still sees it and their history, with booking hidden (`servicesOpen: false`).
 - **2026-12-09** Owner answers to the plan's questions (plan section 15): restore targets **RPO 24
   hours, RTO 8 hours** to start (daily backup copied off the server plus a timed, manually tested
   restore); **all patient-related information must be separable from HRS** later (records, phone
@@ -297,7 +308,7 @@ Other building blocks:
 | organization_owner, organization_admin | everything in their own organization (owner decision 2026-11-22: owners keep full permissions; platform-wide controls stay with Suntek super admins) **except `clinical.write`/`clinical.sign`**: clinical authorship belongs to doctors (HMS P7)                                                                                                                                                                                                  |
 | clinic_manager                         | branches.read, users.read, holidays.read, employees.read, attendance.read, leave.read, patients.read/manage, privacy.manage, doctors.manage, appointments.read/manage, queue.manage, tasks.read/manage, shift_requests.read/manage, ipd.read/manage, ipd.notes, billing.read/manage/pay, pharmacy.read/manage/dispense, lab.* (all six), nursing.read/record/manage, clinical.read, prescriptions.read (reads signed notes; never writes or signs) |
 | hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage, tasks.read/manage, claims.read/manage, shift_requests.read/manage, profile_requests.read/manage (**no patients**)                                                                                                                                                                                                |
-| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**)                                                                                                                                                                                                                                                                                                                   |
+| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**); **branch-only**: payroll of its branches, no org-wide runs or configuration                                                                                                                                                                                                                                      |
 | department_manager                     | branches.read, holidays.read **only**; sees and manages tasks and shift requests of **their own department** (`auth.departmentScope`, from their employee record) plus team rights from "reports to" (Q-11 decided 2026-11-22)                                                                                                                                                                                                                     |
 | team_leader                            | branches.read, holidays.read **only**; team rights come from "reports to" (owner decision: team leaders see only their own team). Assignable from migration 19                                                                                                                                                                                                                                                                                     |
 | finance_manager                        | claims.disburse **only**: sees approved loans/advances with minimum fields and records the payout (expected date, paid date, reference). Cannot decide, cannot see other requests, payroll or patients. Assignable from migration 26                                                                                                                                                                                                               |
@@ -312,6 +323,9 @@ Other building blocks:
   correction approvals, and can message their team.
 - Users without `patients.manage` see **masked phone numbers**.
 - Payroll **approval** needs `payroll.approve`, which only owner/admin have.
+- **Role scope** (owner decision 2026-12-09): owner and admin are organization-wide only; a payroll
+  manager is branch-only. Other roles may be either. `scopeAllowed` in `permissions.js` checks it on
+  assignment, and `activeAssignments` drops a stored row with the wrong scope.
 - HMS P2 (roadmap §7): `ipd.*` only for owner/admin, clinic_manager, doctor, nurse and receptionist; HR, payroll, finance, department/team roles and employees get none. Encounters reuse `appointments.read/manage`. `ipd.notes` (clinical text) is not in the roadmap matrix; it was added so the front desk never reads admission notes or discharge summaries.
 - HMS P3: `billing.read/manage/pay` for owner/admin, clinic_manager and receptionist; doctors `billing.read` only; nurses, HR, payroll, finance, department/team roles and employees none. `tax_rules.manage` (draft, approve, end GST rules) is owner/admin only; everyone with `billing.read` can read the rules.
 - HMS P4: `pharmacy.read/manage/dispense` for owner/admin, clinic_manager and pharmacist; doctors and nurses `pharmacy.read`; receptionist, HR, payroll, finance, lab technician, department/team roles and employees none. Dispensing adds a bill line without `billing.*` (owner decision 2026-12-06: a dispense is always billed).

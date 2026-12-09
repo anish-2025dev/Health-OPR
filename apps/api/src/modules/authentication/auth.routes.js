@@ -59,6 +59,8 @@ export function presentMe(auth) {
     // Gated modules switched on for this hospital (D1); their permissions are absent while off.
     modules: { ...(auth.modules ?? {}) },
     branchIds: auth.branchIds,
+    // Payroll has its own scope: null for owner and admin, else the payroll manager's branches.
+    payrollBranchIds: auth.payrollBranchIds ?? null,
     employee: auth.employee,
     departmentScope: auth.departmentScope ?? null,
   };

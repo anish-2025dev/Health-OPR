@@ -7,7 +7,8 @@ import { AppError, forbidden, notFound } from '../../core/errors.js';
 import { maskMobile } from '../../core/phone.js';
 import { rateLimit } from '../../core/rate-limit.js';
 import { recordAudit } from '../audit/index.js';
-import { membership } from '../patient-accounts/index.js';
+import { HOSPITAL_NOT_ON_PLATFORM, membership } from '../patient-accounts/index.js';
+import { productAccess } from '../subscriptions/access.js';
 import { bookAppointment, loadDoctor, slotsFor, transition } from '../clinic/service.js';
 import { localDate } from '../clinic/calc.js';
 import { addDays } from '../../core/time.js';
@@ -67,7 +68,7 @@ export function portalRouter({
     const org = await withSystem(db, (trx) =>
       trx('organizations').where({ slug, status: 'active' }).first('id', 'name', 'slug'),
     );
-    if (!org) throw notFound('Hospital not found');
+    if (!org) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
     return org;
   }
 
@@ -113,9 +114,28 @@ export function portalRouter({
     },
   ];
 
+  /** Identifies a signed-in patient if a valid token is sent; a public page never answers 401. */
+  const optionalPatient = (req, res, next) => {
+    if (!req.get('authorization')) return next();
+    return authenticatePatient(req, res, (err) => {
+      if (err) req.patient = undefined;
+      next();
+    });
+  };
+
   // ------------------------------------------------------------------ clinic landing page
-  router.get('/:slug', byIp, async (req, res) => {
+  // A hospital without Suntek-OPR (never bought, cancelled, or missing from the catalog) does not
+  // exist for new patients: 404 with the same message as an unknown code. A patient who already
+  // joined it still sees it, with their history, but cannot book (owner decision 2026-12-09).
+  router.get('/:slug', byIp, optionalPatient, async (req, res) => {
     const org = await findOrg(req.params.slug);
+    const mode = config?.ENTITLEMENT_MODE ?? 'enforce';
+    const access = await withTenant(db, org.id, (trx) => productAccess(trx, org.id, 'SUNTEK_OPS'));
+    const visible = mode !== 'enforce' || Boolean(access?.visible);
+    if (!visible) {
+      const member = req.patient ? await membership(db, req.patient.accountId, org.id) : null;
+      if (!member) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
+    }
     const data = await withTenant(db, org.id, async (trx) => ({
       branches: await trx('branches')
         .where({ organization_id: org.id, status: 'active' })
@@ -125,6 +145,8 @@ export function portalRouter({
     }));
     res.json({
       organization: { name: org.name, slug: org.slug },
+      // False while the hospital is read-only or not on the platform: history only, no booking.
+      servicesOpen: mode !== 'enforce' || Boolean(access?.writable),
       branches: data.branches,
       privacyNotice: data.notice
         ? {

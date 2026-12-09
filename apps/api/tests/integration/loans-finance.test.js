@@ -59,7 +59,11 @@ beforeAll(async () => {
   hrFinance = await staff(t.organization.id, ['hr_manager', 'finance_manager'], 'hrfin');
   finance = await staff(t.organization.id, ['finance_manager'], 'fin');
   otherFinance = await staff(other.organization.id, ['finance_manager'], 'ofin');
-  payroll = await staff(t.organization.id, ['payroll_manager'], 'pm');
+  payroll = await staff(
+    t.organization.id,
+    [{ role: 'payroll_manager', branchId: t.branch.id }],
+    'pm',
+  );
   worker = (
     await hr.post('/hr/employees', {
       fullName: 'Lata Loanee',
@@ -270,7 +274,7 @@ describe('Finance records the payout', () => {
 describe('repayment is deducted in payroll automatically', () => {
   let loanId;
   const runFor = async (month) => {
-    const run = await payroll.post('/payroll/runs', { month });
+    const run = await payroll.post('/payroll/runs', { month, branchId: t.branch.id });
     expect(run.status).toBe(201);
     expect((await payroll.post(`/payroll/runs/${run.body.id}/calculate`)).status).toBe(200);
     return run.body.id;
@@ -284,7 +288,7 @@ describe('repayment is deducted in payroll automatically', () => {
   beforeAll(async () => {
     // A salary for the worker, and no other open loans for a clean balance.
     const basic = (
-      await payroll.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
+      await owner.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
     ).body;
     await payroll
       .post('/payroll/structures', {

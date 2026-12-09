@@ -37,8 +37,19 @@ beforeAll(async () => {
   other = await createTenant(db, 'statb');
   owner = api((await login(app, t.owner.email)).token);
   payroll = api(
-    (await login(app, (await addUser(db, t.organization.id, ['payroll_manager'], 'pm')).email))
-      .token,
+    (
+      await login(
+        app,
+        (
+          await addUser(
+            db,
+            t.organization.id,
+            [{ role: 'payroll_manager', branchId: t.branch.id }],
+            'pm',
+          )
+        ).email,
+      )
+    ).token,
   );
   worker = (
     await owner.post('/hr/employees', {
@@ -49,7 +60,7 @@ beforeAll(async () => {
     })
   ).body;
   basic = (
-    await payroll.post('/payroll/components', { name: 'Basic', code: 'BASIC', kind: 'earning' })
+    await owner.post('/payroll/components', { name: 'Basic', code: 'BASIC', kind: 'earning' })
   ).body;
   await payroll.post('/payroll/structures', {
     employeeId: worker.id,
@@ -78,17 +89,17 @@ afterAll(() => db.destroy());
 
 describe('statutory rules', () => {
   it('validates configuration and requires a source reference', async () => {
-    const bad = await payroll.post('/payroll/statutory/rules', {
+    const bad = await owner.post('/payroll/statutory/rules', {
       ...EPF,
       config: { employeeRatePercent: 'twelve' },
     });
     expect(bad.status).toBe(400);
-    const noSource = await payroll.post('/payroll/statutory/rules', {
+    const noSource = await owner.post('/payroll/statutory/rules', {
       ...EPF,
       sourceReference: '',
     });
     expect(noSource.status).toBe(400);
-    const stateless = await payroll.post('/payroll/statutory/rules', {
+    const stateless = await owner.post('/payroll/statutory/rules', {
       ruleType: 'professional_tax',
       effectiveFrom: '2026-01-01',
       sourceReference: 'x fixture',
@@ -98,7 +109,7 @@ describe('statutory rules', () => {
   });
 
   it('drafts are not used until approved by someone with approval rights', async () => {
-    const draft = await payroll.post('/payroll/statutory/rules', EPF);
+    const draft = await owner.post('/payroll/statutory/rules', EPF);
     expect(draft.status).toBe(201);
     expect(draft.body.approvalStatus).toBe('draft');
     rules.epf = draft.body;
@@ -117,15 +128,15 @@ describe('statutory rules', () => {
           .update({ configuration_json: { tampered: true } }),
       ),
     ).rejects.toThrow(/immutable/);
-    expect((await payroll.del(`/payroll/statutory/rules/${rules.epf.id}`)).status).toBe(409);
-    const v2 = await payroll.post('/payroll/statutory/rules', {
+    expect((await owner.del(`/payroll/statutory/rules/${rules.epf.id}`)).status).toBe(409);
+    const v2 = await owner.post('/payroll/statutory/rules', {
       ...EPF,
       effectiveFrom: '2027-01-01',
       config: { ...EPF.config, employeeRatePercent: '9' },
     });
     const overlap = await owner.post(`/payroll/statutory/rules/${v2.body.id}/approve`);
     expect(overlap.body.error.code).toBe('RULE_OVERLAP');
-    expect((await payroll.del(`/payroll/statutory/rules/${v2.body.id}`)).status).toBe(204);
+    expect((await owner.del(`/payroll/statutory/rules/${v2.body.id}`)).status).toBe(204);
   });
 
   it('adds ESI, state professional tax and gratuity tracking rules', async () => {
@@ -165,7 +176,7 @@ describe('statutory rules', () => {
         },
       },
     ]) {
-      const r = await payroll.post('/payroll/statutory/rules', body);
+      const r = await owner.post('/payroll/statutory/rules', body);
       expect(r.status).toBe(201);
       expect((await owner.post(`/payroll/statutory/rules/${r.body.id}/approve`)).status).toBe(200);
     }
@@ -185,7 +196,8 @@ describe('statutory deductions in payroll', () => {
       tdsMonthlyAmount: '500',
     });
     expect(enrol.status).toBe(200);
-    runId = (await payroll.post('/payroll/runs', { month: '2026-10' })).body.id;
+    runId = (await payroll.post('/payroll/runs', { month: '2026-10', branchId: t.branch.id })).body
+      .id;
     await payroll.post(`/payroll/runs/${runId}/calculate`);
     item = (await payroll.get(`/payroll/runs/${runId}`)).body.items[0];
     const line = (code) => item.lines.find((l) => l.code === code);

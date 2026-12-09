@@ -404,15 +404,20 @@ change to it is a reviewed diff; none was changed in M1a.
    PR 1 changes those cells to 503 `PRODUCT_NOT_CONFIGURED`.
 2. **Patient pages when the hospital product is cancelled or never bought.** Staff get 404, but the
    public clinic page and a signed-in patient's own page still answer 200. Patient writes are
-   refused (403), so nothing can be changed. **Question for the owner:** should those pages also
-   disappear (404), or stay readable?
+   refused (403), so nothing can be changed. **Answered by the owner (2026-12-09, M1c):** for a
+   visitor the hospital is "not on our platform at the moment" (404, the same answer as an unknown
+   code, and joining is refused the same way); a patient who already joined keeps the page and
+   their history, read-only, with booking hidden (`servicesOpen: false`).
 3. **Payroll runs and branch-limited staff.** A run created for the whole organization can be read,
    and deleted while it is a draft, by a payroll manager limited to one branch
-   (`cross-boundary.test.js`). **Question for the owner:** should whole-organization runs need an
-   organization-wide payroll role?
+   (`cross-boundary.test.js`). **Answered by the owner (2026-12-09, M1c):** a payroll manager is
+   limited to branches and handles only those branches' runs; runs for the whole organization and
+   payroll configuration that applies to every branch (settings, components, policies, statutory
+   rules) are for the owner and admin only. A global payroll role may come later.
 4. **Users and branch-limited admins.** An organization admin limited to one branch can rename a
-   user of another branch (users have no branch) but cannot change their roles. Recorded; same
-   question as 3, for user management.
+   user of another branch (users have no branch) but cannot change their roles. **Answered by the
+   owner (2026-12-09, M1c):** owner and admin cover the whole organization; the API refuses either
+   role limited to a branch, and one stored that way earlier grants nothing.
 5. **Database error state.** It can't be produced from an integration test without stubbing
    internals, so its test arrives with the fix in M1b PR 1 (decision 13), as a unit test of the gate.
 6. Another organization gets 404 on every high-risk route, by root path and by `/mgt` or `/ops`

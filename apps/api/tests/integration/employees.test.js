@@ -36,7 +36,12 @@ beforeAll(async () => {
   a = await createTenant(db, 'empa');
   b = await createTenant(db, 'empb');
   const hrUser = await addUser(db, a.organization.id, ['hr_manager'], 'hr');
-  const payrollUser = await addUser(db, a.organization.id, ['payroll_manager'], 'payroll');
+  const payrollUser = await addUser(
+    db,
+    a.organization.id,
+    [{ role: 'payroll_manager', branchId: a.branch.id }],
+    'payroll',
+  );
   const recUser = await addUser(db, a.organization.id, ['receptionist'], 'rec');
   const empUser = await addUser(db, a.organization.id, ['employee'], 'emp');
   // Employee-only logins must be linked to an active employee profile.

@@ -1,4 +1,5 @@
 import { postPayrollRepayments } from '../hr-claims/loans.js';
+import { orgWidePayroll } from './scope.js';
 import { Router } from 'express';
 import { csvCell } from '../../core/csv.js';
 import { z } from 'zod';
@@ -122,7 +123,10 @@ async function loadRun(trx, req, { forUpdate = false } = {}) {
   if (forUpdate) q.forUpdate();
   const run = await q.first();
   if (!run) throw notFound('Payroll run not found');
-  if (req.auth.branchIds !== null && run.branch_id && !req.auth.branchIds.includes(run.branch_id)) {
+  // Branch-limited payroll staff see only their branches' runs, never a whole-organization run
+  // (owner decision 2026-12-09).
+  const scope = req.auth.payrollBranchIds;
+  if (scope !== null && (!run.branch_id || !scope.includes(run.branch_id))) {
     throw notFound('Payroll run not found');
   }
   return run;
@@ -245,7 +249,7 @@ export function payrollRouter({ db }) {
     res.json(presentSettings(s));
   });
 
-  router.put('/settings', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
+  router.put('/settings', requirePermission(P.PAYROLL_MANAGE), orgWidePayroll, async (req, res) => {
     const body = validate(
       z
         .object({
@@ -354,48 +358,58 @@ export function payrollRouter({ db }) {
     }
   };
 
-  router.post('/components', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
-    const body = validate(componentSchema, req.body);
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      const r = await saveComponent(trx, req, body);
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'payroll.component_created',
-        entityType: 'salary_component',
-        entityId: r.id,
-        metadata: body,
+  router.post(
+    '/components',
+    requirePermission(P.PAYROLL_MANAGE),
+    orgWidePayroll,
+    async (req, res) => {
+      const body = validate(componentSchema, req.body);
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        const r = await saveComponent(trx, req, body);
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'payroll.component_created',
+          entityType: 'salary_component',
+          entityId: r.id,
+          metadata: body,
+        });
+        return r;
       });
-      return r;
-    });
-    res.status(201).json(presentComponent(row));
-  });
+      res.status(201).json(presentComponent(row));
+    },
+  );
 
-  router.patch('/components/:id', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound();
-    const body = validate(
-      z
-        .object({
-          name: z.string().trim().min(2).max(80).optional(),
-          includeInDayRate: z.boolean().optional(),
-          displayOrder: z.number().int().min(0).max(1000).optional(),
-          status: z.enum(['active', 'inactive']).optional(),
-        })
-        .strict(),
-      req.body,
-    );
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      const r = await saveComponent(trx, req, body, req.params.id);
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'payroll.component_updated',
-        entityType: 'salary_component',
-        entityId: r.id,
-        metadata: body,
+  router.patch(
+    '/components/:id',
+    requirePermission(P.PAYROLL_MANAGE),
+    orgWidePayroll,
+    async (req, res) => {
+      if (!isUuid(req.params.id)) throw notFound();
+      const body = validate(
+        z
+          .object({
+            name: z.string().trim().min(2).max(80).optional(),
+            includeInDayRate: z.boolean().optional(),
+            displayOrder: z.number().int().min(0).max(1000).optional(),
+            status: z.enum(['active', 'inactive']).optional(),
+          })
+          .strict(),
+        req.body,
+      );
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        const r = await saveComponent(trx, req, body, req.params.id);
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'payroll.component_updated',
+          entityType: 'salary_component',
+          entityId: r.id,
+          metadata: body,
+        });
+        return r;
       });
-      return r;
-    });
-    res.json(presentComponent(row));
-  });
+      res.json(presentComponent(row));
+    },
+  );
 
   // ---------------------------------------------------------------- salary structures
   router.get('/structures', async (req, res) => {
@@ -406,7 +420,11 @@ export function payrollRouter({ db }) {
       const employees = await trx('employees')
         .where({ organization_id: req.auth.organizationId })
         .whereIn('employment_status', ['active', 'on_notice'])
-        .modify((qb) => req.auth.branchIds !== null && qb.whereIn('branch_id', req.auth.branchIds))
+        .modify(
+          (qb) =>
+            req.auth.payrollBranchIds !== null &&
+            qb.whereIn('branch_id', req.auth.payrollBranchIds),
+        )
         .orderBy('full_name')
         .select('id', 'full_name', 'employee_number');
       const out = [];
@@ -434,7 +452,10 @@ export function payrollRouter({ db }) {
       const emp = await trx('employees')
         .where({ organization_id: req.auth.organizationId, id: req.params.employeeId })
         .first('branch_id');
-      if (!emp || (req.auth.branchIds !== null && !req.auth.branchIds.includes(emp.branch_id)))
+      if (
+        !emp ||
+        (req.auth.payrollBranchIds !== null && !req.auth.payrollBranchIds.includes(emp.branch_id))
+      )
         throw notFound();
       const structures = await trx('salary_structures as s')
         .leftJoin('users as u', 'u.id', 's.created_by_user_id')
@@ -488,7 +509,10 @@ export function payrollRouter({ db }) {
         .where({ organization_id: req.auth.organizationId, id: body.employeeId })
         .forUpdate()
         .first('id', 'branch_id', 'joining_date');
-      if (!emp || (req.auth.branchIds !== null && !req.auth.branchIds.includes(emp.branch_id)))
+      if (
+        !emp ||
+        (req.auth.payrollBranchIds !== null && !req.auth.payrollBranchIds.includes(emp.branch_id))
+      )
         throw notFound('Employee not found');
       const components = await loadComponents(trx, req.auth.organizationId);
       for (const l of body.lines) {
@@ -625,83 +649,93 @@ export function payrollRouter({ db }) {
     res.json({ data: rows.map(presentPolicy) });
   });
 
-  router.post('/policies', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
-    const body = validate(policySchema, req.body);
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      let created;
-      try {
-        [created] = await trx('pay_policies')
-          .insert({
-            organization_id: req.auth.organizationId,
-            name: body.name,
-            code: body.code,
-            kind: body.kind,
-            calc: body.calc,
-            amount: body.amount ?? null,
-            percent: body.calc === 'percent_of_component' ? body.percent : null,
-            base_component_id: body.calc === 'percent_of_component' ? body.baseComponentId : null,
-            unit_metric: body.calc === 'per_unit' ? body.unitMetric : null,
-            unit_rate: body.calc === 'per_unit' ? body.unitRate : null,
-            multiplier: body.multiplier,
-            frequency: body.frequency,
-            installments: body.frequency === 'installments' ? body.installments : null,
-            applies_to: body.appliesTo,
-            applies_to_ids: body.appliesTo === 'all' ? [] : body.appliesToIds,
-            effective_from: body.effectiveFrom,
-            effective_to: body.effectiveTo ?? null,
+  router.post(
+    '/policies',
+    requirePermission(P.PAYROLL_MANAGE),
+    orgWidePayroll,
+    async (req, res) => {
+      const body = validate(policySchema, req.body);
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        let created;
+        try {
+          [created] = await trx('pay_policies')
+            .insert({
+              organization_id: req.auth.organizationId,
+              name: body.name,
+              code: body.code,
+              kind: body.kind,
+              calc: body.calc,
+              amount: body.amount ?? null,
+              percent: body.calc === 'percent_of_component' ? body.percent : null,
+              base_component_id: body.calc === 'percent_of_component' ? body.baseComponentId : null,
+              unit_metric: body.calc === 'per_unit' ? body.unitMetric : null,
+              unit_rate: body.calc === 'per_unit' ? body.unitRate : null,
+              multiplier: body.multiplier,
+              frequency: body.frequency,
+              installments: body.frequency === 'installments' ? body.installments : null,
+              applies_to: body.appliesTo,
+              applies_to_ids: body.appliesTo === 'all' ? [] : body.appliesToIds,
+              effective_from: body.effectiveFrom,
+              effective_to: body.effectiveTo ?? null,
+            })
+            .returning('*');
+        } catch (err) {
+          if (err.code === UNIQUE)
+            throw conflict('CODE_TAKEN', 'A policy with this code already exists');
+          throw err;
+        }
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'payroll.policy_created',
+          entityType: 'pay_policy',
+          entityId: created.id,
+          metadata: body,
+        });
+        return created;
+      });
+      res.status(201).json(presentPolicy(row));
+    },
+  );
+
+  router.patch(
+    '/policies/:id',
+    requirePermission(P.PAYROLL_MANAGE),
+    orgWidePayroll,
+    async (req, res) => {
+      if (!isUuid(req.params.id)) throw notFound();
+      const body = validate(
+        z
+          .object({
+            status: z.enum(['active', 'inactive']).optional(),
+            effectiveTo: DATE.nullable().optional(),
+            name: z.string().trim().min(2).max(80).optional(),
+          })
+          .strict(),
+        req.body,
+      );
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        const [updated] = await trx('pay_policies')
+          .where({ organization_id: req.auth.organizationId, id: req.params.id })
+          .update({
+            ...(body.status && { status: body.status }),
+            ...(body.effectiveTo !== undefined && { effective_to: body.effectiveTo }),
+            ...(body.name && { name: body.name }),
+            updated_at: trx.fn.now(),
           })
           .returning('*');
-      } catch (err) {
-        if (err.code === UNIQUE)
-          throw conflict('CODE_TAKEN', 'A policy with this code already exists');
-        throw err;
-      }
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'payroll.policy_created',
-        entityType: 'pay_policy',
-        entityId: created.id,
-        metadata: body,
+        if (!updated) throw notFound();
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'payroll.policy_updated',
+          entityType: 'pay_policy',
+          entityId: updated.id,
+          metadata: body,
+        });
+        return updated;
       });
-      return created;
-    });
-    res.status(201).json(presentPolicy(row));
-  });
-
-  router.patch('/policies/:id', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound();
-    const body = validate(
-      z
-        .object({
-          status: z.enum(['active', 'inactive']).optional(),
-          effectiveTo: DATE.nullable().optional(),
-          name: z.string().trim().min(2).max(80).optional(),
-        })
-        .strict(),
-      req.body,
-    );
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      const [updated] = await trx('pay_policies')
-        .where({ organization_id: req.auth.organizationId, id: req.params.id })
-        .update({
-          ...(body.status && { status: body.status }),
-          ...(body.effectiveTo !== undefined && { effective_to: body.effectiveTo }),
-          ...(body.name && { name: body.name }),
-          updated_at: trx.fn.now(),
-        })
-        .returning('*');
-      if (!updated) throw notFound();
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'payroll.policy_updated',
-        entityType: 'pay_policy',
-        entityId: updated.id,
-        metadata: body,
-      });
-      return updated;
-    });
-    res.json(presentPolicy(row));
-  });
+      res.json(presentPolicy(row));
+    },
+  );
 
   // ---------------------------------------------------------------- runs
   router.get('/runs', async (req, res) => {
@@ -709,8 +743,8 @@ export function payrollRouter({ db }) {
       runsQuery(trx, req.auth.organizationId)
         .modify(
           (q) =>
-            req.auth.branchIds !== null &&
-            q.where((w) => w.whereNull('r.branch_id').orWhereIn('r.branch_id', req.auth.branchIds)),
+            req.auth.payrollBranchIds !== null &&
+            q.whereIn('r.branch_id', req.auth.payrollBranchIds),
         )
         .orderBy('r.period_start', 'desc')
         .limit(60),
@@ -729,6 +763,9 @@ export function payrollRouter({ db }) {
         .strict(),
       req.body,
     );
+    // A payroll manager of a single branch need not name it.
+    const scope = req.auth.payrollBranchIds;
+    if (body.branchId === undefined && scope?.length === 1) body.branchId = scope[0];
     const run = await withTenant(db, req.auth.organizationId, async (trx) => {
       if (body.branchId) {
         const b = await trx('branches')
@@ -737,10 +774,14 @@ export function payrollRouter({ db }) {
         if (!b) throw new AppError(400, 'VALIDATION_ERROR', 'Unknown branch');
       }
       if (
-        req.auth.branchIds !== null &&
-        (!body.branchId || !req.auth.branchIds.includes(body.branchId))
+        req.auth.payrollBranchIds !== null &&
+        (!body.branchId || !req.auth.payrollBranchIds.includes(body.branchId))
       ) {
-        throw new AppError(403, 'FORBIDDEN', 'You can only run payroll for your branch');
+        throw new AppError(
+          403,
+          'FORBIDDEN',
+          'You can only run payroll for your branches; payroll for the whole organization is for an owner or admin',
+        );
       }
       const { start, end } = periodOf(body.month);
       let created;

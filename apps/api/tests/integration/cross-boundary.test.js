@@ -120,6 +120,8 @@ beforeAll(async () => {
   );
   owner = as((await login(app, t.owner.email)).token);
   outsider = as((await login(app, other.owner.email)).token);
+  // Written straight to the database: the API now refuses an admin role limited to a branch, but a
+  // row stored before that rule must grant nothing.
   eastStaff = as(
     await staffToken(
       t.organization.id,
@@ -242,15 +244,14 @@ describe('high-risk object routes across boundaries', () => {
         "list a patient's visits": '200 n=0',
         'read an employee': '404 NOT_FOUND',
         'change an employee': '404 NOT_FOUND',
-        // Recorded, not decided (raised with the owner, plan M1a notes): a run made for the
-        // whole organization is readable and, while a draft, deletable by a payroll manager
-        // limited to one branch; a branch-limited admin can rename a user (users have no branch)
-        // but not change their roles.
-        'read a payroll run': '200',
-        'delete a payroll run': '204',
+        // Decided by the owner (2026-12-09): a payroll manager handles only their branches' runs,
+        // never a run for the whole organization; an admin role covers the whole organization, so
+        // one stored with a branch grants nothing until it is fixed.
+        'read a payroll run': '404 NOT_FOUND',
+        'delete a payroll run': '404 NOT_FOUND',
         'read a claim': '403 FORBIDDEN',
         'download a claim attachment': '403 FORBIDDEN',
-        'change a user': '200',
+        'change a user': '403 FORBIDDEN',
         "change a user's roles": '403 FORBIDDEN',
       }),
     );

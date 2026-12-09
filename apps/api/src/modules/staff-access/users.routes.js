@@ -7,12 +7,14 @@ import { auditContext, recordAudit } from '../audit/index.js';
 import { generateTemporaryPassword, hashPassword } from '../authentication/passwords.js';
 import {
   canAssignRole,
+  ORG_WIDE_ROLES,
   OWNER_ONLY_ROLES,
   PERMISSIONS,
   requirePermission,
   ROLE_KEYS,
   roleInUse,
   ROLES,
+  scopeAllowed,
 } from './permissions.js';
 
 /** Products the caller's organization uses, from the auth context (R1, decision 12). */
@@ -69,11 +71,20 @@ const presentUser = (u, assignments, used) => ({
 
 async function assertAssignable(trx, auth, roles) {
   const used = usedBy(auth);
-  for (const { role } of roles) {
+  for (const { role, branchId } of roles) {
     // A role of a product the organization does not use is answered like an unknown role, so the
     // product's existence is not revealed.
     if (!roleInUse(role, used)) {
       throw new AppError(400, 'VALIDATION_ERROR', 'Unknown role in role assignment');
+    }
+    if (!scopeAllowed(role, branchId)) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        ORG_WIDE_ROLES.includes(role)
+          ? `The "${ROLES[role].label}" role covers the whole organization; it cannot be limited to a branch`
+          : `The "${ROLES[role].label}" role must be limited to one or more branches`,
+      );
     }
     if (!canAssignRole(auth.roleKeys, role)) {
       throw forbidden(`Only an organization owner can assign the "${ROLES[role].label}" role`);

@@ -360,12 +360,50 @@ export const roleInUse = (roleKey, usedProducts) =>
   (roleKey in ROLE_PRODUCTS && usedProducts.has(ROLE_PRODUCTS[roleKey]));
 
 /**
- * The assignments that count right now (finding R1, decision 12): those of shared roles and of roles
- * whose product the organization uses. The others stay stored and count again on re-subscription.
- * Permissions, roles shown, branch scope and department scope all derive from this list.
+ * Roles that always cover the whole organization: they cannot be limited to a branch (owner
+ * decision 2026-12-09, industry practice: an owner or admin is organization-wide).
+ */
+export const ORG_WIDE_ROLES = Object.freeze(['organization_owner', 'organization_admin']);
+
+/**
+ * Roles that must be limited to one or more branches. A payroll manager never works on another
+ * branch's or the whole organization's payroll (owner decision 2026-12-09); organization-wide
+ * payroll is the owner's or an admin's. A global payroll role may be added later.
+ */
+export const BRANCH_ONLY_ROLES = Object.freeze(['payroll_manager']);
+
+/** May `roleKey` be assigned with this branch (null = the whole organization)? */
+export const scopeAllowed = (roleKey, branchId) => {
+  if (ORG_WIDE_ROLES.includes(roleKey)) return branchId == null;
+  if (BRANCH_ONLY_ROLES.includes(roleKey)) return branchId != null;
+  return true;
+};
+
+/**
+ * The assignments that count right now: shared roles and roles whose product the organization uses
+ * (finding R1, decision 12), each with a scope its role allows. Others stay stored and grant
+ * nothing (an organization-wide payroll manager or a branch-limited admin, until an admin fixes
+ * the assignment; a role of an unused product, until re-subscription). Permissions, roles shown,
+ * branch scope, payroll scope and department scope all derive from this list.
  */
 export const activeAssignments = (assignments, usedProducts) =>
-  assignments.filter((a) => roleInUse(a.role_key, usedProducts));
+  assignments.filter(
+    (a) => roleInUse(a.role_key, usedProducts) && scopeAllowed(a.role_key, a.branch_id),
+  );
+
+/**
+ * Branches whose payroll the user may see and change: null for the whole organization (owner or
+ * admin only), otherwise the branches of their payroll manager roles. Kept apart from the general
+ * branch scope, so an organization-wide HR role never widens payroll.
+ */
+export const payrollScope = (assignments) =>
+  assignments.some((a) => ORG_WIDE_ROLES.includes(a.role_key))
+    ? null
+    : [
+        ...new Set(
+          assignments.filter((a) => a.role_key === 'payroll_manager').map((a) => a.branch_id),
+        ),
+      ];
 
 export function permissionsFor(roleKeys) {
   const set = new Set();

@@ -88,6 +88,19 @@ describe('my hospitals', () => {
 });
 
 describe('hospital page', () => {
+  it('a hospital that left the platform shows history but offers no booking', async () => {
+    const fx = await fixture('patient-clinic');
+    const page = fx.routes[`GET ${BASE}`];
+    await open('patient-clinic', { [`GET ${BASE}`]: { ...page, servicesOpen: false } });
+    expect(await screen.findByText(/not taking online bookings/)).toBeVisible();
+    expect(await screen.findByRole('tab', { name: 'My appointments' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.queryByRole('tab', { name: 'Book' })).toBeNull();
+    expect(screen.queryByLabelText('Doctor')).toBeNull();
+  });
+
   it('books a time for the patient', async () => {
     const { calls, user } = await open('patient-clinic', {
       [`POST ${BASE}/appointments`]: () => json(201, { id: 'a1', token: 3 }),

@@ -104,7 +104,7 @@ beforeAll(async () => {
   const staff = async (roles, label) =>
     api((await login(app, (await addUser(db, t.organization.id, roles, label)).email)).token);
   finance = await staff(['finance_manager'], 'fin');
-  payroll = await staff(['payroll_manager'], 'pay');
+  payroll = await staff([{ role: 'payroll_manager', branchId: t.branch.id }], 'pay');
 });
 afterAll(() => db.destroy());
 
@@ -267,7 +267,7 @@ describe('loans: parallel repayments and a payroll approved twice at once', () =
     firstLoan = await paidLoan('1000000', 4, '2025-06-10'); // ₹10,000
     secondLoan = await paidLoan('1200000', 3, '2025-06-20'); // ₹12,000, ₹4,000 a month
     const basic = (
-      await payroll.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
+      await owner.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
     ).body;
     await payroll
       .post('/payroll/structures', {
@@ -297,7 +297,8 @@ describe('loans: parallel repayments and a payroll approved twice at once', () =
   });
 
   it('an approval refused half-way leaves nothing behind: no repayment, audit or message', async () => {
-    const run = (await payroll.post('/payroll/runs', { month: '2025-07' })).body;
+    const run = (await payroll.post('/payroll/runs', { month: '2025-07', branchId: t.branch.id }))
+      .body;
     await payroll.post(`/payroll/runs/${run.id}/calculate`).expect(200);
     // Both loans are deducted; the second (paid out later) is posted after the first.
     const item = (await payroll.get(`/payroll/runs/${run.id}`)).body.items.find(

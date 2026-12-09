@@ -223,7 +223,8 @@ try {
         organization_id: org,
         user_id: u.id,
         role_key: role,
-        branch_id: null,
+        // A payroll manager is limited to branches; owner and admin cover the whole organization.
+        branch_id: role === 'payroll_manager' ? branchId : null,
       }),
     );
     staff[key] = u.id;
