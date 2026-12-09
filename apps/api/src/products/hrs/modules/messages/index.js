@@ -1,11 +1,11 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
-import { isUuid, withTenant } from '../../core/db.js';
-import { AppError, forbidden, notFound } from '../../core/errors.js';
-import { auditContext, recordAudit } from '../../shared/audit/index.js';
-import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
-import { SmsNotConfiguredError } from '../../integrations/sms/index.js';
+import { validate } from '../../../../core/validate.js';
+import { isUuid, withTenant } from '../../../../core/db.js';
+import { AppError, forbidden, notFound } from '../../../../core/errors.js';
+import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
+import { PERMISSIONS } from '../../../../shared/staff-access/permissions.js';
+import { SmsNotConfiguredError } from '../../../../integrations/sms/index.js';
 
 const P = PERMISSIONS;
 const CATEGORIES = ['payroll', 'performance', 'leave', 'attendance', 'general'];

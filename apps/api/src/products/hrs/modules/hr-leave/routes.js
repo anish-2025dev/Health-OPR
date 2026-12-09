@@ -8,7 +8,7 @@ import { PERMISSIONS, requirePermission } from '../../../../shared/staff-access/
 import { monthEnd } from '../hr-attendance/calc.js';
 import { leaveYearOf, leaveYearRange } from './calc.js';
 import { assertRangeNotPayrollLocked } from '../hr-payroll/lock.js';
-import { createEmployeeMessage } from '../../../../modules/messages/index.js';
+import { createEmployeeMessage } from '../messages/index.js';
 import {
   balancesFor,
   employeeRow,

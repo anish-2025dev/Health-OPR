@@ -4,7 +4,7 @@ import {
   summarizeTasks,
   summarizeWorkloads,
   taskDateError,
-} from '../src/modules/tasks/calc.js';
+} from '../src/products/hrs/modules/tasks/calc.js';
 
 describe('Task calculations (calc.js)', () => {
   const asOf = '2026-11-20';

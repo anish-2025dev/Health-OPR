@@ -24,7 +24,6 @@ export const PRODUCTS = ['hrs', 'opr'];
  * product code to src/products/<key>/modules).
  */
 const MODULES = {
-  hrs: ['messages', 'reminders', 'retention', 'tasks'],
   opr: [
     'billing',
     'clinic',

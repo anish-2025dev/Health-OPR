@@ -6,7 +6,7 @@ import { forbidden } from '../../../../core/errors.js';
 import { PERMISSIONS } from '../../../../shared/staff-access/permissions.js';
 import { monthEnd } from '../../../../core/time.js';
 import { localParts } from '../../../../core/time.js';
-import { summarizeTasks } from '../../../../modules/tasks/calc.js';
+import { summarizeTasks } from '../tasks/calc.js';
 
 /** Today in the organization's time zone (IST in India, not UTC). */
 const ownerToday = (auth) =>

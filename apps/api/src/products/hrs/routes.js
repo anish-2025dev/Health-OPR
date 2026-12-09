@@ -7,14 +7,14 @@ import {
   hrProfileRequestsRouter,
   selfProfileRequestsRouter,
 } from './modules/hr-employees/profile-requests.js';
-import { tasksRouter, selfTasksRouter } from '../../modules/tasks/index.js';
+import { tasksRouter, selfTasksRouter } from './modules/tasks/index.js';
 import {
   shiftRequestsRouter,
   selfShiftRequestsRouter,
 } from './modules/org-structure/shift-requests.js';
 import { attendanceRouter, selfAttendanceRouter } from './modules/hr-attendance/routes.js';
 import { leaveRouter, selfLeaveRouter } from './modules/hr-leave/routes.js';
-import { messagesRouter, selfMessagesRouter } from '../../modules/messages/index.js';
+import { messagesRouter, selfMessagesRouter } from './modules/messages/index.js';
 import { statutoryRouter } from './modules/hr-statutory/routes.js';
 import { payrollRouter, selfPayslipRouter } from './modules/hr-payroll/routes.js';
 import { hrsAnalyticsRouter } from './modules/people-analytics/sections.js';
