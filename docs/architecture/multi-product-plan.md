@@ -405,6 +405,16 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M2c notes (2026-12-09)
+
+- The time limit applies to the `usage` counters only. `authContext` has none: a signed-in request
+  without its employee record could pass checks it should fail (employee-only sign-in, department
+  scope), so a failing hook fails the request, as a database error does today.
+- `dashboardSections` was not needed: each product already mounts only its own analytics routes,
+  so the sections moved as plain route files under the product's modules.
+- Hooks are called for every product in the registry, whatever `PRODUCT_MODE` the process serves,
+  which keeps today's behaviour.
+
 ### M1a notes (2026-12-09)
 
 What the M1a tests found on today's code. Each is recorded as current behaviour in a test, so any

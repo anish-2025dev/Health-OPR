@@ -33,12 +33,6 @@ import {
 
 const IMPORT_EXCEPTIONS = [
   {
-    from: 'src/modules/analytics/index.js',
-    to: 'src/modules/tasks/calc.js',
-    why: 'C3: workforce analytics section uses HRS task rules',
-    until: 'M2c (sections move into products)',
-  },
-  {
     from: 'src/api/v1/index.js',
     to: 'src/modules/otp/index.js',
     why: 'Employee sign-in (shared /auth) sends its code through the HRS OTP service',
@@ -54,43 +48,10 @@ const TABLE_EXCEPTIONS = [
     until: 'dated exception; reviewed at each separation step',
   },
   {
-    file: 'src/modules/authentication/auth.service.js',
-    tables: ['employees'],
-    why: 'C2: signed-in context reads the employee record',
-    until: 'M2c (HRS authContext hook)',
-  },
-  {
     file: 'src/modules/authentication/employee-login.js',
     tables: ['employees', 'employee_device_registrations'],
     why: 'C2: employee mobile-code sign-in lives in shared authentication',
     until: 'M5 (becomes an HRS sign-in method)',
-  },
-  {
-    file: 'src/modules/analytics/index.js',
-    tables: [
-      'appointments',
-      'attendance_days',
-      'claim_repayments',
-      'departments',
-      'doctors',
-      'employee_claims',
-      'employees',
-      'leave_requests',
-      'leave_types',
-      'patients',
-      'payroll_items',
-      'payroll_runs',
-      'queue_entries',
-      'tasks',
-    ],
-    why: 'C3: workforce, clinic and owner analytics sections live in shared analytics',
-    until: 'M2c (sections move into products)',
-  },
-  {
-    file: 'src/modules/platform/index.js',
-    tables: ['employees', 'patients'],
-    why: 'C6: the platform console counts employees and patients itself',
-    until: 'M2c (usage counts come from products)',
   },
 ];
 

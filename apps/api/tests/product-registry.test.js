@@ -67,6 +67,18 @@ describe('the registry', () => {
     expect(() => checkRegistry([entry, fakeEntry('y', 'x')], [])).toThrow(/Duplicate/);
     expect(() => checkRegistry([entry], PRODUCTS)).toThrow(/differ/);
   });
+
+  it('checks the optional hooks: authContext is a function, usage counters are functions (M2c)', () => {
+    const entry = fakeEntry('x', 'x');
+    expect(() =>
+      checkEntry({ ...entry, authContext: () => ({}), usage: { n: () => [] } }),
+    ).not.toThrow();
+    expect(() => checkEntry({ ...entry, authContext: 'no' })).toThrow(/authContext/);
+    expect(() => checkEntry({ ...entry, usage: { n: 1 } })).toThrow(/usage.n/);
+    const a = { ...entry, usage: { n: () => [] } };
+    const b = { ...fakeEntry('y', 'y'), usage: { n: () => [] } };
+    expect(() => checkRegistry([a, b], [a.product, b.product])).toThrow(/usage counter/);
+  });
 });
 
 describe('PRODUCT_MODE', () => {

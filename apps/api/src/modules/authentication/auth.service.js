@@ -29,8 +29,12 @@ const invalidSession = () =>
  *
  * "System" lookups (find a user by email, find a session by refresh-token hash) run in withSystem()
  * because the tenant is not known yet. Everything after that runs inside withTenant(), so RLS applies.
+ *
+ * `authContextHooks`: each product's part of the signed-in context, from the product registry
+ * (plan M2c, C2): HRS adds the employee record. A hook that fails fails the request (401/500 as
+ * before), never a request with part of its context missing.
  */
-export function createAuthService({ db, config, tokens }) {
+export function createAuthService({ db, config, tokens, authContextHooks = [] }) {
   const refreshTtlMs = config.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 * 1000;
 
   async function issueSession(trx, { user, familyId, meta }) {
@@ -389,30 +393,15 @@ export function createAuthService({ db, config, tokens }) {
         );
         const assignments = activeAssignments(stored, usedProducts);
         const roleKeys = [...new Set(assignments.map((a) => a.role_key))];
-        // Employee profile linked to this login (staff can also be employees).
-        const employee = await trx('employees')
-          .where({ organization_id: organizationId, user_id: userId })
-          .first(
-            'id',
-            'employee_number',
-            'full_name',
-            'branch_id',
-            'department_id',
-            'employment_status',
-          );
-        const directReports = employee
-          ? await trx('employees')
-              .where({ organization_id: organizationId, reporting_manager_id: employee.id })
-              .whereIn('employment_status', ['active', 'on_notice'])
-              .count({ n: '*' })
-              .first()
-          : { n: 0 };
+        // Each product's part of the context (HRS: the employee record linked to this login).
+        const parts = {};
+        for (const hook of authContextHooks) {
+          Object.assign(parts, await hook(trx, { organizationId, userId }));
+        }
+        const employee = parts.employee ?? null;
         const storedKeys = stored.map((a) => a.role_key);
         const employeeOnly = storedKeys.length > 0 && storedKeys.every((r) => r === 'employee');
-        if (
-          employeeOnly &&
-          (!employee || !['active', 'on_notice'].includes(employee.employment_status))
-        ) {
+        if (employeeOnly && (!employee || !['active', 'on_notice'].includes(employee.status))) {
           throw unauthorized();
         }
         const allBranches = assignments.some((a) => a.branch_id === null);
@@ -438,24 +427,14 @@ export function createAuthService({ db, config, tokens }) {
           modules,
           // Q-11: a department manager's task and shift-request scope (their own department).
           departmentScope:
-            roleKeys.includes('department_manager') && employee?.department_id
-              ? employee.department_id
+            roleKeys.includes('department_manager') && employee?.departmentId
+              ? employee.departmentId
               : null,
           // null = all branches; otherwise only these branch ids.
           branchIds: allBranches ? null : [...new Set(assignments.map((a) => a.branch_id))],
           // Payroll has its own scope: null (whole organization) only for an owner or admin.
           payrollBranchIds: payrollScope(assignments),
-          employee: employee
-            ? {
-                id: employee.id,
-                employeeNumber: employee.employee_number,
-                fullName: employee.full_name,
-                branchId: employee.branch_id,
-                departmentId: employee.department_id ?? null,
-                status: employee.employment_status,
-                isManager: Number(directReports.n) > 0,
-              }
-            : null,
+          employee,
         };
       });
     },

@@ -2,6 +2,7 @@ import product from './product.js';
 import { createOpsRouter } from '../../modules/ops.routes.js';
 import { createNotifier } from '../../modules/notifications/index.js';
 import { createWhatsAppProcessor } from '../../modules/whatsapp/routes.js';
+import { countActivePatients } from '../../modules/patients/usage.js';
 
 /** Suntek-OPR as the registry sees it: fixed export names, checked by `registry.js`. */
 export { product };
@@ -32,3 +33,6 @@ export const jobs = Object.freeze([
     run: ({ services }) => services.whatsappProcessor.sweep(),
   },
 ]);
+
+/** Numbers for the platform console (C6). OPR adds nothing to the signed-in context. */
+export const usage = Object.freeze({ patients: countActivePatients });

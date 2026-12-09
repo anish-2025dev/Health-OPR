@@ -11,8 +11,8 @@ import { platformRouter } from './platform/index.js';
  * - Organization suspension and reactivation
  * - Platform audit logging
  */
-export function createPlatformDomainRouter({ db, config, rateLimitStore }) {
+export function createPlatformDomainRouter({ db, config, rateLimitStore, usage, logger }) {
   const router = Router();
-  router.use('/', platformRouter({ db, config, rateLimitStore }));
+  router.use('/', platformRouter({ db, config, rateLimitStore, usage, logger }));
   return router;
 }

@@ -23,7 +23,6 @@ export const PRODUCTS = ['hrs', 'opr'];
 const MODULES = {
   shared: [
     'agreements',
-    'analytics',
     'audit',
     'authentication',
     'branches',
