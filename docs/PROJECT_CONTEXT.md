@@ -46,6 +46,9 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M2b: role files split per product. HRS and OPR permissions and roles live in
+  `apps/api/src/products/<key>/permissions.js`, shared ones in `staff-access/shared-permissions.js`,
+  combined by `src/products/roles.js`. No permission of any role changed.
 - **2026-12-09** M2a: API product registry (`apps/api/src/products/`). Each product has a data file
   and an index (services, router, jobs); the registry mounts the routers, applies the product gate
   and builds only what `PRODUCT_MODE` serves. An unknown mode refuses to start; an HRS-only process
@@ -306,7 +309,7 @@ Other building blocks:
 - `modules/notifications`: consent-aware appointment confirmations (WhatsApp template → SMS →
   none), logged.
 
-## 7. Roles and permissions (`modules/staff-access/permissions.js`)
+## 7. Roles and permissions (`modules/staff-access/permissions.js`; each product's roles in `src/products/<key>/permissions.js`)
 
 | Role                                   | Permissions                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
