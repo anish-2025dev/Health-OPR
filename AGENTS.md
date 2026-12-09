@@ -1,5 +1,7 @@
 # AGENTS.md: instructions for coding agents and contributors
 
+**Guardrails for every agent: [`CLAUDE.md`](CLAUDE.md)** (hard stops, surgical changes, verified work).
+
 **Start with [`docs/PROJECT_CONTEXT.md`](docs/PROJECT_CONTEXT.md)**: what has been built, every product
 decision and its reason, the deployment state, and what is not built. Answer questions about the
 project from that file and the code, never from memory, and update it whenever a feature, decision or
