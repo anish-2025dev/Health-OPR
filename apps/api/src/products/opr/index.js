@@ -1,5 +1,5 @@
 import product from './product.js';
-import { createOpsRouter } from '../../modules/ops.routes.js';
+import { createOpsRouter } from './routes.js';
 import { createNotifier } from './modules/notifications/index.js';
 import { createWhatsAppProcessor } from './modules/whatsapp/routes.js';
 import { countActivePatients } from './modules/patients/usage.js';

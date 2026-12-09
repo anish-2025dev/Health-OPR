@@ -6,8 +6,12 @@ import {
   sameObservationRequest,
   tenths,
   vitalFlag,
-} from '../src/modules/nursing/nursing.rules.js';
-import { correctBody, rangesBody, recordBody } from '../src/modules/nursing/nursing.schemas.js';
+} from '../src/products/opr/modules/nursing/nursing.rules.js';
+import {
+  correctBody,
+  rangesBody,
+  recordBody,
+} from '../src/products/opr/modules/nursing/nursing.schemas.js';
 
 // The ranges below are test inputs for the arithmetic only, not clinical guidance.
 const RANGES = new Map([

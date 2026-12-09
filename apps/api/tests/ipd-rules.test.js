@@ -5,12 +5,12 @@ import {
   bedSummary,
   normalizeBedCodes,
   sameIdempotentRequest,
-} from '../src/modules/ipd/ipd.rules.js';
+} from '../src/products/opr/modules/ipd/ipd.rules.js';
 import {
   canAdmitInto,
   canChangeStatusByHand,
   isEditable,
-} from '../src/modules/encounters/encounters.rules.js';
+} from '../src/products/opr/modules/encounters/encounters.rules.js';
 
 describe('IPD bed rules', () => {
   it('admits only into a free bed of an active ward', () => {

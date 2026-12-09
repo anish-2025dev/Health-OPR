@@ -8,7 +8,7 @@ import {
   quantityAfter,
   sameDispenseRequest,
   stockLevel,
-} from '../src/modules/pharmacy/pharmacy.rules.js';
+} from '../src/products/opr/modules/pharmacy/pharmacy.rules.js';
 
 const TODAY = '2026-12-06';
 const batch = (id, expiry, qty, receivedAt = '2026-01-01T00:00:00Z') => ({
