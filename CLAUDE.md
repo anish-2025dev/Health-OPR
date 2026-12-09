@@ -19,6 +19,9 @@ change, use judgment, but never skip the hard stops below.
 Stop and ask, with the question written out, before you:
 
 - push to `main`, `qa` or `demo_for_oracle`, merge any pull request, or touch `demo2` (frozen);
+- open a pull request that is not a **draft**, mark a draft "Ready for review", or push to a
+  non-draft pull request: each starts a CI run that costs about 46 Actions minutes. CI runs only
+  when the owner says the CI window is open;
 - merge `main` into a demo branch or a demo branch into `main` (only cherry-picks, in pull requests);
 - rebase, force-push, amend a pushed commit, or delete a branch, tag, file or data you did not create;
 - change anything ambiguous about **patient safety, privacy, payroll correctness or legal

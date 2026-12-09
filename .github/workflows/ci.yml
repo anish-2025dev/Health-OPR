@@ -4,6 +4,8 @@ on:
   push:
     branches: [main, qa]
   pull_request:
+    # `ready_for_review` starts the run when a draft is marked ready (see "Draft pull requests").
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -18,11 +20,16 @@ concurrency:
 # configured: staging deploys need the full run. Pushes to `main` always run in full (production
 # deploys require a passing CI run on the release commit). The first jobs (lint-and-format, secrets,
 # security) carry that condition; every other job depends on them.
+#
+# Draft pull requests (owner decision 2026-12-09, Actions minutes): a draft runs no job at all, so no
+# runner starts and nothing is billed. Open pull requests as drafts; marking one "Ready for review"
+# starts the full run. A draft cannot be merged, so the required "QA gate" is never skipped on a
+# pull request that can be merged.
 
 jobs:
   lint-and-format:
     name: Lint & format check
-    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -150,7 +157,7 @@ jobs:
 
   secrets:
     name: Secret scan
-    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -165,7 +172,7 @@ jobs:
   # first results are triaged.
   security:
     name: Security scan (npm audit, Trivy, Semgrep)
-    if: github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != ''
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -447,7 +454,7 @@ jobs:
   # QA Q9: the QA jobs (qa.yml) run on every pull request, into `qa` or `main`.
   qa:
     name: QA
-    if: github.event_name == 'pull_request'
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
     uses: ./.github/workflows/qa.yml
     secrets: inherit
 
@@ -457,7 +464,7 @@ jobs:
   # skipped jobs are allowed (the QA jobs, and the CI jobs after a merge into `qa`, do not run there).
   qa-gate:
     name: QA gate
-    if: always()
+    if: always() && !github.event.pull_request.draft
     needs:
       [
         lint-and-format,
