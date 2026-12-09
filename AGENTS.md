@@ -38,6 +38,9 @@ before speed.
      then `main` merged in), not by merging the demo branch.
    - Demo-only code (nightly wipe, shared-login protection, every code on screen, demo login panel)
      never enters `main`: `apps/api/tests/no-demo-runtime.test.js` fails if it does.
+   - **Actions minutes (owner, 2026-12-09):** open every pull request as a **draft** (a draft runs no
+     CI job) and combine related work into as few pull requests as possible. Run every check
+     locally first. Mark drafts "Ready for review" only when the owner opens the CI window.
 6. Before declaring work done, run and pass:
 
 ```bash
