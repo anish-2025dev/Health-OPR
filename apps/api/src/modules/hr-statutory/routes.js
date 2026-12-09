@@ -6,6 +6,7 @@ import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { auditContext, recordAudit } from '../audit/index.js';
 import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { orgWidePayroll } from '../hr-payroll/scope.js';
 import { loadComponents, setStatutoryProvider, structureOn } from '../hr-payroll/service.js';
 import { RULE_CONFIG_SCHEMAS, computeStatutory, gratuityEstimate, ruleInForce } from './calc.js';
 
@@ -124,7 +125,7 @@ export function statutoryRouter({ db }) {
     res.json({ data: rows.map(toRule) });
   });
 
-  router.post('/rules', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
+  router.post('/rules', requirePermission(P.PAYROLL_MANAGE), orgWidePayroll, async (req, res) => {
     const body = validate(ruleSchema, req.body);
     const config = validateConfig(body.ruleType, body.config);
     const row = await withTenant(db, req.auth.organizationId, async (trx) => {
@@ -158,117 +159,132 @@ export function statutoryRouter({ db }) {
     res.status(201).json(toRule(row));
   });
 
-  router.delete('/rules/:id', requirePermission(P.PAYROLL_MANAGE), async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound();
-    await withTenant(db, req.auth.organizationId, async (trx) => {
-      const rule = await trx('statutory_rules')
-        .where({ organization_id: req.auth.organizationId, id: req.params.id })
-        .first();
-      if (!rule) throw notFound();
-      if (rule.approval_status !== 'draft')
-        throw conflict('RULE_APPROVED', 'Approved rules cannot be deleted; end them instead');
-      await trx('statutory_rules').where({ id: rule.id }).delete();
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'statutory.rule_deleted',
-        entityType: 'statutory_rule',
-        entityId: rule.id,
+  router.delete(
+    '/rules/:id',
+    requirePermission(P.PAYROLL_MANAGE),
+    orgWidePayroll,
+    async (req, res) => {
+      if (!isUuid(req.params.id)) throw notFound();
+      await withTenant(db, req.auth.organizationId, async (trx) => {
+        const rule = await trx('statutory_rules')
+          .where({ organization_id: req.auth.organizationId, id: req.params.id })
+          .first();
+        if (!rule) throw notFound();
+        if (rule.approval_status !== 'draft')
+          throw conflict('RULE_APPROVED', 'Approved rules cannot be deleted; end them instead');
+        await trx('statutory_rules').where({ id: rule.id }).delete();
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'statutory.rule_deleted',
+          entityType: 'statutory_rule',
+          entityId: rule.id,
+        });
       });
-    });
-    res.status(204).end();
-  });
+      res.status(204).end();
+    },
+  );
 
   /** Approval makes a rule live (and immutable). Overlapping approved versions are refused. */
-  router.post('/rules/:id/approve', requirePermission(P.PAYROLL_APPROVE), async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound();
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      const rule = await trx('statutory_rules')
-        .where({ organization_id: req.auth.organizationId, id: req.params.id })
-        .forUpdate()
-        .first();
-      if (!rule) throw notFound();
-      if (rule.approval_status !== 'draft')
-        throw conflict('NOT_DRAFT', 'Only draft rules can be approved');
-      const overlap = await trx('statutory_rules')
-        .where({
-          organization_id: req.auth.organizationId,
-          rule_type: rule.rule_type,
-          jurisdiction: rule.jurisdiction,
+  router.post(
+    '/rules/:id/approve',
+    requirePermission(P.PAYROLL_APPROVE),
+    orgWidePayroll,
+    async (req, res) => {
+      if (!isUuid(req.params.id)) throw notFound();
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        const rule = await trx('statutory_rules')
+          .where({ organization_id: req.auth.organizationId, id: req.params.id })
+          .forUpdate()
+          .first();
+        if (!rule) throw notFound();
+        if (rule.approval_status !== 'draft')
+          throw conflict('NOT_DRAFT', 'Only draft rules can be approved');
+        const overlap = await trx('statutory_rules')
+          .where({
+            organization_id: req.auth.organizationId,
+            rule_type: rule.rule_type,
+            jurisdiction: rule.jurisdiction,
+            approval_status: 'approved',
+          })
+          .where((w) =>
+            w.whereNull('effective_to').orWhere('effective_to', '>=', rule.effective_from),
+          )
+          .modify((q) => rule.effective_to && q.where('effective_from', '<=', rule.effective_to))
+          .first('id', 'effective_from');
+        if (overlap) {
+          throw conflict(
+            'RULE_OVERLAP',
+            `An approved version from ${overlap.effective_from} is still in force. End it the day before ${rule.effective_from} first.`,
+          );
+        }
+        await trx('statutory_rules').where({ id: rule.id }).update({
           approval_status: 'approved',
-        })
-        .where((w) =>
-          w.whereNull('effective_to').orWhere('effective_to', '>=', rule.effective_from),
-        )
-        .modify((q) => rule.effective_to && q.where('effective_from', '<=', rule.effective_to))
-        .first('id', 'effective_from');
-      if (overlap) {
-        throw conflict(
-          'RULE_OVERLAP',
-          `An approved version from ${overlap.effective_from} is still in force. End it the day before ${rule.effective_from} first.`,
-        );
-      }
-      await trx('statutory_rules').where({ id: rule.id }).update({
-        approval_status: 'approved',
-        approved_by_user_id: req.auth.userId,
-        approved_at: trx.fn.now(),
+          approved_by_user_id: req.auth.userId,
+          approved_at: trx.fn.now(),
+        });
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'statutory.rule_approved',
+          entityType: 'statutory_rule',
+          entityId: rule.id,
+          metadata: {
+            ruleType: rule.rule_type,
+            jurisdiction: rule.jurisdiction,
+            effectiveFrom: rule.effective_from,
+          },
+        });
+        return rulesQuery(trx, req.auth.organizationId).where('r.id', rule.id).first();
       });
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'statutory.rule_approved',
-        entityType: 'statutory_rule',
-        entityId: rule.id,
-        metadata: {
-          ruleType: rule.rule_type,
-          jurisdiction: rule.jurisdiction,
-          effectiveFrom: rule.effective_from,
-        },
-      });
-      return rulesQuery(trx, req.auth.organizationId).where('r.id', rule.id).first();
-    });
-    res.json(toRule(row));
-  });
+      res.json(toRule(row));
+    },
+  );
 
   /** Ends an approved rule on a date (its terms stay unchanged for past payroll). */
-  router.post('/rules/:id/end', requirePermission(P.PAYROLL_APPROVE), async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound();
-    const body = validate(z.object({ effectiveTo: DATE }).strict(), req.body);
-    const row = await withTenant(db, req.auth.organizationId, async (trx) => {
-      const rule = await trx('statutory_rules')
-        .where({ organization_id: req.auth.organizationId, id: req.params.id })
-        .forUpdate()
-        .first();
-      if (!rule) throw notFound();
-      if (rule.approval_status !== 'approved')
-        throw conflict('NOT_APPROVED', 'Only approved rules can be ended');
-      if (body.effectiveTo < rule.effective_from)
-        throw new AppError(400, 'VALIDATION_ERROR', 'End date is before the start date');
-      const used = await trx('payroll_runs')
-        .where({ organization_id: req.auth.organizationId, status: 'approved' })
-        .where('period_end', '>', body.effectiveTo)
-        .whereRaw(
-          "EXISTS (SELECT 1 FROM payroll_items i WHERE i.payroll_run_id = payroll_runs.id AND i.calculation_snapshot -> 'statutoryRules' @> ?::jsonb)",
-          [JSON.stringify([{ id: rule.id }])],
-        )
-        .first('id');
-      if (used)
-        throw conflict(
-          'RULE_IN_USE',
-          'Approved payroll after this date used this rule; choose a later end date',
-        );
-      await trx('statutory_rules')
-        .where({ id: rule.id })
-        .update({ effective_to: body.effectiveTo });
-      await recordAudit(trx, {
-        ...auditContext(req),
-        action: 'statutory.rule_ended',
-        entityType: 'statutory_rule',
-        entityId: rule.id,
-        metadata: body,
+  router.post(
+    '/rules/:id/end',
+    requirePermission(P.PAYROLL_APPROVE),
+    orgWidePayroll,
+    async (req, res) => {
+      if (!isUuid(req.params.id)) throw notFound();
+      const body = validate(z.object({ effectiveTo: DATE }).strict(), req.body);
+      const row = await withTenant(db, req.auth.organizationId, async (trx) => {
+        const rule = await trx('statutory_rules')
+          .where({ organization_id: req.auth.organizationId, id: req.params.id })
+          .forUpdate()
+          .first();
+        if (!rule) throw notFound();
+        if (rule.approval_status !== 'approved')
+          throw conflict('NOT_APPROVED', 'Only approved rules can be ended');
+        if (body.effectiveTo < rule.effective_from)
+          throw new AppError(400, 'VALIDATION_ERROR', 'End date is before the start date');
+        const used = await trx('payroll_runs')
+          .where({ organization_id: req.auth.organizationId, status: 'approved' })
+          .where('period_end', '>', body.effectiveTo)
+          .whereRaw(
+            "EXISTS (SELECT 1 FROM payroll_items i WHERE i.payroll_run_id = payroll_runs.id AND i.calculation_snapshot -> 'statutoryRules' @> ?::jsonb)",
+            [JSON.stringify([{ id: rule.id }])],
+          )
+          .first('id');
+        if (used)
+          throw conflict(
+            'RULE_IN_USE',
+            'Approved payroll after this date used this rule; choose a later end date',
+          );
+        await trx('statutory_rules')
+          .where({ id: rule.id })
+          .update({ effective_to: body.effectiveTo });
+        await recordAudit(trx, {
+          ...auditContext(req),
+          action: 'statutory.rule_ended',
+          entityType: 'statutory_rule',
+          entityId: rule.id,
+          metadata: body,
+        });
+        return rulesQuery(trx, req.auth.organizationId).where('r.id', rule.id).first();
       });
-      return rulesQuery(trx, req.auth.organizationId).where('r.id', rule.id).first();
-    });
-    res.json(toRule(row));
-  });
+      res.json(toRule(row));
+    },
+  );
 
   // ---------------------------------------------------------------- employee enrolment
   router.get('/employees', async (req, res) => {
@@ -277,7 +293,11 @@ export function statutoryRouter({ db }) {
         .leftJoin('employee_statutory as s', 's.employee_id', 'e.id')
         .where('e.organization_id', req.auth.organizationId)
         .whereIn('e.employment_status', ['active', 'on_notice'])
-        .modify((q) => req.auth.branchIds !== null && q.whereIn('e.branch_id', req.auth.branchIds))
+        .modify(
+          (q) =>
+            req.auth.payrollBranchIds !== null &&
+            q.whereIn('e.branch_id', req.auth.payrollBranchIds),
+        )
         .orderBy('e.full_name')
         .select('e.id', 'e.full_name', 'e.employee_number', 's.*'),
     );
@@ -316,7 +336,10 @@ export function statutoryRouter({ db }) {
       const emp = await trx('employees')
         .where({ organization_id: req.auth.organizationId, id: req.params.employeeId })
         .first('id', 'branch_id');
-      if (!emp || (req.auth.branchIds !== null && !req.auth.branchIds.includes(emp.branch_id)))
+      if (
+        !emp ||
+        (req.auth.payrollBranchIds !== null && !req.auth.payrollBranchIds.includes(emp.branch_id))
+      )
         throw notFound('Employee not found');
       await trx('employee_statutory')
         .insert({
@@ -359,7 +382,11 @@ export function statutoryRouter({ db }) {
       const employees = await trx('employees')
         .where({ organization_id: req.auth.organizationId })
         .whereIn('employment_status', ['active', 'on_notice'])
-        .modify((qb) => req.auth.branchIds !== null && qb.whereIn('branch_id', req.auth.branchIds))
+        .modify(
+          (qb) =>
+            req.auth.payrollBranchIds !== null &&
+            qb.whereIn('branch_id', req.auth.payrollBranchIds),
+        )
         .orderBy('full_name')
         .select('id', 'full_name', 'employee_number', 'joining_date');
       const data = [];
@@ -402,7 +429,10 @@ export function statutoryRouter({ db }) {
       const r = await trx('payroll_runs')
         .where({ organization_id: req.auth.organizationId, id: req.params.runId })
         .first();
-      if (!r) throw notFound();
+      // Same scope as the run itself: a branch payroll manager sees only their branches' runs.
+      const scope = req.auth.payrollBranchIds;
+      if (!r || (scope !== null && (!r.branch_id || !scope.includes(r.branch_id))))
+        throw notFound();
       return {
         run: r,
         rows: await trx('payroll_items').where({

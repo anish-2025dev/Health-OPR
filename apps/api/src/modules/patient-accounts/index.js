@@ -66,6 +66,13 @@ export function createPatientTokens(config) {
   };
 }
 
+/**
+ * Shown for an unknown hospital code and for a hospital that does not use Suntek-OPR, so the two
+ * cannot be told apart (owner decision 2026-12-09).
+ */
+export const HOSPITAL_NOT_ON_PLATFORM =
+  'This hospital is not on our platform at the moment. Check the code with the reception.';
+
 /** Express middleware: sets req.patient = { accountId, phone } from a patient access token. */
 export function authenticatePatient({ db, tokens }) {
   return async (req, res, next) => {
@@ -356,8 +363,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
     const org = await withSystem(db, (trx) =>
       trx('organizations').where({ slug: code, status: 'active' }).first('id', 'name', 'slug'),
     );
-    if (!org)
-      throw notFound('No hospital found with this code. Check the code with the reception.');
+    if (!org) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
     // Joining creates a link at the hospital, so it is refused while the hospital is read-only.
     const gate = await withTenant(db, org.id, (trx) =>
       productWriteAllowed(trx, {
@@ -369,8 +375,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
       }),
     );
     // A hospital that does not use the hospital product (HRMS only) does not exist for patients.
-    if (gate.access && !gate.access.visible)
-      throw notFound('No hospital found with this code. Check the code with the reception.');
+    if (gate.access && !gate.access.visible) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
     if (!gate.allowed) throw patientReadOnlyError(gate);
     // Demo numbers sign in without SMS, so they may only join the demo hospital.
     if (

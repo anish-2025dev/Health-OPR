@@ -94,7 +94,7 @@ beforeAll(async () => {
   owner = as((await login(app, t.owner.email)).token);
   reception = await staff(['receptionist'], 'rec');
   hr = await staff(['hr_manager'], 'hr');
-  payroll = await staff(['payroll_manager'], 'pay');
+  payroll = await staff([{ role: 'payroll_manager', branchId: t.branch.id }], 'pay');
   const notice = await owner.raw('post', '/privacy/notices', {
     version: '2026.1',
     title: 'How we use your information',
@@ -279,10 +279,12 @@ describe('employees: leave and financial requests', () => {
 
 describe('payroll runs', () => {
   it('create, calculate and list a run; a second run for the month is a conflict', async () => {
-    const run = await payroll.post('/payroll/runs', { month: '2025-07' });
+    const run = await payroll.post('/payroll/runs', { month: '2025-07', branchId: t.branch.id });
     expect(run.status).toBe(201);
     expect((await payroll.post(`/payroll/runs/${run.body.id}/calculate`)).status).toBe(200);
-    expect((await payroll.post('/payroll/runs', { month: '2025-07' })).status).toBe(409);
+    expect(
+      (await payroll.post('/payroll/runs', { month: '2025-07', branchId: t.branch.id })).status,
+    ).toBe(409);
     const listed = (await payroll.get('/payroll/runs')).body.data.find((r) => r.id === run.body.id);
     expect(listed.status).toBe('calculated');
   });

@@ -213,13 +213,22 @@ const ROWS = [
         .then(result),
     active: '202',
   },
-  // Recorded, not decided: the public clinic page and a signed-in patient's own page still answer
-  // while the hospital product is cancelled or was never bought, although staff get 404. Raised
-  // with the owner (plan section 7, M1a notes).
+  // Decided by the owner (2026-12-09): a hospital without Suntek-OPR is "not on our platform" for
+  // a visitor (404, as for an unknown code), while a patient who already joined it keeps seeing it
+  // and their history (the signed-in rows), read-only.
   {
     name: 'patient website, public clinic page',
     governs: 'SUNTEK_OPS',
     run: () => request(app).get(portal('')).then(result),
+    ...same('200'),
+    cancelled: '404 NOT_FOUND',
+    'never bought': '404 NOT_FOUND',
+    'missing catalog row': '404 NOT_FOUND',
+  },
+  {
+    name: 'patient website, clinic page for a patient who joined',
+    governs: 'SUNTEK_OPS',
+    run: () => request(app).get(portal('')).set(bearer(patient)).then(result),
     ...same('200'),
   },
   {

@@ -105,6 +105,16 @@ for the rules. Endpoint groups:
 | Payroll runs  | `GET/POST /payroll/runs` · `GET/DELETE /payroll/runs/:id` · `POST /payroll/runs/:id/calculate` · `POST/DELETE /payroll/runs/:id/adjustments` · `POST /payroll/runs/:id/approve` · `POST /payroll/runs/:id/payments` · `GET /payroll/runs/:id/items/:itemId/verify` · `GET /payroll/runs/:id/items/:itemId/payslip.pdf` · `GET /payroll/runs/:id/payslips.zip` · `GET /payroll/runs/:id/export.csv` | `payroll.read` / `payroll.manage`; approve needs `payroll.approve`; payments need `payroll.pay` |
 | Statutory     | `GET/POST /payroll/statutory/rules` · `POST /payroll/statutory/rules/:id/{approve,end}` · `DELETE /payroll/statutory/rules/:id` · `PUT /payroll/statutory/employees/:id` · `GET /payroll/statutory/runs/:id.csv` · `GET /payroll/statutory/gratuity`                                                                                                                                               | `payroll.*` (approve needs `payroll.approve`)                                                   |
 
+**Payroll scope (M1c, owner decision 2026-12-09):** owner and admin see and run payroll for the
+whole organization and for any branch. A payroll manager is assigned to branches
+(`/auth/me` → `payrollBranchIds`) and sees only those branches' runs; other runs answer `404`.
+`POST /payroll/runs` needs their branch (`branchId`, filled in automatically when they have exactly
+one) and refuses a whole-organization run with `403`. Changing configuration that applies to every
+branch (`PUT /payroll/settings`, `POST/PATCH` components and policies, statutory rules: create,
+delete, approve, end) answers `403 FORBIDDEN` for a payroll manager. Assigning `payroll_manager`
+without a branch, or `organization_owner`/`organization_admin` with one, answers
+`400 VALIDATION_ERROR` (`POST /users`, `PUT /users/:id/roles`).
+
 ## Patients, privacy and the patient website
 
 See [`docs/requirements/patients-consent.md`](requirements/patients-consent.md).
@@ -510,6 +520,13 @@ While Suntek-OPR is read-only, patients can still view; registering, consents, p
 booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that
 does not reveal the hospital's billing reason; the WhatsApp bot only replies that the service is not
 available.
+`GET /public/clinics/:slug` returns `servicesOpen` (false while read-only: the page hides booking).
+
+**Hospital not on the platform (M1c, owner decision 2026-12-09):** when Suntek-OPR was cancelled,
+never bought or is missing from the catalog, `GET /public/clinics/:slug` and joining by code answer
+`404` with the same message as an unknown code ("This hospital is not on our platform at the
+moment."). A signed-in patient who already joined still gets the page (send the patient token; an
+invalid token is treated as a visitor) with `servicesOpen: false`, and can read their own pages.
 
 **Expiry warning (P3d):** a job every 15 minutes warns each active organization owner by SMS 3 days
 before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID`; otherwise

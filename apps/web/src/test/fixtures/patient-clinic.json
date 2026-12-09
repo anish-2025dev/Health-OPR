@@ -7,6 +7,7 @@
         "name": "E2E Clinic",
         "slug": "e2e-clinic"
       },
+      "servicesOpen": true,
       "branches": [
         {
           "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",

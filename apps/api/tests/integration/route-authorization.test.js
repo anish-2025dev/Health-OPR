@@ -15,7 +15,7 @@ import { listRoutes, recordMountPaths } from './route-inventory.js';
  */
 recordMountPaths();
 const { addUser, bearer, createTenant, login, setupTestApp, sys } = await import('./helpers.js');
-const { ROLES } = await import('../../src/modules/staff-access/permissions.js');
+const { BRANCH_ONLY_ROLES, ROLES } = await import('../../src/modules/staff-access/permissions.js');
 const { app, db, sms, rateLimitStore } = setupTestApp();
 
 const ID = '00000000-0000-4000-8000-000000000000';
@@ -184,8 +184,10 @@ beforeAll(async () => {
     (r) => !['organization_owner', 'organization_admin', 'employee'].includes(r),
   );
   for (const role of roles) {
+    // A branch-only role (payroll manager) is stored with a branch; without one it grants nothing.
+    const assignment = BRANCH_ONLY_ROLES.includes(role) ? { role, branchId: t.branch.id } : role;
     tokens[role] = (
-      await login(app, (await addUser(db, t.organization.id, [role], role)).email)
+      await login(app, (await addUser(db, t.organization.id, [assignment], role)).email)
     ).token;
   }
   // An employee signed in with a code (no staff role).
@@ -281,8 +283,14 @@ describe('route authorization (S-6)', () => {
         const ok = res.status < 300;
         if (res.status >= 500) problems.push(`${key(r)} as ${role} -> ${res.status}`);
         else if (perms.length || anyOf) {
+          // Organization-wide payroll configuration is for owner and admin only (owner decision
+          // 2026-12-09), so a branch-limited payroll manager is refused despite the permission.
+          const orgWideOnly =
+            r.guards.includes('orgWidePayroll') && BRANCH_ONLY_ROLES.includes(role);
           const allowed =
-            perms.every((p) => granted.has(p)) && (!anyOf || anyOf.some((p) => granted.has(p)));
+            !orgWideOnly &&
+            perms.every((p) => granted.has(p)) &&
+            (!anyOf || anyOf.some((p) => granted.has(p)));
           if (!allowed && res.status !== 403)
             problems.push(`${key(r)} as ${role} -> ${res.status} (expected 403)`);
           if (allowed && [401, 403].includes(res.status) && !handler)

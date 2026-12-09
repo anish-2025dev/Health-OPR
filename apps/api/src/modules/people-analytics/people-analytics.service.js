@@ -12,6 +12,16 @@ import * as repo from './people-analytics.repository.js';
  * is the signed-in employee's own records only.
  */
 
+/**
+ * Payroll totals follow the payroll scope (owner decision 2026-12-09): the view's branches, narrowed
+ * to the branches whose payroll the user may see. An organization-wide HR role never widens payroll.
+ */
+const payrollBranches = (branchIds, auth) => {
+  const scope = auth.payrollBranchIds ?? [];
+  if (auth.payrollBranchIds === null) return branchIds;
+  return branchIds === null ? scope : branchIds.filter((b) => scope.includes(b));
+};
+
 const tzOf = (auth) => auth.organization?.timezone || 'Asia/Kolkata';
 
 /**
@@ -89,7 +99,7 @@ export async function hrView(db, auth, query) {
     if (can('payroll.read')) {
       const pay = fillSeries(
         r.keys,
-        await repo.payrollByMonth(trx, org, branchIds, r.from, r.to),
+        await repo.payrollByMonth(trx, org, payrollBranches(branchIds, auth), r.from, r.to),
         ['net', 'gross', 'pending_net', 'employees'],
         { text: ['net', 'gross', 'pending_net'] },
       );

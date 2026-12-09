@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { AppError, unauthorized } from '../../core/errors.js';
 import { withSystem, withTenant } from '../../core/db.js';
 import { recordAudit } from '../audit/index.js';
-import { activeAssignments, permissionsFor } from '../staff-access/permissions.js';
+import { activeAssignments, payrollScope, permissionsFor } from '../staff-access/permissions.js';
 import { organizationAccess, usedProductCodes } from '../subscriptions/access.js';
 import { moduleSwitches, withoutSwitchedOffModules } from '../subscriptions/modules.js';
 import { dummyHash, hashPassword, verifyPassword } from './passwords.js';
@@ -443,6 +443,8 @@ export function createAuthService({ db, config, tokens }) {
               : null,
           // null = all branches; otherwise only these branch ids.
           branchIds: allBranches ? null : [...new Set(assignments.map((a) => a.branch_id))],
+          // Payroll has its own scope: null (whole organization) only for an owner or admin.
+          payrollBranchIds: payrollScope(assignments),
           employee: employee
             ? {
                 id: employee.id,

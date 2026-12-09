@@ -47,6 +47,51 @@ describe('payroll runs', () => {
     expect(await screen.findByRole('button', { name: 'Calculate' })).toBeVisible();
   });
 
+  it('the owner chooses the whole organization or one branch', async () => {
+    const branches = { data: [{ id: 'b-east', name: 'East Wing' }] };
+    const { calls, user } = await open('payroll-runs', {
+      'GET /branches': branches,
+      'POST /payroll/runs': () => json(201, { id: 'new-run' }),
+      'GET /payroll/runs/new-run': (await runIn({ status: 'draft', id: 'new-run' })).run,
+    });
+    const select = await screen.findByLabelText('For');
+    expect(within(select).getByRole('option', { name: 'Whole organization' })).toBeVisible();
+    await user.selectOptions(select, 'b-east');
+    await user.click(screen.getByRole('button', { name: 'Create run' }));
+    await waitFor(() => expect(callsTo(calls, 'POST /payroll/runs')).toHaveLength(1));
+    expect(callsTo(calls, 'POST /payroll/runs')[0].body).toMatchObject({ branchId: 'b-east' });
+  });
+
+  it('a payroll manager is offered only their branches, never the whole organization', async () => {
+    const fx = await fixture('payroll-runs');
+    const me = fx.routes['GET /auth/me'];
+    const { calls, user } = await open('payroll-runs', {
+      'GET /auth/me': {
+        ...me,
+        roles: [{ role: 'payroll_manager', branchId: 'b-east', label: 'Payroll manager' }],
+        payrollBranchIds: ['b-east', 'b-west'],
+      },
+      'GET /branches': {
+        data: [
+          { id: 'b-east', name: 'East Wing' },
+          { id: 'b-west', name: 'West Wing' },
+          { id: 'b-north', name: 'North Wing' },
+        ],
+      },
+      'POST /payroll/runs': () => json(201, { id: 'new-run' }),
+      'GET /payroll/runs/new-run': (await runIn({ status: 'draft', id: 'new-run' })).run,
+    });
+    const select = await screen.findByLabelText('For');
+    expect(
+      within(select)
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['East Wing', 'West Wing']);
+    await user.click(screen.getByRole('button', { name: 'Create run' }));
+    await waitFor(() => expect(callsTo(calls, 'POST /payroll/runs')).toHaveLength(1));
+    expect(callsTo(calls, 'POST /payroll/runs')[0].body).toMatchObject({ branchId: 'b-east' });
+  });
+
   it('shows the API error when the month already has a run', async () => {
     const { user } = await open('payroll-runs', {
       'POST /payroll/runs': () =>
