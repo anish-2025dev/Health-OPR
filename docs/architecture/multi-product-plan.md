@@ -394,6 +394,17 @@ What decision 15 means for the two M3 migrations:
 About 28 pull requests in all. M4 and M6d are the large, mechanical ones. After M8, retail or factory
 starts like any product: requirements first, then its own phases.
 
+### M3 notes (2026-12-09)
+
+- Migrations 41 (`shared_roles_catalog`) and 42 (`shared_module_switch_catalog`), in one pull request
+  to save CI minutes. The catalog has **14** roles, not 15: the code (`src/products/roles.js`) has
+  14 role keys, and the migration-36 CHECK list has the same 14.
+- `UNIQUE (product_id, code)` on `product_modules` already existed (migration 21).
+- Changing `switchable` is refused outside system mode, because the check that no hospital has the
+  module on must read every organization's switches.
+- Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
+  role and both switches. Not yet rehearsed on staging (no staging server is configured).
+
 ### M1a notes (2026-12-09)
 
 What the M1a tests found on today's code. Each is recorded as current behaviour in a test, so any

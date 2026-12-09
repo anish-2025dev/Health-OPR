@@ -92,6 +92,7 @@ export async function switchModulesOn(db, organizationId, modules = ['nursing', 
       .insert(
         modules.map((code) => ({
           organization_id: organizationId,
+          product_id: t('products').select('id').where({ code: 'SUNTEK_OPS' }),
           module_code: code,
           enabled: true,
           reason: 'Test organization',

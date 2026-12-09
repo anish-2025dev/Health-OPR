@@ -60,7 +60,7 @@ SELECT set_eq(
        AND c.relname NOT IN (SELECT name FROM tenant_tables) $$,
   ARRAY['knex_migrations', 'knex_migrations_lock', 'organizations', 'patient_account_otps',
         'patient_account_sessions', 'patient_accounts', 'platform_admins', 'platform_sessions',
-        'product_agreements', 'product_modules', 'products'],
+        'product_agreements', 'product_modules', 'products', 'roles'],
   'the only tables without organization_id are the known platform-wide ones');
 
 SELECT is(

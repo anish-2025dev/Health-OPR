@@ -30,6 +30,8 @@ SELECT set_eq(
     'diagnostic_results BEFORE DELETE,INSERT,UPDATE diagnostic_result_final',
     'inventory_movements BEFORE DELETE,UPDATE pharmacy_append_only',
     'nursing_observations BEFORE DELETE,INSERT,UPDATE nursing_observation_append_only',
+    -- Plan M3b (migration 42): only switchable modules take a switch; switchable stays on while used.
+    'organization_module_switches BEFORE INSERT,UPDATE module_switch_requires_switchable',
     'payroll_adjustments BEFORE DELETE,INSERT,UPDATE payroll_adjustments_guard',
     'payroll_items BEFORE DELETE,INSERT,UPDATE payroll_items_guard',
     'payroll_runs BEFORE DELETE,UPDATE payroll_runs_guard',
@@ -37,6 +39,7 @@ SELECT set_eq(
     'prescription_items BEFORE DELETE,INSERT,UPDATE prescription_item_guard',
     'prescriptions BEFORE DELETE,UPDATE prescription_guard',
     'product_agreements BEFORE DELETE,UPDATE product_agreements_guard',
+    'product_modules BEFORE UPDATE product_module_keep_switchable',
     'statutory_rules BEFORE DELETE,UPDATE statutory_rules_guard',
     'subscription_history BEFORE DELETE,UPDATE subscription_history_append_only',
     'tax_rules BEFORE DELETE,UPDATE tax_rules_guard'

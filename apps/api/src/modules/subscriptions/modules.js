@@ -15,10 +15,12 @@ import { PERMISSIONS as P } from '../staff-access/permissions.js';
  */
 export const GATED_MODULES = Object.freeze({
   nursing: Object.freeze({
+    productCode: 'SUNTEK_OPS',
     label: 'Nursing station (vital signs and nursing notes)',
     permissions: Object.freeze([P.NURSING_READ, P.NURSING_RECORD, P.NURSING_MANAGE]),
   }),
   clinical: Object.freeze({
+    productCode: 'SUNTEK_OPS',
     label: 'Consultation notes and prescriptions',
     permissions: Object.freeze([
       P.CLINICAL_READ,

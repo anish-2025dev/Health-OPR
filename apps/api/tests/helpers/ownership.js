@@ -131,6 +131,8 @@ export const SHARED_TABLES = [
   'subscription_notifications',
   'organization_module_switches',
   'product_agreements',
+  // The roles catalog (plan M3a, migration 41; ADR 0012: the 19th shared table).
+  'roles',
   'agreement_acceptances',
 ];
 

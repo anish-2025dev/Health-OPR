@@ -135,7 +135,8 @@ describe('ownership is complete', () => {
   });
 
   it('the shared table list is closed and every shared table exists', () => {
-    expect(SHARED_TABLES).toHaveLength(18);
+    // 19 with `roles` (plan M3a, migration 41; ADR 0012).
+    expect(SHARED_TABLES).toHaveLength(19);
     const created = new Set(migrationTables().map((t) => t.table));
     expect(SHARED_TABLES.filter((t) => !created.has(t))).toEqual([]);
   });
