@@ -24,9 +24,10 @@ const MESSAGES = {
  * A product missing from the catalog is a deployment error, never "allowed": 503
  * PRODUCT_NOT_CONFIGURED with an error log (plan decision 13, finding G1). A database error stays an
  * error (500). In `log` mode (the rollback switch) both are only logged.
- * The result is kept on `req.productAccess` for handlers that need it.
+ * The result is kept on `req.productAccess` for handlers that need it. `label` is the product's
+ * slug shown in the error (`error.product`); the registry passes it from the product's data.
  */
-export function withProductGate(authenticate, { db, config, logger, productCode }) {
+export function withProductGate(authenticate, { db, config, logger, productCode, label }) {
   const mode = config.ENTITLEMENT_MODE ?? 'enforce';
   if (mode === 'off') return authenticate;
   return (req, res, next) =>
@@ -67,7 +68,7 @@ export function withProductGate(authenticate, { db, config, logger, productCode 
             'PRODUCT_READ_ONLY',
             `${MESSAGES[access.reason] ?? 'This product is not available.'} You can view existing records but not change them.`,
             {
-              product: productCode === 'SUNTEK_OPS' ? 'suntek-ops' : 'suntek-mgt',
+              product: label ?? productCode,
               details: { product: productCode, reason: access.reason, expiresAt: access.expiresAt },
             },
           ),

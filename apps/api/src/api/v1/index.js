@@ -15,28 +15,22 @@ import { auditRouter } from '../../modules/audit/index.js';
 import { createMemoryStore } from '../../core/rate-limit.js';
 import { createSmsSender } from '../../integrations/sms/index.js';
 import { createWhatsAppSender } from '../../integrations/whatsapp/index.js';
-import { createNotifier } from '../../modules/notifications/index.js';
-import { createWhatsAppProcessor } from '../../modules/whatsapp/routes.js';
 import { createOtpService } from '../../modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
-import { runAttachmentRetention } from '../../modules/retention/claim-files.js';
-import { runTaskReminders } from '../../modules/reminders/task-deadlines.js';
 import { createEmployeeLogin } from '../../modules/authentication/employee-login.js';
-import { createMgtRouter } from '../../modules/mgt.routes.js';
-import { createOpsRouter } from '../../modules/ops.routes.js';
 import { createPlatformDomainRouter } from '../../modules/platform.routes.js';
+import { buildProducts } from '../../products/registry.js';
 
 /**
  * Versioned API surface mounted at /api/v1.
  *
- * Implements decoupled Suntek Ecosystem domain routers:
- * - /api/v1/mgt/*: Suntek-HRS (HRMS & Workforce Operations)
- * - /api/v1/ops/*: Suntek-OPR (Hospital Management & Operations)
- * - /api/v1/platform/*: Platform Console (Operator Control Plane)
- *
- * Also maintains complete backward compatibility by mounting domain routers
- * at root /api/v1/* so existing mobile clients, web applications, and tests
- * experience zero disruption.
+ * - Shared routes (sign-in, organizations, branches, users, audit log, subscriptions, agreements)
+ *   are served in every `PRODUCT_MODE`.
+ * - Products come from the product registry (`src/products/registry.js`, plan M2a): a process builds
+ *   only the routes, services and jobs of the products its mode serves. Each product is served
+ *   under its alias (`/api/v1/mgt/*`, `/api/v1/ops/*`) and, for HRS and OPR, at the root paths
+ *   clients use today (`/api/v1/*`).
+ * - /api/v1/platform/*: the platform console, in modes `all` and `platform`.
  */
 export function apiV1Router({
   app,
@@ -62,48 +56,33 @@ export function apiV1Router({
   const whatsappSender = whatsapp ?? createWhatsAppSender(config);
   const fileStorage = storage ?? createStorage(config);
   const otp = createOtpService({ db, config, sms: smsSender, whatsapp: whatsappSender, logger });
-  const notifier = createNotifier({ db, config, whatsapp: whatsappSender, sms: smsSender, logger });
-  const whatsappProcessor = createWhatsAppProcessor({
-    db,
-    config,
-    whatsapp: whatsappSender,
-    logger,
+  const productMode = config.PRODUCT_MODE || 'all';
+  // Only the products this process serves: their services, routers and jobs (plan M2a, J1, P12).
+  const products = buildProducts({
+    mode: productMode,
+    deps: {
+      db,
+      config,
+      authenticate,
+      logger,
+      smsSender,
+      whatsappSender,
+      otp,
+      storage: fileStorage,
+      limiterStore,
+    },
   });
-  if (app) {
-    app.locals.whatsappProcessor = whatsappProcessor;
-    app.locals.notifier = notifier;
-  }
+  // Services that need draining at shutdown (server.js) and that tests wait on.
+  if (app) for (const p of products) Object.assign(app.locals, p.services);
   if (config.APP_ENV !== 'test') {
-    // Retries incoming WhatsApp messages; nothing to retry when WhatsApp is switched off.
-    if (whatsappSender.provider !== 'none') {
-      startIntervalJob({
-        name: 'whatsapp_retry_sweep',
-        run: () => whatsappProcessor.sweep(),
-        logger,
-        intervalMs: 60_000,
-      });
-    }
-    // 3-day subscription expiry warnings (idempotent; safe on several servers).
+    // Shared: 3-day subscription expiry warnings (idempotent; safe on several servers).
     startIntervalJob({
       name: 'subscription_expiry_warnings',
       run: () => runExpiryWarnings({ db, sms: smsSender, logger }),
       logger,
       intervalMs: 15 * 60_000,
     });
-    // Claim evidence files past their retention date (owner decisions 2026-11-22).
-    startIntervalJob({
-      name: 'claim_attachment_retention',
-      run: () => runAttachmentRetention({ db, storage: fileStorage, logger }),
-      logger,
-      intervalMs: 60 * 60_000,
-    });
-    // Task deadline reminders: the day before and when overdue (idempotent).
-    startIntervalJob({
-      name: 'task_deadline_reminders',
-      run: () => runTaskReminders({ db, logger }),
-      logger,
-      intervalMs: 60 * 60_000,
-    });
+    for (const job of products.flatMap((p) => p.jobs)) startIntervalJob({ ...job, logger });
   }
   const employeeLogin = createEmployeeLogin({ db, otp, authService });
 
@@ -126,37 +105,10 @@ export function apiV1Router({
   router.use('/subscriptions', authenticate, subscriptionsRouter({ db }));
   router.use('/agreements', authenticate, agreementsRouter({ db }));
 
-  // 2. Instantiate & Mount Decoupled Domain Routers Based on PRODUCT_MODE
-  const productMode = config.PRODUCT_MODE || 'all';
-
-  if (productMode === 'all' || productMode === 'mgt') {
-    const mgtRouter = createMgtRouter({
-      db,
-      config,
-      authenticate,
-      smsSender,
-      otp,
-      logger,
-      storage: fileStorage,
-    });
-    router.use('/mgt', mgtRouter);
-    router.use(mgtRouter);
-  }
-
-  if (productMode === 'all' || productMode === 'ops') {
-    const opsRouter = createOpsRouter({
-      db,
-      config,
-      authenticate,
-      limiterStore,
-      whatsappProcessor,
-      whatsappSender,
-      notifier,
-      smsSender,
-      logger,
-    });
-    router.use('/ops', opsRouter);
-    router.use(opsRouter);
+  // 2. Products from the registry: under their alias and, where kept, at the root paths.
+  for (const { product, router: productRouter } of products) {
+    router.use(product.aliasPath, productRouter);
+    if (product.legacyRootMount) router.use(productRouter);
   }
 
   if (productMode === 'all' || productMode === 'platform') {

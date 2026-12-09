@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { withProductGate } from './subscriptions/gate.js';
 import { patientsRouter } from './patients/routes.js';
 import { privacyRouter } from './patients/privacy.routes.js';
 import { portalRouter } from './patients/portal.routes.js';
@@ -57,9 +56,9 @@ export function createOpsRouter({
   logger,
 }) {
   const router = Router();
-  // Every signed-in route of this product checks the organization's subscription and agreement:
-  // without them the product is read-only (Suntek Part 2 §7–8, owner decision 2026-11-22).
-  authenticate = withProductGate(authenticate, { db, config, logger, productCode: 'SUNTEK_OPS' });
+  // `authenticate` arrives with the OPR subscription and agreement check already applied by the
+  // product registry (src/products/registry.js): without them the product is read-only (Suntek
+  // Part 2 §7–8, owner decision 2026-11-22).
 
   router.use('/patients', authenticate, patientsRouter({ db }));
   router.use('/privacy', authenticate, privacyRouter({ db }));

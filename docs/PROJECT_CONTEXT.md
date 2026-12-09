@@ -46,6 +46,11 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M2a: API product registry (`apps/api/src/products/`). Each product has a data file
+  and an index (services, router, jobs); the registry mounts the routers, applies the product gate
+  and builds only what `PRODUCT_MODE` serves. An unknown mode refuses to start; an HRS-only process
+  no longer builds the OPR notifier and WhatsApp processor, and an OPR-only process no longer runs
+  HRS jobs. No change in production (`all`); the route snapshot is unchanged.
 - **2026-12-09** M1c: owner's access decisions (plan M1a notes 2–4). **Owner and admin roles cover
   the whole organization**: the API refuses them limited to a branch, and such a stored row grants
   nothing. **A payroll manager is limited to branches** (`BRANCH_ONLY_ROLES`): it must be assigned
