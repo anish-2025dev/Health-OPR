@@ -6,7 +6,7 @@ import {
   fromPaise,
   mulDivRound,
   toPaise,
-} from '../src/modules/hr-payroll/engine.js';
+} from '../src/products/hrs/modules/hr-payroll/engine.js';
 
 const BASIC = {
   id: 'c1',

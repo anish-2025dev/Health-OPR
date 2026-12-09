@@ -6,13 +6,13 @@ import {
   dayOfWeek,
   localParts,
   zonedToUtc,
-} from '../../src/modules/hr-attendance/calc.js';
+} from '../../src/products/hrs/modules/hr-attendance/calc.js';
 import {
   effectiveShift,
   getPolicy,
   loadEmployee,
   recomputeDay,
-} from '../../src/modules/hr-attendance/service.js';
+} from '../../src/products/hrs/modules/hr-attendance/service.js';
 
 // P7e: approved temporary shift changes apply to attendance. Fictional data only.
 const { app, db, sms } = setupTestApp();

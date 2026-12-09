@@ -5,7 +5,7 @@ import {
   earned,
   gratuityEstimate,
   ruleInForce,
-} from '../src/modules/hr-statutory/calc.js';
+} from '../src/products/hrs/modules/hr-statutory/calc.js';
 
 // Test values below are arbitrary fixtures for checking arithmetic, NOT statutory rates.
 const BASIC = {

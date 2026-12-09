@@ -50,6 +50,8 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   modules (`agreements`, `audit`, `authentication`, `branches`, `organizations`, `platform`,
   `staff-access`, `subscriptions`, `platform.routes.js`) move from `apps/api/src/modules/` to
   `apps/api/src/shared/`. Only file paths and import lines change; Semgrep rule paths follow.
+  M4b: HRS people and payroll (`device`, `hr-*`, `org-structure`, `otp`, `people-analytics`) move to
+  `apps/api/src/products/hrs/modules/`, and `mgt.routes.js` becomes `products/hrs/routes.js`.
 - **2026-12-09** M3 (plan M3a and M3b, decision 15): migrations 41 and 42. Role keys and module
   switches now point at catalogs (`roles`, `product_modules`) by foreign key instead of CHECK lists.
   No permission and no API response changed; what a role may do stays in code. The catalog holds

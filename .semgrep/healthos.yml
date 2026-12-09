@@ -9,11 +9,11 @@ rules:
       req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform).
     paths:
       include:
-        - /apps/api/src/modules/hr-*/
+        - /apps/api/src/products/hrs/modules/hr-*/
         - /apps/api/src/modules/tasks/
         - /apps/api/src/modules/messages/
-        - /apps/api/src/modules/analytics/
-        - /apps/api/src/modules/org-structure/
+        - /apps/api/src/products/hrs/modules/people-analytics/
+        - /apps/api/src/products/hrs/modules/org-structure/
         - /apps/api/src/shared/branches/
         - /apps/api/src/modules/notifications/
         - /apps/api/src/shared/staff-access/
@@ -272,8 +272,8 @@ rules:
       effective-dated statutory_rules records (AGENTS.md hard rules).
     paths:
       include:
-        - /apps/api/src/modules/hr-payroll/
-        - /apps/api/src/modules/hr-statutory/
+        - /apps/api/src/products/hrs/modules/hr-payroll/
+        - /apps/api/src/products/hrs/modules/hr-statutory/
         - /apps/web/src/features/payroll/
       exclude: ['*.test.js', '*.test.jsx']
     pattern-either:

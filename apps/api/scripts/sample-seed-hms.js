@@ -14,7 +14,7 @@
  * person, case and number is fictional, and the clinical text is generic sample text, not advice.
  */
 import { withSystem } from '../src/core/db.js';
-import { addDays } from '../src/modules/hr-attendance/calc.js';
+import { addDays } from '../src/products/hrs/modules/hr-attendance/calc.js';
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
