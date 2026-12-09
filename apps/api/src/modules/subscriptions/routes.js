@@ -153,6 +153,8 @@ export function registerPlatformSubscriptionRoutes(router, { db, platformAudit }
       await trx('organization_module_switches')
         .insert({
           organization_id: orgId,
+          // The module's product (migration 42: the switch points at the module catalog).
+          product_id: trx('products').select('id').where({ code: GATED_MODULES[code].productCode }),
           module_code: code,
           enabled: body.enabled,
           reason: body.reason,

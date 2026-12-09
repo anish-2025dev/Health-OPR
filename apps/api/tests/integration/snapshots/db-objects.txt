@@ -1,4 +1,4 @@
-# tables (98)
+# tables (99)
 table agreement_acceptances rls=true forced=true
 table appointments rls=true forced=true
 table attendance_days rls=true forced=true
@@ -77,6 +77,7 @@ table products rls=false forced=false
 table profile_update_requests rls=true forced=true
 table queue_counters rls=true forced=true
 table queue_entries rls=true forced=true
+table roles rls=false forced=false
 table salary_components rls=true forced=true
 table salary_structure_lines rls=true forced=true
 table salary_structures rls=true forced=true
@@ -98,7 +99,7 @@ table whatsapp_channels rls=true forced=true
 table whatsapp_conversations rls=true forced=true
 table whatsapp_inbound_events rls=true forced=true
 
-# foreign keys (249)
+# foreign keys (252)
 fk agreement_acceptances -> organizations agreement_acceptances_organization_id_fkey on_delete=r
 fk agreement_acceptances -> product_agreements agreement_acceptances_agreement_id_fkey on_delete=a
 fk agreement_acceptances -> products agreement_acceptances_product_id_fkey on_delete=a
@@ -241,6 +242,7 @@ fk nursing_observations -> organizations nursing_observations_organization_id_fk
 fk nursing_observations -> users nursing_observations_organization_id_recorded_by_user_id_fkey on_delete=a
 fk organization_module_switches -> organizations organization_module_switches_organization_id_fkey on_delete=r
 fk organization_module_switches -> platform_admins organization_module_switches_changed_by_admin_id_fkey on_delete=n
+fk organization_module_switches -> product_modules organization_module_switches_module_fkey on_delete=a
 fk organization_subscriptions -> organizations organization_subscriptions_organization_id_fkey on_delete=r
 fk organization_subscriptions -> platform_admins organization_subscriptions_updated_by_admin_id_fkey on_delete=a
 fk organization_subscriptions -> products organization_subscriptions_product_id_fkey on_delete=a
@@ -302,6 +304,7 @@ fk queue_entries -> appointments queue_entries_organization_id_appointment_id_fk
 fk queue_entries -> branches queue_entries_organization_id_branch_id_fkey on_delete=a
 fk queue_entries -> doctors queue_entries_organization_id_doctor_id_fkey on_delete=a
 fk queue_entries -> patients queue_entries_organization_id_patient_id_fkey on_delete=a
+fk roles -> products roles_product_id_fkey on_delete=a
 fk salary_components -> organizations salary_components_organization_id_fkey on_delete=r
 fk salary_components -> salary_components salary_components_organization_id_base_component_id_fkey on_delete=a
 fk salary_structure_lines -> salary_components salary_structure_lines_organization_id_component_id_fkey on_delete=a
@@ -339,6 +342,7 @@ fk tax_rules -> users tax_rules_organization_id_created_by_user_id_fkey on_delet
 fk user_invites -> organizations user_invites_organization_id_fkey on_delete=c
 fk user_invites -> users user_invites_organization_id_user_id_fkey on_delete=c
 fk user_role_assignments -> branches user_role_assignments_organization_id_branch_id_fkey on_delete=c
+fk user_role_assignments -> roles user_role_assignments_role_key_fkey on_delete=a
 fk user_role_assignments -> users user_role_assignments_organization_id_user_id_fkey on_delete=c
 fk users -> organizations users_organization_id_fkey on_delete=r
 fk vital_alert_ranges -> organizations vital_alert_ranges_organization_id_fkey on_delete=r
@@ -349,7 +353,7 @@ fk whatsapp_channels -> organizations whatsapp_channels_organization_id_fkey on_
 fk whatsapp_conversations -> organizations whatsapp_conversations_organization_id_fkey on_delete=c
 fk whatsapp_inbound_events -> organizations whatsapp_inbound_events_organization_id_fkey on_delete=c
 
-# functions (20)
+# functions (22)
 function agreement_acceptances_append_only() security_definer=false
 function audit_logs_immutable() security_definer=false
 function bill_line_items_guard() security_definer=false
@@ -359,6 +363,7 @@ function clinical_addendum_guard() security_definer=false
 function clinical_note_guard() security_definer=false
 function diagnostic_order_final() security_definer=false
 function diagnostic_result_final() security_definer=false
+function module_switch_requires_switchable() security_definer=false
 function nursing_observation_append_only() security_definer=false
 function payroll_adjustments_guard() security_definer=false
 function payroll_items_guard() security_definer=false
@@ -367,11 +372,12 @@ function pharmacy_append_only() security_definer=false
 function prescription_guard() security_definer=false
 function prescription_item_guard() security_definer=false
 function product_agreements_guard() security_definer=false
+function product_module_keep_switchable() security_definer=false
 function statutory_rules_guard() security_definer=false
 function subscription_history_append_only() security_definer=false
 function tax_rules_guard() security_definer=false
 
-# triggers (22)
+# triggers (24)
 trigger agreement_acceptances agreement_acceptances_no_change -> agreement_acceptances_append_only
 trigger audit_logs audit_logs_no_update -> audit_logs_immutable
 trigger bill_line_items bill_line_items_draft_only -> bill_line_items_guard
@@ -384,6 +390,7 @@ trigger diagnostic_result_values diagnostic_result_values_final -> diagnostic_re
 trigger diagnostic_results diagnostic_results_final -> diagnostic_result_final
 trigger inventory_movements inventory_movements_immutable -> pharmacy_append_only
 trigger nursing_observations nursing_observations_append_only -> nursing_observation_append_only
+trigger organization_module_switches organization_module_switches_switchable -> module_switch_requires_switchable
 trigger payroll_adjustments payroll_adjustments_immutable -> payroll_adjustments_guard
 trigger payroll_items payroll_items_immutable -> payroll_items_guard
 trigger payroll_runs payroll_runs_immutable -> payroll_runs_guard
@@ -391,6 +398,7 @@ trigger pharmacy_dispenses pharmacy_dispenses_immutable -> pharmacy_append_only
 trigger prescription_items prescription_items_guard -> prescription_item_guard
 trigger prescriptions prescriptions_guard -> prescription_guard
 trigger product_agreements product_agreements_immutable -> product_agreements_guard
+trigger product_modules product_modules_keep_switchable -> product_module_keep_switchable
 trigger statutory_rules statutory_rules_immutable -> statutory_rules_guard
 trigger subscription_history subscription_history_no_change -> subscription_history_append_only
 trigger tax_rules tax_rules_immutable -> tax_rules_guard

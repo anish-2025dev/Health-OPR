@@ -126,6 +126,7 @@ await withSystem(db, (trx) =>
   trx('organization_module_switches').insert(
     ['nursing', 'clinical'].map((code) => ({
       organization_id: org,
+      product_id: trx('products').select('id').where({ code: 'SUNTEK_OPS' }),
       module_code: code,
       enabled: true,
       reason: 'Fictional sample hospital (development or staging only)',
