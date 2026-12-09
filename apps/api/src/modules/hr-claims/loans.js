@@ -1,5 +1,5 @@
 import { AppError, conflict } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { scheduleOnRepaid } from './attachments.js';
 
 /**

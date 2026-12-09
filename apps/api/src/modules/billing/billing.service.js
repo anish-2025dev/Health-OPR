@@ -3,7 +3,7 @@ import { validate } from '../../core/validate.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { fromPaise, toPaise } from '../../core/money.js';
 import { localParts } from '../../core/time.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import * as repo from './billing.repository.js';
 import { addLineBody } from './billing.schemas.js';
 import {

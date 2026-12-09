@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { StorageNotConfiguredError } from '../../integrations/storage/index.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 
 /**
  * Claim evidence files (owner decisions 2026-11-22): images and PDFs only, at most 3 per request,

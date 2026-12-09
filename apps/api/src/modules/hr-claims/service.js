@@ -1,5 +1,5 @@
 import { notFound, AppError, conflict } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { assertRequestAllowed, isLoanType, loanApproval } from './loans.js';
 import { scheduleOnDecision, scheduleOnRepaid } from './attachments.js';
 

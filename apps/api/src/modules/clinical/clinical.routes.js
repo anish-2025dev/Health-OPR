@@ -2,8 +2,8 @@ import { Router } from 'express';
 import { validate } from '../../core/validate.js';
 import { isUuid } from '../../core/db.js';
 import { notFound } from '../../core/errors.js';
-import { auditContext } from '../audit/index.js';
-import { PERMISSIONS as P, requirePermission } from '../staff-access/permissions.js';
+import { auditContext } from '../../shared/audit/index.js';
+import { PERMISSIONS as P, requirePermission } from '../../shared/staff-access/permissions.js';
 import {
   addendumBody,
   idempotencyKey,

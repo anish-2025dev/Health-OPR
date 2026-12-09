@@ -1,9 +1,9 @@
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { localDate } from '../clinic/calc.js';
 import { openOutpatientEncounter } from '../encounters/index.js';
-import { PERMISSIONS as P } from '../staff-access/permissions.js';
+import { PERMISSIONS as P } from '../../shared/staff-access/permissions.js';
 import * as repo from './clinical.repository.js';
 import {
   ITEM_FIELDS,

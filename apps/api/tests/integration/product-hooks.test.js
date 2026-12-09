@@ -4,11 +4,11 @@ import express from 'express';
 import cookieParser from 'cookie-parser';
 import request from 'supertest';
 import { PASSWORD, createTenant, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 import { withSystem, withTimeLimit } from '../../src/core/db.js';
 import { createMemoryStore } from '../../src/core/rate-limit.js';
 import { errorHandler, notFoundHandler } from '../../src/core/middleware.js';
-import { platformRouter } from '../../src/modules/platform/index.js';
+import { platformRouter } from '../../src/shared/platform/index.js';
 import { productHooks } from '../../src/products/registry.js';
 
 // Plan M2c: products' hooks. A usage counter that fails or is too slow makes only its own figure

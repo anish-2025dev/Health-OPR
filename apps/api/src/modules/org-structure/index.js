@@ -3,12 +3,12 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
-import { auditContext, recordAudit } from '../audit/index.js';
+import { auditContext, recordAudit } from '../../shared/audit/index.js';
 import {
   PERMISSIONS,
   requireAnyPermission,
   requirePermission,
-} from '../staff-access/permissions.js';
+} from '../../shared/staff-access/permissions.js';
 
 const P = PERMISSIONS;
 const UNIQUE_VIOLATION = '23505';

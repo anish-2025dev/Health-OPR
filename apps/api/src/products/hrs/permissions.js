@@ -1,4 +1,4 @@
-import { SHARED_PERMISSIONS } from '../../modules/staff-access/shared-permissions.js';
+import { SHARED_PERMISSIONS } from '../../shared/staff-access/shared-permissions.js';
 
 /**
  * Suntek-HRS permissions and roles (plan M2b, P5). Names are globally unique across products; the

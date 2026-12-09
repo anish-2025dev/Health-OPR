@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { withTenant } from '../../core/db.js';
 import { AppError, conflict, notFound } from '../../core/errors.js';
 import { localParts } from '../../core/time.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { addLineToOpenBill } from '../billing/index.js';
 import { assertDispensablePrescriptionItem } from '../clinical/index.js';
 import * as repo from './pharmacy.repository.js';

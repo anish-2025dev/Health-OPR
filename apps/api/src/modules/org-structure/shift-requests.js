@@ -4,8 +4,8 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { notFound, forbidden, conflict } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
-import { PERMISSIONS } from '../staff-access/permissions.js';
+import { recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
 
 const P = PERMISSIONS;
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');

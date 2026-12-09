@@ -2,7 +2,7 @@ import { createHmac, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PASSWORD, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 
 /**
  * Subscription-state matrix per route class (plan M1a, part 3).

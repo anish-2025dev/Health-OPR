@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
-import { ROLES } from '../src/modules/staff-access/permissions.js';
+import { ROLES } from '../src/shared/staff-access/permissions.js';
 import { SRC, rel, stripComments, walk } from './helpers/ownership.js';
 
 /**

@@ -1,4 +1,4 @@
-import { withProductGate } from '../modules/subscriptions/gate.js';
+import { withProductGate } from '../shared/subscriptions/gate.js';
 import { PRODUCTS, PRODUCT_MODES } from './catalog.js';
 import * as hrs from './hrs/index.js';
 import * as opr from './opr/index.js';

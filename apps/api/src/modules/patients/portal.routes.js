@@ -1,14 +1,14 @@
 import { Router } from 'express';
-import { patientReadOnlyError, productWriteAllowed } from '../subscriptions/gate.js';
+import { patientReadOnlyError, productWriteAllowed } from '../../shared/subscriptions/gate.js';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { isUuid, withSystem, withTenant } from '../../core/db.js';
 import { AppError, forbidden, notFound } from '../../core/errors.js';
 import { maskMobile } from '../../core/phone.js';
 import { rateLimit } from '../../core/rate-limit.js';
-import { recordAudit } from '../audit/index.js';
+import { recordAudit } from '../../shared/audit/index.js';
 import { HOSPITAL_NOT_ON_PLATFORM, membership } from '../patient-accounts/index.js';
-import { productAccess } from '../subscriptions/access.js';
+import { productAccess } from '../../shared/subscriptions/access.js';
 import { bookAppointment, loadDoctor, slotsFor, transition } from '../clinic/service.js';
 import { localDate } from '../clinic/calc.js';
 import { addDays } from '../../core/time.js';

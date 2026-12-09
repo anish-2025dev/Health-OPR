@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { validate } from '../../core/validate.js';
-import { PERMISSIONS as P, requirePermission } from '../staff-access/permissions.js';
+import { PERMISSIONS as P, requirePermission } from '../../shared/staff-access/permissions.js';
 import { intelligenceQuery } from './intelligence.schemas.js';
 import * as service from './intelligence.service.js';
 

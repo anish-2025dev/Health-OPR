@@ -1,8 +1,8 @@
 import { Router } from 'express';
 import { isUuid, withTenant } from '../../core/db.js';
 import { notFound, forbidden } from '../../core/errors.js';
-import { recordAudit } from '../audit/index.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
 
 const P = PERMISSIONS;
 

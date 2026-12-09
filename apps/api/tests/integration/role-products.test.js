@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { ROLE_PRODUCTS, SHARED_ROLES } from '../../src/modules/staff-access/permissions.js';
+import { ROLE_PRODUCTS, SHARED_ROLES } from '../../src/shared/staff-access/permissions.js';
 
 /**
  * Roles of products an organization does not use (plan M1b PR 2, finding R1, decision 12; /auth/me:
@@ -46,7 +46,7 @@ afterAll(() => db.destroy());
 
 describe('every role belongs to exactly one product or is shared', () => {
   it('the role catalog and the product map agree', async () => {
-    const { ROLE_KEYS } = await import('../../src/modules/staff-access/permissions.js');
+    const { ROLE_KEYS } = await import('../../src/shared/staff-access/permissions.js');
     expect([...SHARED_ROLES, ...HRS_ROLES, ...OPR_ROLES].sort()).toEqual([...ROLE_KEYS].sort());
   });
 });

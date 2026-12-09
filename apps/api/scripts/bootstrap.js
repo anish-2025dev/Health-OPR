@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadConfig } from '../src/config/env.js';
 import { createDb, withSystem } from '../src/core/db.js';
-import { hashPassword } from '../src/modules/authentication/passwords.js';
+import { hashPassword } from '../src/shared/authentication/passwords.js';
 
 const env = process.env;
 const warn = (msg) => console.warn(`[bootstrap] WARNING: ${msg}`);

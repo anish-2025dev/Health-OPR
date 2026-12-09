@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { CSRF, bearer, createTenant, setupTestApp, sys } from './helpers.js';
-import { createOrganizationWithOwner } from '../../src/modules/organizations/index.js';
+import { createOrganizationWithOwner } from '../../src/shared/organizations/index.js';
 
 // Fictional people only. The demo hospital's numbers are in the +91 90000 00xxx range.
 const DEMO = `demo-${randomUUID().slice(0, 8)}`;

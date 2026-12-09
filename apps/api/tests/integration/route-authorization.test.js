@@ -15,7 +15,7 @@ import { listRoutes, recordMountPaths } from './route-inventory.js';
  */
 recordMountPaths();
 const { addUser, bearer, createTenant, login, setupTestApp, sys } = await import('./helpers.js');
-const { BRANCH_ONLY_ROLES, ROLES } = await import('../../src/modules/staff-access/permissions.js');
+const { BRANCH_ONLY_ROLES, ROLES } = await import('../../src/shared/staff-access/permissions.js');
 const { app, db, sms, rateLimitStore } = setupTestApp();
 
 const ID = '00000000-0000-4000-8000-000000000000';

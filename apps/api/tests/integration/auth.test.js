@@ -10,7 +10,7 @@ import {
   setupTestApp,
   sys,
 } from './helpers.js';
-import { MAX_FAILED_LOGINS } from '../../src/modules/authentication/auth.service.js';
+import { MAX_FAILED_LOGINS } from '../../src/shared/authentication/auth.service.js';
 
 const { app, db } = setupTestApp();
 let tenant;

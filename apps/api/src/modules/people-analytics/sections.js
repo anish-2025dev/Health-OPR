@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { validate } from '../../core/validate.js';
 import { withTenant } from '../../core/db.js';
 import { forbidden } from '../../core/errors.js';
-import { PERMISSIONS } from '../staff-access/permissions.js';
+import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
 import { monthEnd } from '../../core/time.js';
 import { localParts } from '../../core/time.js';
 import { summarizeTasks } from '../tasks/calc.js';

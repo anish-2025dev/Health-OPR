@@ -5,8 +5,8 @@ import { validate } from '../../core/validate.js';
 import { isUuid, withTenant } from '../../core/db.js';
 import { AppError, notFound } from '../../core/errors.js';
 import { maskMobile, mobileSchema } from '../../core/phone.js';
-import { auditContext, recordAudit } from '../audit/index.js';
-import { PERMISSIONS, requirePermission } from '../staff-access/permissions.js';
+import { auditContext, recordAudit } from '../../shared/audit/index.js';
+import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
 import {
   CONSENT_KEYS,
   RELATIONSHIPS,
