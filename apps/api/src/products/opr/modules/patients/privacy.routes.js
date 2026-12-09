@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { patchSchema, validate } from '../../core/validate.js';
-import { isUuid, withTenant } from '../../core/db.js';
-import { AppError, conflict, notFound } from '../../core/errors.js';
-import { auditContext, recordAudit } from '../../shared/audit/index.js';
-import { PERMISSIONS, requirePermission } from '../../shared/staff-access/permissions.js';
+import { patchSchema, validate } from '../../../../core/validate.js';
+import { isUuid, withTenant } from '../../../../core/db.js';
+import { AppError, conflict, notFound } from '../../../../core/errors.js';
+import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
+import { PERMISSIONS, requirePermission } from '../../../../shared/staff-access/permissions.js';
 import { loadPatientSettings } from './service.js';
 import { moveOpenVisits } from '../clinic/patient-visits.js';
 

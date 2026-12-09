@@ -16,7 +16,7 @@ import { createDb } from '../src/core/db.js';
 import { createMemoryStore } from '../src/core/rate-limit.js';
 import { createMemorySms } from '../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../src/integrations/whatsapp/index.js';
-import { localDate } from '../src/modules/clinic/calc.js';
+import { localDate } from '../src/products/opr/modules/clinic/calc.js';
 
 const { values } = parseArgs({ options: { slug: { type: 'string', default: 'sunrise' } } });
 const slug = values.slug;

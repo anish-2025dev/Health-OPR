@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
-import { withTenant } from '../../core/db.js';
-import { AppError, forbidden } from '../../core/errors.js';
-import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
-import { addDays } from '../../core/time.js';
+import { validate } from '../../../../core/validate.js';
+import { withTenant } from '../../../../core/db.js';
+import { AppError, forbidden } from '../../../../core/errors.js';
+import { PERMISSIONS } from '../../../../shared/staff-access/permissions.js';
+import { addDays } from '../../../../core/time.js';
 
 const P = PERMISSIONS;
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');

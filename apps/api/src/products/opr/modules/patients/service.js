@@ -1,4 +1,4 @@
-import { AppError, conflict } from '../../core/errors.js';
+import { AppError, conflict } from '../../../../core/errors.js';
 import { findPossibleDuplicates } from './matching.js';
 
 export const RELATIONSHIPS = [

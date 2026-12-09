@@ -42,7 +42,7 @@ const IMPORT_EXCEPTIONS = [
 
 const TABLE_EXCEPTIONS = [
   {
-    file: 'src/modules/clinic/routes.js',
+    file: 'src/products/opr/modules/clinic/routes.js',
     tables: ['departments'],
     why: 'C1: doctors keep an optional HRS department (FK kept, decision 2)',
     until: 'dated exception; reviewed at each separation step',
@@ -56,15 +56,21 @@ const TABLE_EXCEPTIONS = [
 ];
 
 const WITH_SYSTEM_EXCEPTIONS = [
-  { file: 'src/modules/clinic/routes.js', why: 'queue entry by tracking code' },
-  { file: 'src/modules/patient-accounts/index.js', why: 'patient sign-in and hospital links' },
-  { file: 'src/modules/patients/portal.routes.js', why: 'hospital by slug' },
+  { file: 'src/products/opr/modules/clinic/routes.js', why: 'queue entry by tracking code' },
+  {
+    file: 'src/products/opr/modules/patient-accounts/index.js',
+    why: 'patient sign-in and hospital links',
+  },
+  { file: 'src/products/opr/modules/patients/portal.routes.js', why: 'hospital by slug' },
   {
     file: 'src/products/hrs/modules/reminders/task-deadlines.js',
     why: 'job over all organizations',
   },
   { file: 'src/products/hrs/modules/retention/claim-files.js', why: 'job over all attachments' },
-  { file: 'src/modules/whatsapp/routes.js', why: 'retry scan; channel by phone-number ID' },
+  {
+    file: 'src/products/opr/modules/whatsapp/routes.js',
+    why: 'retry scan; channel by phone-number ID',
+  },
 ].map((e) => ({ ...e, until: 'M4 (named system lookups in shared/)' }));
 
 /** `trx(table)` where `table` comes from a literal list in the same file, which the scan reads. */

@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 import { addDays } from '../../src/core/time.js';
-import { localDate } from '../../src/modules/clinic/calc.js';
+import { localDate } from '../../src/products/opr/modules/clinic/calc.js';
 
 // Fictional people only.
 const { app, db } = setupTestApp();
