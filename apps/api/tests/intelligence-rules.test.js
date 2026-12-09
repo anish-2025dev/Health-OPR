@@ -9,7 +9,7 @@ import {
   paise,
   resolvePeriod,
   sectionsFor,
-} from '../src/modules/intelligence/intelligence.rules.js';
+} from '../src/products/opr/modules/intelligence/intelligence.rules.js';
 import { ROLES } from '../src/shared/staff-access/permissions.js';
 
 // HMS P8: pure helpers of the hospital intelligence dashboard.

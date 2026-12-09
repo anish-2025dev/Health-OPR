@@ -8,7 +8,7 @@ import {
   refusal,
   sameOrderRequest,
   scaled,
-} from '../src/modules/lab/lab.rules.js';
+} from '../src/products/opr/modules/lab/lab.rules.js';
 
 // HMS P5: fictional parameters and ranges (test inputs, not clinical reference values).
 describe('lab order status machine', () => {

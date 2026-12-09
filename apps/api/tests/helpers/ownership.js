@@ -20,29 +20,6 @@ export const MIGRATIONS = path.join(SRC, 'db/migrations');
 export const PRODUCTS = ['hrs', 'opr'];
 
 /**
- * Module folders still under src/modules, by owner (plan M4 moves them: shared code to src/shared,
- * product code to src/products/<key>/modules).
- */
-const MODULES = {
-  opr: [
-    'billing',
-    'clinical',
-    'encounters',
-    'intelligence',
-    'ipd',
-    'lab',
-    'nursing',
-    'pharmacy',
-    'role-analytics',
-  ],
-};
-
-/** Router files directly in src/modules. */
-const MODULE_FILES = {
-  'ops.routes.js': 'opr',
-};
-
-/**
  * The product registry (M2a) is the only code allowed to import every product: `catalog.js` reads
  * each product's data, `registry.js` its functions, `roles.js` its permissions and roles (M2b). Everything else reaches products through them.
  */
@@ -52,12 +29,6 @@ export const COMPOSITION_ROOTS = [
   'src/products/roles.js',
 ];
 
-export function moduleOwners() {
-  const map = new Map();
-  for (const [owner, list] of Object.entries(MODULES)) for (const m of list) map.set(m, owner);
-  return map;
-}
-
 /** Owner of a source file (path relative to the API root, with forward slashes). */
 export function ownerOfFile(rel) {
   const parts = rel.split('/');
@@ -65,19 +36,15 @@ export function ownerOfFile(rel) {
   // src/products/<key>/… belongs to that product; files directly in src/products are the registry.
   if (parts[1] === 'products')
     return parts.length === 3 ? 'shared' : PRODUCTS.includes(parts[2]) ? parts[2] : null;
-  if (parts[1] !== 'modules') return 'shared'; // core, integrations, config, api, db, app.js, server.js
-  if (parts.length === 3) return MODULE_FILES[parts[2]] ?? null;
-  return moduleOwners().get(parts[2]) ?? null;
+  // src/modules is gone since M4: shared code lives in src/shared, product code in its product.
+  if (parts[1] === 'modules') return null;
+  return 'shared'; // shared, core, integrations, config, api, db, app.js, server.js
 }
 
-/** Folders and files that exist under src/modules but have no owner. */
+/** Anything left under src/modules has no owner (plan M4 moved every module out of it). */
 export function unownedModules() {
-  const owners = moduleOwners();
-  return fs
-    .readdirSync(path.join(SRC, 'modules'), { withFileTypes: true })
-    .filter((e) => (e.isDirectory() ? !owners.has(e.name) : e.name.endsWith('.js')))
-    .filter((e) => e.isDirectory() || !(e.name in MODULE_FILES))
-    .map((e) => e.name);
+  const dir = path.join(SRC, 'modules');
+  return fs.existsSync(dir) ? fs.readdirSync(dir) : [];
 }
 
 // ------------------------------------------------------------------------------------- tables

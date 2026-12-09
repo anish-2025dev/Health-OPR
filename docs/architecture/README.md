@@ -9,7 +9,7 @@ How HealthOS is built today. It replaces the separate architecture notes written
 One repository and one Node 22 API (Express 5, ES modules) with React 19 web apps, PostgreSQL 17 and
 Redis. The API serves several **products** from one codebase:
 
-| Product                   | Code         | API modules (`apps/api/src/modules`)                                                                                                                                               |
+| Product                   | Code         | API modules (`apps/api/src/products/<key>/modules`)                                                                                                                                |
 | ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Suntek-HRS (HR)           | `SUNTEK_MGT` | `hr-*`, `tasks`, `messages`, `org-structure`, `otp`, `device`, `people-analytics` (mounted by `mgt.routes.js`)                                                                     |
 | Suntek-OPR (hospital)     | `SUNTEK_OPS` | `clinic`, `patients`, `patient-accounts`, `whatsapp`, `encounters`, `ipd`, `billing`, `pharmacy`, `lab`, `nursing`, `clinical`, `intelligence`, `role-analytics` (`ops.routes.js`) |
@@ -33,7 +33,7 @@ Redis. The API serves several **products** from one codebase:
 
 ## Request path
 
-`routes → service → repository` in every module (`apps/api/src/modules/README.md`): zod validates the
+`routes → service → repository` in every module (`apps/api/src/README.md`): zod validates the
 request at the route, business rules live in the service, SQL in the repository. Every tenant query
 filters by the caller's organization **and** runs inside `withTenant(db, organizationId, …)`, which
 sets the PostgreSQL row-level-security context, so RLS is the second layer. Expected failures throw

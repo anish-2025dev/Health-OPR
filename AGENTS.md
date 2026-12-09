@@ -89,7 +89,7 @@ npm run test:integration --workspace apps/api
 ## Code conventions
 
 - JavaScript with ES modules throughout, Node 22. Format with Prettier and lint with ESLint (flat config).
-- API modules follow `apps/api/src/modules/README.md`: routes → service → repository. Business logic
+- API modules follow `apps/api/src/README.md`: routes → service → repository. Business logic
   lives in services and SQL lives in repositories.
 - Validate every request with zod at the route boundary.
 - Throw `AppError(status, CODE, message)` for expected failures. The error middleware renders the envelope.

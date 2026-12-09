@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 import { addDays, localParts } from '../../src/core/time.js';
-import { intelligence } from '../../src/modules/intelligence/intelligence.service.js';
+import { intelligence } from '../../src/products/opr/modules/intelligence/intelligence.service.js';
 
 // HMS P8: the hospital intelligence dashboard. A controlled, fictional dataset is written straight
 // into the tables (timestamps in the past cannot be produced through the API), then the numbers

@@ -14,7 +14,7 @@ import {
   hoursFromSeconds,
   seriesStep,
   wholeMinutes,
-} from '../src/modules/role-analytics/role-analytics.rules.js';
+} from '../src/products/opr/modules/role-analytics/role-analytics.rules.js';
 import { attendanceRate } from '../src/products/hrs/modules/people-analytics/people-analytics.service.js';
 
 describe('reporting ranges (core/ranges.js)', () => {

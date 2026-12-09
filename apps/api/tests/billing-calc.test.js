@@ -10,7 +10,7 @@ import {
   roundDiv,
   samePaymentRequest,
   statusAfterPayment,
-} from '../src/modules/billing/billing.rules.js';
+} from '../src/products/opr/modules/billing/billing.rules.js';
 
 // The rates below are test inputs only; real rates come from approved tax_rules rows.
 const line = (quantity, unitPrice, ratePercent) => {
