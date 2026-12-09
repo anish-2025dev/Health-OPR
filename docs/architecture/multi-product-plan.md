@@ -405,6 +405,19 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M4 notes (2026-12-09)
+
+- Six pull requests, stacked in order: M4a shared, M4b HRS people and payroll, M4c HRS tasks,
+  messages, reminders and retention, M4d OPR clinic, patients and WhatsApp, M4e the other OPR
+  modules, M4f named system lookups. The analytics sections already moved in M2c.
+- Semgrep rules select files by path, so each move updated them; the no-`withSystem` rule now
+  covers all of `src/products/`.
+- **Open follow-up (owner decision 2026-12-09):** `src/shared/system-lookups.js` reads four product
+  tables (`queue_entries`, `whatsapp_channels`, `whatsapp_inbound_events` for OPR,
+  `claim_attachments` for HRS). It is a recorded table exception. It costs nothing today (the
+  queries are the ones the code already ran). When the products are separated into their own apps
+  or databases, move each lookup into its product and remove the exception.
+
 ### M2c notes (2026-12-09)
 
 - The time limit applies to the `usage` counters only. `authContext` has none: a signed-in request

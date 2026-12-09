@@ -53,6 +53,14 @@ const TABLE_EXCEPTIONS = [
     why: 'C2: employee mobile-code sign-in lives in shared authentication',
     until: 'M5 (becomes an HRS sign-in method)',
   },
+  {
+    // Owner approved 2026-12-09 (M4f). Known follow-up: when HRS and OPR are separated into their
+    // own apps or databases, move each lookup to its product (docs/PROJECT_CONTEXT.md, plan M4 notes).
+    file: 'src/shared/system-lookups.js',
+    tables: ['claim_attachments', 'queue_entries', 'whatsapp_channels', 'whatsapp_inbound_events'],
+    why: 'Plan rule 1: named system lookups read product tables before a tenant is known (one fixed query, listed fields only)',
+    until: 'product separation (decision 24); revisit then',
+  },
 ];
 
 // None since M4f: product code reads across hospitals only through the named lookups in

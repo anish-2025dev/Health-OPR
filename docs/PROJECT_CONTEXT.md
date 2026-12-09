@@ -59,6 +59,13 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   M4e: the other OPR modules (`billing`, `clinical`, `encounters`, `intelligence`, `ipd`, `lab`,
   `nursing`, `pharmacy`, `role-analytics`) follow, `ops.routes.js` becomes `products/opr/routes.js`,
   and `apps/api/src/modules/` is gone (its README is now `apps/api/src/README.md`).
+  M4f: product code no longer uses `withSystem` (the RLS bypass). Cross-hospital reads before a
+  tenant is known go through nine named lookups in `apps/api/src/shared/system-lookups.js`, each
+  one fixed query returning only its listed fields (tested). Patient-account tables have no RLS, so
+  their queries use a plain transaction. **Owner decision 2026-12-09, known follow-up:** four
+  lookups read product tables (`queue_entries`, `whatsapp_channels`, `whatsapp_inbound_events`,
+  `claim_attachments`); this is a recorded exception in `tests/product-boundaries.test.js`. When
+  HRS and OPR are separated into their own apps or databases, move each lookup into its product.
 - **2026-12-09** M3 (plan M3a and M3b, decision 15): migrations 41 and 42. Role keys and module
   switches now point at catalogs (`roles`, `product_modules`) by foreign key instead of CHECK lists.
   No permission and no API response changed; what a role may do stays in code. The catalog holds
