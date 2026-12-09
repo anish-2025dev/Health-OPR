@@ -442,6 +442,20 @@ change to it is a reviewed diff; none was changed in M1a.
 - **One new import exception:** `api/v1/index.js` → `otp` (employee sign-in through shared `/auth`),
   until M5.
 
+### M2b notes (2026-12-09)
+
+- **Role files per product.** `apps/api/src/products/hrs/permissions.js` and
+  `opr/permissions.js` hold each product's permissions and roles (HRS: payroll approval is owner
+  only, the payroll manager is branch only; OPR: clinical writing and signing are doctors' only).
+  Shared permissions (organization, branches, users, audit log, holidays, owner dashboard,
+  agreements) are in `staff-access/shared-permissions.js`; holidays stay shared because every staff
+  role reads the calendar. `src/products/roles.js` combines them and refuses a permission or role
+  defined twice; `staff-access/permissions.js` keeps its exports and builds the owner and admin
+  roles from the combined catalog.
+- **No behaviour change.** The role-permission snapshot is unchanged; a test checks that each
+  product's roles hold only shared and their own product's permissions, and that every permission
+  has exactly one home.
+
 ## 8. The archived ADRs 0012–0023
 
 They were proposals (status "Proposed", 2026-11-30) and were never adopted.

@@ -75,9 +75,13 @@ const MODULE_FILES = {
 
 /**
  * The product registry (M2a) is the only code allowed to import every product: `catalog.js` reads
- * each product's data, `registry.js` its functions. Everything else reaches products through them.
+ * each product's data, `registry.js` its functions, `roles.js` its permissions and roles (M2b). Everything else reaches products through them.
  */
-export const COMPOSITION_ROOTS = ['src/products/catalog.js', 'src/products/registry.js'];
+export const COMPOSITION_ROOTS = [
+  'src/products/catalog.js',
+  'src/products/registry.js',
+  'src/products/roles.js',
+];
 
 export function moduleOwners() {
   const map = new Map();
