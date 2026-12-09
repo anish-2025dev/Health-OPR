@@ -6,16 +6,14 @@ rules:
     languages: [javascript]
     message: >-
       withSystem() bypasses row-level security. Tenant modules must use withTenant(db,
-      req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform).
+      req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform);
+      products use the named lookups in src/shared/system-lookups.js.
     paths:
       include:
-        - /apps/api/src/products/hrs/modules/hr-*/
-        - /apps/api/src/products/hrs/modules/tasks/
-        - /apps/api/src/products/hrs/modules/messages/
-        - /apps/api/src/products/hrs/modules/people-analytics/
-        - /apps/api/src/products/hrs/modules/org-structure/
+        # Plan M4f: no product code uses the RLS bypass; cross-hospital reads go through the
+        # named lookups in src/shared/system-lookups.js.
+        - /apps/api/src/products/
         - /apps/api/src/shared/branches/
-        - /apps/api/src/products/opr/modules/notifications/
         - /apps/api/src/shared/staff-access/
     pattern: withSystem(...)
 

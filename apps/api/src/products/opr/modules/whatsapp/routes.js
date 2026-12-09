@@ -3,7 +3,12 @@ import { PATIENT_UNAVAILABLE, productWriteAllowed } from '../../../../shared/sub
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../../../core/validate.js';
-import { withSystem, withTenant } from '../../../../core/db.js';
+import { withTenant } from '../../../../core/db.js';
+import {
+  stuckWhatsAppEvents,
+  whatsappChannelOrganization,
+  whatsappNumberTakenElsewhere,
+} from '../../../../shared/system-lookups.js';
 import { AppError } from '../../../../core/errors.js';
 import { normalizeMobile } from '../../../../core/phone.js';
 import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
@@ -112,14 +117,8 @@ export function createWhatsAppProcessor({ db, config, whatsapp, logger }) {
     },
     /** Retries events stuck in "received" for over a minute (pre-tenant sweep across hospitals). */
     async sweep() {
-      const stuck = await withSystem(db, (trx) =>
-        trx('whatsapp_inbound_events')
-          .where({ status: 'received' })
-          .where('received_at', '<', trx.raw("now() - interval '1 minute'"))
-          .limit(50)
-          .select('id', 'organization_id'),
-      );
-      for (const e of stuck) await run(e.organization_id, e.id);
+      const stuck = await stuckWhatsAppEvents(db, 50);
+      for (const e of stuck) await run(e.organizationId, e.id);
     },
   };
 }
@@ -158,19 +157,15 @@ export function whatsappWebhookRouter({ db, config, processor, logger }) {
       const phone = normalizeMobile(m.from);
       if (!phone) continue;
       // Pre-tenant: which hospital owns this WhatsApp number.
-      const channel = await withSystem(db, (trx) =>
-        trx('whatsapp_channels')
-          .where({ phone_number_id: m.phoneNumberId })
-          .first('organization_id'),
-      );
+      const channel = await whatsappChannelOrganization(db, m.phoneNumberId);
       if (!channel) {
         logger?.warn('whatsapp message for an unregistered phone number id');
         continue;
       }
-      const inserted = await withTenant(db, channel.organization_id, (trx) =>
+      const inserted = await withTenant(db, channel.organizationId, (trx) =>
         trx('whatsapp_inbound_events')
           .insert({
-            organization_id: channel.organization_id,
+            organization_id: channel.organizationId,
             provider_message_id: m.id,
             from_phone: phone,
             text: m.text ? m.text.slice(0, 500) : null,
@@ -180,7 +175,7 @@ export function whatsappWebhookRouter({ db, config, processor, logger }) {
           .returning('id'),
       );
       // Duplicate deliveries insert nothing and are not processed again.
-      if (inserted[0]) processor.enqueue(channel.organization_id, inserted[0].id);
+      if (inserted[0]) processor.enqueue(channel.organizationId, inserted[0].id);
     }
     res.sendStatus(200);
   });
@@ -239,12 +234,7 @@ export function whatsappSettingsRouter({ db, config, whatsapp }) {
     );
     const org = req.auth.organizationId;
     // The number ID must not already belong to another hospital (pre-tenant uniqueness check).
-    const taken = await withSystem(db, (trx) =>
-      trx('whatsapp_channels')
-        .where({ phone_number_id: body.phoneNumberId })
-        .whereNot({ organization_id: org })
-        .first('id'),
-    );
+    const taken = await whatsappNumberTakenElsewhere(db, body.phoneNumberId, org);
     if (taken)
       throw new AppError(
         409,

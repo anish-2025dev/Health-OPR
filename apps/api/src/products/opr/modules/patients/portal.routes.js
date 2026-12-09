@@ -5,7 +5,8 @@ import {
 } from '../../../../shared/subscriptions/gate.js';
 import { z } from 'zod';
 import { validate } from '../../../../core/validate.js';
-import { isUuid, withSystem, withTenant } from '../../../../core/db.js';
+import { isUuid, withTenant } from '../../../../core/db.js';
+import { activeOrganizationBySlug } from '../../../../shared/system-lookups.js';
 import { AppError, forbidden, notFound } from '../../../../core/errors.js';
 import { maskMobile } from '../../../../core/phone.js';
 import { rateLimit } from '../../../../core/rate-limit.js';
@@ -68,9 +69,7 @@ export function portalRouter({
   const router = Router();
 
   async function findOrg(slug) {
-    const org = await withSystem(db, (trx) =>
-      trx('organizations').where({ slug, status: 'active' }).first('id', 'name', 'slug'),
-    );
+    const org = await activeOrganizationBySlug(db, slug);
     if (!org) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
     return org;
   }
