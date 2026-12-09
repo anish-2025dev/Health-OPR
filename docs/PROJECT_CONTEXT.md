@@ -46,6 +46,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** Actions minutes: a CI run costs about 46 billed minutes on the private
+  repository. Pull requests are opened as **drafts**, which run no CI job (`ci.yml`); marking one
+  "Ready for review" starts the full run. The owner runs CI in a window (the repository made public
+  for 1–2 hours) and merges afterwards. Related work is combined into few pull requests.
 - **2026-12-09** M2b: role files split per product. HRS and OPR permissions and roles live in
   `apps/api/src/products/<key>/permissions.js`, shared ones in `staff-access/shared-permissions.js`,
   combined by `src/products/roles.js`. No permission of any role changed.
