@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { SignJWT, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { validate } from '../../core/validate.js';
-import { isUuid, withSystem, withTenant } from '../../core/db.js';
+import { isUuid, withSystem, withTenant, withTimeLimit } from '../../core/db.js';
 import { AppError, notFound, unauthorized } from '../../core/errors.js';
 import { rateLimit } from '../../core/rate-limit.js';
 import { recordAudit } from '../audit/index.js';
@@ -79,7 +79,18 @@ async function platformAudit(trx, req, entry) {
   });
 }
 
-export function platformRouter({ db, config, rateLimitStore }) {
+/**
+ * `usage`: the products' named counters (plan M2c, C6), from the product registry. Each runs with a
+ * time limit; one that fails or is too slow shows `null` (unavailable) for its own figure only.
+ */
+export function platformRouter({
+  db,
+  config,
+  rateLimitStore,
+  usage = {},
+  usageTimeLimitMs = 2000,
+  logger,
+}) {
   const router = Router();
   const tokens = createPlatformTokens(config);
   const cookieOptions = {
@@ -284,18 +295,26 @@ export function platformRouter({ db, config, rateLimitStore }) {
       .groupBy('organization_id')
       .select('organization_id', trx.raw('count(*)::int AS n'));
 
+  const by = (rows) => Object.fromEntries(rows.map((r) => [r.organization_id, r.n]));
+
   async function summaries(trx, ids = null) {
     const q = trx('organizations as o')
       .orderBy('o.created_at', 'desc')
       .select('o.id', 'o.name', 'o.slug', 'o.status', 'o.otp_sms_fallback', 'o.created_at');
     if (ids) q.whereIn('o.id', ids);
     const orgs = await q;
-    const [branches, staff, employees, patients] = await Promise.all([
+    const [branches, staff] = await Promise.all([
       count(trx, 'branches'),
       count(trx, 'users').whereNotNull('email'),
-      count(trx, 'employees').whereIn('employment_status', ['active', 'on_notice']),
-      count(trx, 'patients', { status: 'active' }),
     ]);
+    // One at a time: each counter runs in its own savepoint of this transaction.
+    const usageCounts = {};
+    for (const [name, counter] of Object.entries(usage)) {
+      const rows = await withTimeLimit(trx, usageTimeLimitMs, counter, {
+        onError: (err) => logger?.warn({ err, counter: name }, 'usage counter unavailable'),
+      });
+      usageCounts[name] = rows ? by(rows) : null;
+    }
     const owners = await trx('user_role_assignments as r')
       .join('users as u', 'u.id', 'r.user_id')
       .where('r.role_key', 'organization_owner')
@@ -307,11 +326,8 @@ export function platformRouter({ db, config, rateLimitStore }) {
         'u.last_login_at',
         trx.raw('(u.password_hash IS NOT NULL) AS has_password'),
       );
-    const by = (rows) => Object.fromEntries(rows.map((r) => [r.organization_id, r.n]));
     const b = by(branches);
     const s = by(staff);
-    const e = by(employees);
-    const p = by(patients);
     return orgs.map((o) => ({
       id: o.id,
       name: o.name,
@@ -322,8 +338,9 @@ export function platformRouter({ db, config, rateLimitStore }) {
       counts: {
         branches: b[o.id] ?? 0,
         staff: s[o.id] ?? 0,
-        employees: e[o.id] ?? 0,
-        patients: p[o.id] ?? 0,
+        ...Object.fromEntries(
+          Object.entries(usageCounts).map(([name, c]) => [name, c ? (c[o.id] ?? 0) : null]),
+        ),
       },
       owners: owners
         .filter((x) => x.organization_id === o.id)

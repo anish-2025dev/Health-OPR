@@ -46,6 +46,12 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-09** M2c: product hooks. HRS adds the employee record to the signed-in context through
+  its `authContext` hook (C2); a failing hook fails the request, as before. The platform console's
+  employee and patient counts come from each product's `usage` counter (C6), each limited to 2
+  seconds: a counter that fails or is too slow shows `null` for its own figure only. Analytics
+  sections moved into their products (`people-analytics/sections.js`, `clinic/analytics.js`) with
+  URLs unchanged (C3). Route, audit and role snapshots unchanged.
 - **2026-12-09** Actions minutes: a CI run costs about 46 billed minutes on the private
   repository. Pull requests are opened as **drafts**, which run no CI job (`ci.yml`); marking one
   "Ready for review" starts the full run. The owner runs CI in a window (the repository made public

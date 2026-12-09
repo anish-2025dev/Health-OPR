@@ -10,7 +10,7 @@ import {
 } from './patient-accounts/index.js';
 import { appointmentsRouter, doctorsRouter, queueRouter, trackingRouter } from './clinic/routes.js';
 import { whatsappSettingsRouter, whatsappWebhookRouter } from './whatsapp/routes.js';
-import { analyticsRouter } from './analytics/index.js';
+import { clinicAnalyticsRouter } from './clinic/analytics.js';
 import { branchesRouter } from './branches/index.js';
 import { encountersRouter } from './encounters/index.js';
 import { ipdRouter } from './ipd/index.js';
@@ -73,7 +73,7 @@ export function createOpsRouter({
   // Gated modules (D1): off for a hospital until Suntek switches them on after the review.
   router.use('/nursing', authenticate, requireModule('nursing'), nursingRouter({ db }));
   router.use('/clinical', authenticate, requireModule('clinical'), clinicalRouter({ db }));
-  router.use('/analytics', analyticsRouter({ db, sections: ['clinic'], authenticate }));
+  router.use('/analytics', clinicAnalyticsRouter({ db, authenticate }));
   router.use('/analytics', intelligenceRouter({ db, authenticate }));
   router.use('/analytics', roleAnalyticsRouter({ db, authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
