@@ -2,6 +2,10 @@ import product from './product.js';
 import { createMgtRouter } from '../../modules/mgt.routes.js';
 import { runAttachmentRetention } from '../../modules/retention/claim-files.js';
 import { runTaskReminders } from '../../modules/reminders/task-deadlines.js';
+import {
+  countActiveEmployees,
+  employeeAuthContext,
+} from '../../modules/hr-employees/product-hooks.js';
 
 /** Suntek-HRS as the registry sees it: fixed export names, checked by `registry.js`. */
 export { product };
@@ -27,3 +31,9 @@ export const jobs = Object.freeze([
     run: ({ db, logger }) => runTaskReminders({ db, logger }),
   },
 ]);
+
+/** HRS adds the employee record to every signed-in context (C2). */
+export const authContext = employeeAuthContext;
+
+/** Numbers for the platform console (C6). */
+export const usage = Object.freeze({ employees: countActiveEmployees });

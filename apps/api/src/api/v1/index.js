@@ -19,7 +19,7 @@ import { createOtpService } from '../../modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
 import { createEmployeeLogin } from '../../modules/authentication/employee-login.js';
 import { createPlatformDomainRouter } from '../../modules/platform.routes.js';
-import { buildProducts } from '../../products/registry.js';
+import { buildProducts, productHooks } from '../../products/registry.js';
 
 /**
  * Versioned API surface mounted at /api/v1.
@@ -49,7 +49,14 @@ export function apiV1Router({
   if (!db) return router; // health-only mode (unit tests without a database)
 
   const tokens = createTokenService(config);
-  const authService = createAuthService({ db, config, tokens });
+  // Hooks of every product in the registry, whatever this process serves (plan M2c: C2, C6).
+  const hooks = productHooks();
+  const authService = createAuthService({
+    db,
+    config,
+    tokens,
+    authContextHooks: hooks.authContext,
+  });
   const authenticate = authenticateMiddleware({ tokens, authService });
   const smsSender = sms ?? createSmsSender(config, { logger });
   const limiterStore = rateLimitStore ?? createMemoryStore();
@@ -116,6 +123,8 @@ export function apiV1Router({
       db,
       config,
       rateLimitStore: limiterStore,
+      usage: hooks.usage,
+      logger,
     });
     router.use('/platform', platformDomainRouter);
   }

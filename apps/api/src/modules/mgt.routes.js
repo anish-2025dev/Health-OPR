@@ -14,7 +14,7 @@ import { leaveRouter, selfLeaveRouter } from './hr-leave/routes.js';
 import { messagesRouter, selfMessagesRouter } from './messages/index.js';
 import { statutoryRouter } from './hr-statutory/routes.js';
 import { payrollRouter, selfPayslipRouter } from './hr-payroll/routes.js';
-import { analyticsRouter } from './analytics/index.js';
+import { hrsAnalyticsRouter } from './people-analytics/sections.js';
 import { peopleAnalyticsRouter, selfAnalyticsRouter } from './people-analytics/index.js';
 import { branchesRouter } from './branches/index.js';
 
@@ -70,7 +70,7 @@ export function createMgtRouter({ db, config, authenticate, smsSender, otp, logg
   router.use('/messages', authenticate, messagesRouter({ db, config, sms: smsSender, logger }));
   router.use('/payroll/statutory', authenticate, statutoryRouter({ db }));
   router.use('/payroll', authenticate, payrollRouter({ db }));
-  router.use('/analytics', analyticsRouter({ db, sections: ['workforce', 'owner'], authenticate }));
+  router.use('/analytics', hrsAnalyticsRouter({ db, authenticate }));
   router.use('/analytics', peopleAnalyticsRouter({ db, authenticate }));
   router.use('/branches', authenticate, branchesRouter({ db }));
 

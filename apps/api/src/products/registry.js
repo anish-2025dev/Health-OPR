@@ -8,7 +8,8 @@ import * as opr from './opr/index.js';
  * every product: a new product adds one entry here and one in `catalog.js`.
  *
  * Each entry exports, under fixed names: `product` (data), `createServices(deps)`,
- * `createRouter(deps)` and `jobs`. The registry, not the product, applies the subscription check
+ * `createRouter(deps)` and `jobs`; optionally `authContext(trx, { organizationId, userId })` and
+ * `usage` (named counters, plan M2c). The registry, not the product, applies the subscription check
  * of the staff route class (plan decision 22), so a product cannot forget it.
  */
 export const REGISTRY = Object.freeze([hrs, opr]);
@@ -37,6 +38,14 @@ export function checkEntry(entry) {
     }
   }
   if (entry?.jobs && !Array.isArray(entry.jobs)) problems.push('jobs must be a list');
+  if (entry?.authContext !== undefined && typeof entry.authContext !== 'function') {
+    problems.push('authContext must be a function');
+  }
+  if (entry?.usage !== undefined) {
+    for (const [name, fn] of Object.entries(entry.usage ?? {})) {
+      if (typeof fn !== 'function') problems.push(`usage.${name} must be a function`);
+    }
+  }
   if (problems.length) {
     throw new Error(`Product registry entry ${p.key ?? '(unknown)'}: ${problems.join('; ')}`);
   }
@@ -50,6 +59,8 @@ export function checkRegistry(registry = REGISTRY, catalog = PRODUCTS) {
     const values = registry.map((e) => e.product[field]);
     if (new Set(values).size !== values.length) throw new Error(`Duplicate product ${field}`);
   }
+  const counters = registry.flatMap((e) => Object.keys(e.usage ?? {}));
+  if (new Set(counters).size !== counters.length) throw new Error('Duplicate usage counter name');
   const catalogKeys = catalog.map((p) => p.key);
   if (keys.join() !== catalogKeys.join()) {
     throw new Error(`The registry (${keys}) and the catalog (${catalogKeys}) differ`);
@@ -89,4 +100,15 @@ export function buildProducts({ mode, deps, registry = REGISTRY }) {
       .map((job) => ({ name: job.name, intervalMs: job.intervalMs, run: () => job.run(context) }));
     return { product, services, router, jobs };
   });
+}
+
+/**
+ * The hooks shared code calls for every product in the registry, whatever the process serves
+ * (plan M2c): the signed-in context parts (C2) and the platform console's usage counters (C6).
+ */
+export function productHooks(registry = REGISTRY) {
+  return {
+    authContext: registry.filter((e) => e.authContext).map((e) => e.authContext),
+    usage: Object.assign({}, ...registry.map((e) => e.usage ?? {})),
+  };
 }
