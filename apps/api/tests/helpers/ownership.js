@@ -74,10 +74,10 @@ const MODULE_FILES = {
 };
 
 /**
- * The composition root mounts every product today. It becomes the registry in M2a and is the only
- * file allowed to import every product.
+ * The product registry (M2a) is the only code allowed to import every product: `catalog.js` reads
+ * each product's data, `registry.js` its functions. Everything else reaches products through them.
  */
-export const COMPOSITION_ROOTS = ['src/api/v1/index.js'];
+export const COMPOSITION_ROOTS = ['src/products/catalog.js', 'src/products/registry.js'];
 
 export function moduleOwners() {
   const map = new Map();
@@ -89,6 +89,9 @@ export function moduleOwners() {
 export function ownerOfFile(rel) {
   const parts = rel.split('/');
   if (parts[0] !== 'src') return null;
+  // src/products/<key>/… belongs to that product; files directly in src/products are the registry.
+  if (parts[1] === 'products')
+    return parts.length === 3 ? 'shared' : PRODUCTS.includes(parts[2]) ? parts[2] : null;
   if (parts[1] !== 'modules') return 'shared'; // core, integrations, config, api, db, app.js, server.js
   if (parts.length === 3) return MODULE_FILES[parts[2]] ?? null;
   return moduleOwners().get(parts[2]) ?? null;

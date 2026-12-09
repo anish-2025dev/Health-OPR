@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import { withProductGate } from './subscriptions/gate.js';
 import { orgStructureRouters } from './org-structure/index.js';
 import { employeesRouter, selfProfileRouter } from './hr-employees/index.js';
 import { hrDeviceRouter, selfDeviceRouter } from './device/index.js';
@@ -36,9 +35,9 @@ import { branchesRouter } from './branches/index.js';
  */
 export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger, storage }) {
   const router = Router();
-  // Every signed-in route of this product checks the organization's subscription and agreement:
-  // without them the product is read-only (Suntek Part 2 §7–8, owner decision 2026-11-22).
-  authenticate = withProductGate(authenticate, { db, config, logger, productCode: 'SUNTEK_MGT' });
+  // `authenticate` arrives with the HRS subscription and agreement check already applied by the
+  // product registry (src/products/registry.js): without them the product is read-only (Suntek
+  // Part 2 §7–8, owner decision 2026-11-22).
 
   const structure = orgStructureRouters({ db });
   router.use('/departments', authenticate, structure.departments);

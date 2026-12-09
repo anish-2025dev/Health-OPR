@@ -423,6 +423,25 @@ change to it is a reviewed diff; none was changed in M1a.
 6. Another organization gets 404 on every high-risk route, by root path and by `/mgt` or `/ops`
    alias, and changes nothing. Patients are visible to all branches by decision (PROJECT_CONTEXT).
 
+### M2a notes (2026-12-09)
+
+- **Registry.** `apps/api/src/products/`: `hrs/` and `opr/` each have `product.js` (data: code, key,
+  label, error slug, mode, alias path, root mount) and `index.js` (`createServices`, `createRouter`,
+  `jobs`). `catalog.js` lists the data (configuration reads it without loading product code);
+  `registry.js` adds the functions, checks every entry's shape at startup and builds a mode's
+  products. These two files are the only code allowed to import every product.
+- **Gate.** The registry wraps the staff sign-in with each product's subscription check, so the
+  product routers no longer apply it themselves; the error slug (`suntek-mgt`, `suntek-ops`) comes
+  from the product data (P2). Patient website and WhatsApp routes keep their per-request check
+  (`productWriteAllowed`); the route snapshot records their guards.
+- **Modes.** `PRODUCT_MODE` values come from the catalog (`all`, `mgt`, `ops`, `platform`, unchanged);
+  an unknown value stops the process at start. In `mgt`, the OPR notifier and WhatsApp processor
+  are no longer built and the WhatsApp sweep never starts; in `ops`, the HRS claim retention and
+  task reminders no longer run (J1, P12). The subscription expiry warnings are shared and run in
+  every mode. Production runs `all`: nothing changes there.
+- **One new import exception:** `api/v1/index.js` → `otp` (employee sign-in through shared `/auth`),
+  until M5.
+
 ## 8. The archived ADRs 0012–0023
 
 They were proposals (status "Proposed", 2026-11-30) and were never adopted.

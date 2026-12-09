@@ -23,10 +23,13 @@ Redis. The API serves several **products** from one codebase:
   never bought or cancelled does not exist for it (404, no menus); a suspended one is read-only.
 - **Module switches.** Inside Suntek-OPR, `nursing` and `clinical` are also switched per hospital
   (`subscriptions/modules.js`, migration 40), off until Suntek switches them on.
-- **One deployment or several.** `PRODUCT_MODE` (`all`, `mgt`, `ops`, `platform`) mounts only the chosen
-  product routers. Today every mode still builds all services and starts all background jobs, and
-  production runs one API in `all`. Running one API copy per product needs the work in ADR 0012
-  (registry, jobs worker, routing); see the plan's section 14.
+- **Product registry.** `apps/api/src/products/registry.js` lists the products; each product's
+  `product.js` and `index.js` give its data, services, router and background jobs. The registry
+  mounts each router (under its alias and at the root paths) and applies the product gate itself.
+- **One deployment or several.** `PRODUCT_MODE` (`all`, `mgt`, `ops`, `platform`; values from the
+  registry, an unknown one refuses to start) builds only the chosen products' routes, services and
+  jobs. Production runs one API in `all`. Running one API copy per product still needs the jobs
+  worker and routing work in ADR 0012; see the plan's section 14.
 
 ## Request path
 

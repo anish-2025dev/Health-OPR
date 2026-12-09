@@ -38,6 +38,12 @@ const IMPORT_EXCEPTIONS = [
     why: 'C3: workforce analytics section uses HRS task rules',
     until: 'M2c (sections move into products)',
   },
+  {
+    from: 'src/api/v1/index.js',
+    to: 'src/modules/otp/index.js',
+    why: 'Employee sign-in (shared /auth) sends its code through the HRS OTP service',
+    until: 'M5 (employee sign-in moves into HRS)',
+  },
 ];
 
 const TABLE_EXCEPTIONS = [
@@ -171,7 +177,7 @@ describe('imports (rule 1)', () => {
     expect(computed).toEqual([]);
   });
 
-  it('the composition root still exists (it becomes the registry in M2a)', () => {
+  it('the registry files exist and are the only composition roots', () => {
     for (const r of COMPOSITION_ROOTS) expect(ownerOfFile(r)).toBe('shared');
   });
 });

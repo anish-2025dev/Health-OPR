@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { PRODUCT_MODES } from '../products/catalog.js';
 import { z } from 'zod';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +36,8 @@ const optionalUrl = z.preprocess(
 const schema = z
   .object({
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
-    PRODUCT_MODE: z.enum(['all', 'mgt', 'ops', 'platform']).default('all'),
+    // Values come from the product catalog; an unknown mode refuses to start (plan M2a).
+    PRODUCT_MODE: z.enum(PRODUCT_MODES).default('all'),
     // Product subscriptions and agreements: `enforce` (default) makes unentitled products read-only;
     // `log` only logs what would be blocked (rollback switch); `off` disables the check.
     ENTITLEMENT_MODE: z.enum(['enforce', 'log', 'off']).default('enforce'),
