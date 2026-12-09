@@ -8,7 +8,7 @@ import { validate } from '../../../../core/validate.js';
 import { isUuid, withTenant } from '../../../../core/db.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
 import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
-import { createEmployeeMessage } from '../../../../modules/messages/index.js';
+import { createEmployeeMessage } from '../messages/index.js';
 import { PERMISSIONS, requirePermission } from '../../../../shared/staff-access/permissions.js';
 import { ENGINE_VERSION, fromPaise, toPaise } from './engine.js';
 import { periodLabel, renderPayslip } from './payslip-pdf.js';

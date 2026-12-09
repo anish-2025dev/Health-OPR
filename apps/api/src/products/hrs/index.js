@@ -1,7 +1,7 @@
 import product from './product.js';
 import { createMgtRouter } from './routes.js';
-import { runAttachmentRetention } from '../../modules/retention/claim-files.js';
-import { runTaskReminders } from '../../modules/reminders/task-deadlines.js';
+import { runAttachmentRetention } from './modules/retention/claim-files.js';
+import { runTaskReminders } from './modules/reminders/task-deadlines.js';
 import { countActiveEmployees, employeeAuthContext } from './modules/hr-employees/product-hooks.js';
 
 /** Suntek-HRS as the registry sees it: fixed export names, checked by `registry.js`. */

@@ -10,8 +10,8 @@ rules:
     paths:
       include:
         - /apps/api/src/products/hrs/modules/hr-*/
-        - /apps/api/src/modules/tasks/
-        - /apps/api/src/modules/messages/
+        - /apps/api/src/products/hrs/modules/tasks/
+        - /apps/api/src/products/hrs/modules/messages/
         - /apps/api/src/products/hrs/modules/people-analytics/
         - /apps/api/src/products/hrs/modules/org-structure/
         - /apps/api/src/shared/branches/

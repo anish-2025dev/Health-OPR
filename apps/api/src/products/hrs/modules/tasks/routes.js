@@ -1,10 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { validate } from '../../core/validate.js';
-import { isUuid, withTenant } from '../../core/db.js';
-import { notFound, forbidden } from '../../core/errors.js';
-import { recordAudit } from '../../shared/audit/index.js';
-import { PERMISSIONS } from '../../shared/staff-access/permissions.js';
+import { validate } from '../../../../core/validate.js';
+import { isUuid, withTenant } from '../../../../core/db.js';
+import { notFound, forbidden } from '../../../../core/errors.js';
+import { recordAudit } from '../../../../shared/audit/index.js';
+import { PERMISSIONS } from '../../../../shared/staff-access/permissions.js';
 import {
   assertCanAssign,
   baseTaskQuery,
@@ -18,8 +18,8 @@ import {
   reviewTask,
 } from './service.js';
 import { summarizeTasks, summarizeWorkloads, taskDateError } from './calc.js';
-import { localParts } from '../../core/time.js';
-import { AppError } from '../../core/errors.js';
+import { localParts } from '../../../../core/time.js';
+import { AppError } from '../../../../core/errors.js';
 
 /** Today in the organization's time zone (India: IST, not UTC; report B08). */
 const orgToday = (auth) =>

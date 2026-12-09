@@ -59,8 +59,11 @@ const WITH_SYSTEM_EXCEPTIONS = [
   { file: 'src/modules/clinic/routes.js', why: 'queue entry by tracking code' },
   { file: 'src/modules/patient-accounts/index.js', why: 'patient sign-in and hospital links' },
   { file: 'src/modules/patients/portal.routes.js', why: 'hospital by slug' },
-  { file: 'src/modules/reminders/task-deadlines.js', why: 'job over all organizations' },
-  { file: 'src/modules/retention/claim-files.js', why: 'job over all attachments' },
+  {
+    file: 'src/products/hrs/modules/reminders/task-deadlines.js',
+    why: 'job over all organizations',
+  },
+  { file: 'src/products/hrs/modules/retention/claim-files.js', why: 'job over all attachments' },
   { file: 'src/modules/whatsapp/routes.js', why: 'retry scan; channel by phone-number ID' },
 ].map((e) => ({ ...e, until: 'M4 (named system lookups in shared/)' }));
 
