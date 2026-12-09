@@ -1,4 +1,5 @@
-import { withSystem } from '../../../../core/db.js';
+import { withTenant } from '../../../../core/db.js';
+import { organizationsWithExpiredClaimFiles } from '../../../../shared/system-lookups.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
 
 /**
@@ -18,31 +19,35 @@ export async function runAttachmentRetention({
   batch = 100,
 }) {
   let deleted = 0;
-  for (;;) {
-    const done = await withSystem(db, async (trx) => {
-      const rows = await trx('claim_attachments')
-        .whereNull('deleted_at')
-        .where('delete_after', '<=', now)
-        .orderBy('delete_after')
-        .limit(batch)
-        .forUpdate()
-        .skipLocked()
-        .select('id', 'organization_id', 'claim_id', 'storage_key');
-      for (const r of rows) {
-        await storage.remove(r.storage_key);
-        await trx('claim_attachments').where({ id: r.id }).update({ deleted_at: trx.fn.now() });
-        await recordAudit(trx, {
-          organizationId: r.organization_id,
-          action: 'claim.attachment_expired',
-          entityType: 'employee_claim',
-          entityId: r.claim_id,
-          metadata: { attachmentId: r.id },
-        });
-      }
-      return rows.length;
-    });
-    deleted += done;
-    if (done < batch) break;
+  // Hospital by hospital, each in its own tenant context (plan M4f: no RLS bypass in HRS code).
+  for (const organizationId of await organizationsWithExpiredClaimFiles(db, now)) {
+    for (;;) {
+      const done = await withTenant(db, organizationId, async (trx) => {
+        const rows = await trx('claim_attachments')
+          .where({ organization_id: organizationId })
+          .whereNull('deleted_at')
+          .where('delete_after', '<=', now)
+          .orderBy('delete_after')
+          .limit(batch)
+          .forUpdate()
+          .skipLocked()
+          .select('id', 'organization_id', 'claim_id', 'storage_key');
+        for (const r of rows) {
+          await storage.remove(r.storage_key);
+          await trx('claim_attachments').where({ id: r.id }).update({ deleted_at: trx.fn.now() });
+          await recordAudit(trx, {
+            organizationId: r.organization_id,
+            action: 'claim.attachment_expired',
+            entityType: 'employee_claim',
+            entityId: r.claim_id,
+            metadata: { attachmentId: r.id },
+          });
+        }
+        return rows.length;
+      });
+      deleted += done;
+      if (done < batch) break;
+    }
   }
   if (deleted) logger?.info({ job: 'claim_attachment_retention', deleted }, 'claim files deleted');
   return deleted;

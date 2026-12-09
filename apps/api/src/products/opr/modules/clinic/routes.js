@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { validate } from '../../../../core/validate.js';
-import { isUuid, withSystem, withTenant } from '../../../../core/db.js';
+import { isUuid, withTenant } from '../../../../core/db.js';
+import { clinicByTrackingCode } from '../../../../shared/system-lookups.js';
 import { AppError, forbidden, notFound } from '../../../../core/errors.js';
 import { rateLimit } from '../../../../core/rate-limit.js';
 import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
@@ -946,21 +947,16 @@ export function trackingRouter({ db, rateLimitStore }) {
     const code = req.params.code;
     if (!/^[A-Za-z0-9_-]{16}$/.test(code)) throw notFound('Booking not found');
     // Pre-tenant lookup of which clinic the code belongs to; everything else runs in that tenant.
-    const ref = await withSystem(db, (trx) =>
-      trx('queue_entries as q')
-        .join('organizations as o', 'o.id', 'q.organization_id')
-        .where({ 'q.tracking_code': code, 'o.status': 'active' })
-        .first('q.organization_id', 'o.name as organization_name'),
-    );
+    const ref = await clinicByTrackingCode(db, code);
     if (!ref) throw notFound('Booking not found');
-    const status = await withTenant(db, ref.organization_id, async (trx) => {
+    const status = await withTenant(db, ref.organizationId, async (trx) => {
       const entry = await trx('queue_entries')
-        .where({ organization_id: ref.organization_id, tracking_code: code })
+        .where({ organization_id: ref.organizationId, tracking_code: code })
         .first();
-      return trackingStatus(trx, ref.organization_id, entry);
+      return trackingStatus(trx, ref.organizationId, entry);
     });
     res.set('Cache-Control', 'no-store');
-    res.json({ clinic: { name: ref.organization_name }, ...status });
+    res.json({ clinic: { name: ref.organizationName }, ...status });
   });
 
   return router;

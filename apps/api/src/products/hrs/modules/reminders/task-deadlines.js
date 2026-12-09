@@ -1,4 +1,5 @@
-import { withSystem } from '../../../../core/db.js';
+import { withTenant } from '../../../../core/db.js';
+import { activeOrganizationsForJobs } from '../../../../shared/system-lookups.js';
 import { addDays, localParts } from '../../../../core/time.js';
 import { createEmployeeMessage } from '../messages/index.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
@@ -14,14 +15,12 @@ import { recordAudit } from '../../../../shared/audit/index.js';
 const OPEN = ['pending', 'in_progress', 'on_hold'];
 
 export async function runTaskReminders({ db, logger, now = Date.now() }) {
-  const orgs = await withSystem(db, (trx) =>
-    trx('organizations').where({ status: 'active' }).select('id', 'timezone'),
-  );
+  const orgs = await activeOrganizationsForJobs(db);
   let sent = 0;
   for (const org of orgs) {
     const today = localParts(now, org.timezone || 'Asia/Kolkata').date;
     const tomorrow = addDays(today, 1);
-    sent += await withSystem(db, async (trx) => {
+    sent += await withTenant(db, org.id, async (trx) => {
       const due = await trx('tasks as t')
         .join('employees as e', 'e.id', 't.assigned_to_employee_id')
         .where({ 't.organization_id': org.id, 't.is_archived': false })

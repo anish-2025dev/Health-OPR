@@ -53,25 +53,19 @@ const TABLE_EXCEPTIONS = [
     why: 'C2: employee mobile-code sign-in lives in shared authentication',
     until: 'M5 (becomes an HRS sign-in method)',
   },
+  {
+    // Owner approved 2026-12-09 (M4f). Known follow-up: when HRS and OPR are separated into their
+    // own apps or databases, move each lookup to its product (docs/PROJECT_CONTEXT.md, plan M4 notes).
+    file: 'src/shared/system-lookups.js',
+    tables: ['claim_attachments', 'queue_entries', 'whatsapp_channels', 'whatsapp_inbound_events'],
+    why: 'Plan rule 1: named system lookups read product tables before a tenant is known (one fixed query, listed fields only)',
+    until: 'product separation (decision 24); revisit then',
+  },
 ];
 
-const WITH_SYSTEM_EXCEPTIONS = [
-  { file: 'src/products/opr/modules/clinic/routes.js', why: 'queue entry by tracking code' },
-  {
-    file: 'src/products/opr/modules/patient-accounts/index.js',
-    why: 'patient sign-in and hospital links',
-  },
-  { file: 'src/products/opr/modules/patients/portal.routes.js', why: 'hospital by slug' },
-  {
-    file: 'src/products/hrs/modules/reminders/task-deadlines.js',
-    why: 'job over all organizations',
-  },
-  { file: 'src/products/hrs/modules/retention/claim-files.js', why: 'job over all attachments' },
-  {
-    file: 'src/products/opr/modules/whatsapp/routes.js',
-    why: 'retry scan; channel by phone-number ID',
-  },
-].map((e) => ({ ...e, until: 'M4 (named system lookups in shared/)' }));
+// None since M4f: product code reads across hospitals only through the named lookups in
+// src/shared/system-lookups.js.
+const WITH_SYSTEM_EXCEPTIONS = [];
 
 /** `trx(table)` where `table` comes from a literal list in the same file, which the scan reads. */
 const VARIABLE_TABLE_EXCEPTIONS = [

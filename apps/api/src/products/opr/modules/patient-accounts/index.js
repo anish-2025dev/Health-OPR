@@ -7,7 +7,12 @@ import { Router } from 'express';
 import { SignJWT, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { validate } from '../../../../core/validate.js';
-import { withSystem, withTenant } from '../../../../core/db.js';
+import { withTenant } from '../../../../core/db.js';
+import {
+  activeOrganizationBySlug,
+  activeOrganizationsByIds,
+  organizationIdBySlug,
+} from '../../../../shared/system-lookups.js';
 import { AppError, notFound, unauthorized } from '../../../../core/errors.js';
 import { maskMobile, mobileSchema } from '../../../../core/phone.js';
 import { rateLimit } from '../../../../core/rate-limit.js';
@@ -84,7 +89,7 @@ export function authenticatePatient({ db, tokens }) {
       if (scheme !== 'Bearer' || !token) throw unauthorized();
       const accountId = await tokens.verify(token);
       if (!accountId) throw unauthorized('Your session has expired. Please sign in again.');
-      const account = await withSystem(db, (trx) =>
+      const account = await db.transaction((trx) =>
         trx('patient_accounts')
           .where({ id: accountId, status: 'active' })
           .first('id', 'phone_e164'),
@@ -100,7 +105,7 @@ export function authenticatePatient({ db, tokens }) {
 
 /** The hospital membership for the signed-in account, or null. */
 export async function membership(db, accountId, organizationId) {
-  return withSystem(db, (trx) =>
+  return db.transaction((trx) =>
     trx('patient_account_clinics')
       .where({ account_id: accountId, organization_id: organizationId })
       .first('contact_id'),
@@ -162,7 +167,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
 
   router.post('/otp/request', byIp, requestByPhone, async (req, res) => {
     const { phone } = validate(z.object({ phone: mobileSchema }).strict(), req.body);
-    const demoCode = await withSystem(db, async (trx) => {
+    const demoCode = await db.transaction(async (trx) => {
       const recent = await trx('patient_account_otps')
         .where({ phone_e164: phone })
         .where('created_at', '>', trx.raw("now() - interval '15 minutes'"))
@@ -234,7 +239,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
       req.body,
     );
     // Pre-account sign-in: no tenant is involved yet.
-    const outcome = await withSystem(db, async (trx) => {
+    const outcome = await db.transaction(async (trx) => {
       const challenge = await trx('patient_account_otps')
         .where({ phone_e164: phone, purpose: 'login' })
         .whereNull('consumed_at')
@@ -278,7 +283,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
   router.post('/refresh', requireCsrfHeader, async (req, res) => {
     const token = req.cookies?.[PATIENT_REFRESH_COOKIE];
     if (!token) throw unauthorized();
-    const result = await withSystem(db, async (trx) => {
+    const result = await db.transaction(async (trx) => {
       const s = await trx('patient_account_sessions')
         .where({ refresh_token_hash: hashToken(token) })
         .forUpdate()
@@ -311,7 +316,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
   router.post('/logout', requireCsrfHeader, async (req, res) => {
     const token = req.cookies?.[PATIENT_REFRESH_COOKIE];
     if (token) {
-      await withSystem(db, (trx) =>
+      await db.transaction((trx) =>
         trx('patient_account_sessions')
           .where({ refresh_token_hash: hashToken(token) })
           .whereNull('revoked_at')
@@ -332,14 +337,28 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
   // Add or change the phone number (OTP to the new number first; Suntek Part 2 §12).
   registerPhoneChangeRoutes(router, { db, config, sms, rateLimitStore });
 
-  const clinics = (accountId) =>
-    withSystem(db, (trx) =>
-      trx('patient_account_clinics as m')
-        .join('organizations as o', 'o.id', 'm.organization_id')
-        .where({ 'm.account_id': accountId, 'o.status': 'active' })
-        .orderBy('m.joined_at')
-        .select('o.slug', 'o.name', 'm.joined_at'),
+  // The account's links (patient tables, no RLS), then which of those hospitals are active.
+  const clinics = async (accountId) => {
+    const links = await db('patient_account_clinics')
+      .where({ account_id: accountId })
+      .orderBy('joined_at')
+      .select('organization_id', 'joined_at');
+    const active = new Map(
+      (
+        await activeOrganizationsByIds(
+          db,
+          links.map((l) => l.organization_id),
+        )
+      ).map((o) => [o.id, o]),
     );
+    return links
+      .filter((l) => active.has(l.organization_id))
+      .map((l) => ({
+        slug: active.get(l.organization_id).slug,
+        name: active.get(l.organization_id).name,
+        joined_at: l.joined_at,
+      }));
+  };
 
   router.get('/me', async (req, res) => {
     const list = await clinics(req.patient.accountId);
@@ -363,9 +382,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
         .strict(),
       req.body,
     );
-    const org = await withSystem(db, (trx) =>
-      trx('organizations').where({ slug: code, status: 'active' }).first('id', 'name', 'slug'),
-    );
+    const org = await activeOrganizationBySlug(db, code);
     if (!org) throw notFound(HOSPITAL_NOT_ON_PLATFORM);
     // Joining creates a link at the hospital, so it is refused while the hospital is read-only.
     const gate = await withTenant(db, org.id, (trx) =>
@@ -404,7 +421,7 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
       });
       return c;
     });
-    await withSystem(db, (trx) =>
+    await db.transaction((trx) =>
       trx('patient_account_clinics')
         .insert({
           account_id: req.patient.accountId,
@@ -418,13 +435,9 @@ export function patientAccountRouter({ db, config, authenticate, sms, rateLimitS
   });
 
   router.delete('/clinics/:code', async (req, res) => {
-    const org = await withSystem(db, (trx) =>
-      trx('organizations')
-        .where({ slug: String(req.params.code) })
-        .first('id'),
-    );
+    const org = await organizationIdBySlug(db, String(req.params.code));
     if (org) {
-      await withSystem(db, (trx) =>
+      await db.transaction((trx) =>
         trx('patient_account_clinics')
           .where({ account_id: req.patient.accountId, organization_id: org.id })
           .delete(),
