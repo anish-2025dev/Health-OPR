@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { AuthProvider, useAuth } from '@/features/auth/auth-context';
 import { LoginPage } from '@/features/auth/LoginPage';
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
@@ -35,25 +35,14 @@ import { MessagingPage } from '@/features/integrations/MessagingPage';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
-import { Spinner } from '@/components/ui';
-import { LoadingScreen } from '@/components/LoadingScreen';
 import { OpsLayout } from './OpsLayout';
+import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/app/shell/guards';
+
+const OPS_NO_ACCESS =
+  "Your role doesn't include this clinical section. Ask your clinic admin if you need access.";
+const RequirePermission = (props) => <Guard message={OPS_NO_ACCESS} {...props} />;
 
 const OPS_PRODUCTS = ['SUNTEK_OPS'];
-
-function RequirePermission({ permission, allow, children }) {
-  const auth = useAuth();
-  if (allow ? allow(auth) : auth.can(permission)) return children;
-  return (
-    <div className="max-w-md">
-      <h1 className="text-xl font-bold text-ink-900">No access</h1>
-      <p className="mt-2 text-sm text-ink-600">
-        Your role doesn&apos;t include this clinical section. Ask your clinic admin if you need
-        access.
-      </p>
-    </div>
-  );
-}
 
 /** Clinic overview; a pharmacist, lab technician or ward-only role (no clinic queue) lands on their own page. */
 function OpsHome() {
@@ -67,26 +56,6 @@ function OpsHome() {
       <ClinicDashboardPage />
     </RequirePermission>
   );
-}
-
-function RequireAuthBare({ children }) {
-  const auth = useAuth();
-  if (auth.status === 'loading') return <Spinner />;
-  if (auth.status === 'anonymous') return <Navigate to="/login" replace />;
-  return children;
-}
-
-function RequireAuth() {
-  const auth = useAuth();
-  const location = useLocation();
-  if (auth.status === 'loading') {
-    return <LoadingScreen />;
-  }
-  if (auth.status === 'anonymous') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-  if (auth.me.user.mustChangePassword) return <ChangePasswordPage forced />;
-  return <OpsLayout />;
 }
 
 export function OpsAppContent() {
@@ -103,7 +72,7 @@ export function OpsAppContent() {
           </RequireAuthBare>
         }
       />
-      <Route element={<RequireAuth />}>
+      <Route element={<RequireAuth layout={OpsLayout} />}>
         <Route index element={<OpsHome />} />
         <Route
           path="clinic"

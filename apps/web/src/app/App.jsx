@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { AgreementsPage } from '@/features/agreements/AgreementsPage';
 import { useAuth } from '@/features/auth/auth-context';
 import { LoginPage } from '@/features/auth/LoginPage';
@@ -69,59 +69,23 @@ import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
-import { Spinner } from '@/components/ui';
-import { LoadingScreen } from '@/components/LoadingScreen';
 import { AppLayout } from './AppLayout';
 import { canSeeRequests, canSeeTasks, pathVisible } from './access';
 import { RULES } from './page-permissions';
 import { homePath } from './navigation';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
+import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/app/shell/guards';
+
+/** Pages of a product the organization doesn't use go home with no hint that they exist. */
+const RequirePermission = (props) => <Guard visible={pathVisible} {...props} />;
 
 const isEmployee = (a) => Boolean(a.me.employee);
-
-/** Friendly page for routes the user can't open. The API enforces the same permission. */
-function RequirePermission({ permission, allow, children }) {
-  const auth = useAuth();
-  const location = useLocation();
-  // A page of a product the organization doesn't use: no hint that it exists, just go home.
-  if (!pathVisible(auth, location.pathname)) return <Navigate to="/" replace />;
-  if (allow ? allow(auth) : auth.can(permission)) return children;
-  return (
-    <div className="max-w-md">
-      <h1 className="text-xl font-bold text-ink-900">No access</h1>
-      <p className="mt-2 text-sm text-ink-600">
-        Your role doesn&apos;t include this section. Ask your organization admin if you need access.
-      </p>
-    </div>
-  );
-}
 
 function HomeRoute() {
   const auth = useAuth();
   const to = homePath(auth);
   if (to) return <Navigate to={to} replace />;
   return <DashboardPage />;
-}
-
-/** Full-screen pages (waiting-room display) that need a signed-in user but no navigation. */
-function RequireAuthBare({ children }) {
-  const auth = useAuth();
-  if (auth.status === 'loading') return <Spinner />;
-  if (auth.status === 'anonymous') return <Navigate to="/login" replace />;
-  return children;
-}
-
-function RequireAuth() {
-  const auth = useAuth();
-  const location = useLocation();
-  if (auth.status === 'loading') {
-    return <LoadingScreen />;
-  }
-  if (auth.status === 'anonymous') {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />;
-  }
-  if (auth.me.user.mustChangePassword) return <ChangePasswordPage forced />;
-  return <AppLayout />;
 }
 
 export function App() {
@@ -140,7 +104,7 @@ export function App() {
           </RequireAuthBare>
         }
       />
-      <Route element={<RequireAuth />}>
+      <Route element={<RequireAuth layout={AppLayout} />}>
         <Route index element={<HomeRoute />} />
         <Route path="approvals" element={<ApprovalsPage />} />
         <Route
