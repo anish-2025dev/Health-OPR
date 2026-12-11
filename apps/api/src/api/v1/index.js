@@ -15,9 +15,7 @@ import { auditRouter } from '../../shared/audit/index.js';
 import { createMemoryStore } from '../../core/rate-limit.js';
 import { createSmsSender } from '../../integrations/sms/index.js';
 import { createWhatsAppSender } from '../../integrations/whatsapp/index.js';
-import { createOtpService } from '../../products/hrs/modules/otp/index.js';
 import { createStorage } from '../../integrations/storage/index.js';
-import { createEmployeeLogin } from '../../shared/authentication/employee-login.js';
 import { createPlatformDomainRouter } from '../../shared/platform.routes.js';
 import { buildProducts, productHooks } from '../../products/registry.js';
 
@@ -62,7 +60,6 @@ export function apiV1Router({
   const limiterStore = rateLimitStore ?? createMemoryStore();
   const whatsappSender = whatsapp ?? createWhatsAppSender(config);
   const fileStorage = storage ?? createStorage(config);
-  const otp = createOtpService({ db, config, sms: smsSender, whatsapp: whatsappSender, logger });
   const productMode = config.PRODUCT_MODE || 'all';
   // Only the products this process serves: their services, routers and jobs (plan M2a, J1, P12).
   const products = buildProducts({
@@ -74,7 +71,7 @@ export function apiV1Router({
       logger,
       smsSender,
       whatsappSender,
-      otp,
+      authService,
       storage: fileStorage,
       limiterStore,
     },
@@ -91,7 +88,6 @@ export function apiV1Router({
     });
     for (const job of products.flatMap((p) => p.jobs)) startIntervalJob({ ...job, logger });
   }
-  const employeeLogin = createEmployeeLogin({ db, otp, authService });
 
   // 1. Shared Authentication & Tenancy Foundation
   router.use(
@@ -102,7 +98,6 @@ export function apiV1Router({
       authService,
       authenticate,
       rateLimitStore: limiterStore,
-      employeeLogin,
     }),
   );
   router.use('/organizations', authenticate, organizationsRouter({ db }));

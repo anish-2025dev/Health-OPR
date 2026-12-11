@@ -1,6 +1,9 @@
-import { AppError } from '../../core/errors.js';
-import { withSystem, withTenant } from '../../core/db.js';
-import { recordAudit } from '../audit/index.js';
+import { AppError } from '../../../../core/errors.js';
+import { withTenant } from '../../../../core/db.js';
+import { recordAudit } from '../../../../shared/audit/index.js';
+import { activeOrganizationBySlug } from '../../../../shared/system-lookups.js';
+import { productAccess } from '../../../../shared/subscriptions/access.js';
+import product from '../../product.js';
 
 /**
  * What to do with the registered device at sign-in: 'register' (none yet), 'touch' (same device:
@@ -22,19 +25,34 @@ const SIGN_IN_STATUSES = ['active', 'on_notice'];
  * The first successful sign-in creates an employee-only user account (no email, no password) and links
  * it to the employee record. Accounts that also hold staff roles must sign in with email + password, so
  * an OTP alone never opens an admin account.
+ *
+ * An HRS sign-in method (plan M5, decisions 3 and 32): offered only while the organization uses HRS
+ * (bought and not cancelled; read-only still signs in) and only by a process that serves HRS. An
+ * organization without HRS is refused exactly like an unknown company or number. When entitlement
+ * is not enforced (`ENTITLEMENT_MODE` log or off) the HRS check is skipped, as in the staff gate.
  */
-export function createEmployeeLogin({ db, otp, authService }) {
+export function createEmployeeLogin({ db, config, logger, otp, authService }) {
+  const entitlementMode = config?.ENTITLEMENT_MODE ?? 'enforce';
+
+  /** Does the organization use HRS? A product missing from the catalog never does (decision 13). */
+  async function usesHrs(trx, organizationId) {
+    if (entitlementMode === 'off') return true;
+    const access = await productAccess(trx, organizationId, product.code);
+    if (!access) logger?.error({ product: product.code }, 'product missing from the catalog');
+    if (entitlementMode === 'log') return true;
+    return Boolean(access?.visible);
+  }
+
   async function findEmployee(company, mobile) {
-    const org = await withSystem(db, (trx) =>
-      trx('organizations').where({ slug: company, status: 'active' }).first('id', 'name', 'slug'),
-    );
+    const org = await activeOrganizationBySlug(db, company);
     if (!org) return null;
-    const employee = await withTenant(db, org.id, (trx) =>
-      trx('employees')
+    const employee = await withTenant(db, org.id, async (trx) => {
+      if (!(await usesHrs(trx, org.id))) return null;
+      return trx('employees')
         .where({ organization_id: org.id, mobile_e164: mobile })
         .whereIn('employment_status', SIGN_IN_STATUSES)
-        .first('id', 'full_name', 'mobile_e164', 'user_id'),
-    );
+        .first('id', 'full_name', 'mobile_e164', 'user_id');
+    });
     return employee ? { org, employee } : null;
   }
 
