@@ -43,6 +43,7 @@ import { LoanPayoutsPage } from '@/features/claims/LoanPages';
 import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { RULES } from '@/app/page-permissions';
 import { MgtLayout } from './MgtLayout';
 
 const MGT_PRODUCTS = ['SUNTEK_MGT'];
@@ -125,7 +126,7 @@ export function MgtAppContent() {
         <Route
           path="attendance/regularizations"
           element={
-            <RequirePermission permission="attendance.read">
+            <RequirePermission allow={RULES.attendanceRequests.allow}>
               <RegularizationsPage />
             </RequirePermission>
           }
@@ -183,7 +184,7 @@ export function MgtAppContent() {
         <Route
           path="payroll/setup"
           element={
-            <RequirePermission permission="payroll.manage">
+            <RequirePermission permission="payroll.read">
               <PayrollSetupPage />
             </RequirePermission>
           }
@@ -207,7 +208,7 @@ export function MgtAppContent() {
         <Route
           path="payroll/salaries"
           element={
-            <RequirePermission permission="payroll.manage">
+            <RequirePermission permission="payroll.read">
               <SalariesPage />
             </RequirePermission>
           }
@@ -215,7 +216,7 @@ export function MgtAppContent() {
         <Route
           path="payroll/statutory"
           element={
-            <RequirePermission permission="payroll.manage">
+            <RequirePermission permission="payroll.read">
               <StatutoryPage />
             </RequirePermission>
           }
@@ -269,7 +270,7 @@ export function MgtAppContent() {
         <Route
           path="employees/:id"
           element={
-            <RequirePermission permission="employees.manage">
+            <RequirePermission permission="employees.read">
               <EmployeeFormPage />
             </RequirePermission>
           }
@@ -301,12 +302,7 @@ export function MgtAppContent() {
         <Route
           path="analytics"
           element={
-            <RequirePermission
-              allow={(a) =>
-                a.can('organization.manage') ||
-                (a.can('employees.read') && a.can('attendance.read'))
-              }
-            >
+            <RequirePermission allow={RULES.workforceAnalytics.allow}>
               <AnalyticsPage />
             </RequirePermission>
           }

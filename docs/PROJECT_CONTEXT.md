@@ -46,6 +46,16 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-11** M6a (plan rule 5, decision 11): `apps/web/src/app/page-permissions.js` lists every
+  staff page with who may open it and the permission of each action on it; a page's guard is the
+  permission its main API call needs. `page-permissions.test.jsx` opens every page of every build
+  (combined, HRS-only, OPR-only) by direct URL as a user who may and one who may not. Guards
+  corrected where a build differed (**owner to review in the M6a pull request**): combined app
+  `/branches` and `/users` open with `branches.read` and `users.read` (menus unchanged), and
+  `/attendance/employees/:id` needs `attendance.read` or being a manager; HRS-only build payroll
+  setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
+  attendance requests with `attendance.manage` or being a manager, and analytics with
+  `employees.read` and `attendance.read`.
 - **2026-12-09** M4 (API folders move, plan §6), one pull request per module family. M4a: shared
   modules (`agreements`, `audit`, `authentication`, `branches`, `organizations`, `platform`,
   `staff-access`, `subscriptions`, `platform.routes.js`) move from `apps/api/src/modules/` to
