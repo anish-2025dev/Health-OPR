@@ -1,5 +1,5 @@
 import { useAuth } from '@/features/auth/auth-context';
-import { ProductLayout } from '@/app/shell/ProductLayout';
+import { ProductLayout } from '@/shell/ProductLayout';
 import { useUnreadMessages } from '@/features/messages/shared';
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { viewsFor } from '@/features/role-analytics/views';

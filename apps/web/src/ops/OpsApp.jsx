@@ -36,7 +36,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { OpsLayout } from './OpsLayout';
-import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/app/shell/guards';
+import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/shell/guards';
 
 const OPS_NO_ACCESS =
   "Your role doesn't include this clinical section. Ask your clinic admin if you need access.";

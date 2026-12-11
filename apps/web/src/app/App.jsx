@@ -74,7 +74,7 @@ import { canSeeRequests, canSeeTasks, pathVisible } from './access';
 import { RULES } from './page-permissions';
 import { homePath } from './navigation';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
-import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/app/shell/guards';
+import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/shell/guards';
 
 /** Pages of a product the organization doesn't use go home with no hint that they exist. */
 const RequirePermission = (props) => <Guard visible={pathVisible} {...props} />;

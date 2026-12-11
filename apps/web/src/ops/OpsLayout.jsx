@@ -1,4 +1,4 @@
-import { ProductLayout } from '@/app/shell/ProductLayout';
+import { ProductLayout } from '@/shell/ProductLayout';
 import { viewsFor } from '@/features/role-analytics/views';
 
 const OPS_NAV = [

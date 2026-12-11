@@ -44,7 +44,7 @@ import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsP
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { RULES } from '@/app/page-permissions';
 import { MgtLayout } from './MgtLayout';
-import { RequirePermission, RequireAuth } from '@/app/shell/guards';
+import { RequirePermission, RequireAuth } from '@/shell/guards';
 
 const MGT_PRODUCTS = ['SUNTEK_MGT'];
 

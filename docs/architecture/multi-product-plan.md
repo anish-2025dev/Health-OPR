@@ -407,7 +407,7 @@ starts like any product: requirements first, then its own phases.
 
 ### M6b notes (2026-12-11)
 
-- `apps/web/src/app/shell/`: `ProductLayout.jsx` (the menu, header and page of a single-product
+- `apps/web/src/shell/` (the target folder in section 6): `ProductLayout.jsx` (the menu, header and page of a single-product
   build, used by the HRS-only and OPR-only builds) and `guards.jsx` (page guard, no-access page,
   sign-in and forced password change), used by all three builds. No route, menu or wording
   changed; the OPR-only build keeps its own no-access text.
