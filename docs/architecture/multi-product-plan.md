@@ -405,6 +405,31 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M8 notes (2026-12-12)
+
+- One catalog list: `CATALOG_ENTRIES` in `apps/api/src/products/catalog.js` holds each product's
+  data, its permissions and roles, and a `load()` for its registry entry. `roles.js` and
+  `registry.js` read it (the registry with a top-level `await`), and so does the test helper
+  `tests/helpers/ownership.js`. A new product edits no other shared API file or test list.
+- Proof product (rule 6): `apps/api/tests/proof-product/` (product, permissions, router, and a
+  migration with a `products` row, a role and an RLS table, applied with its own migration table
+  and reverted after the test). `tests/integration/proof-product.test.js` runs it with all products
+  and alone: its route only under `/api/v1/proof`, tenant isolation, an unsubscribed client gets
+  `ROUTE_NOT_FOUND`, its role is assigned through the normal users API and gives nothing outside
+  it, and the alone process serves the shared routes but no HRS, OPR or platform route.
+  `tests/product-registry.test.js` checks the production catalog, modes, registry and roles never
+  contain it. On the web, `src/products/proof-product.test.js` adds its manifest to the generated
+  list and checks its menu item follows the same visibility and build rules.
+- Path-to-product map (decision 25): `tests/integration/route-map.js` builds it from the route
+  snapshot. `tests/integration/side-by-side.test.js` starts real `mgt`, `ops` and `platform`
+  processes and sends every route in the snapshot (root paths, aliases, the WhatsApp webhook,
+  shared routes) to each; a process answers exactly the routes the map gives it. The first run
+  showed that `/api/v1/branches` is mounted three times (shared, and again by HRS and OPR), so the
+  snapshot tags it `hrs+opr` although every process serves it; the map now treats a path mounted
+  more often than its owners as shared too. Not changed here: whether HRS and OPR still need their
+  own `/branches` mounts (the shared one answers first).
+- Guide: `docs/architecture/adding-a-product.md` (checklist and the section 14 summary).
+
 ### M6f notes (2026-12-12)
 
 - One list for tooling: the API product catalog (`apps/api/src/products/catalog.js`, data only).

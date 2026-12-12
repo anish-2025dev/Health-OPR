@@ -46,6 +46,13 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** M8: a fictional third product that exists only in the tests
+  (`apps/api/tests/proof-product/`) is added the way a real one is: its own folder plus one entry in
+  `CATALOG_ENTRIES` (`apps/api/src/products/catalog.js`), its own migration and RLS table. It works
+  with all products in one process and alone (`PRODUCT_MODE=proof`), and a test checks the
+  production catalog never contains it. Real processes per mode run side by side and every route in
+  the snapshot is checked against the path-to-product map (`tests/integration/route-map.js`). The
+  checklist for a new product is `docs/architecture/adding-a-product.md`.
 - **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
   API product catalog (`scripts/products.js`); the web product list is generated from it by
   `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds

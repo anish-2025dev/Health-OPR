@@ -12,12 +12,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRODUCTS as CATALOG_PRODUCTS } from '../../src/products/catalog.js';
 
 export const API_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const SRC = path.join(API_ROOT, 'src');
 export const MIGRATIONS = path.join(SRC, 'db/migrations');
 
-export const PRODUCTS = ['hrs', 'opr'];
+/** The product keys, from the product catalog (plan M8: a new product edits no test list). */
+export const PRODUCTS = CATALOG_PRODUCTS.map((p) => p.key);
 
 /**
  * The product registry (M2a) is the only code allowed to import every product: `catalog.js` reads

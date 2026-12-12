@@ -158,3 +158,29 @@ describe('the real products per mode', () => {
     expect(names('platform')).toEqual([]);
   });
 });
+
+describe('the proof product (plan M8) stays in the test suite', () => {
+  it('is not in the production catalog, registry or role catalog', async () => {
+    const { REGISTRY } = await import('../src/products/registry.js');
+    const { ROLES } = await import('../src/shared/staff-access/permissions.js');
+    expect(PRODUCTS.map((p) => p.key)).not.toContain('proof');
+    expect(PRODUCT_MODES).not.toContain('proof');
+    expect(productByCode('PROOF_DEMO')).toBeNull();
+    expect(REGISTRY.map((e) => e.product.code)).not.toContain('PROOF_DEMO');
+    expect(Object.keys(ROLES)).not.toContain('proof_viewer');
+    expect(() => loadConfig({ PRODUCT_MODE: 'proof' })).toThrow();
+  });
+
+  it('no file under src imports the test suite', async () => {
+    const { default: fs } = await import('node:fs');
+    const { default: path } = await import('node:path');
+    const src = path.resolve(import.meta.dirname, '../src');
+    const files = fs.readdirSync(src, { recursive: true }).filter((f) => f.endsWith('.js'));
+    const offenders = files.filter((f) =>
+      /from ['"][./]*tests\/|import\(['"][./]*tests\//.test(
+        fs.readFileSync(path.join(src, f), 'utf8'),
+      ),
+    );
+    expect(offenders).toEqual([]);
+  });
+});

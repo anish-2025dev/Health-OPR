@@ -1,18 +1,17 @@
 import { withProductGate } from '../shared/subscriptions/gate.js';
-import { PRODUCTS, PRODUCT_MODES } from './catalog.js';
-import * as hrs from './hrs/index.js';
-import * as opr from './opr/index.js';
+import { CATALOG_ENTRIES, PRODUCTS, PRODUCT_MODES } from './catalog.js';
 
 /**
- * The API product registry (multi-product plan M2a, ADR 0012). The only shared file that names
- * every product: a new product adds one entry here and one in `catalog.js`.
+ * The API product registry (multi-product plan M2a, ADR 0012): each product of the catalog
+ * (`catalog.js`) with its code, loaded from `src/products/<key>/index.js` (plan M8). A new
+ * product adds its entry to the catalog only.
  *
  * Each entry exports, under fixed names: `product` (data), `createServices(deps)`,
  * `createRouter(deps)` and `jobs`; optionally `authContext(trx, { organizationId, userId })` and
  * `usage` (named counters, plan M2c). The registry, not the product, applies the subscription check
  * of the staff route class (plan decision 22), so a product cannot forget it.
  */
-export const REGISTRY = Object.freeze([hrs, opr]);
+export const REGISTRY = Object.freeze(await Promise.all(CATALOG_ENTRIES.map((e) => e.load())));
 
 const SHAPE = {
   product: 'object',
