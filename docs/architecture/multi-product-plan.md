@@ -432,6 +432,8 @@ starts like any product: requirements first, then its own phases.
 
   No rows: merge. Any rows: the owner decides first.
 
+- **Owner, 2026-12-12:** no organization without HRS used employee sign-in; merge approved.
+
 ### M4 notes (2026-12-09)
 
 - Six pull requests, stacked in order: M4a shared, M4b HRS people and payroll, M4c HRS tasks,
