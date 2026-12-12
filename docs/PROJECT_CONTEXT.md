@@ -46,6 +46,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
+  product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
+  header items, approval sources and owner dashboard cards. Shared web code imports no product
+  feature any more; the web boundary test has no exceptions. No screen changed.
 - **2026-12-11** M6a (plan rule 5, decision 11): `apps/web/src/app/page-permissions.js` lists every
   staff page with who may open it and the permission of each action on it; a page's guard is the
   permission its main API call needs. `page-permissions.test.jsx` opens every page of every build

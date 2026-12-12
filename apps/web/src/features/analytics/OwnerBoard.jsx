@@ -8,7 +8,7 @@
 import { useAuth } from '@/features/auth/auth-context';
 import { productVisible } from '@/app/access';
 import { BarChart, RingGauge } from '@/components/charts';
-import { useApprovals } from '@/features/approvals/use-approvals';
+import { useApprovals } from '@/shell/use-approvals';
 import { useRoleView } from '@/features/role-analytics/role-analytics-api';
 import {
   ChartCard,

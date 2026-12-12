@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+import { PAGES } from '@/app/page-permissions';
+import { NAV_GROUPS } from '@/app/navigation';
+import { WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
+
+const keyOf = (code) => WEB_PRODUCTS.find((p) => p.code === code)?.key ?? null;
+
+/**
+ * The web registry (plan M6c) agrees with the page table and the menu: a page's product is the
+ * product whose manifest lists its path, and every menu item a manifest adds is one of its pages.
+ */
+describe('web product registry', () => {
+  it('every product has a code, a key and the parts shared code reads', () => {
+    for (const p of WEB_PRODUCTS) {
+      expect(p.code).toMatch(/^[A-Z_]+$/);
+      expect(p.key).toMatch(/^[a-z]+$/);
+      for (const part of ['paths', 'nav', 'firstPages', 'headerItems', 'ownerCards'])
+        expect(Array.isArray(p[part])).toBe(true);
+      expect(typeof p.approvalSources).toBe('function');
+      expect(typeof p.useBadges).toBe('function');
+    }
+  });
+
+  it.each(PAGES.map((page) => [page.path, page.product]))('%s belongs to %s', (path, product) => {
+    expect(keyOf(productOfPath(path))).toBe(product);
+  });
+
+  it('every product menu item is a page of that product', () => {
+    for (const item of productNavItems()) expect(productOfPath(item.to)).toBe(item.product);
+  });
+
+  it('every menu item has a known group and a unique path and label', () => {
+    const groups = NAV_GROUPS.map((g) => g.id);
+    for (const item of productNavItems()) expect(groups).toContain(item.group);
+    // `/reception` is listed twice on purpose: "Reception & queue" or "My queue", never both.
+    const items = NAV_GROUPS.flatMap((g) => g.items.map((i) => `${i.to} ${i.label}`));
+    expect(new Set(items).size).toBe(items.length);
+  });
+
+  it('no two products claim the same path', () => {
+    const all = WEB_PRODUCTS.flatMap((p) => p.paths);
+    expect(new Set(all).size).toBe(all.length);
+  });
+});

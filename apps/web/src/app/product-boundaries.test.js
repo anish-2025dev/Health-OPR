@@ -17,32 +17,7 @@ import {
  * Today's couplings were recorded on 2026-12-09, each with the phase that removes it. An exception
  * that no longer matches fails the test, so it is deleted when fixed.
  */
-const EXCEPTIONS = [
-  {
-    from: 'app/AppLayout.jsx',
-    to: ['features/approvals', 'features/attendance', 'features/messages'],
-    why: 'header check-in, inbox and messages badge of HRS in the shared layout',
-    until: 'M6c (web registry contributes header items)',
-  },
-  {
-    from: 'features/analytics/AnalyticsPage.jsx',
-    to: ['features/clinic'],
-    why: 'C3: clinic analytics section in the shared analytics page',
-    until: 'M6c (dashboard cards from products)',
-  },
-  {
-    from: 'features/analytics/OwnerBoard.jsx',
-    to: ['features/approvals'],
-    why: 'C3: owner dashboard shows HRS approvals',
-    until: 'M6c (dashboard cards from products)',
-  },
-  {
-    from: 'features/analytics/OwnerDashboardPage.jsx',
-    to: ['features/attendance', 'features/intelligence'],
-    why: 'C3: owner dashboard shows HRS and OPR sections',
-    until: 'M6c (dashboard cards from products)',
-  },
-];
+const EXCEPTIONS = [];
 
 const area = (p) => p.split('/').slice(0, 2).join('/');
 
