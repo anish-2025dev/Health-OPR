@@ -42,12 +42,6 @@ const EXCEPTIONS = [
     why: 'C3: owner dashboard shows HRS and OPR sections',
     until: 'M6c (dashboard cards from products)',
   },
-  {
-    from: 'lib/money.js',
-    to: ['features/payroll'],
-    why: 'shared money helper borrows the payroll rupee formatter',
-    until: 'M6b (formatter moves to lib)',
-  },
 ];
 
 const area = (p) => p.split('/').slice(0, 2).join('/');
