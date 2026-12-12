@@ -46,6 +46,9 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** M6d: each product's pages are listed in `apps/web/src/products/<key>/routes.jsx`;
+  the combined app builds their routes with `shell/product-routes.jsx`, and each page's guard is
+  its row in the M6a page-permission table. No URL or guard changed.
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

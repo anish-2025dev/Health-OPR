@@ -7,31 +7,7 @@ import { DashboardPage } from '@/features/dashboard/DashboardPage';
 import { BranchesPage } from '@/features/branches/BranchesPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { AuditPage } from '@/features/audit/AuditPage';
-import { EmployeesPage } from '@/features/employees/EmployeesPage';
-import { EmployeeFormPage } from '@/features/employees/EmployeeFormPage';
-import { ImportEmployeesPage } from '@/features/employees/ImportEmployeesPage';
-import { HolidaysPage } from '@/features/org-structure/HolidaysPage';
-import { CompanySetupPage } from '@/features/org-structure/CompanySetupPage';
 import { EmployeeLoginPage } from '@/features/auth/EmployeeLoginPage';
-import { MyAttendancePage } from '@/features/attendance/MyAttendancePage';
-import { MyLeavePage } from '@/features/leave/MyLeavePage';
-import { LeaveAdminPage } from '@/features/leave/LeaveAdminPage';
-import {
-  MyPayslipsPage,
-  PayrollRunPage,
-  PayrollRunsPage,
-  PayrollSetupPage,
-  SalariesPage,
-} from '@/features/payroll/PayrollPages';
-import { StatutoryPage } from '@/features/payroll/StatutoryPage';
-import {
-  AttendanceDashboardPage,
-  AttendanceRegisterPage,
-  AttendanceSettingsPage,
-  EmployeeAttendancePage,
-  RegularizationsPage,
-  TeamAttendancePage,
-} from '@/features/attendance/AdminAttendancePages';
 import {
   PatientDetailPage,
   PatientsPage,
@@ -58,28 +34,22 @@ import {
   TrackPage,
 } from '@/features/clinic/QueuePages';
 import { MessagingPage } from '@/features/integrations/MessagingPage';
-import { MessagesPage, MyMessagesPage } from '@/features/messages/MessagesPages';
 import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { IntelligencePage } from '@/features/intelligence/IntelligencePage';
 import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
-import { MyTasksPage, TasksPage } from '@/features/tasks/TasksPages';
-import { ClaimsAdminPage, MyClaimsPage } from '@/features/claims/ClaimsPages';
-import { LoanPayoutsPage } from '@/features/claims/LoanPages';
-import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsPages';
 import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { AppLayout } from './AppLayout';
-import { canSeeRequests, canSeeTasks, pathVisible } from './access';
-import { RULES } from './page-permissions';
+import { pathVisible } from './access';
 import { homePath } from './navigation';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/shell/guards';
+import { productRoutes } from '@/shell/product-routes';
+import { hrsPages } from '@/products/hrs/routes';
 
 /** Pages of a product the organization doesn't use go home with no hint that they exist. */
 const RequirePermission = (props) => <Guard visible={pathVisible} {...props} />;
-
-const isEmployee = (a) => Boolean(a.me.employee);
 
 function HomeRoute() {
   const auth = useAuth();
@@ -107,130 +77,7 @@ export function App() {
       <Route element={<RequireAuth layout={AppLayout} />}>
         <Route index element={<HomeRoute />} />
         <Route path="approvals" element={<ApprovalsPage />} />
-        <Route
-          path="my-attendance"
-          element={
-            <RequirePermission allow={(a) => Boolean(a.me.employee)}>
-              <MyAttendancePage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance"
-          element={
-            <RequirePermission permission="attendance.read">
-              <AttendanceDashboardPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance/register"
-          element={
-            <RequirePermission permission="attendance.read">
-              <AttendanceRegisterPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance/settings"
-          element={
-            <RequirePermission permission="attendance.read">
-              <AttendanceSettingsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance/requests"
-          element={
-            <RequirePermission
-              allow={(a) => a.can('attendance.manage') || Boolean(a.me.employee?.isManager)}
-            >
-              <RegularizationsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance/team"
-          element={
-            <RequirePermission allow={(a) => Boolean(a.me.employee?.isManager)}>
-              <TeamAttendancePage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="attendance/employees/:id"
-          element={
-            <RequirePermission allow={RULES.employeeAttendance.allow}>
-              <EmployeeAttendancePage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-payslips"
-          element={
-            <RequirePermission allow={(a) => Boolean(a.me.employee)}>
-              <MyPayslipsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="payroll"
-          element={
-            <RequirePermission permission="payroll.read">
-              <PayrollRunsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="payroll/runs/:id"
-          element={
-            <RequirePermission permission="payroll.read">
-              <PayrollRunPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="payroll/salaries"
-          element={
-            <RequirePermission permission="payroll.read">
-              <SalariesPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="payroll/statutory"
-          element={
-            <RequirePermission permission="payroll.read">
-              <StatutoryPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="payroll/setup"
-          element={
-            <RequirePermission permission="payroll.read">
-              <PayrollSetupPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-leave"
-          element={
-            <RequirePermission allow={(a) => Boolean(a.me.employee)}>
-              <MyLeavePage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="leave"
-          element={
-            <RequirePermission
-              allow={(a) => a.can('leave.read') || Boolean(a.me.employee?.isManager)}
-            >
-              <LeaveAdminPage />
-            </RequirePermission>
-          }
-        />
+        {productRoutes(hrsPages, { build: 'app', Guard: RequirePermission })}
         <Route
           path="branches"
           element={
@@ -252,54 +99,6 @@ export function App() {
           element={
             <RequirePermission permission="audit.read">
               <AuditPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="employees"
-          element={
-            <RequirePermission permission="employees.read">
-              <EmployeesPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="employees/import"
-          element={
-            <RequirePermission permission="employees.manage">
-              <ImportEmployeesPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="employees/new"
-          element={
-            <RequirePermission permission="employees.manage">
-              <EmployeeFormPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="employees/:id"
-          element={
-            <RequirePermission permission="employees.read">
-              <EmployeeFormPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="holidays"
-          element={
-            <RequirePermission permission="holidays.read">
-              <HolidaysPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="company-setup"
-          element={
-            <RequirePermission permission="org_structure.manage">
-              <CompanySetupPage />
             </RequirePermission>
           }
         />
@@ -489,28 +288,6 @@ export function App() {
           }
         />
         <Route
-          path="messages"
-          element={
-            <RequirePermission
-              allow={(a) =>
-                a.can('employees.manage') ||
-                a.can('payroll.manage') ||
-                Boolean(a.me.employee?.isManager)
-              }
-            >
-              <MessagesPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-messages"
-          element={
-            <RequirePermission allow={(a) => Boolean(a.me.employee)}>
-              <MyMessagesPage />
-            </RequirePermission>
-          }
-        />
-        <Route
           path="analytics"
           element={
             <RequirePermission
@@ -519,62 +296,6 @@ export function App() {
               }
             >
               <AnalyticsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-tasks"
-          element={
-            <RequirePermission allow={isEmployee}>
-              <MyTasksPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="tasks"
-          element={
-            <RequirePermission allow={canSeeTasks}>
-              <TasksPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-claims"
-          element={
-            <RequirePermission allow={isEmployee}>
-              <MyClaimsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="claims"
-          element={
-            <RequirePermission permission="claims.read">
-              <ClaimsAdminPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="claims/payouts"
-          element={
-            <RequirePermission permission="claims.disburse">
-              <LoanPayoutsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="my-requests"
-          element={
-            <RequirePermission allow={isEmployee}>
-              <MyRequestsPage />
-            </RequirePermission>
-          }
-        />
-        <Route
-          path="requests"
-          element={
-            <RequirePermission allow={canSeeRequests}>
-              <RequestsAdminPage />
             </RequirePermission>
           }
         />

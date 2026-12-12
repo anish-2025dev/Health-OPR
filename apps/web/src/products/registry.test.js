@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PAGES } from '@/app/page-permissions';
 import { NAV_GROUPS } from '@/app/navigation';
 import { WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
+import { hrsPages } from './hrs/routes';
 
 const keyOf = (code) => WEB_PRODUCTS.find((p) => p.code === code)?.key ?? null;
 
@@ -40,5 +41,10 @@ describe('web product registry', () => {
   it('no two products claim the same path', () => {
     const all = WEB_PRODUCTS.flatMap((p) => p.paths);
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it('every Suntek-HRS page in the table has a route, and every route a row (plan M6d)', () => {
+    const table = PAGES.filter((p) => p.product === 'hrs').map((p) => p.path);
+    expect(hrsPages.map((p) => p.path).sort()).toEqual(table.sort());
   });
 });

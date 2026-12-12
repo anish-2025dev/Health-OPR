@@ -405,6 +405,19 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6d notes (2026-12-12)
+
+- Each product lists its pages as `{ path, Page }` in `apps/web/src/products/<key>/routes.jsx`.
+  `apps/web/src/shell/product-routes.jsx` turns them into routes, and the guard of each page is
+  its row in the M6a page-permission table, so the table is the only place that says who may open
+  a page. The combined app builds its product routes this way; the HRS-only and OPR-only trees
+  stay as they are until M6e.
+- Two pull requests: HRS pages first, then OPR pages.
+- Mixed features: after M6c the shared folders `analytics`, `dashboard`, `role-analytics` and
+  `integrations` import no product code. They are views across products (owner and role
+  dashboards; `/messaging` holds both WhatsApp setup and the employee sign-in code setting), so
+  they stay shared and are not split.
+
 ### M6c notes (2026-12-12)
 
 - The web registry is `apps/web/src/products/registry.js`, with one manifest per product in
