@@ -405,6 +405,25 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6f notes (2026-12-12)
+
+- One list for tooling: the API product catalog (`apps/api/src/products/catalog.js`, data only).
+  `scripts/products.js` reads it; a product's `mode` names its API process, its web build and its
+  unit-test domain.
+- CI: the unit-test domains and the web surfaces to build are a matrix computed from it in the
+  lint job (`node scripts/products.js matrix`), not hand lists. `npm run build:all` builds every
+  surface from it; the per-product `build:mgt` and `build:ops` scripts are gone
+  (`node scripts/products.js build <surface>` builds one).
+- Web: `vite.config.js` generates the product list from the catalog (`virtual:web-products`,
+  each `src/products/<key>/manifest.js`, and `virtual:web-routes`, each `routes.jsx`). A product's
+  own build gets only that product, so it no longer bundles the other product's pages (1072 KB
+  and 1024 KB of assets, from 1308 KB after M6e). The web registry no longer lists products by
+  hand; a test checks the web manifests match the catalog.
+- Test lists: which domain a test file belongs to stays a per-file choice in `package.json` (many
+  tests in shared folders test a product's screens). `qa:check-tests` now takes the domains from
+  the catalog, and fails if a domain has no `test:<domain>` script in the root or either workspace,
+  or a product has no web `manifest.js` or `routes.jsx`.
+
 ### M6e notes (2026-12-12)
 
 - `mgt/MgtApp.jsx`, `mgt/MgtLayout.jsx`, `ops/OpsApp.jsx` and `ops/OpsLayout.jsx` are removed.

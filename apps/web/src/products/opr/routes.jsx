@@ -31,7 +31,7 @@ import { MessagingPage } from '@/features/integrations/MessagingPage';
  * the page-permission table (`app/page-permissions.js`); `shell/product-routes.jsx` makes the
  * routes.
  */
-export const oprPages = [
+export const pages = [
   { path: '/clinic', Page: ClinicDashboardPage },
   { path: '/reception', Page: ReceptionPage },
   { path: '/doctors', Page: DoctorsPage },
@@ -61,7 +61,7 @@ export const oprPages = [
  * Pages outside the menu: the patient's tracking page (anyone), and the waiting-room display, a
  * full screen that needs a signed-in user (`bare`).
  */
-export const oprPublicPages = [
+export const publicPages = [
   { path: '/track/:code', Page: TrackPage },
   { path: '/queue-display/:doctorId', Page: QueueDisplayPage, bare: true },
 ];

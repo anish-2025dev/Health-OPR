@@ -32,6 +32,9 @@ jobs:
     if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The test domains and web surfaces come from the product catalog (plan M6f), not a hand list.
+    outputs:
+      matrix: ${{ steps.products.outputs.matrix }}
     steps:
       - uses: actions/checkout@v7
 
@@ -43,6 +46,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - id: products
+        run: echo "matrix=$(node scripts/products.js matrix)" >> "$GITHUB_OUTPUT"
 
   # Every unit/component test file (API and web). The domain jobs below run hand-kept file lists, so a
   # new test file is only guaranteed to run here.
@@ -78,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: [mgt, ops, platform]
+        domain: ${{ fromJSON(needs.lint-and-format.outputs.matrix).domain }}
     steps:
       - uses: actions/checkout@v7
 
@@ -100,7 +105,7 @@ jobs:
       fail-fast: false
       matrix:
         # `staff` is the default build (apps/web/dist), the one the Oracle web image serves.
-        surface: [staff, mgt, ops, patient, platform]
+        surface: ${{ fromJSON(needs.lint-and-format.outputs.matrix).surface }}
     steps:
       - uses: actions/checkout@v7
 
@@ -111,7 +116,7 @@ jobs:
 
       - run: npm ci
       - name: Build ${{ matrix.surface }} bundle
-        run: npm run ${{ matrix.surface == 'staff' && 'build' || format('build:{0}', matrix.surface) }}
+        run: ${{ matrix.surface == 'staff' && 'npm run build' || format('node scripts/products.js build {0}', matrix.surface) }}
 
   services:
     name: Services and migrations
