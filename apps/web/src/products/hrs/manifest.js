@@ -19,11 +19,20 @@ const isManager = (a) => Boolean(a.me.employee?.isManager);
  * - `useBadges(auth)`: a hook returning menu badge counts by key.
  * - `headerItems`: components shown in the shared header.
  * - `ownerCards`: owner dashboard cards `{ id, show(auth), Component }`.
+ * - `build`: the name of the product's own web build (`vite build --mode <build>`), and `shell`:
+ *   its name badge, menu label and header tagline there (plan M6e).
  */
 export default Object.freeze({
   code: 'SUNTEK_MGT',
   key: 'hrs',
   label: 'Suntek-HRS',
+  build: 'mgt',
+  shell: {
+    badge: 'HRMS',
+    navLabel: 'Workforce',
+    tagline: 'Suntek-HRS · Workforce Operations',
+    taglineClassName: 'bg-info-100 text-info-800',
+  },
   paths: [
     '/my-attendance',
     '/my-leave',

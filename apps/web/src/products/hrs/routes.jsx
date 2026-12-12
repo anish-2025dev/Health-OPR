@@ -1,3 +1,4 @@
+import { EmployeeLoginPage } from '@/features/auth/EmployeeLoginPage';
 import { MyAttendancePage } from '@/features/attendance/MyAttendancePage';
 import {
   AttendanceDashboardPage,
@@ -66,3 +67,6 @@ export const hrsPages = [
   { path: '/my-requests', Page: MyRequestsPage },
   { path: '/requests', Page: RequestsAdminPage },
 ];
+
+/** Pages anyone can open, without signing in first. */
+export const hrsPublicPages = [{ path: '/employee-login', Page: EmployeeLoginPage }];

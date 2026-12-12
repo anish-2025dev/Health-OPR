@@ -5,7 +5,12 @@ import {
 } from '@/features/patients/PatientsPages';
 import { PrivacyPage } from '@/features/patients/PrivacyPage';
 import { DoctorsPage } from '@/features/clinic/DoctorsPage';
-import { ClinicDashboardPage, ReceptionPage } from '@/features/clinic/QueuePages';
+import {
+  ClinicDashboardPage,
+  QueueDisplayPage,
+  ReceptionPage,
+  TrackPage,
+} from '@/features/clinic/QueuePages';
 import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
 import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
@@ -50,4 +55,13 @@ export const oprPages = [
   { path: '/nursing/admissions/:id', Page: NursingChartPage },
   { path: '/privacy', Page: PrivacyPage },
   { path: '/messaging', Page: MessagingPage },
+];
+
+/**
+ * Pages outside the menu: the patient's tracking page (anyone), and the waiting-room display, a
+ * full screen that needs a signed-in user (`bare`).
+ */
+export const oprPublicPages = [
+  { path: '/track/:code', Page: TrackPage },
+  { path: '/queue-display/:doctorId', Page: QueueDisplayPage, bare: true },
 ];

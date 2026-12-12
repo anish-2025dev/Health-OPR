@@ -6,8 +6,6 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/features/auth/auth-context';
 import { tokenStore } from '@/lib/api-client';
-import { MgtAppContent } from '@/mgt/MgtApp';
-import { OpsAppContent } from '@/ops/OpsApp';
 import { App } from './App';
 import { PAGES, RULES, canOpen, pathIn, viewIn } from './page-permissions';
 
@@ -17,7 +15,11 @@ import { PAGES, RULES, canOpen, pathIn, viewIn } from './page-permissions';
  * sees "No access". Every permission check in a page's file is in the table.
  */
 
-const BUILDS = { app: App, mgt: MgtAppContent, ops: OpsAppContent };
+const BUILDS = {
+  app: App,
+  mgt: () => <App build="mgt" />,
+  ops: () => <App build="ops" />,
+};
 const SRC = path.resolve(__dirname, '..');
 
 const json = (status, body) => ({
