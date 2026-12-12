@@ -18,7 +18,7 @@ import { canSeeRequests, canSeeTasks } from './access';
  * - `file`: the page's module, relative to `src/`.
  *
  * Where the three apps differed on 2026-12-11, the row says `decided` with the old guards; the
- * owner reviews these in the M6a pull request.
+ * owner approved these choices on 2026-12-12.
  */
 
 const has = (permission) => (a) => a.can(permission);

@@ -416,6 +416,8 @@ starts like any product: requirements first, then its own phases.
   `payroll.manage`, and the owner and admin hold `employees.read` and `attendance.read`.
 - The action check covers `auth.can(...)` in each page's own file, not child components in other
   files.
+- **Owner, 2026-12-12:** approved every choice in the table as proposed, including read-only
+  `/branches` and `/users` with the `read` permissions.
 
 ### M4 notes (2026-12-09)
 
