@@ -46,6 +46,11 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** Receptionists reach the clinic QR page again (owner request): the "Patient
+  privacy" menu item shows with `patients.manage`, the page's own rule, as in the old OPR-only
+  menu. M6e had moved that build onto the shared menu, which used `privacy.manage`, so reception
+  lost the way to the QR code patients scan to register without typing the hospital code. They
+  still see only the "Family links" and "Clinic QR page" tabs.
 - **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
   API product catalog (`scripts/products.js`); the web product list is generated from it by
   `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds
