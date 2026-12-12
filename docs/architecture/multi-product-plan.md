@@ -412,7 +412,8 @@ starts like any product: requirements first, then its own phases.
   its row in the M6a page-permission table, so the table is the only place that says who may open
   a page. The combined app builds its product routes this way; the HRS-only and OPR-only trees
   stay as they are until M6e.
-- Two pull requests: HRS pages first, then OPR pages.
+- Two pull requests: HRS pages first, then OPR pages. After both, the combined app's route tree
+  holds only shared pages and the public pages.
 - Mixed features: after M6c the shared folders `analytics`, `dashboard`, `role-analytics` and
   `integrations` import no product code. They are views across products (owner and role
   dashboards; `/messaging` holds both WhatsApp setup and the employee sign-in code setting), so
