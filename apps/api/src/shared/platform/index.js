@@ -21,7 +21,8 @@ import { registerPlatformSubscriptionRoutes } from '../subscriptions/routes.js';
 import { registerPlatformAgreementRoutes } from '../agreements/routes.js';
 
 /**
- * Platform administration (ADR 0011): the operator's team onboards and manages client hospitals.
+ * Platform administration (ADR 0011): the operator's team onboards and manages clients (hospitals
+ * using Suntek-OPR, companies using only Suntek-HRS).
  *
  * - Separate login: platform tokens use their own audience and key; hospital APIs reject them and the
  *   platform API rejects hospital tokens.
@@ -359,9 +360,9 @@ export function platformRouter({
   });
 
   router.get('/organizations/:id', async (req, res) => {
-    if (!isUuid(req.params.id)) throw notFound('Hospital not found');
+    if (!isUuid(req.params.id)) throw notFound('Client not found');
     const [org] = await withSystem(db, (trx) => summaries(trx, [req.params.id]));
-    if (!org) throw notFound('Hospital not found');
+    if (!org) throw notFound('Client not found');
     const history = await withSystem(db, (trx) =>
       trx('platform_audit_logs as l')
         .leftJoin('platform_admins as a', 'a.id', 'l.admin_id')
@@ -420,7 +421,7 @@ export function platformRouter({
     } catch (err) {
       if (err.code === '23505') {
         if (/slug/.test(err.constraint ?? ''))
-          throw new AppError(409, 'CODE_TAKEN', 'This hospital code is already used');
+          throw new AppError(409, 'CODE_TAKEN', 'This client code is already used');
         if (/email/.test(err.constraint ?? ''))
           throw new AppError(409, 'EMAIL_TAKEN', 'This email already has a Suntek login');
       }
@@ -451,7 +452,7 @@ export function platformRouter({
   // A new one-time sign-in link for an owner (first sign-in, or a forgotten password).
   router.post('/organizations/:id/invites', async (req, res) => {
     const body = validate(z.object({ userId: z.string().uuid() }).strict(), req.body);
-    if (!isUuid(req.params.id)) throw notFound('Hospital not found');
+    if (!isUuid(req.params.id)) throw notFound('Client not found');
     const orgId = req.params.id;
     const owner = await withSystem(db, (trx) =>
       trx('user_role_assignments as r')
@@ -494,12 +495,12 @@ export function platformRouter({
         z.object({ reason: z.string().trim().min(3).max(500) }).strict(),
         req.body,
       );
-      if (!isUuid(req.params.id)) throw notFound('Hospital not found');
+      if (!isUuid(req.params.id)) throw notFound('Client not found');
       const orgId = req.params.id;
       const org = await withSystem(db, (trx) =>
         trx('organizations').where({ id: orgId }).first('status'),
       );
-      if (!org) throw notFound('Hospital not found');
+      if (!org) throw notFound('Client not found');
       if (org.status === status) throw new AppError(409, 'NO_CHANGE', `Already ${status}`);
       await withSystem(db, async (trx) => {
         await trx('organizations')
@@ -539,13 +540,13 @@ export function platformRouter({
       z.object({ enabled: z.boolean(), reason: z.string().trim().min(3).max(500) }).strict(),
       req.body,
     );
-    if (!isUuid(req.params.id)) throw notFound('Hospital not found');
+    if (!isUuid(req.params.id)) throw notFound('Client not found');
     const orgId = req.params.id;
     await withSystem(db, async (trx) => {
       const updated = await trx('organizations')
         .where({ id: orgId })
         .update({ otp_sms_fallback: enabled, updated_at: trx.fn.now() });
-      if (!updated) throw notFound('Hospital not found');
+      if (!updated) throw notFound('Client not found');
       await platformAudit(trx, req, {
         action: 'platform.otp_sms_fallback_changed',
         organizationId: orgId,
