@@ -50,7 +50,7 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   staff page with who may open it and the permission of each action on it; a page's guard is the
   permission its main API call needs. `page-permissions.test.jsx` opens every page of every build
   (combined, HRS-only, OPR-only) by direct URL as a user who may and one who may not. Guards
-  corrected where a build differed (**owner to review in the M6a pull request**): combined app
+  corrected where a build differed (**owner approved 2026-12-12**): combined app
   `/branches` and `/users` open with `branches.read` and `users.read` (menus unchanged), and
   `/attendance/employees/:id` needs `attendance.read` or being a manager; HRS-only build payroll
   setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
