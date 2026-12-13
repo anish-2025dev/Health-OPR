@@ -20,6 +20,7 @@ import { payrollRouter, selfPayslipRouter } from './modules/hr-payroll/routes.js
 import { hrsAnalyticsRouter } from './modules/people-analytics/sections.js';
 import { peopleAnalyticsRouter, selfAnalyticsRouter } from './modules/people-analytics/index.js';
 import { branchesRouter } from '../../shared/branches/index.js';
+import { employeeSignInRouter } from './modules/employee-sign-in/routes.js';
 
 /**
  * Suntek-HRS (HRMS) Domain Router.
@@ -36,11 +37,28 @@ import { branchesRouter } from '../../shared/branches/index.js';
  * - Internal employee messaging and broadcast notifications
  * - Workforce & owner analytics, HR and self-service role dashboards (people-analytics)
  */
-export function createMgtRouter({ db, config, authenticate, smsSender, otp, logger, storage }) {
+export function createMgtRouter({
+  db,
+  config,
+  authenticate,
+  smsSender,
+  otp,
+  logger,
+  storage,
+  limiterStore,
+  employeeLogin,
+}) {
   const router = Router();
   // `authenticate` arrives with the HRS subscription and agreement check already applied by the
   // product registry (src/products/registry.js): without them the product is read-only (Suntek
   // Part 2 §7–8, owner decision 2026-11-22).
+
+  // Employee mobile-code sign-in, before any signed-in route (plan M5, decision 32). Its service
+  // refuses organizations without HRS, so it needs no sign-in or product gate.
+  router.use(
+    '/auth/employee',
+    employeeSignInRouter({ config, rateLimitStore: limiterStore, employeeLogin }),
+  );
 
   const structure = orgStructureRouters({ db });
   router.use('/departments', authenticate, structure.departments);
