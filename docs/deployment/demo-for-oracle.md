@@ -184,6 +184,51 @@ It pulls `demo_for_oracle`, rebuilds, runs migrations (the `migrate` service) an
 seed version changed (`DEMO_SEED_VERSION`), the API reloads the demo data at that start instead of
 waiting for 03:00 IST.
 
+### Automatic deploy (optional)
+
+Once set up, every merge into `demo_for_oracle` deploys itself: the CI job **Deploy the demo** waits
+for every other CI job, runs `update.sh --ref <commit>` on the VM over SSH (exactly the commit CI
+checked, never a newer one), then smoke-tests the demo from outside (`scripts/ops/smoke.sh`, retried
+for up to 5 minutes while the demo reloads its data). It stays off until `DEMO_SSH_HOST` is set. Do it
+from a computer, once:
+
+1. **A deploy user on the VM** that may run only the demo's `update.sh` with sudo, and cannot change
+   the code or read `.env`:
+
+   ```bash
+   sudo adduser --disabled-password --gecos "" deployer
+   sudo mkdir -p /home/deployer/.ssh && sudo chmod 700 /home/deployer/.ssh
+   # On your computer: ssh-keygen -t ed25519 -f healthos-demo-deploy -C "github demo deploy"
+   # Put the PUBLIC key (healthos-demo-deploy.pub) on the VM:
+   sudo nano /home/deployer/.ssh/authorized_keys
+   sudo chown -R deployer: /home/deployer/.ssh && sudo chmod 600 /home/deployer/.ssh/authorized_keys
+   echo 'deployer ALL=(root) NOPASSWD: /opt/healthos-demo/deploy/oracle/demo/scripts/update.sh' |
+     sudo tee /etc/sudoers.d/healthos-demo-deployer && sudo chmod 440 /etc/sudoers.d/healthos-demo-deployer
+   sudo visudo -c
+   ```
+
+   `/opt/healthos-demo` stays owned by your own user, so `deployer` cannot edit the script it may
+   run. Use a key pair of its own, not the staging or production one.
+
+2. **GitHub settings** (Settings → Secrets and variables → Actions):
+
+   | Kind     | Name                   | Value                                                                             |
+   | -------- | ---------------------- | --------------------------------------------------------------------------------- |
+   | Variable | `DEMO_SSH_HOST`        | the demo VM's public IP (setting this switches the automatic deploy on)           |
+   | Variable | `DEMO_URL`             | `https://<DEMO_DOMAIN>`, the demo's address                                       |
+   | Secret   | `DEMO_SSH_KEY`         | the **private** demo deploy key                                                   |
+   | Secret   | `DEMO_SSH_KNOWN_HOSTS` | output of `ssh-keyscan -t ed25519 <demo VM IP>` (check the fingerprint on the VM) |
+
+   Optional: `DEMO_SSH_USER` (default `deployer`) and `DEMO_DEPLOY_PATH` (default
+   `/opt/healthos-demo`). A failed deploy sends a Telegram alert when `TELEGRAM_BOT_TOKEN` and
+   `TELEGRAM_CHAT_ID` are set (the same secrets as staging).
+
+3. **The VM's network rules** must allow SSH (port 22) from GitHub's runners, whose addresses change.
+   If SSH is limited to your own address, the deploy cannot connect; keep key-only SSH (no passwords).
+
+Whoever can merge into `demo_for_oracle` can then change what runs on the VM, as with `qa` and
+staging. The VM holds only fictional data.
+
 ## 10. Regression checklist (before sending clients to the Oracle demo)
 
 Run on the Oracle address, with the logins in [DEMO.md](../../DEMO.md). Compare with the Render demo

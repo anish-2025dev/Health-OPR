@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import {
   decide,
@@ -211,5 +214,41 @@ describe('demo2 reset: maintenance responses', () => {
     wrapped(req, {});
     expect(handler).toHaveBeenCalledWith(req, {});
     expect(demoRebuilding()).toBe(false);
+  });
+});
+
+describe('automatic demo deploy (demo_for_oracle)', () => {
+  const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+  const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
+
+  it('deploys only pushes to demo_for_oracle, after every CI job, exactly the checked commit', () => {
+    const ci = read('.github/workflows/ci.yml');
+    const job = ci.slice(ci.indexOf('  deploy-demo:'), ci.indexOf('  # QA Q9: the QA jobs'));
+    expect(job).toContain("github.event_name == 'push'");
+    expect(job).toContain("github.ref == 'refs/heads/demo_for_oracle'");
+    const needs = job.slice(0, job.indexOf('runs-on'));
+    for (const name of [
+      'lint-and-format',
+      'test-all',
+      'services',
+      'secrets',
+      'security',
+      'e2e',
+      'demo-seed',
+      'demo-oracle',
+    ]) {
+      expect(needs).toContain(name);
+    }
+    expect(job).toContain('remote-update.sh "$GITHUB_SHA"');
+  });
+
+  it('the remote deploy pins the host key and runs only update.sh with a checked commit', () => {
+    const remote = read('deploy/oracle/demo/scripts/remote-update.sh');
+    expect(remote).toContain('StrictHostKeyChecking=yes');
+    expect(remote).not.toContain('StrictHostKeyChecking=no');
+    expect(remote).toContain('^[0-9a-f]{40}$');
+    expect(remote).toContain('deploy/oracle/demo/scripts/update.sh" --ref "$commit"');
+    const update = read('deploy/oracle/demo/scripts/update.sh');
+    expect(update).toContain('merge-base --is-ancestor "$ref" FETCH_HEAD');
   });
 });
