@@ -29,7 +29,7 @@ import { generateTemporaryPassword, hashPassword } from '../src/shared/authentic
 import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
 import { localDate } from '../src/products/opr/modules/clinic/calc.js';
 import { DEMO_SEED_COMPLETED, DEMO_SEED_VERSION } from '../src/demo/daily-reset.js';
-import { seedMore } from './sample-seed-more.js';
+import { leaveEnd, seedMore } from './sample-seed-more.js';
 
 const { values } = parseArgs({
   options: {
@@ -672,13 +672,14 @@ try {
     multiplier: '1.5',
     effectiveFrom: addDays(today, -400),
   });
-  // Approved payroll for the history months, oldest first, then last month.
+  // Approved payroll for the history months, oldest first, then last month. Run for the branch, as
+  // this hospital's payroll managers are limited to it and see only their branches' runs (M1b).
   for (const month of historyMonths) {
-    const old = await call('POST', '/payroll/runs', { month });
+    const old = await call('POST', '/payroll/runs', { month, branchId });
     await call('POST', `/payroll/runs/${old.id}/calculate`);
     await call('POST', `/payroll/runs/${old.id}/approve`, { confirm: true });
   }
-  const run = await call('POST', '/payroll/runs', { month: prev });
+  const run = await call('POST', '/payroll/runs', { month: prev, branchId });
   await call('POST', `/payroll/runs/${run.id}/calculate`);
   await call('POST', `/payroll/runs/${run.id}/approve`, { confirm: true });
 
@@ -738,7 +739,10 @@ try {
     call('POST', '/me/leave/requests', {
       leaveTypeId: cl.id,
       startDate: workday(addDays(today, 7)),
-      endDate: workday(addDays(workday(addDays(today, 7)), 1)),
+      endDate: leaveEnd(
+        workday(addDays(today, 7)),
+        workday(addDays(workday(addDays(today, 7)), 1)),
+      ),
       reason: 'Family function',
     }),
   );

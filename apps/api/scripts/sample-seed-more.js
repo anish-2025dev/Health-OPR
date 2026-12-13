@@ -17,6 +17,13 @@ import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/ca
 import { localParts } from '../src/core/time.js';
 import { seedHmsHistory } from './sample-seed-hms.js';
 
+/**
+ * A leave cannot cross the leave year end (hr-leave service), so a sample leave that would run past
+ * 31 December ends on it instead, whatever day the seed runs.
+ */
+export const leaveEnd = (start, end) =>
+  end.slice(0, 4) > start.slice(0, 4) ? `${start.slice(0, 4)}-12-31` : end;
+
 /** Minimum records per module for a convincing demo (checked after seeding). */
 export const DEMO_MINIMUMS = {
   organizations: 4,
@@ -323,7 +330,7 @@ export async function seedMore(ctx) {
         call('POST', '/me/leave/requests', {
           leaveTypeId: leaveTypes[type].id,
           startDate: workday(start),
-          endDate: workday(addDays(workday(start), days - 1)),
+          endDate: leaveEnd(workday(start), workday(addDays(workday(start), days - 1))),
           reason,
         }),
       );
@@ -958,7 +965,7 @@ export async function seedMore(ctx) {
         const body = (type) => ({
           leaveTypeId: leaveTypes[type].id,
           startDate: start,
-          endDate: workday(addDays(start, days - 1)),
+          endDate: leaveEnd(start, workday(addDays(start, days - 1))),
           reason,
         });
         try {
