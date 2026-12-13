@@ -53,16 +53,15 @@ const FEATURES = {
 const FOLDERS = { patient: 'opr' };
 
 /**
- * Files that may import every product: the web registry (plan M6c), which lists the product
- * manifests, the product page lists (`products/routes.js`, M6e), and the staff app and menu that
- * compose them.
+ * Files that may import every product: the shared page list (`products/routes.js`, M6e, which
+ * holds the shared approvals inbox), and the staff app and menu that compose the products. The
+ * product list itself is generated from the catalog (`virtual:web-products`, M6f).
  */
 export const COMPOSITION_ROOTS = [
   'app/App.jsx',
   'app/Root.jsx',
   'app/navigation.js',
   'app/access.js',
-  'products/registry.js',
   'products/routes.js',
 ];
 

@@ -46,6 +46,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
+  API product catalog (`scripts/products.js`); the web product list is generated from it by
+  `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds
+  only that product. `build:mgt` and `build:ops` are replaced by `node scripts/products.js build`.
 - **2026-12-12** M6e: the hand-written HRS-only and OPR-only route trees are removed. Every web
   build runs the same staff app (`App build="app" | "mgt" | "ops"`) with pages, guards and menu
   from the registry and the page-permission table; the single-product builds keep their own name

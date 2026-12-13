@@ -3,8 +3,10 @@
  * QA guard and test inventory (Q0).
  *
  * 1. Every unit/component test file of apps/api and apps/web must be listed in exactly one domain
- *    script (`test:mgt`, `test:ops`, `test:platform`), and every listed file must exist. The CI domain
- *    jobs run those hand-kept lists, so a file missing from them would silently skip that signal.
+ *    script (`test:<domain>`), and every listed file must exist. The domains come from the product
+ *    catalog (`scripts/products.js`, plan M6f): one per product, plus `platform`; every domain needs
+ *    its script in both workspaces and the root, and every product its web folder. The CI domain
+ *    jobs run those lists, so a file missing from them would silently skip that signal.
  * 2. Prints an inventory of test files per layer, and appends it to the GitHub job summary in CI.
  *
  * Run: npm run qa:check-tests
@@ -12,9 +14,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CATALOG, TEST_DOMAINS as DOMAINS } from '../products.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const DOMAINS = ['mgt', 'ops', 'platform'];
 
 /** Recursively lists files under `dir` (relative to `base`) whose names match `pattern`. */
 function listFiles(base, dir, pattern) {
@@ -34,8 +36,11 @@ function listFiles(base, dir, pattern) {
   return out.sort();
 }
 
+const scriptsOf = (dir) =>
+  JSON.parse(fs.readFileSync(path.join(root, dir, 'package.json'), 'utf8')).scripts;
+
 function domainLists(workspace) {
-  const pkg = JSON.parse(fs.readFileSync(path.join(root, workspace, 'package.json'), 'utf8'));
+  const pkg = { scripts: scriptsOf(workspace) };
   return Object.fromEntries(
     DOMAINS.map((domain) => {
       const script = pkg.scripts[`test:${domain}`] ?? '';
@@ -56,6 +61,19 @@ const workspaces = [
 ];
 
 const problems = [];
+for (const dir of ['.', 'apps/api', 'apps/web']) {
+  const scripts = scriptsOf(dir);
+  for (const domain of DOMAINS) {
+    if (!scripts[`test:${domain}`]) problems.push(`${dir}/package.json has no test:${domain}`);
+  }
+}
+for (const { key } of CATALOG) {
+  for (const file of ['manifest.js', 'routes.jsx']) {
+    if (!fs.existsSync(path.join(root, 'apps/web/src/products', key, file))) {
+      problems.push(`product ${key} has no apps/web/src/products/${key}/${file}`);
+    }
+  }
+}
 for (const { name, files } of workspaces) {
   const lists = domainLists(name);
   for (const file of files) {

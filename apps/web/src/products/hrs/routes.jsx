@@ -34,7 +34,7 @@ import { MyRequestsPage, RequestsAdminPage } from '@/features/requests/RequestsP
  * the page-permission table (`app/page-permissions.js`); `shell/product-routes.jsx` makes the
  * routes.
  */
-export const hrsPages = [
+export const pages = [
   { path: '/my-attendance', Page: MyAttendancePage },
   { path: '/attendance', Page: AttendanceDashboardPage },
   { path: '/attendance/register', Page: AttendanceRegisterPage },
@@ -69,4 +69,4 @@ export const hrsPages = [
 ];
 
 /** Pages anyone can open, without signing in first. */
-export const hrsPublicPages = [{ path: '/employee-login', Page: EmployeeLoginPage }];
+export const publicPages = [{ path: '/employee-login', Page: EmployeeLoginPage }];

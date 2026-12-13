@@ -1,12 +1,14 @@
-import hrs from './hrs/manifest';
-import opr from './opr/manifest';
+import { MANIFESTS } from 'virtual:web-products';
 
 /**
- * The web product registry (plan M6c, ADR 0012): the only shared web file that names every
- * product. A new product adds its manifest here. Shared code (menu, first page, product
+ * The web product registry (plan M6c, ADR 0012). Shared code (menu, first page, product
  * visibility, header, approval inbox, owner dashboard) reads products only through it.
+ *
+ * The product list comes from the API product catalog (plan M6f): `vite.config.js` generates
+ * `virtual:web-products` with each product's `src/products/<key>/manifest.js`. A product's own
+ * build has only that product.
  */
-export const WEB_PRODUCTS = Object.freeze([hrs, opr]);
+export const WEB_PRODUCTS = Object.freeze([...MANIFESTS]);
 
 /**
  * The web builds: `app`, the combined app that is deployed, and each product's own build (plan

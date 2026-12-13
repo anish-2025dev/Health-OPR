@@ -3,6 +3,7 @@ import { PAGES } from '@/app/page-permissions';
 import { NAV_GROUPS } from '@/app/navigation';
 import { WEB_BUILDS, WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
 import { PRODUCT_ROUTES, SHARED_PAGES } from './routes';
+import { CATALOG } from 'virtual:web-products';
 
 const keyOf = (code) => WEB_PRODUCTS.find((p) => p.code === code)?.key ?? null;
 
@@ -60,5 +61,11 @@ describe('web product registry', () => {
     expect(Object.keys(PRODUCT_ROUTES).sort()).toEqual(WEB_PRODUCTS.map((p) => p.key).sort());
     expect(WEB_BUILDS).toEqual(['app', ...WEB_PRODUCTS.map((p) => p.build)]);
     expect(new Set(WEB_BUILDS).size).toBe(WEB_BUILDS.length);
+  });
+
+  it('the web products are the catalog products, each with its build named by its mode (M6f)', () => {
+    expect(WEB_PRODUCTS.map((p) => ({ code: p.code, key: p.key, build: p.build }))).toEqual(
+      CATALOG.map((p) => ({ code: p.code, key: p.key, build: p.mode })),
+    );
   });
 });

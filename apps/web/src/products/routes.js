@@ -7,18 +7,19 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
-import { hrsPages, hrsPublicPages } from './hrs/routes';
-import { oprPages, oprPublicPages } from './opr/routes';
+import { ROUTES } from 'virtual:web-routes';
 
 /**
- * Each product's pages by product key (plan M6d, M6e): `pages` need a signed-in user and are
- * guarded by the page-permission table; `publicPages` are outside the menu. Kept apart from the
- * manifests so the menu and the registry don't load every page.
+ * Each product's pages by product key (plan M6d–M6f), from its `src/products/<key>/routes.jsx`:
+ * `pages` need a signed-in user and are guarded by the page-permission table; `publicPages` are
+ * outside the menu. `vite.config.js` generates the list from the product catalog
+ * (`virtual:web-routes`); it is kept apart from the manifests so the menu doesn't load every page.
  */
-export const PRODUCT_ROUTES = Object.freeze({
-  hrs: { pages: hrsPages, publicPages: hrsPublicPages },
-  opr: { pages: oprPages, publicPages: oprPublicPages },
-});
+export const PRODUCT_ROUTES = Object.freeze(
+  Object.fromEntries(
+    Object.entries(ROUTES).map(([key, r]) => [key, { pages: r.pages, publicPages: r.publicPages }]),
+  ),
+);
 
 /**
  * Shared staff pages (plan M6e), each guarded by its row in the page-permission table like the
