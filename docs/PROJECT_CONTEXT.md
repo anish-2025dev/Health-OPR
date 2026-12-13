@@ -60,6 +60,14 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
   attendance requests with `attendance.manage` or being a manager, and analytics with
   `employees.read` and `attendance.read`.
+- **2026-12-11** M5 (plan decisions 3 and 32): employee sign-in with a mobile code is an HRS sign-in
+  method. Its code moves to `apps/api/src/products/hrs/modules/employee-sign-in/`, and HRS builds the
+  OTP service. URLs, bodies and rate limits are unchanged; the routes are also served under
+  `/api/v1/mgt/auth/employee/*`. **Behaviour change:** an organization that does not use HRS (never
+  bought or cancelled) gets no code; the answer is the same as for an unknown company or number.
+  Read-only HRS (suspended, expired) still signs in. A process that does not serve HRS
+  (`PRODUCT_MODE=ops` or `platform`) answers 404. Owner, 2026-12-12: no organization without HRS used
+  employee sign-in, so nobody loses access.
 - **2026-12-09** M4 (API folders move, plan §6), one pull request per module family. M4a: shared
   modules (`agreements`, `audit`, `authentication`, `branches`, `organizations`, `platform`,
   `staff-access`, `subscriptions`, `platform.routes.js`) move from `apps/api/src/modules/` to
@@ -887,4 +895,4 @@ templates, the private claim-file bucket.
 | Multi-product plan        | `docs/architecture/multi-product-plan.md`, `multi-product-reviews.md` |
 | Roadmap                   | `docs/roadmap.md`                                                     |
 | Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`       |
-| Operations                | `docs/operations/runbook.md`                                          |
+| Operations                | `docs/operations/runbook.md`, `docs/operations/self-hosted-runner.md` |
