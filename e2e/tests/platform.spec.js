@@ -22,17 +22,17 @@ test('platform admin onboards a hospital and gets a one-time owner link', async 
   await page.getByLabel('Email').fill(E2E.platformAdmin);
   await page.getByLabel('Password').fill(E2E.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Hospitals', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Clients', level: 1 })).toBeVisible();
   // The console shows counts only, never patient or employee records.
   await expect(page.getByRole('link', { name: 'E2E Clinic' })).toBeVisible();
-  await a11y('platform hospitals');
+  await a11y('platform clients');
 
-  await page.getByRole('button', { name: 'Onboard a hospital' }).click();
-  await page.getByLabel('Hospital name').fill(hospital.name);
-  await page.getByLabel('Hospital code').fill(hospital.code);
+  await page.getByRole('button', { name: 'Onboard a client' }).click();
+  await page.getByLabel('Client name').fill(hospital.name);
+  await page.getByLabel('Client code').fill(hospital.code);
   await page.getByLabel("Owner's full name").fill(hospital.owner);
   await page.getByLabel("Owner's email (their login)").fill(hospital.email);
-  await page.getByRole('button', { name: 'Create hospital' }).click();
+  await page.getByRole('button', { name: 'Create client' }).click();
 
   const link = page.getByText(/\/invite\?token=/);
   await expect(link).toBeVisible();
