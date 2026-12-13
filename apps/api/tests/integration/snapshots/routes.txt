@@ -362,8 +362,8 @@ POST /api/v1/appointments/:id/reschedule class=staff product=opr guards=appointm
 POST /api/v1/attendance/regularizations/:id/approve class=staff product=hrs guards=-
 POST /api/v1/attendance/regularizations/:id/reject class=staff product=hrs guards=-
 POST /api/v1/auth/change-password class=staff product=shared guards=-
-POST /api/v1/auth/employee/request-otp class=staff product=shared guards=-
-POST /api/v1/auth/employee/verify-otp class=staff product=shared guards=-
+POST /api/v1/auth/employee/request-otp class=staff product=hrs guards=-
+POST /api/v1/auth/employee/verify-otp class=staff product=hrs guards=-
 POST /api/v1/auth/invite/accept class=staff product=shared guards=requireCsrfHeader
 POST /api/v1/auth/login class=staff product=shared guards=-
 POST /api/v1/auth/logout class=staff product=shared guards=requireCsrfHeader
@@ -431,6 +431,8 @@ POST /api/v1/me/tasks/:id/comments class=staff product=hrs guards=-
 POST /api/v1/messages class=staff product=hrs guards=-
 POST /api/v1/mgt/attendance/regularizations/:id/approve class=staff product=hrs guards=-
 POST /api/v1/mgt/attendance/regularizations/:id/reject class=staff product=hrs guards=-
+POST /api/v1/mgt/auth/employee/request-otp class=staff product=hrs guards=-
+POST /api/v1/mgt/auth/employee/verify-otp class=staff product=hrs guards=-
 POST /api/v1/mgt/branches class=staff product=hrs guards=branches.manage
 POST /api/v1/mgt/departments class=staff product=hrs guards=org_structure.manage
 POST /api/v1/mgt/designations class=staff product=hrs guards=org_structure.manage
