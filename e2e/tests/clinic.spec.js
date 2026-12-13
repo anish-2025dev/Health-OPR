@@ -126,3 +126,17 @@ test('tracking link and waiting-room display show tokens, never names', async ({
   const unknown = await request.get(`${API}/public/track/not-a-real-code-000`);
   expect(unknown.status()).toBe(404);
 });
+
+// Owner request 2026-12-12: reception prints the clinic QR code, so patients register on the patient
+// website without typing the hospital code. The menu must lead a receptionist to it.
+test('reception opens the clinic QR page from the menu', async ({ page, a11y }) => {
+  await staffLogin(page, E2E.reception);
+  await page.goto(`${STAFF}/reception`);
+  await page.getByRole('link', { name: 'Patient privacy' }).click();
+  await page.getByRole('tab', { name: 'Clinic QR page' }).click();
+  await expect(page.getByRole('img', { name: /^QR code for .*\/clinic\// })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Download QR image' })).toBeVisible();
+  // Reception sees the QR code and family links, not the privacy settings.
+  await expect(page.getByRole('tab')).toHaveText(['Family links to authorize', 'Clinic QR page']);
+  await a11y('clinic QR page');
+});

@@ -106,7 +106,9 @@ export default Object.freeze({
       order: 120,
       to: '/privacy',
       label: 'Patient privacy',
-      show: has('privacy.manage'),
+      // Same rule as the page (`patients.manage`): receptionists open it for the clinic QR code and
+      // family links; the privacy settings tabs need `privacy.manage` (owner request 2026-12-12).
+      show: has('patients.manage'),
     },
     {
       group: 'settings',

@@ -84,6 +84,29 @@ describe('menu', () => {
   });
 });
 
+describe('the clinic QR page (owner request 2026-12-12)', () => {
+  // Receptionists print the clinic QR code, so patients register without typing the hospital code.
+  // The page opens with `patients.manage` and shows them only "Family links" and "Clinic QR page";
+  // the old OPR-only menu linked it with that permission, and the shared menu must too (M6e lost it).
+  const receptionist = (build) =>
+    navFor(
+      auth({
+        permissions: ['patients.read', 'patients.manage', 'appointments.manage', 'queue.manage'],
+        roles: ['receptionist'],
+      }),
+      build,
+    ).flatMap((g) => g.items.map((i) => i.label));
+
+  it.each(['app', 'ops'])('a receptionist finds it in the %s menu', (build) => {
+    expect(receptionist(build)).toContain('Patient privacy');
+  });
+
+  it('a doctor without patients.manage does not', () => {
+    const doctor = auth({ permissions: ['patients.read', 'queue.manage'], roles: ['doctor'] });
+    expect(links(doctor)).not.toContain('Patient privacy');
+  });
+});
+
 describe('first page after sign-in', () => {
   it('owner → owner dashboard; payroll → payroll; employee → attendance', () => {
     expect(
