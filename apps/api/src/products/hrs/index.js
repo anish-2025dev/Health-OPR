@@ -3,12 +3,21 @@ import { createMgtRouter } from './routes.js';
 import { runAttachmentRetention } from './modules/retention/claim-files.js';
 import { runTaskReminders } from './modules/reminders/task-deadlines.js';
 import { countActiveEmployees, employeeAuthContext } from './modules/hr-employees/product-hooks.js';
+import { createOtpService } from './modules/otp/index.js';
+import { createEmployeeLogin } from './modules/employee-sign-in/service.js';
 
 /** Suntek-HRS as the registry sees it: fixed export names, checked by `registry.js`. */
 export { product };
 
-/** HRS builds no services of its own: it uses the shared SMS sender and OTP service. */
-export const createServices = () => ({});
+/**
+ * HRS services: sign-in codes (sent through the shared SMS and WhatsApp senders) and employee
+ * sign-in, an HRS sign-in method since plan M5 (decision 3).
+ */
+export function createServices({ db, config, logger, smsSender, whatsappSender, authService }) {
+  const otp = createOtpService({ db, config, sms: smsSender, whatsapp: whatsappSender, logger });
+  const employeeLogin = createEmployeeLogin({ db, config, logger, otp, authService });
+  return { otp, employeeLogin };
+}
 
 /** The staff routes. `deps.authenticate` already checks the HRS subscription (the registry adds it). */
 export const createRouter = (deps) => createMgtRouter(deps);

@@ -31,14 +31,8 @@ import {
  * Adding an exception needs the owner's approval (ADR 0012).
  */
 
-const IMPORT_EXCEPTIONS = [
-  {
-    from: 'src/api/v1/index.js',
-    to: 'src/products/hrs/modules/otp/index.js',
-    why: 'Employee sign-in (shared /auth) sends its code through the HRS OTP service',
-    until: 'M5 (employee sign-in moves into HRS)',
-  },
-];
+// None since M5: employee sign-in and its OTP service are built by HRS itself.
+const IMPORT_EXCEPTIONS = [];
 
 const TABLE_EXCEPTIONS = [
   {
@@ -46,12 +40,6 @@ const TABLE_EXCEPTIONS = [
     tables: ['departments'],
     why: 'C1: doctors keep an optional HRS department (FK kept, decision 2)',
     until: 'dated exception; reviewed at each separation step',
-  },
-  {
-    file: 'src/shared/authentication/employee-login.js',
-    tables: ['employees', 'employee_device_registrations'],
-    why: 'C2: employee mobile-code sign-in lives in shared authentication',
-    until: 'M5 (becomes an HRS sign-in method)',
   },
   {
     // Owner approved 2026-12-09 (M4f). Known follow-up: when HRS and OPR are separated into their
