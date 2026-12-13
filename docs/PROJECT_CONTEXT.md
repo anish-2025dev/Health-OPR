@@ -46,6 +46,11 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** Receptionists reach the clinic QR page again (owner request): the "Patient
+  privacy" menu item shows with `patients.manage`, the page's own rule, as in the old OPR-only
+  menu. M6e had moved that build onto the shared menu, which used `privacy.manage`, so reception
+  lost the way to the QR code patients scan to register without typing the hospital code. They
+  still see only the "Family links" and "Clinic QR page" tabs.
 - **2026-12-12** M7 (D4): the platform console calls an organization a "client" (list, onboarding,
   detail), because a client can be an HRS-only company; platform API messages say "Client not
   found". Hospital-only places (module switches, Suntek-OPR, patient site) keep "hospital". URLs
