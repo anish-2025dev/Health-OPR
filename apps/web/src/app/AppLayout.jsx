@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
+import { DEMO_MODE } from '@/lib/demo';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
@@ -196,6 +197,11 @@ export function AppLayout() {
             <span aria-hidden="true">☰</span> Menu
             {approvals.total + unread > 0 && <Badge n={approvals.total + unread} />}
           </button>
+          {DEMO_MODE && (
+            <span className="hidden rounded-full bg-warning-100 px-2.5 py-0.5 text-xs font-medium text-warning-800 lg:inline">
+              Sample data · resets nightly
+            </span>
+          )}
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {productHeaderItems().map((Item, i) => (
               <Item key={i} />

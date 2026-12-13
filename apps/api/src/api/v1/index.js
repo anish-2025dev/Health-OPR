@@ -102,7 +102,7 @@ export function apiV1Router({
   );
   router.use('/organizations', authenticate, organizationsRouter({ db }));
   router.use('/branches', authenticate, branchesRouter({ db }));
-  router.use('/users', authenticate, usersRouter({ db }));
+  router.use('/users', authenticate, usersRouter({ db, config }));
   router.use('/audit-logs', authenticate, auditRouter({ db }));
   router.use('/subscriptions', authenticate, subscriptionsRouter({ db }));
   router.use('/agreements', authenticate, agreementsRouter({ db }));

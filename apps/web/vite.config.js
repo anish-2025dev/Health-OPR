@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_APP_SURFACE = surface;
 
   return {
+    // Demo only: the single-service demo serves the patient site under /patient/ (VITE_BASE_PATH).
+    base: process.env.VITE_BASE_PATH || '/',
     plugins: [react(), tailwindcss(), webProducts(surface)],
     define: {
       'import.meta.env.VITE_APP_SURFACE': JSON.stringify(surface),

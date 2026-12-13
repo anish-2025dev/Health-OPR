@@ -46,6 +46,16 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-13** (branch `demo_for_oracle` only) The owner chose to rebuild the client demo from
+  `qa` (M5–M8 and the QR registration fix) so the new code can be seen before `qa` → `main`: a
+  one-time exception to "never merge between demo and product", recorded in AGENTS.md rule 5. The
+  demo-only parts (`apps/api/src/demo/*`, demo login panel, `deploy/oracle/demo`, DEMO.md) are back
+  on the new folder layout; the nightly reset runs `scripts/seed-sample.js`; the "every code on
+  screen" switch (`DEMO_ALL_CODES`) is now `allCodesOnScreen` in `core/staging-codes.js`. The Render
+  files stay removed. Two sample-seed fixes found on the way also belong on `qa` (see
+  CHANGES-FOR-MAIN.md): a sample leave never crosses 31 December (the API refuses it, so the reset
+  failed from mid-December), and past payroll runs are made for the branch, because branch-limited
+  payroll managers see only their branches' runs since M1b.
 - **2026-12-12** M8: a fictional third product that exists only in the tests
   (`apps/api/tests/proof-product/`) is added the way a real one is: its own folder plus one entry in
   `CATALOG_ENTRIES` (`apps/api/src/products/catalog.js`, data only) and one loader line in

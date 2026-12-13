@@ -11,7 +11,11 @@ import {
   patientReadOnlyError,
   productWriteAllowed,
 } from '../../../../shared/subscriptions/gate.js';
-import { stagingCodesEnabled, isSampleNumber } from '../../../../core/staging-codes.js';
+import {
+  allCodesOnScreen,
+  stagingCodesEnabled,
+  isSampleNumber,
+} from '../../../../core/staging-codes.js';
 
 /**
  * Patient phone number change with OTP verification (Suntek Part 2 §12).
@@ -85,7 +89,7 @@ export function registerPhoneChangeRoutes(router, { db, config, sms, rateLimitSt
     }
     if (
       stagingCodesEnabled(config) &&
-      (isSampleNumber(phone) || isSampleNumber(req.patient.phone))
+      (allCodesOnScreen(config) || isSampleNumber(phone) || isSampleNumber(req.patient.phone))
     ) {
       throw new AppError(403, 'SAMPLE_NUMBER', 'Numbers cannot be changed on demo accounts.');
     }

@@ -61,6 +61,9 @@ const VARIABLE_TABLE_EXCEPTIONS = [
   'src/products/hrs/modules/hr-employees/index.js',
   'src/products/hrs/modules/org-structure/index.js',
   'src/shared/platform/index.js',
+  // demo_for_oracle only (owner chose to rebuild the demo from qa, 2026-12-13): `knex(knexConfig)`
+  // opens a connection for the nightly re-migration; it names no table.
+  'src/demo/daily-reset.js',
 ];
 
 const sourceFiles = walk(SRC).filter((f) => !f.includes(`${path.sep}migrations${path.sep}`));
@@ -206,10 +209,11 @@ const SCRIPT_PRODUCTS = {
   'apps/api/scripts/bootstrap.js': [],
   'apps/api/scripts/create-organization.js': [],
   'apps/api/scripts/create-platform-admin.js': [],
+  // demo_for_oracle only (owner chose to rebuild the demo from qa, 2026-12-13).
+  'apps/api/scripts/demo-rehearsal-check.js': [],
   'apps/api/scripts/sample-check-pages.js': ['hrs', 'opr'],
   'apps/api/scripts/sample-seed-hms.js': ['opr'],
   'apps/api/scripts/sample-seed-more.js': ['hrs', 'opr'],
-  'apps/api/scripts/seed-guard.js': [],
   'apps/api/scripts/seed-sample.js': ['hrs', 'opr'],
   'apps/api/tests/integration/helpers.js': [],
   'e2e/seed.js': [],

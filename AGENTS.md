@@ -24,20 +24,26 @@ before speed.
    get approval.
 3. Implement only the approved phase and keep the app runnable (`make up && make migrate && make dev`).
 4. Every schema change ships with a **Knex migration**. Every business rule ships with **tests**.
-5. Work on a feature branch from `main` and open a pull request into `qa` (staging); the owner reviews
-   and merges, then `qa` → `main`, release tag and production deploy
-   (`docs/operations/release-process.md`). Deployment is **Oracle Cloud only** (`deploy/oracle`):
-   staging from `qa`, production from release tags on `main`. Do not add Render or other hosting
-   configuration. Branch roles (owner, 2026-12-07):
-   - **`main`**: the product. **`qa`**: staging.
-   - **`demo_for_oracle`**: the client demo (one Oracle VM, fictional data, nightly reset). A product
-     change made there reaches `main` by cherry-pick in a pull request into `qa`. **`demo2`**: the
-     earlier Render demo, frozen and still used by testers; never touched.
-   - **Never merge `main` into a demo branch and never merge a demo branch into `main`.** The
-     2026-12-07 release came through `release/from-demo` (the demo with its demo-only parts removed,
-     then `main` merged in), not by merging the demo branch.
+5. Work on a feature branch; the owner reviews and merges every pull request. Deployment is **Oracle
+   Cloud only**; do not add Render or other hosting configuration. Branch roles (owner, 2026-12-07):
+   - **Demo work** (anything for the client demo): branch from `demo_for_oracle` and open the pull
+     request into **`demo_for_oracle`**, the client demo (one Oracle VM, `deploy/oracle/demo`,
+     fictional data, nightly reset). Keep product commits (`demo2(port):`) and demo-only commits
+     (`demo2(demo-only):`) apart, and add each product commit's row to `CHANGES-FOR-MAIN.md` in the
+     same pull request.
+   - **Product work for `main`**: branch from `main`, pull request into `qa` (staging), then `qa` →
+     `main`, release tag and production deploy (`docs/operations/release-process.md`). A product
+     change made on the demo reaches `main` by cherry-pick in a pull request into `qa`.
+   - **`demo2` is frozen** (the earlier Render demo, still used by testers): never touch it.
+   - **Never merge `main` into a demo branch and never merge a demo branch into `main`**; a fix moves
+     between them only by cherry-pick in a pull request. One recorded exception: on **2026-12-13**
+     the owner chose to rebuild `demo_for_oracle` from `qa` (after M5–M8 and the QR registration
+     fix), so the demo shows the new code before `qa` → `main`. The rebuild started from `qa`, put
+     back the demo-only parts (the release commit `6a3b247` reverted and ported to the new folder
+     layout) and was merged into `demo_for_oracle` by pull request. It does not repeat by itself.
    - Demo-only code (nightly wipe, shared-login protection, every code on screen, demo login panel)
-     never enters `main`: `apps/api/tests/no-demo-runtime.test.js` fails if it does.
+     never enters `main`: on `qa` and `main`, `apps/api/tests/no-demo-runtime.test.js` fails if it
+     does. That test and `seed-guard.test.js` are product-only and are not on this branch.
    - **Actions minutes (owner, 2026-12-09):** open every pull request as a **draft** (a draft runs no
      CI job) and combine related work into as few pull requests as possible. Run every check
      locally first. Mark drafts "Ready for review" only when the owner opens the CI window.

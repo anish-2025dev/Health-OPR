@@ -1,0 +1,184 @@
+# DEMO ONLY (branch demo_for_oracle, never main): the client demo of render.yaml (branch demo2) on ONE
+# Oracle Cloud VM with its own database. Same seeded hospital, logins, nightly 03:00 IST reset,
+# sign-in codes on screen and no SMS/WhatsApp. Guide: docs/deployment/demo-for-oracle.md.
+#
+#   caddy    HTTPS certificate for DEMO_DOMAIN; passes everything to the API
+#   api      API + staff app (/) + platform console (/platform) + patient website (/patient/)
+#   migrate  one-shot: migrations + scripts/bootstrap.js (render.yaml's build command); api waits
+#   db       PostgreSQL 17 for the demo only, reachable only inside this Docker network, TLS required
+#   redis    rate limits, reachable only inside this Docker network
+#
+# Only `caddy` publishes ports (80/443). Run every command from this folder:
+#   docker compose up -d --build
+name: healthos-demo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: '10m'
+    max-file: '5'
+
+# render.yaml's envVars for the demo service, with the same literal values
+# (apps/api/tests/deployment-blueprint.test.js checks every key). Fixed here on purpose: the demo
+# never sends SMS or WhatsApp, whatever is in .env.
+x-api-env: &api-env
+  APP_ENV: production
+  LOG_LEVEL: info
+  APP_SECRET_KEY: ${APP_SECRET_KEY:?Set APP_SECRET_KEY in .env (run scripts/init-env.sh)}
+  # The database runs on this server; the connection is still TLS with the certificate verified
+  # against the private CA made by deploy/oracle/scripts/make-db-certs.sh (host name `db`).
+  DATABASE_URL: postgres://${POSTGRES_APP_USER:-healthos_app}:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}@db:5432/${POSTGRES_DB:-healthos_demo}?sslmode=verify-full&sslrootcert=/run/db-certs/ca.crt
+  # Unlike Render's free demo (no Key Value), the VM has Redis for rate limits.
+  REDIS_URL: redis://redis:6379/0
+  # No SMS account: codes are shown on screen for every number and never sent.
+  SMS_PROVIDER: console
+  SMS_DEMO_CODES: 'true'
+  DEMO_ALL_CODES: 'true'
+  # WhatsApp is OFF on the demo (owner, 2026-11-23).
+  WHATSAPP_PROVIDER: ''
+  # Claim files on the container's temporary disk (fine for a demo that resets nightly).
+  STORAGE_PROVIDER: local
+  LOCAL_STORAGE_DIR: /tmp/healthos-demo-uploads
+  # The demo hospital and the password of all its demo logins (12+ characters).
+  DEMO_HOSPITAL_CODE: sunrise
+  DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD in .env (run scripts/init-env.sh)}
+  # Nightly reset at 03:00 IST, guarded by the database name (it must be the connected database).
+  DEMO_RESET_DAILY: 'true'
+  DEMO_DATABASE_NAME: ${POSTGRES_DB:-healthos_demo}
+  # The API serves both websites; FRONTEND_URL is its public address (Render: RENDER_EXTERNAL_URL).
+  DEMO_SERVE_WEB: 'true'
+  FRONTEND_URL: https://${DEMO_DOMAIN:?Set DEMO_DOMAIN in .env}
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      # Superuser for administration only. The API never connects as it.
+      POSTGRES_USER: ${POSTGRES_USER:-healthos_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-healthos_demo}
+      POSTGRES_APP_USER: ${POSTGRES_APP_USER:-healthos_app}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD in .env}
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/certs/server.crt
+      - -c
+      - ssl_key_file=/certs/server.key
+      - -c
+      - ssl_min_protocol_version=TLSv1.2
+      - -c
+      - password_encryption=scram-sha-256
+    volumes:
+      - db_data:/var/lib/postgresql/data
+      # The production kit's first-start scripts: the non-superuser app role, TLS-only connections.
+      - ../postgres-init:/docker-entrypoint-initdb.d:ro
+      - ./secrets/db-certs/server.crt:/certs/server.crt:ro
+      - ./secrets/db-certs/server.key:/certs/server.key:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  redis:
+    image: redis:7.4-alpine
+    restart: unless-stopped
+    logging: *logging
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  migrate:
+    image: healthos-demo-api:latest
+    build:
+      context: ../../..
+      dockerfile: deploy/oracle/demo/api.Dockerfile
+      args:
+        # render.yaml's build-time values (public; baked into the websites).
+        VITE_API_BASE_URL: /api/v1
+        VITE_PATIENT_PATH: /patient
+        VITE_DEMO_MODE: 'true'
+        VITE_DEMO_HOSPITAL_CODE: sunrise
+    restart: 'no'
+    logging: *logging
+    working_dir: /repo/apps/api
+    command:
+      [
+        'sh',
+        '-c',
+        'node /repo/node_modules/knex/bin/cli.js --knexfile knexfile.js migrate:latest && node scripts/bootstrap.js',
+      ]
+    environment: *api-env
+    volumes:
+      - ./secrets/db-certs/ca.crt:/run/db-certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [backend]
+
+  api:
+    image: healthos-demo-api:latest
+    restart: unless-stopped
+    logging: *logging
+    environment: *api-env
+    volumes:
+      - ./secrets/db-certs/ca.crt:/run/db-certs/ca.crt:ro
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # /api/v1/health/ready answers even while the demo data is being reloaded (like Render's check).
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/api/v1/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    networks: [backend]
+
+  caddy:
+    image: caddy:2.8-alpine
+    restart: unless-stopped
+    logging: *logging
+    environment:
+      DEMO_DOMAIN: ${DEMO_DOMAIN:?Set DEMO_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?Set ACME_EMAIL in .env}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+    networks: [backend]
+
+networks:
+  backend: {}
+
+volumes:
+  db_data:
+  caddy_data:
+  caddy_config:

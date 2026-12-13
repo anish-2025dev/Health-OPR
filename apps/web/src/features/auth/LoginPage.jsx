@@ -4,7 +4,9 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router';
 import { Alert, Button, Field, Input } from '@/components/ui';
+import { DemoLogins } from '@/components/DemoPanel';
 import { takeSessionEnded } from '@/lib/session-ended';
+import { DEMO_MODE } from '@/lib/demo';
 import { useAuth } from './auth-context';
 
 const schema = z.object({
@@ -21,6 +23,7 @@ export function LoginPage() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm({ resolver: zodResolver(schema) });
 
@@ -46,7 +49,11 @@ export function LoginPage() {
         </div>
         <form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4 card-pop p-6">
           {sessionEnded && !error && (
-            <Alert tone="amber">Your session ended. Please sign in again.</Alert>
+            <Alert tone="amber">
+              {DEMO_MODE
+                ? 'Your session ended because the sample data was refreshed (every night at 03:00 IST). Please sign in again.'
+                : 'Your session ended. Please sign in again.'}
+            </Alert>
           )}
           {error && <Alert>{error}</Alert>}
           <Field label="Email" htmlFor="email" error={errors.email?.message}>
@@ -67,6 +74,7 @@ export function LoginPage() {
         <p className="mt-6 text-center text-xs text-ink-500">
           Forgot your password? Ask your organization admin to reset it.
         </p>
+        <DemoLogins onPick={(email) => setValue('email', email, { shouldValidate: true })} />
         <p className="mt-2 text-center text-sm">
           <Link to="/employee-login" className="font-medium text-brand-700 hover:underline">
             Employee? Sign in with your mobile number

@@ -4,6 +4,7 @@ import { Alert, Button, Field, Input } from '@/components/ui';
 import { useAuth } from './auth-context';
 import { StagingCode } from '@/components/StagingCode';
 import { takeSessionEnded } from '@/lib/session-ended';
+import { DEMO_MODE } from '@/lib/demo';
 
 const COMPANY_KEY = 'healthos.companyCode';
 
@@ -82,7 +83,11 @@ export function EmployeeLoginPage() {
         </div>
         <div className="space-y-4 card-pop p-6">
           {sessionEnded && !error && (
-            <Alert tone="amber">Your session ended. Please sign in again.</Alert>
+            <Alert tone="amber">
+              {DEMO_MODE
+                ? 'Your session ended because the sample data was refreshed (every night at 03:00 IST). Please sign in again.'
+                : 'Your session ended. Please sign in again.'}
+            </Alert>
           )}
           {error && <Alert>{error}</Alert>}
           {step === 'mobile' ? (

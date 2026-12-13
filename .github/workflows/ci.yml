@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main, qa]
+    # demo_for_oracle: the client demo on one Oracle Cloud VM (deploy/oracle/demo)
+    branches: [main, qa, demo_for_oracle]
   pull_request:
     # `ready_for_review` starts the run when a draft is marked ready (see "Draft pull requests").
     types: [opened, synchronize, reopened, ready_for_review]
@@ -159,6 +160,118 @@ jobs:
             sleep 1
           done
           echo "API did not become ready" && exit 1
+
+  # DEMO ONLY (branch demo_for_oracle): the demo seed runs on the VM at start-up and every night,
+  # never in the other jobs. Run it on an empty database "on" every day of the week (a seed that failed
+  # on Fridays caused the platform-console 401), with no Redis and no SMS/WhatsApp keys, like the demo.
+  # The seed exits non-zero when a scenario fails or a module is below its demo minimum.
+  demo-seed:
+    name: Demo seed (every weekday, no API keys) and every page has data
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Start PostgreSQL with the dev compose file
+        run: |
+          cp .env.example .env
+          docker compose up -d --wait postgres
+
+      - run: npm ci
+
+      - name: Seed a fresh demo database for each day of the week
+        working-directory: apps/api
+        env:
+          REDIS_URL: ''
+          SMS_PROVIDER: console
+          WHATSAPP_PROVIDER: console
+          DEMO_PASSWORD: ci-only-demo-password
+        run: |
+          base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
+          for d in 0 1 2 3 4 5 6; do
+            psql "$base" -qc "CREATE DATABASE demo_seed_$d"
+            export DATABASE_URL="${base%/*}/demo_seed_$d"
+            npx knex --knexfile knexfile.js migrate:latest > /dev/null
+            echo "::group::seed, clock +$d days"
+            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-sample.js --slug sunrise
+            echo "::endgroup::"
+          done
+
+      - name: Every demo page has data (signs in as each role and reads each page's API)
+        working-directory: apps/api
+        env:
+          REDIS_URL: ''
+          SMS_PROVIDER: console
+          WHATSAPP_PROVIDER: console
+          DEMO_PASSWORD: ci-only-demo-password
+        run: |
+          base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
+          DATABASE_URL="${base%/*}/demo_seed_0" npm run sample:check-pages -- --slug sunrise
+
+  # DEMO ONLY (branch demo_for_oracle): the client demo on one Oracle VM (deploy/oracle/demo).
+  # Builds and starts the whole stack (Caddy with its internal certificate for localhost), then checks
+  # the websites, the demo logins, the headers, every demo page and the database connection.
+  demo-oracle:
+    name: Oracle demo stack (demo_for_oracle)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Shellcheck the demo scripts
+        run: shellcheck -x deploy/oracle/demo/scripts/*.sh deploy/oracle/scripts/make-db-certs.sh
+
+      - name: Throwaway settings and database certificates (CI-only values, never real secrets)
+        run: |
+          DEMO_PASSWORD=ci-only-demo-password deploy/oracle/demo/scripts/init-env.sh localhost ci@example.com
+          sudo deploy/oracle/scripts/make-db-certs.sh deploy/oracle/demo/secrets/db-certs
+          docker compose -f deploy/oracle/demo/docker-compose.yml config --quiet
+
+      - name: Build and start the stack
+        run: docker compose -f deploy/oracle/demo/docker-compose.yml up -d --build --wait
+
+      - name: Websites, demo data and logins through Caddy (HTTPS)
+        env:
+          DEMO_PASSWORD: ci-only-demo-password
+          NODE_EXTRA_CA_CERTS: ${{ runner.temp }}/caddy-root.crt
+        run: |
+          docker compose -f deploy/oracle/demo/docker-compose.yml cp \
+            caddy:/data/caddy/pki/authorities/local/root.crt "$NODE_EXTRA_CA_CERTS"
+          node apps/api/scripts/demo-rehearsal-check.js --url https://localhost --slug sunrise
+          headers=$(curl -fsS --cacert "$NODE_EXTRA_CA_CERTS" -D - -o /dev/null https://localhost/patient/)
+          echo "$headers"
+          test "$(grep -ci '^content-security-policy:' <<< "$headers")" = 1
+          grep -qi '^permissions-policy:.*geolocation=(self)' <<< "$headers"
+          ! grep -qi '^server:' <<< "$headers"
+
+      - name: Every demo page has data
+        run: |
+          docker compose -f deploy/oracle/demo/docker-compose.yml exec -T api \
+            sh -c 'cd apps/api && node scripts/sample-check-pages.js --slug sunrise'
+
+      - name: The API reaches PostgreSQL over TLS as a non-superuser; plain-text connections are refused
+        working-directory: deploy/oracle/demo
+        run: |
+          q() { docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_PASSWORD" psql -U "$POSTGRES_USER" -d healthos_demo -Atc "$1"' sh "$1"; }
+          curl -fsSk https://localhost/api/v1/health/ready
+          test "$(q "select bool_and(ssl) from pg_stat_ssl join pg_stat_activity using (pid) where usename = 'healthos_app'")" = t
+          test "$(q "select rolsuper or rolbypassrls from pg_roles where rolname = 'healthos_app'")" = f
+          ! docker compose exec -T db sh -c 'PGPASSWORD="$POSTGRES_APP_PASSWORD" psql "host=db user=healthos_app dbname=healthos_demo sslmode=disable" -c "select 1"'
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose -f deploy/oracle/demo/docker-compose.yml logs --no-color | tail -200
 
   secrets:
     name: Secret scan
@@ -482,6 +595,8 @@ jobs:
         e2e,
         deploy-kit,
         staging-kit,
+        demo-seed,
+        demo-oracle,
         qa,
       ]
     runs-on: ubuntu-latest

@@ -2,17 +2,20 @@
 # Creates a private certificate authority and a TLS certificate for the database (host name `db`).
 # The API verifies the database certificate against this CA (sslmode=verify-full). Run once, with
 # sudo (the key must belong to the container's postgres user, uid 70). Valid for 10 years.
+# Optional argument: another folder for the certificates (the Oracle demo stack passes
+# deploy/oracle/demo/secrets/db-certs). Without it: deploy/oracle/secrets/db-certs, as before.
 # shellcheck source=deploy/oracle/scripts/lib.sh
 source "$(dirname "$0")/lib.sh"
 
-CERT_DIR="$DEPLOY_DIR/secrets/db-certs"
+CERT_DIR="${1:-$DEPLOY_DIR/secrets/db-certs}"
 if [[ -f "$CERT_DIR/server.crt" ]]; then
   echo "Certificates already exist in $CERT_DIR; not replacing them." >&2
   exit 0
 fi
 mkdir -p "$CERT_DIR"
+CERT_DIR="$(cd "$CERT_DIR" && pwd)"
 # Each file below carries its own permissions; the folders only need to be traversable.
-chmod 755 "$DEPLOY_DIR/secrets"
+chmod 755 "$(dirname "$CERT_DIR")"
 cd "$CERT_DIR" || exit 1
 umask 077
 

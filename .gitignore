@@ -56,3 +56,7 @@ sonar-report/
 .scannerwork/
 qa/newman/report/
 qa/zap/report/
+
+# Oracle demo VM (branch demo_for_oracle): its .env (covered by `.env` above too) and database certificates
+deploy/oracle/demo/.env
+deploy/oracle/demo/secrets/

@@ -6,9 +6,8 @@
  *   npm run seed:sample                 # organization code "sunrise"
  *   npm run seed:sample -- --slug other # another sample organization
  *
- * - Development by default. On staging it runs only with --allow-deployed (scripts/reset-staging.sh
- *   loads it into a staging database of its own); in production it always refuses (seed-guard.js).
- *   Never mix it with real data.
+ * - Development by default. On a deployed server (staging/production) it runs only with
+ *   --allow-deployed, for a pilot demo hospital with fictional data. Never mix it with real data.
  * - Every person, phone number and record is made up. Phone numbers use the +91 90000 00xxx range.
  * - Prints the staff logins with a freshly generated password (nothing is hardcoded).
  * - The privacy notice is placeholder text, clearly marked; it is not legal wording.
@@ -29,7 +28,7 @@ import { createOrganizationWithOwner } from '../src/shared/organizations/index.j
 import { generateTemporaryPassword, hashPassword } from '../src/shared/authentication/passwords.js';
 import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
 import { localDate } from '../src/products/opr/modules/clinic/calc.js';
-import { sampleSeedRefusal } from './seed-guard.js';
+import { DEMO_SEED_COMPLETED, DEMO_SEED_VERSION } from '../src/demo/daily-reset.js';
 import { seedMore } from './sample-seed-more.js';
 
 const { values } = parseArgs({
@@ -45,9 +44,11 @@ if (!/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/.test(slug)) {
 }
 
 const config = loadConfig();
-const refusal = sampleSeedRefusal(config.APP_ENV, values['allow-deployed']);
-if (refusal) {
-  console.error(refusal);
+const deployed = !['development', 'test'].includes(config.APP_ENV);
+if (deployed && !values['allow-deployed']) {
+  console.error(
+    `APP_ENV is ${config.APP_ENV}. To create a separate DEMO hospital with fictional data on this server, run again with --allow-deployed.`,
+  );
   process.exit(1);
 }
 const db = createDb(config);
@@ -843,6 +844,14 @@ try {
       d += 1;
     }
   });
+
+  // The demo is complete: the nightly reset (src/demo/daily-reset.js) re-seeds when this is missing.
+  await withSystem(db, (trx) =>
+    trx('platform_audit_logs').insert({
+      action: DEMO_SEED_COMPLETED,
+      metadata: { slug, version: DEMO_SEED_VERSION },
+    }),
+  );
 
   const web = config.FRONTEND_URL.replace(/\/$/, '');
   const patientSite = config.PATIENT_SITE_URL.replace(/\/$/, '');

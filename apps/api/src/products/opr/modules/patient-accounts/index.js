@@ -21,7 +21,11 @@ import { recordAudit } from '../../../../shared/audit/index.js';
 import { hashToken, newRefreshToken } from '../../../../shared/authentication/tokens.js';
 import { requireCsrfHeader } from '../../../../shared/authentication/middleware.js';
 import { upsertContact } from '../patients/service.js';
-import { stagingCodesEnabled, isSampleNumber } from '../../../../core/staging-codes.js';
+import {
+  allCodesOnScreen,
+  stagingCodesEnabled,
+  isSampleNumber,
+} from '../../../../core/staging-codes.js';
 import { registerPhoneChangeRoutes } from './phone-change.js';
 
 /**
@@ -205,7 +209,8 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
         ip: req.ip ?? null,
       });
       // Demo deployment: the demo hospital's fictional numbers get the code on screen, not by SMS.
-      if (stagingCodesEnabled(config) && isSampleNumber(phone)) return code;
+      if (stagingCodesEnabled(config) && (isSampleNumber(phone) || allCodesOnScreen(config)))
+        return code;
       try {
         await sms.sendOtp({ to: phone, code, purpose: 'patient_login' });
       } catch (err) {
@@ -215,7 +220,7 @@ export function patientAuthRouter({ db, config, sms, tokens, rateLimitStore }) {
             throw new AppError(
               503,
               'DEMO_NUMBERS_ONLY',
-              'This is a demo, so no SMS is sent. Use a demo number that starts with 90000 00 (for example 90000 00300).',
+              'No SMS is sent here. Use a sample number that starts with 90000 00 (for example 90000 00300).',
             );
           }
           throw new AppError(
