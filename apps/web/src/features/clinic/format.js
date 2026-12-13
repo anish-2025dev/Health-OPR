@@ -26,8 +26,7 @@ export const timeOf = (iso) =>
     : '—';
 
 /** Today's date (YYYY-MM-DD) in India. Branch timezones other than IST use the API's own date. */
-export const todayIst = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+export { todayIst } from '@/lib/dates';
 
 export const trackingUrl = (code) => {
   const base = import.meta.env.VITE_PATIENT_SITE_URL || window.location.origin;

@@ -1,0 +1,45 @@
+import hrs from './hrs/manifest';
+import opr from './opr/manifest';
+
+/**
+ * The web product registry (plan M6c, ADR 0012): the only shared web file that names every
+ * product. A new product adds its manifest here. Shared code (menu, first page, product
+ * visibility, header, approval inbox, owner dashboard) reads products only through it.
+ */
+export const WEB_PRODUCTS = Object.freeze([hrs, opr]);
+
+/** The product code a page belongs to, or null for a shared page. */
+export function productOfPath(path, products = WEB_PRODUCTS) {
+  const owner = products.find((p) =>
+    p.paths.some((prefix) => path === prefix || path.startsWith(`${prefix}/`)),
+  );
+  return owner?.code ?? null;
+}
+
+/** Every product's menu items, with the product code each belongs to. */
+export const productNavItems = (products = WEB_PRODUCTS) =>
+  products.flatMap((p) => p.nav.map((item) => ({ ...item, product: p.code })));
+
+/** Every product's first-page candidates, with the product code. */
+export const productFirstPages = (products = WEB_PRODUCTS) =>
+  products.flatMap((p) => p.firstPages.map((f) => ({ ...f, product: p.code })));
+
+/** Header components of every product, in registry order. */
+export const productHeaderItems = (products = WEB_PRODUCTS) =>
+  products.flatMap((p) => p.headerItems);
+
+/** Owner dashboard cards of every product, with the product code. */
+export const productOwnerCards = (products = WEB_PRODUCTS) =>
+  products.flatMap((p) => p.ownerCards.map((c) => ({ ...c, product: p.code })));
+
+/** Approval sources of the products the organization uses (`visible(code)`). */
+export const productApprovalSources = (auth, visible, products = WEB_PRODUCTS) =>
+  products.filter((p) => visible(p.code)).flatMap((p) => p.approvalSources(auth));
+
+/**
+ * Menu badge counts of every product. Each manifest's `useBadges` is a hook; the registry is a
+ * fixed list, so the hooks run in the same order on every render.
+ */
+export function useProductBadges(auth, products = WEB_PRODUCTS) {
+  return Object.assign({}, ...products.map((p) => p.useBadges(auth)));
+}

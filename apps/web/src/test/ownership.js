@@ -53,14 +53,15 @@ const FEATURES = {
 const FOLDERS = { mgt: 'hrs', ops: 'opr', patient: 'opr' };
 
 /**
- * The route trees and menus that compose both products today. They become the web registry in M6;
- * until then they may import every product.
+ * Files that may import every product: the web registry (plan M6c), which lists the product
+ * manifests, and the route trees, which become manifest routes in M6d.
  */
 export const COMPOSITION_ROOTS = [
   'app/App.jsx',
   'app/Root.jsx',
   'app/navigation.js',
   'app/access.js',
+  'products/registry.js',
 ];
 
 export function featureOwners() {
@@ -73,6 +74,8 @@ export function featureOwners() {
 export function ownerOf(rel) {
   const parts = rel.split('/');
   if (parts[0] === 'features') return featureOwners().get(parts[1]) ?? null;
+  // A product's manifest folder, `products/<owner>/...` (plan M6c).
+  if (parts[0] === 'products' && parts.length > 2) return parts[1];
   return FOLDERS[parts[0]] ?? 'shared';
 }
 

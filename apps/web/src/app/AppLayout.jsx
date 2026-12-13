@@ -4,9 +4,8 @@ import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
-import { useUnreadMessages } from '@/features/messages/shared';
-import { useApprovals } from '@/features/approvals/use-approvals';
-import { CheckInButton } from '@/features/attendance/CheckInButton';
+import { useApprovals } from '@/shell/use-approvals';
+import { productHeaderItems, useProductBadges } from '@/products/registry';
 import { findNavItem, navFor } from './navigation';
 
 function Badge({ n }) {
@@ -135,9 +134,10 @@ export function AppLayout() {
   const setDrawer = (on) => setDrawerAt(on ? location.pathname : null);
   const groups = useMemo(() => navFor(auth), [auth]);
   const match = findNavItem(groups, location.pathname);
-  const unread = useUnreadMessages(Boolean(me.employee));
+  const productBadges = useProductBadges(auth);
+  const unread = productBadges.unread ?? 0;
   const approvals = useApprovals();
-  const badges = { unread, approvals: approvals.total };
+  const badges = { ...productBadges, approvals: approvals.total };
 
   // Escape closes the phone menu.
   useEffect(() => {
@@ -197,7 +197,9 @@ export function AppLayout() {
             {approvals.total + unread > 0 && <Badge n={approvals.total + unread} />}
           </button>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            <CheckInButton />
+            {productHeaderItems().map((Item, i) => (
+              <Item key={i} />
+            ))}
             <ThemeToggle />
             <div className="hidden text-right lg:block">
               <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>

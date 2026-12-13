@@ -405,6 +405,19 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6c notes (2026-12-12)
+
+- The web registry is `apps/web/src/products/registry.js`, with one manifest per product in
+  `apps/web/src/products/<key>/manifest.js`: its pages (`paths`), menu items (group and order),
+  first-page candidates, approval sources, menu badges, header items and owner dashboard cards.
+  The menu, first page, product visibility, header, "Waiting for me" and the owner dashboard read
+  products only through it. No menu item, first page or wording changed.
+- Small shared helpers moved out of product folders: dates to `lib/dates.js`, the approvals count
+  hook to `shell/use-approvals.js`. The web boundary test has no exceptions left; the registry is
+  the only shared file that names every product (besides the route trees, until M6d).
+- `src/products/registry.test.js` checks that every page in the M6a table belongs to the product
+  whose manifest lists it, and that every menu item a manifest adds is one of its pages.
+
 ### M6b notes (2026-12-11)
 
 - `apps/web/src/shell/` (the target folder in section 6): `ProductLayout.jsx` (the menu, header and page of a single-product

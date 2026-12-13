@@ -5,9 +5,9 @@ import { apiFetch } from '@/lib/api-client';
 import { inrPaise } from '@/lib/money';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@/components/ui';
-import { currentMonth, monthLabel } from '@/features/attendance/format';
+import { currentMonth, monthLabel } from '@/lib/dates';
 import { productVisible } from '@/app/access';
-import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { productOwnerCards } from '@/products/registry';
 import { CountUp } from '@/components/charts';
 import { OwnerBoard } from './OwnerBoard';
 
@@ -201,12 +201,14 @@ export function OwnerDashboardPage() {
           <ClinicSection month={month} />
         </div>
       )}
-      {/* Hospital figures (HMS P8) only for hospitals that use the hospital product. */}
-      {usesClinic && auth.can('intelligence.read') && (
-        <div className="mb-6">
-          <IntelligenceSummaryCard />
-        </div>
-      )}
+      {/* Product cards (plan M6c), only for products the organization uses. */}
+      {productOwnerCards()
+        .filter((card) => productVisible(auth, card.product) && card.show(auth))
+        .map(({ id, Component }) => (
+          <div key={id} className="mb-6">
+            <Component />
+          </div>
+        ))}
       {usesHr && data.isPending && <Spinner />}
       <ErrorMessage error={data.error} />
       {d && (

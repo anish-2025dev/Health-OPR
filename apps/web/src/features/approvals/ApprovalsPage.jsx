@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { PageHeader, Spinner } from '@/components/ui';
-import { useApprovals } from './use-approvals';
+import { useApprovals } from '@/shell/use-approvals';
 
 export function ApprovalsPage() {
   const { items, total } = useApprovals();
