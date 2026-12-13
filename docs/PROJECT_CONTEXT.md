@@ -873,4 +873,4 @@ templates, the private claim-file bucket.
 | Multi-product plan        | `docs/architecture/multi-product-plan.md`, `multi-product-reviews.md` |
 | Roadmap                   | `docs/roadmap.md`                                                     |
 | Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`       |
-| Operations                | `docs/operations/runbook.md`                                          |
+| Operations                | `docs/operations/runbook.md`, `docs/operations/self-hosted-runner.md` |
