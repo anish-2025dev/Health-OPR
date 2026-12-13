@@ -46,6 +46,16 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-11** M6a (plan rule 5, decision 11): `apps/web/src/app/page-permissions.js` lists every
+  staff page with who may open it and the permission of each action on it; a page's guard is the
+  permission its main API call needs. `page-permissions.test.jsx` opens every page of every build
+  (combined, HRS-only, OPR-only) by direct URL as a user who may and one who may not. Guards
+  corrected where a build differed (**owner approved 2026-12-12**): combined app
+  `/branches` and `/users` open with `branches.read` and `users.read` (menus unchanged), and
+  `/attendance/employees/:id` needs `attendance.read` or being a manager; HRS-only build payroll
+  setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
+  attendance requests with `attendance.manage` or being a manager, and analytics with
+  `employees.read` and `attendance.read`.
 - **2026-12-11** M5 (plan decisions 3 and 32): employee sign-in with a mobile code is an HRS sign-in
   method. Its code moves to `apps/api/src/products/hrs/modules/employee-sign-in/`, and HRS builds the
   OTP service. URLs, bodies and rate limits are unchanged; the routes are also served under

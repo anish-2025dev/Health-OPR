@@ -405,6 +405,20 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6a notes (2026-12-11)
+
+- The table is `apps/web/src/app/page-permissions.js`; rows where the builds differed carry a
+  `decided` note with the old guards. Only `/branches` and `/users` change who can open a page in
+  the deployed combined app: roles with `branches.read` (10 roles) or `users.read` (clinic and HR
+  managers) but not the `manage` permission can now open them by URL, read-only, as the API
+  already allows. Their menu entries still need the `manage` permission (menus are M6c).
+- In the HRS-only build no real role loses a page: every role with `payroll.read` also has
+  `payroll.manage`, and the owner and admin hold `employees.read` and `attendance.read`.
+- The action check covers `auth.can(...)` in each page's own file, not child components in other
+  files.
+- **Owner, 2026-12-12:** approved every choice in the table as proposed, including read-only
+  `/branches` and `/users` with the `read` permissions.
+
 ### M5 notes (2026-12-11)
 
 - Employee sign-in (`employee-sign-in/service.js` and `routes.js`) and the OTP service are built by

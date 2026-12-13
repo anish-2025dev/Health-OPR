@@ -73,6 +73,7 @@ import { Spinner } from '@/components/ui';
 import { LoadingScreen } from '@/components/LoadingScreen';
 import { AppLayout } from './AppLayout';
 import { canSeeRequests, canSeeTasks, pathVisible } from './access';
+import { RULES } from './page-permissions';
 import { homePath } from './navigation';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
 
@@ -192,7 +193,14 @@ export function App() {
             </RequirePermission>
           }
         />
-        <Route path="attendance/employees/:id" element={<EmployeeAttendancePage />} />
+        <Route
+          path="attendance/employees/:id"
+          element={
+            <RequirePermission allow={RULES.employeeAttendance.allow}>
+              <EmployeeAttendancePage />
+            </RequirePermission>
+          }
+        />
         <Route
           path="my-payslips"
           element={
@@ -262,7 +270,7 @@ export function App() {
         <Route
           path="branches"
           element={
-            <RequirePermission permission="branches.manage">
+            <RequirePermission permission="branches.read">
               <BranchesPage />
             </RequirePermission>
           }
@@ -270,7 +278,7 @@ export function App() {
         <Route
           path="users"
           element={
-            <RequirePermission permission="users.manage">
+            <RequirePermission permission="users.read">
               <UsersPage />
             </RequirePermission>
           }
