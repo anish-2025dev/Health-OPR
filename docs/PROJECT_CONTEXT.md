@@ -50,6 +50,31 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   detail), because a client can be an HRS-only company; platform API messages say "Client not
   found". Hospital-only places (module switches, Suntek-OPR, patient site) keep "hospital". URLs
   are unchanged.
+- **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
+  API product catalog (`scripts/products.js`); the web product list is generated from it by
+  `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds
+  only that product. `build:mgt` and `build:ops` are replaced by `node scripts/products.js build`.
+- **2026-12-12** M6e: the hand-written HRS-only and OPR-only route trees are removed. Every web
+  build runs the same staff app (`App build="app" | "mgt" | "ops"`) with pages, guards and menu
+  from the registry and the page-permission table; the single-product builds keep their own name
+  and flat menu (manifest `shell`).
+- **2026-12-12** M6d: each product's pages are listed in `apps/web/src/products/<key>/routes.jsx`;
+  the combined app builds their routes with `shell/product-routes.jsx`, and each page's guard is
+  its row in the M6a page-permission table. No URL or guard changed.
+- **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
+  product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
+  header items, approval sources and owner dashboard cards. Shared web code imports no product
+  feature any more; the web boundary test has no exceptions. No screen changed.
+- **2026-12-11** M6a (plan rule 5, decision 11): `apps/web/src/app/page-permissions.js` lists every
+  staff page with who may open it and the permission of each action on it; a page's guard is the
+  permission its main API call needs. `page-permissions.test.jsx` opens every page of every build
+  (combined, HRS-only, OPR-only) by direct URL as a user who may and one who may not. Guards
+  corrected where a build differed (**owner approved 2026-12-12**): combined app
+  `/branches` and `/users` open with `branches.read` and `users.read` (menus unchanged), and
+  `/attendance/employees/:id` needs `attendance.read` or being a manager; HRS-only build payroll
+  setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
+  attendance requests with `attendance.manage` or being a manager, and analytics with
+  `employees.read` and `attendance.read`.
 - **2026-12-11** M5 (plan decisions 3 and 32): employee sign-in with a mobile code is an HRS sign-in
   method. Its code moves to `apps/api/src/products/hrs/modules/employee-sign-in/`, and HRS builds the
   OTP service. URLs, bodies and rate limits are unchanged; the routes are also served under
@@ -677,7 +702,7 @@ br.timezone`); the period defaults to the last 30 days (organization time zone),
 
 ## 9. Web surfaces and main pages (`apps/web/src`)
 
-**Staff/employee app** (`app/App.jsx`):
+**Staff/employee app** (`app/App.jsx`; pages listed in `products/routes.js` and `products/<key>/routes.jsx`; the HRS-only and OPR-only builds are the same app with one product):
 
 | Area                 | Paths                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

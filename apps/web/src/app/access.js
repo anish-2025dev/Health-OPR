@@ -1,3 +1,5 @@
+import { productOfPath } from '@/products/registry';
+
 /**
  * Who may open the team task board and the change-request queues. Hiding pages is a convenience;
  * the API enforces the same rules.
@@ -20,41 +22,8 @@ export const productVisible = (a, code) => {
   return Boolean(productInfo(a, code)?.visible);
 };
 
-const OPS_PATHS = [
-  '/clinic',
-  '/reception',
-  '/patients',
-  '/doctors',
-  '/privacy',
-  '/messaging',
-  '/admissions',
-  '/billing',
-  '/pharmacy',
-  '/lab',
-  '/nursing',
-  '/consultations',
-  '/intelligence',
-];
-const MGT_PATHS = [
-  '/my-',
-  '/attendance',
-  '/leave',
-  '/tasks',
-  '/requests',
-  '/claims',
-  '/payroll',
-  '/messages',
-  '/employees',
-  '/holidays',
-  '/company-setup',
-];
-
 /** Which product a page belongs to ('SUNTEK_OPS', 'SUNTEK_MGT' or null for shared pages). */
-export function productOfPath(path) {
-  if (OPS_PATHS.some((p) => path === p || path.startsWith(`${p}/`))) return 'SUNTEK_OPS';
-  if (MGT_PATHS.some((p) => path.startsWith(p))) return 'SUNTEK_MGT';
-  return null;
-}
+export { productOfPath };
 
 /** Menu/shortcut filter: hide pages of products the organization never subscribed to. */
 export const pathVisible = (a, path) => {

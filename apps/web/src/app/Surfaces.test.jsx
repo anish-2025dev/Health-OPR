@@ -4,9 +4,8 @@ import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/features/auth/auth-context';
 import { tokenStore } from '@/lib/api-client';
-import { MgtAppContent } from '@/mgt/MgtApp';
-import { OpsAppContent } from '@/ops/OpsApp';
 import { Root } from './Root';
+import { App } from './App';
 
 const json = (status, body) => ({
   ok: status < 400,
@@ -88,7 +87,7 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     renderWithClient(
       <MemoryRouter initialEntries={['/']}>
         <AuthProvider>
-          <MgtAppContent />
+          <App build="mgt" />
         </AuthProvider>
       </MemoryRouter>,
     );
@@ -122,7 +121,7 @@ describe('Suntek Ecosystem — Independent Frontend Surfaces (Phase 3)', () => {
     renderWithClient(
       <MemoryRouter initialEntries={['/']}>
         <AuthProvider>
-          <OpsAppContent />
+          <App build="ops" />
         </AuthProvider>
       </MemoryRouter>,
     );

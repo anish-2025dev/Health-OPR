@@ -417,6 +417,92 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6f notes (2026-12-12)
+
+- One list for tooling: the API product catalog (`apps/api/src/products/catalog.js`, data only).
+  `scripts/products.js` reads it; a product's `mode` names its API process, its web build and its
+  unit-test domain.
+- CI: the unit-test domains and the web surfaces to build are a matrix computed from it in the
+  lint job (`node scripts/products.js matrix`), not hand lists. `npm run build:all` builds every
+  surface from it; the per-product `build:mgt` and `build:ops` scripts are gone
+  (`node scripts/products.js build <surface>` builds one).
+- Web: `vite.config.js` generates the product list from the catalog (`virtual:web-products`,
+  each `src/products/<key>/manifest.js`, and `virtual:web-routes`, each `routes.jsx`). A product's
+  own build gets only that product, so it no longer bundles the other product's pages (1072 KB
+  and 1024 KB of assets, from 1308 KB after M6e). The web registry no longer lists products by
+  hand; a test checks the web manifests match the catalog.
+- Test lists: which domain a test file belongs to stays a per-file choice in `package.json` (many
+  tests in shared folders test a product's screens). `qa:check-tests` now takes the domains from
+  the catalog, and fails if a domain has no `test:<domain>` script in the root or either workspace,
+  or a product has no web `manifest.js` or `routes.jsx`.
+
+### M6e notes (2026-12-12)
+
+- `mgt/MgtApp.jsx`, `mgt/MgtLayout.jsx`, `ops/OpsApp.jsx` and `ops/OpsLayout.jsx` are removed.
+  The HRS-only and OPR-only builds run the same staff app as the deployed one (`App build="mgt"`
+  or `"ops"`), with only their product's pages and the shared ones; pages, guards, menu and first
+  page come from the registry and the page-permission table, so the three builds can't drift
+  apart again (W1).
+- Each manifest names its build (`build`) and its look there (`shell`: name badge, menu label,
+  header tagline, and for OPR its no-access text), so the single-product builds keep their name
+  and flat menu. Shared pages are listed in `apps/web/src/products/routes.js`.
+- What changes in the two single-product builds (not deployed): their menus use the registry's
+  labels and rules ("Loans & advances" for "My financial requests", "Analytics" for "Workforce
+  analytics"; "Users & roles" shows with `users.manage`, the page still opens with `users.read`);
+  the separate "Dashboard" and "Clinic overview" items are gone, and the first page follows the
+  same rule as the deployed app (a payroll manager lands on Payroll, a pharmacist on the pharmacy).
+- Known cost: the two single-product builds now include every product's pages (1308 KB of assets
+  each, from 1048 KB and 960 KB). M6f, which makes builds from the registry, loads only the
+  build's products. The patient site is unchanged (556 KB).
+
+### M6d notes (2026-12-12)
+
+- Each product lists its pages as `{ path, Page }` in `apps/web/src/products/<key>/routes.jsx`.
+  `apps/web/src/shell/product-routes.jsx` turns them into routes, and the guard of each page is
+  its row in the M6a page-permission table, so the table is the only place that says who may open
+  a page. The combined app builds its product routes this way; the HRS-only and OPR-only trees
+  stay as they are until M6e.
+- Two pull requests: HRS pages first, then OPR pages. After both, the combined app's route tree
+  holds only shared pages and the public pages.
+- Mixed features: after M6c the shared folders `analytics`, `dashboard`, `role-analytics` and
+  `integrations` import no product code. They are views across products (owner and role
+  dashboards; `/messaging` holds both WhatsApp setup and the employee sign-in code setting), so
+  they stay shared and are not split.
+
+### M6c notes (2026-12-12)
+
+- The web registry is `apps/web/src/products/registry.js`, with one manifest per product in
+  `apps/web/src/products/<key>/manifest.js`: its pages (`paths`), menu items (group and order),
+  first-page candidates, approval sources, menu badges, header items and owner dashboard cards.
+  The menu, first page, product visibility, header, "Waiting for me" and the owner dashboard read
+  products only through it. No menu item, first page or wording changed.
+- Small shared helpers moved out of product folders: dates to `lib/dates.js`, the approvals count
+  hook to `shell/use-approvals.js`. The web boundary test has no exceptions left; the registry is
+  the only shared file that names every product (besides the route trees, until M6d).
+- `src/products/registry.test.js` checks that every page in the M6a table belongs to the product
+  whose manifest lists it, and that every menu item a manifest adds is one of its pages.
+
+### M6b notes (2026-12-11)
+
+- `apps/web/src/shell/` (the target folder in section 6): `ProductLayout.jsx` (the menu, header and page of a single-product
+  build, used by the HRS-only and OPR-only builds) and `guards.jsx` (page guard, no-access page,
+  sign-in and forced password change), used by all three builds. No route, menu or wording
+  changed; the OPR-only build keeps its own no-access text.
+
+### M6a notes (2026-12-11)
+
+- The table is `apps/web/src/app/page-permissions.js`; rows where the builds differed carry a
+  `decided` note with the old guards. Only `/branches` and `/users` change who can open a page in
+  the deployed combined app: roles with `branches.read` (10 roles) or `users.read` (clinic and HR
+  managers) but not the `manage` permission can now open them by URL, read-only, as the API
+  already allows. Their menu entries still need the `manage` permission (menus are M6c).
+- In the HRS-only build no real role loses a page: every role with `payroll.read` also has
+  `payroll.manage`, and the owner and admin hold `employees.read` and `attendance.read`.
+- The action check covers `auth.can(...)` in each page's own file, not child components in other
+  files.
+- **Owner, 2026-12-12:** approved every choice in the table as proposed, including read-only
+  `/branches` and `/users` with the `read` permissions.
+
 ### M5 notes (2026-12-11)
 
 - Employee sign-in (`employee-sign-in/service.js` and `routes.js`) and the OTP service are built by

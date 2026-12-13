@@ -1,0 +1,133 @@
+import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+
+const has = (p) => (a) => a.can(p);
+
+/**
+ * Suntek-OPR in the web app (plan M6c, decision 22): data and components only. Same fields as the
+ * HRS manifest (`src/products/hrs/manifest.js`).
+ */
+export default Object.freeze({
+  code: 'SUNTEK_OPS',
+  key: 'opr',
+  label: 'Suntek-OPR',
+  build: 'ops',
+  shell: {
+    badge: 'Clinic',
+    navLabel: 'Clinical Operations',
+    tagline: 'Suntek-OPR · Hospital Operations',
+    taglineClassName: 'bg-brand-100 text-brand-800',
+    noAccess:
+      "Your role doesn't include this clinical section. Ask your clinic admin if you need access.",
+  },
+  paths: [
+    '/clinic',
+    '/reception',
+    '/patients',
+    '/doctors',
+    '/privacy',
+    '/messaging',
+    '/admissions',
+    '/billing',
+    '/pharmacy',
+    '/lab',
+    '/nursing',
+    '/consultations',
+    '/intelligence',
+  ],
+  nav: [
+    {
+      group: 'overview',
+      order: 20,
+      to: '/intelligence',
+      label: 'Hospital intelligence',
+      show: has('intelligence.read'),
+    },
+    {
+      group: 'clinic',
+      order: 10,
+      to: '/clinic',
+      label: 'Clinic today',
+      show: (a) => a.can('appointments.manage') || a.can('doctors.manage'),
+    },
+    {
+      group: 'clinic',
+      order: 20,
+      to: '/reception',
+      label: 'Reception & queue',
+      show: (a) => a.can('queue.manage') && a.can('appointments.manage'),
+    },
+    {
+      group: 'clinic',
+      order: 30,
+      to: '/reception',
+      label: 'My queue',
+      show: (a) => a.can('queue.manage') && !a.can('appointments.manage'),
+    },
+    {
+      group: 'clinic',
+      order: 40,
+      to: '/consultations',
+      label: 'Consultations',
+      show: has('clinical.write'),
+    },
+    { group: 'clinic', order: 50, to: '/patients', label: 'Patients', show: has('patients.read') },
+    {
+      group: 'clinic',
+      order: 60,
+      to: '/admissions',
+      label: 'Admissions & beds',
+      show: has('ipd.read'),
+    },
+    {
+      group: 'clinic',
+      order: 70,
+      to: '/billing',
+      label: 'Billing & payments',
+      show: has('billing.read'),
+    },
+    { group: 'clinic', order: 80, to: '/pharmacy', label: 'Pharmacy', show: has('pharmacy.read') },
+    { group: 'clinic', order: 90, to: '/lab', label: 'Lab & radiology', show: has('lab.read') },
+    {
+      group: 'clinic',
+      order: 100,
+      to: '/nursing',
+      label: 'Nursing station',
+      show: has('nursing.read'),
+    },
+    {
+      group: 'clinic',
+      order: 110,
+      to: '/doctors',
+      label: 'Doctors',
+      show: (a) => a.can('doctors.manage') || a.can('appointments.manage'),
+    },
+    {
+      group: 'clinic',
+      order: 120,
+      to: '/privacy',
+      label: 'Patient privacy',
+      show: has('privacy.manage'),
+    },
+    {
+      group: 'settings',
+      order: 50,
+      to: '/messaging',
+      label: 'WhatsApp & SMS',
+      show: has('organization.manage'),
+    },
+  ],
+  firstPages: [
+    { to: '/clinic', rank: 50 },
+    { to: '/reception', rank: 60 },
+    { to: '/pharmacy', rank: 70 },
+    { to: '/lab', rank: 80 },
+    { to: '/nursing', rank: 90 },
+  ],
+  approvalSources: () => [],
+  useBadges: () => ({}),
+  headerItems: [],
+  // Hospital figures (HMS P8) only for hospitals that use the hospital product.
+  ownerCards: [
+    { id: 'intelligence', show: has('intelligence.read'), Component: IntelligenceSummaryCard },
+  ],
+});

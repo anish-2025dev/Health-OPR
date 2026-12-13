@@ -50,17 +50,19 @@ const FEATURES = {
 };
 
 /** Top-level folders of src, by owner (everything not listed is shared). */
-const FOLDERS = { mgt: 'hrs', ops: 'opr', patient: 'opr' };
+const FOLDERS = { patient: 'opr' };
 
 /**
- * The route trees and menus that compose both products today. They become the web registry in M6;
- * until then they may import every product.
+ * Files that may import every product: the shared page list (`products/routes.js`, M6e, which
+ * holds the shared approvals inbox), and the staff app and menu that compose the products. The
+ * product list itself is generated from the catalog (`virtual:web-products`, M6f).
  */
 export const COMPOSITION_ROOTS = [
   'app/App.jsx',
   'app/Root.jsx',
   'app/navigation.js',
   'app/access.js',
+  'products/routes.js',
 ];
 
 export function featureOwners() {
@@ -73,6 +75,8 @@ export function featureOwners() {
 export function ownerOf(rel) {
   const parts = rel.split('/');
   if (parts[0] === 'features') return featureOwners().get(parts[1]) ?? null;
+  // A product's manifest folder, `products/<owner>/...` (plan M6c).
+  if (parts[0] === 'products' && parts.length > 2) return parts[1];
   return FOLDERS[parts[0]] ?? 'shared';
 }
 

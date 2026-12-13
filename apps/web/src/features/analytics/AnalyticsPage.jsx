@@ -3,7 +3,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Input, PageHeader, Spinner } from '@/components/ui';
-import { todayIst } from '@/features/clinic/format';
+import { todayIst } from '@/lib/dates';
 import { CountUp } from '@/components/charts';
 
 /** A headline number. */
