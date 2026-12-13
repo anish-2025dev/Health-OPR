@@ -135,7 +135,8 @@ describe('the real products per mode', () => {
     expect(names('mgt')).toEqual([
       {
         key: 'hrs',
-        services: [],
+        // Since M5: sign-in codes and employee sign-in are HRS services (decision 3).
+        services: ['employeeLogin', 'otp'],
         jobs: ['claim_attachment_retention', 'task_deadline_reminders'],
       },
     ]);

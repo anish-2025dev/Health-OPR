@@ -21,6 +21,11 @@ request is still running. A key already used for a different patient or doctor r
 
 ## Platform, staff, HR and attendance
 
+**Employee sign-in is an HRS route (plan M5, 2026-12-11):** `/auth/employee/*` (also
+`/mgt/auth/employee/*`) is served only by a process that serves HRS, and gives a code only when the
+organization uses HRS. An organization without HRS gets the same answer as an unknown company or
+number.
+
 **Employee session limit:** `POST /auth/employee/verify-otp` keeps at most **two** active sessions per
 employee. A third successful sign-in ends the oldest session at once (its access and refresh tokens
 return `401`; audit action `auth.session_limit_revoked`; `revoke_reason = 'session_limit'`). Staff
