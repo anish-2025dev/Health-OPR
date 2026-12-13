@@ -14,9 +14,11 @@ function getSurface() {
   const surface = import.meta.env.VITE_APP_SURFACE;
   switch (surface) {
     case 'mgt':
-      return lazy(() => import('@/mgt/MgtApp'));
-    case 'ops':
-      return lazy(() => import('@/ops/OpsApp'));
+    case 'ops': {
+      // A product's own build: the staff app with that product only (plan M6e).
+      const StaffRoot = lazy(() => import('./StaffRoot'));
+      return () => <StaffRoot build={surface} />;
+    }
     case 'patient':
       return lazy(() => import('@/patient/PatientApp'));
     case 'platform':

@@ -50,11 +50,12 @@ const FEATURES = {
 };
 
 /** Top-level folders of src, by owner (everything not listed is shared). */
-const FOLDERS = { mgt: 'hrs', ops: 'opr', patient: 'opr' };
+const FOLDERS = { patient: 'opr' };
 
 /**
  * Files that may import every product: the web registry (plan M6c), which lists the product
- * manifests, and the route trees, which become manifest routes in M6d.
+ * manifests, the product page lists (`products/routes.js`, M6e), and the staff app and menu that
+ * compose them.
  */
 export const COMPOSITION_ROOTS = [
   'app/App.jsx',
@@ -62,6 +63,7 @@ export const COMPOSITION_ROOTS = [
   'app/navigation.js',
   'app/access.js',
   'products/registry.js',
+  'products/routes.js',
 ];
 
 export function featureOwners() {

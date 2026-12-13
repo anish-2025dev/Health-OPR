@@ -10,6 +10,15 @@ export default Object.freeze({
   code: 'SUNTEK_OPS',
   key: 'opr',
   label: 'Suntek-OPR',
+  build: 'ops',
+  shell: {
+    badge: 'Clinic',
+    navLabel: 'Clinical Operations',
+    tagline: 'Suntek-OPR · Hospital Operations',
+    taglineClassName: 'bg-brand-100 text-brand-800',
+    noAccess:
+      "Your role doesn't include this clinical section. Ask your clinic admin if you need access.",
+  },
   paths: [
     '/clinic',
     '/reception',

@@ -8,6 +8,16 @@ import opr from './opr/manifest';
  */
 export const WEB_PRODUCTS = Object.freeze([hrs, opr]);
 
+/**
+ * The web builds: `app`, the combined app that is deployed, and each product's own build (plan
+ * M6e). A product's build has its pages and the shared pages only.
+ */
+export const WEB_BUILDS = Object.freeze(['app', ...WEB_PRODUCTS.map((p) => p.build)]);
+
+/** The products in a build. */
+export const productsOfBuild = (build, products = WEB_PRODUCTS) =>
+  build === 'app' ? products : products.filter((p) => p.build === build);
+
 /** The product code a page belongs to, or null for a shared page. */
 export function productOfPath(path, products = WEB_PRODUCTS) {
   const owner = products.find((p) =>

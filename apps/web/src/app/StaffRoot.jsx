@@ -1,10 +1,11 @@
 import { AuthProvider } from '@/features/auth/auth-context';
 import { App } from './App';
 
-export default function StaffRoot() {
+/** The staff app of a build (`app`, or a product's own build, plan M6e). */
+export default function StaffRoot({ build = 'app' }) {
   return (
     <AuthProvider>
-      <App />
+      <App build={build} />
     </AuthProvider>
   );
 }

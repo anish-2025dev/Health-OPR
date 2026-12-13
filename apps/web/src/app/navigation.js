@@ -1,5 +1,11 @@
 import { productVisible } from './access';
-import { productApprovalSources, productFirstPages, productNavItems } from '@/products/registry';
+import {
+  productApprovalSources,
+  productFirstPages,
+  productNavItems,
+  productsOfBuild,
+} from '@/products/registry';
+import { PAGES } from './page-permissions';
 import { viewsFor } from '@/features/role-analytics/views';
 
 /**
@@ -72,14 +78,21 @@ export const NAV_GROUPS = GROUPS.map((g) => ({
   ].sort((a, b) => a.order - b.order),
 }));
 
-const itemVisible = (auth, item) =>
-  (!item.product || productVisible(auth, item.product)) && item.show(auth);
+/** Does the build have this page? A product's own build has only its product's pages (plan M6e). */
+function inBuild(item, build) {
+  if (item.product && !productsOfBuild(build).some((p) => p.code === item.product)) return false;
+  const page = PAGES.find((p) => p.path === item.to);
+  return !page || page.builds.includes(build);
+}
 
-/** The groups and items this user sees (empty groups dropped). */
-export function navFor(auth) {
+const itemVisible = (auth, item, build) =>
+  inBuild(item, build) && (!item.product || productVisible(auth, item.product)) && item.show(auth);
+
+/** The groups and items this user sees in a build (empty groups dropped). */
+export function navFor(auth, build = 'app') {
   return NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => itemVisible(auth, item)),
+    items: g.items.filter((item) => itemVisible(auth, item, build)),
   })).filter((g) => g.items.length > 0);
 }
 
@@ -114,8 +127,8 @@ const FIRST_PAGES = [
   ...productFirstPages(),
 ].sort((a, b) => a.rank - b.rank);
 
-export function homePath(auth) {
-  const groups = navFor(auth);
+export function homePath(auth, build = 'app') {
+  const groups = navFor(auth, build);
   const has = (to) => groups.some((g) => g.items.some((i) => i.to === to));
   for (const { to } of FIRST_PAGES) if (has(to)) return to;
   return null;

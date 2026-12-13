@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PAGES } from '@/app/page-permissions';
 import { NAV_GROUPS } from '@/app/navigation';
-import { WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
-import { hrsPages } from './hrs/routes';
-import { oprPages } from './opr/routes';
+import { WEB_BUILDS, WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
+import { PRODUCT_ROUTES, SHARED_PAGES } from './routes';
 
 const keyOf = (code) => WEB_PRODUCTS.find((p) => p.code === code)?.key ?? null;
 
@@ -45,10 +44,21 @@ describe('web product registry', () => {
   });
 
   it.each([
-    ['hrs', hrsPages],
-    ['opr', oprPages],
+    ['hrs', PRODUCT_ROUTES.hrs.pages],
+    ['opr', PRODUCT_ROUTES.opr.pages],
   ])('every %s page in the table has a route, and every route a row (plan M6d)', (key, pages) => {
     const table = PAGES.filter((p) => p.product === key).map((p) => p.path);
     expect(pages.map((p) => p.path).sort()).toEqual(table.sort());
+  });
+
+  it('every shared page in the table has a route, and every route a row (plan M6e)', () => {
+    const table = PAGES.filter((p) => p.product === null).map((p) => p.path);
+    expect(SHARED_PAGES.map((p) => p.path).sort()).toEqual(table.sort());
+  });
+
+  it('every product has routes, and each build is its own (plan M6e)', () => {
+    expect(Object.keys(PRODUCT_ROUTES).sort()).toEqual(WEB_PRODUCTS.map((p) => p.key).sort());
+    expect(WEB_BUILDS).toEqual(['app', ...WEB_PRODUCTS.map((p) => p.build)]);
+    expect(new Set(WEB_BUILDS).size).toBe(WEB_BUILDS.length);
   });
 });

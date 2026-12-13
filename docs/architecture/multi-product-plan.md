@@ -405,6 +405,25 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6e notes (2026-12-12)
+
+- `mgt/MgtApp.jsx`, `mgt/MgtLayout.jsx`, `ops/OpsApp.jsx` and `ops/OpsLayout.jsx` are removed.
+  The HRS-only and OPR-only builds run the same staff app as the deployed one (`App build="mgt"`
+  or `"ops"`), with only their product's pages and the shared ones; pages, guards, menu and first
+  page come from the registry and the page-permission table, so the three builds can't drift
+  apart again (W1).
+- Each manifest names its build (`build`) and its look there (`shell`: name badge, menu label,
+  header tagline, and for OPR its no-access text), so the single-product builds keep their name
+  and flat menu. Shared pages are listed in `apps/web/src/products/routes.js`.
+- What changes in the two single-product builds (not deployed): their menus use the registry's
+  labels and rules ("Loans & advances" for "My financial requests", "Analytics" for "Workforce
+  analytics"; "Users & roles" shows with `users.manage`, the page still opens with `users.read`);
+  the separate "Dashboard" and "Clinic overview" items are gone, and the first page follows the
+  same rule as the deployed app (a payroll manager lands on Payroll, a pharmacist on the pharmacy).
+- Known cost: the two single-product builds now include every product's pages (1308 KB of assets
+  each, from 1048 KB and 960 KB). M6f, which makes builds from the registry, loads only the
+  build's products. The patient site is unchanged (556 KB).
+
 ### M6d notes (2026-12-12)
 
 - Each product lists its pages as `{ path, Page }` in `apps/web/src/products/<key>/routes.jsx`.
