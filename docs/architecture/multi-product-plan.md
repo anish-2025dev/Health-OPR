@@ -405,6 +405,13 @@ starts like any product: requirements first, then its own phases.
 - Tested in `tests/integration/catalog-migrations.test.js` on a throwaway database holding every
   role and both switches. Not yet rehearsed on staging (no staging server is configured).
 
+### M6b notes (2026-12-11)
+
+- `apps/web/src/shell/` (the target folder in section 6): `ProductLayout.jsx` (the menu, header and page of a single-product
+  build, used by the HRS-only and OPR-only builds) and `guards.jsx` (page guard, no-access page,
+  sign-in and forced password change), used by all three builds. No route, menu or wording
+  changed; the OPR-only build keeps its own no-access text.
+
 ### M6a notes (2026-12-11)
 
 - The table is `apps/web/src/app/page-permissions.js`; rows where the builds differed carry a
