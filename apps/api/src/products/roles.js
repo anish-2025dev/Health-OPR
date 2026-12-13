@@ -2,20 +2,15 @@ import {
   SHARED_OWNER_ONLY,
   SHARED_PERMISSIONS,
 } from '../shared/staff-access/shared-permissions.js';
-import hrsProduct from './hrs/product.js';
-import oprProduct from './opr/product.js';
-import * as hrs from './hrs/permissions.js';
-import * as opr from './opr/permissions.js';
+import { CATALOG_ENTRIES } from './catalog.js';
 
 /**
  * The combined permission and role catalog (plan M2b, P5): shared permissions plus each product's
- * own file. Like `catalog.js` and `registry.js`, the only code that reads every product's roles.
- * `staff-access/permissions.js` builds the owner and admin roles from it and decides access.
+ * own file, from the product catalog (`catalog.js`, plan M8). The only code that reads every
+ * product's roles. `staff-access/permissions.js` builds the owner and admin roles from it and
+ * decides access.
  */
-const PRODUCT_ACCESS = [
-  { product: hrsProduct, ...hrs },
-  { product: oprProduct, ...opr },
-];
+const PRODUCT_ACCESS = CATALOG_ENTRIES.map(({ product, access }) => ({ product, ...access }));
 
 /** Every permission, by constant name. A name or value defined twice stops the process. */
 export function combinePermissions(parts) {

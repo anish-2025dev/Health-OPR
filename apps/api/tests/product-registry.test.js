@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config/env.js';
 import { PRODUCTS, PRODUCT_MODES, productByCode } from '../src/products/catalog.js';
@@ -157,5 +158,42 @@ describe('the real products per mode', () => {
       ['whatsapp_retry_sweep'],
     ]);
     expect(names('platform')).toEqual([]);
+  });
+});
+
+describe('the catalog is data only (plan M8)', () => {
+  // Build tools read the catalog through scripts/products.js, and the web image's build has only
+  // the catalog's data, not the API's code and packages (a lazy import there broke the image).
+  it('imports no product code, not even lazily', () => {
+    const source = readFileSync(new URL('../src/products/catalog.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/import\(/);
+    for (const [, from] of source.matchAll(/^import .* from '(.+)';$/gm))
+      expect(from).toMatch(/^\.\/[a-z]+\/(product|permissions)\.js$/);
+  });
+});
+
+describe('the proof product (plan M8) stays in the test suite', () => {
+  it('is not in the production catalog, registry or role catalog', async () => {
+    const { REGISTRY } = await import('../src/products/registry.js');
+    const { ROLES } = await import('../src/shared/staff-access/permissions.js');
+    expect(PRODUCTS.map((p) => p.key)).not.toContain('proof');
+    expect(PRODUCT_MODES).not.toContain('proof');
+    expect(productByCode('PROOF_DEMO')).toBeNull();
+    expect(REGISTRY.map((e) => e.product.code)).not.toContain('PROOF_DEMO');
+    expect(Object.keys(ROLES)).not.toContain('proof_viewer');
+    expect(() => loadConfig({ PRODUCT_MODE: 'proof' })).toThrow();
+  });
+
+  it('no file under src imports the test suite', async () => {
+    const { default: fs } = await import('node:fs');
+    const { default: path } = await import('node:path');
+    const src = path.resolve(import.meta.dirname, '../src');
+    const files = fs.readdirSync(src, { recursive: true }).filter((f) => f.endsWith('.js'));
+    const offenders = files.filter((f) =>
+      /from ['"][./]*tests\/|import\(['"][./]*tests\//.test(
+        fs.readFileSync(path.join(src, f), 'utf8'),
+      ),
+    );
+    expect(offenders).toEqual([]);
   });
 });
