@@ -10,6 +10,10 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --workspace apps/web --include-workspace-root=false
 COPY apps/web ./apps/web
+# The product list (plan M6f): vite.config.js reads it through scripts/products.js from the API
+# catalog. Plain data, used only to build; none of it reaches the final image.
+COPY scripts/products.js ./scripts/
+COPY apps/api/src ./apps/api/src
 ARG VITE_API_BASE_URL
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build --workspace apps/web
