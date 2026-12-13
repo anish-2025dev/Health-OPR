@@ -3,6 +3,7 @@ import { PAGES } from '@/app/page-permissions';
 import { NAV_GROUPS } from '@/app/navigation';
 import { WEB_PRODUCTS, productNavItems, productOfPath } from './registry';
 import { hrsPages } from './hrs/routes';
+import { oprPages } from './opr/routes';
 
 const keyOf = (code) => WEB_PRODUCTS.find((p) => p.code === code)?.key ?? null;
 
@@ -43,8 +44,11 @@ describe('web product registry', () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it('every Suntek-HRS page in the table has a route, and every route a row (plan M6d)', () => {
-    const table = PAGES.filter((p) => p.product === 'hrs').map((p) => p.path);
-    expect(hrsPages.map((p) => p.path).sort()).toEqual(table.sort());
+  it.each([
+    ['hrs', hrsPages],
+    ['opr', oprPages],
+  ])('every %s page in the table has a route, and every route a row (plan M6d)', (key, pages) => {
+    const table = PAGES.filter((p) => p.product === key).map((p) => p.path);
+    expect(pages.map((p) => p.path).sort()).toEqual(table.sort());
   });
 });
