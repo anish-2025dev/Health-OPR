@@ -13,9 +13,9 @@ const STATUS_LABEL = {
   expired: 'Expired (view only)',
   scheduled: 'Starts later',
 };
-/** What the hospital's users experience in each status (shown under the status choice). */
+/** What the client's users experience in each status (shown under the status choice). */
 const STATUS_EFFECT = {
-  none: 'The product does not exist for this hospital: no menus, no dashboard cards, no data.',
+  none: 'The product does not exist for this client: no menus, no dashboard cards, no data.',
   cancelled:
     'Hidden completely, like a product never bought. The data is kept and comes back if it is activated again.',
   suspended: 'Users still see everything but cannot add or change anything.',

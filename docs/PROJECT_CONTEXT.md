@@ -54,6 +54,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   production catalog never contains it. Real processes per mode run side by side and every route in
   the snapshot is checked against the path-to-product map (`tests/integration/route-map.js`). The
   checklist for a new product is `docs/architecture/adding-a-product.md`.
+- **2026-12-12** M7 (D4): the platform console calls an organization a "client" (list, onboarding,
+  detail), because a client can be an HRS-only company; platform API messages say "Client not
+  found". Hospital-only places (module switches, Suntek-OPR, patient site) keep "hospital". URLs
+  are unchanged.
 - **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
   API product catalog (`scripts/products.js`); the web product list is generated from it by
   `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds
@@ -731,7 +735,7 @@ dark muted #B8B1CB). Shared chart primitives in `components/charts.jsx` for the 
 Status colors always come with an icon or word. No gamification in clinical, payroll or money flows.
 
 **Platform console** (`platform/PlatformApp.jsx`, served under `/platform` on the staff site):
-sign-in, forced password change, hospital list and onboarding form, hospital detail (usage, owners,
+sign-in, forced password change, client list and onboarding form, client detail (usage, owners,
 new link, suspend/reactivate, history).
 
 ## 10. Configuration (every variable is in `.env.example` with comments)

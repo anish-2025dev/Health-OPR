@@ -38,8 +38,9 @@ describe('platform sign-in', () => {
   });
 });
 
-describe('hospitals', () => {
-  it('onboards a hospital and shows the one-time owner link', async () => {
+// Wording: the console says "client" (plan M7, D4; owner delegated the choice 2026-12-12).
+describe('clients', () => {
+  it('onboards a client and shows the one-time owner link', async () => {
     const { calls, user } = await open('platform-hospitals', {
       'POST /platform/organizations': () =>
         json(201, {
@@ -50,15 +51,15 @@ describe('hospitals', () => {
           },
         }),
     });
-    await user.click(await screen.findByRole('button', { name: 'Onboard a hospital' }));
-    await user.type(screen.getByLabelText('Hospital name'), 'New Test Hospital');
+    await user.click(await screen.findByRole('button', { name: 'Onboard a client' }));
+    await user.type(screen.getByLabelText('Client name'), 'New Test Hospital');
     // The code is suggested from the name; the operator may change it.
-    expect(screen.getByLabelText('Hospital code')).toHaveValue('new-test-hospital');
-    await user.clear(screen.getByLabelText('Hospital code'));
-    await user.type(screen.getByLabelText('Hospital code'), 'new-test');
+    expect(screen.getByLabelText('Client code')).toHaveValue('new-test-hospital');
+    await user.clear(screen.getByLabelText('Client code'));
+    await user.type(screen.getByLabelText('Client code'), 'new-test');
     await user.type(screen.getByLabelText("Owner's full name"), 'Neha Newowner');
     await user.type(screen.getByLabelText("Owner's email (their login)"), 'neha@example.test');
-    await user.click(screen.getByRole('button', { name: 'Create hospital' }));
+    await user.click(screen.getByRole('button', { name: 'Create client' }));
     await waitFor(() =>
       expect(callsTo(calls, 'POST /platform/organizations')[0]?.body).toMatchObject({
         name: 'New Test Hospital',
@@ -68,7 +69,7 @@ describe('hospitals', () => {
     expect(await screen.findByText('http://localhost:5173/invite?token=test-token')).toBeVisible();
   });
 
-  it('suspends a hospital only with a reason and issues a new sign-in link', async () => {
+  it('suspends a client only with a reason and issues a new sign-in link', async () => {
     const { fx, calls, user } = await open('platform-hospital');
     const o = hospitalOf(fx);
     const prompt = vi
