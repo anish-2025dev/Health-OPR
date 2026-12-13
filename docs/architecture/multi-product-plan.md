@@ -394,6 +394,18 @@ What decision 15 means for the two M3 migrations:
 About 28 pull requests in all. M4 and M6d are the large, mechanical ones. After M8, retail or factory
 starts like any product: requirements first, then its own phases.
 
+### M7 notes (2026-12-12)
+
+- The platform console says "client" for an organization (list, onboarding form, detail page,
+  product status help), since a client can be an HRS-only company. The API's platform error
+  messages say "Client not found" and "This client code is already used"; error codes are
+  unchanged.
+- Kept as "hospital", where it is right: the module switches card (nursing and consultation
+  notes are Suntek-OPR modules), the Suntek-OPR product description, the patient site and the
+  OPR module refusal message.
+- Console URLs are unchanged (`/platform/hospitals/:id`): recorded test fixtures and any saved
+  links use them, and nobody reads the URL as wording.
+
 ### M3 notes (2026-12-09)
 
 - Migrations 41 (`shared_roles_catalog`) and 42 (`shared_module_switch_catalog`), in one pull request
