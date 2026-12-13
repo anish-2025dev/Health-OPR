@@ -6,7 +6,6 @@ import { validate } from '../../core/validate.js';
 import { rateLimit } from '../../core/rate-limit.js';
 import { ROLES } from '../staff-access/permissions.js';
 import { passwordSchema } from './passwords.js';
-import { mobileSchema } from '../../core/phone.js';
 import { requireCsrfHeader } from './middleware.js';
 
 export const REFRESH_COOKIE = 'hos_refresh';
@@ -17,29 +16,12 @@ const loginSchema = z.object({
   password: z.string().min(1).max(256),
 });
 
-const companySchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .regex(/^[a-z0-9][a-z0-9-]{1,48}[a-z0-9]$/, 'Enter your company code');
-const employeeOtpRequestSchema = z.object({ company: companySchema, mobile: mobileSchema });
-const employeeOtpVerifySchema = z.object({
-  company: companySchema,
-  mobile: mobileSchema,
-  code: z
-    .string()
-    .trim()
-    .regex(/^\d{6}$/, 'Enter the 6-digit code'),
-  deviceFingerprint: z.string().trim().max(500).optional(),
-  deviceLabel: z.string().trim().max(200).optional(),
-});
-
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1).max(256),
   newPassword: passwordSchema,
 });
 
-const meta = (req) => ({
+export const meta = (req) => ({
   ip: req.ip ?? null,
   userAgent: req.get('user-agent') ?? null,
   requestId: req.id,
@@ -66,28 +48,26 @@ export function presentMe(auth) {
   };
 }
 
-export function authRouter({
-  config,
-  db,
-  authService,
-  authenticate,
-  rateLimitStore,
-  employeeLogin,
-}) {
-  const router = Router();
+/** The refresh cookie's options, and a setter. Also used by HRS employee sign-in (plan M5). */
+export function refreshCookie(config) {
   const secureCookie = config.APP_ENV === 'production' || config.APP_ENV === 'staging';
-  const cookieOptions = {
+  const options = {
     httpOnly: true,
     secure: secureCookie,
     sameSite: 'strict',
     path: COOKIE_PATH,
   };
-
-  const setRefreshCookie = (res, token) =>
+  const set = (res, token) =>
     res.cookie(REFRESH_COOKIE, token, {
-      ...cookieOptions,
+      ...options,
       maxAge: config.REFRESH_TOKEN_EXPIRE_DAYS * 24 * 60 * 60 * 1000,
     });
+  return { options, set };
+}
+
+export function authRouter({ config, db, authService, authenticate, rateLimitStore }) {
+  const router = Router();
+  const { options: cookieOptions, set: setRefreshCookie } = refreshCookie(config);
 
   const loginLimiterByIp = rateLimit({
     store: rateLimitStore,
@@ -114,63 +94,6 @@ export function authRouter({
     setRefreshCookie(res, result.refreshToken);
     res.json({ accessToken: result.accessToken, expiresIn: result.expiresIn });
   });
-
-  // ---------------------------------------------------------------- employee mobile + OTP sign-in
-  const otpLimiterByIp = rateLimit({
-    store: rateLimitStore,
-    prefix: 'emp-otp-ip',
-    limit: 30,
-    windowSec: 15 * 60,
-    key: (req) => req.ip ?? 'unknown',
-  });
-  const mobileKey = (req) =>
-    String(req.body?.mobile ?? '')
-      .replace(/\D/g, '')
-      .slice(-10);
-  const otpRequestLimiterByMobile = rateLimit({
-    store: rateLimitStore,
-    prefix: 'emp-otp-req-mobile',
-    limit: 10,
-    windowSec: 15 * 60,
-    key: mobileKey,
-  });
-  // Each code also allows only 5 wrong attempts (see otp module); this caps guessing across codes.
-  const otpVerifyLimiterByMobile = rateLimit({
-    store: rateLimitStore,
-    prefix: 'emp-otp-verify-mobile',
-    limit: 25,
-    windowSec: 15 * 60,
-    key: mobileKey,
-  });
-
-  router.post(
-    '/employee/request-otp',
-    otpLimiterByIp,
-    otpRequestLimiterByMobile,
-    async (req, res) => {
-      const body = validate(employeeOtpRequestSchema, req.body);
-      const r = await employeeLogin.requestOtp({ ...body, ip: req.ip ?? null });
-      res.status(202).json({
-        message: r.demoCode
-          ? 'The code is shown below instead of being sent.'
-          : 'If this mobile number is registered with this company, a 6-digit code has been sent on WhatsApp or by SMS.',
-        expiresInSeconds: 300,
-        ...(r.demoCode ? { demoCode: r.demoCode } : {}),
-      });
-    },
-  );
-
-  router.post(
-    '/employee/verify-otp',
-    otpLimiterByIp,
-    otpVerifyLimiterByMobile,
-    async (req, res) => {
-      const body = validate(employeeOtpVerifySchema, req.body);
-      const result = await employeeLogin.verifyOtp({ ...body, meta: meta(req) });
-      setRefreshCookie(res, result.refreshToken);
-      res.json({ accessToken: result.accessToken, expiresIn: result.expiresIn });
-    },
-  );
 
   // ---------------------------------------------------------------- one-time invite links
   const inviteLimiter = rateLimit({

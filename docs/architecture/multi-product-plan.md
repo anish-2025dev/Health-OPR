@@ -452,6 +452,35 @@ starts like any product: requirements first, then its own phases.
 - **Owner, 2026-12-12:** approved every choice in the table as proposed, including read-only
   `/branches` and `/users` with the `read` permissions.
 
+### M5 notes (2026-12-11)
+
+- Employee sign-in (`employee-sign-in/service.js` and `routes.js`) and the OTP service are built by
+  HRS. The C2 table exception and the `api/v1` → HRS `otp` import exception are removed.
+- An organization uses HRS when its subscription is visible (not `none` or `cancelled`), as in the
+  staff gate; with `ENTITLEMENT_MODE` `log` or `off` the check is skipped, also as in the gate.
+- **Before merge (owner):** on staging (production has no data yet), count employee sign-ins in the
+  last 90 days for organizations without HRS. Run as the admin database user (RLS bypass):
+
+  ```sql
+  SELECT o.slug, count(*) AS sign_ins
+  FROM audit_logs a
+  JOIN organizations o ON o.id = a.organization_id
+  WHERE a.action = 'auth.employee_login'
+    AND a.created_at > now() - interval '90 days'
+    AND NOT EXISTS (
+      SELECT 1
+      FROM organization_subscriptions s
+      JOIN products p ON p.id = s.product_id
+      WHERE s.organization_id = o.id
+        AND p.code = 'SUNTEK_MGT'
+        AND s.status NOT IN ('none', 'cancelled'))
+  GROUP BY o.slug;
+  ```
+
+  No rows: merge. Any rows: the owner decides first.
+
+- **Owner, 2026-12-12:** no organization without HRS used employee sign-in; merge approved.
+
 ### M4 notes (2026-12-09)
 
 - Six pull requests, stacked in order: M4a shared, M4b HRS people and payroll, M4c HRS tasks,

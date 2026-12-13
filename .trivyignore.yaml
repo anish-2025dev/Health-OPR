@@ -14,4 +14,12 @@ vulnerabilities:
       Caddy release can update it; Dependabot proposes the new caddy image when it appears. Recorded
       2026-11-24 (QA Q3).
     expired_at: 2027-01-23
+  - id: CVE-2026-116591
+    paths: ['usr/bin/caddy']
+    statement: >-
+      klauspost/compress 1.20.1 compiled into the official Caddy 2.11 binary (fixed in 1.20.2): a
+      denial of service when decoding crafted zstd input. Caddy here only compresses responses and
+      decodes no client input by default. Only a Caddy release can update it; Dependabot proposes the
+      new caddy image when it appears. Owner approved 2026-12-13 for 30 days.
+    expired_at: 2027-01-12
 misconfigurations: []
