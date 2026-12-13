@@ -48,7 +48,8 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 - **2026-12-12** M8: a fictional third product that exists only in the tests
   (`apps/api/tests/proof-product/`) is added the way a real one is: its own folder plus one entry in
-  `CATALOG_ENTRIES` (`apps/api/src/products/catalog.js`), its own migration and RLS table. It works
+  `CATALOG_ENTRIES` (`apps/api/src/products/catalog.js`, data only) and one loader line in
+  `registry.js`, its own migration and RLS table. It works
   with all products in one process and alone (`PRODUCT_MODE=proof`), and a test checks the
   production catalog never contains it. Real processes per mode run side by side and every route in
   the snapshot is checked against the path-to-product map (`tests/integration/route-map.js`). The

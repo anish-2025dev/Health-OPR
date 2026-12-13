@@ -4,14 +4,29 @@ import { CATALOG_ENTRIES, PRODUCTS, PRODUCT_MODES } from './catalog.js';
 /**
  * The API product registry (multi-product plan M2a, ADR 0012): each product of the catalog
  * (`catalog.js`) with its code, loaded from `src/products/<key>/index.js` (plan M8). A new
- * product adds its entry to the catalog only.
+ * product adds its catalog entry and one line in `LOADERS` below.
  *
  * Each entry exports, under fixed names: `product` (data), `createServices(deps)`,
  * `createRouter(deps)` and `jobs`; optionally `authContext(trx, { organizationId, userId })` and
  * `usage` (named counters, plan M2c). The registry, not the product, applies the subscription check
  * of the staff route class (plan decision 22), so a product cannot forget it.
  */
-export const REGISTRY = Object.freeze(await Promise.all(CATALOG_ENTRIES.map((e) => e.load())));
+/**
+ * Each product's code, by product key. Imported here, not in the catalog, so the catalog stays data
+ * that build tools can read without the API's code (plan M8). A new product adds one line.
+ */
+const LOADERS = Object.freeze({
+  hrs: () => import('./hrs/index.js'),
+  opr: () => import('./opr/index.js'),
+});
+
+function loaderOf({ product, load }) {
+  const loader = load ?? LOADERS[product.key];
+  if (!loader) throw new Error(`No code for product "${product.key}" in registry.js LOADERS`);
+  return loader;
+}
+
+export const REGISTRY = Object.freeze(await Promise.all(CATALOG_ENTRIES.map((e) => loaderOf(e)())));
 
 const SHAPE = {
   product: 'object',

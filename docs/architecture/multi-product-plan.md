@@ -408,9 +408,13 @@ starts like any product: requirements first, then its own phases.
 ### M8 notes (2026-12-12)
 
 - One catalog list: `CATALOG_ENTRIES` in `apps/api/src/products/catalog.js` holds each product's
-  data, its permissions and roles, and a `load()` for its registry entry. `roles.js` and
+  data and its permissions and roles; the registry loads its code from
+  `src/products/<key>/index.js` (data only: the web image builds read this file). `roles.js` and
   `registry.js` read it (the registry with a top-level `await`), and so does the test helper
-  `tests/helpers/ownership.js`. A new product edits no other shared API file or test list.
+  `tests/helpers/ownership.js`. A new product adds its catalog entry and one loader line in
+  `registry.js` (`LOADERS`), and edits no other shared API file or test list. The catalog imports
+  no product code, not even lazily: `vite.config.js` reads it through `scripts/products.js`, and the
+  web image's build has no API code (a lazy import there broke the image build; a test guards it).
 - Proof product (rule 6): `apps/api/tests/proof-product/` (product, permissions, router, and a
   migration with a `products` row, a role and an RLS table, applied with its own migration table
   and reverted after the test). `tests/integration/proof-product.test.js` runs it with all products

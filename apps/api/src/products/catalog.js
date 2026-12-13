@@ -8,14 +8,19 @@ import * as oprAccess from './opr/permissions.js';
  * (no routers, no services), so configuration can read it without loading any product code:
  *
  * - `product`: the product's data (`src/products/<key>/product.js`);
- * - `access`: its permissions and roles (`src/products/<key>/permissions.js`), read by `roles.js`;
- * - `load()`: imports its registry entry (`src/products/<key>/index.js`), called by `registry.js`.
+ * - `access`: its permissions and roles (`src/products/<key>/permissions.js`), read by `roles.js`.
  *
- * A new product adds one entry here; everything else that knows products reads this list.
+ * No code is imported here (not even lazily): build tools read this file through
+ * `scripts/products.js`, and the web image's build has only this data, not the API's code and
+ * packages. The registry (`registry.js`, `LOADERS`) imports each product's code. An entry may give
+ * its own `load()` only when its code lives elsewhere (the test-only proof product).
+ *
+ * A new product adds one entry here and one loader line in `registry.js`; everything else that
+ * knows products reads this list.
  */
 export const CATALOG_ENTRIES = Object.freeze([
-  { product: hrs, access: hrsAccess, load: () => import('./hrs/index.js') },
-  { product: opr, access: oprAccess, load: () => import('./opr/index.js') },
+  { product: hrs, access: hrsAccess },
+  { product: opr, access: oprAccess },
 ]);
 
 /**

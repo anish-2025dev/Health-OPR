@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { loadConfig } from '../src/config/env.js';
 import { PRODUCTS, PRODUCT_MODES, productByCode } from '../src/products/catalog.js';
@@ -157,6 +158,17 @@ describe('the real products per mode', () => {
       ['whatsapp_retry_sweep'],
     ]);
     expect(names('platform')).toEqual([]);
+  });
+});
+
+describe('the catalog is data only (plan M8)', () => {
+  // Build tools read the catalog through scripts/products.js, and the web image's build has only
+  // the catalog's data, not the API's code and packages (a lazy import there broke the image).
+  it('imports no product code, not even lazily', () => {
+    const source = readFileSync(new URL('../src/products/catalog.js', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/import\(/);
+    for (const [, from] of source.matchAll(/^import .* from '(.+)';$/gm))
+      expect(from).toMatch(/^\.\/[a-z]+\/(product|permissions)\.js$/);
   });
 });
 

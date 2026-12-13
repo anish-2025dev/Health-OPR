@@ -35,9 +35,11 @@ A new product answers **only under its prefix** (`legacyRootMount: false`). Root
    `authContext` and `usage` where needed); copy `src/products/hrs/index.js`. Every handler that reads tenant data
    uses `withTenant` and a `requirePermission` guard; `withSystem` only for pre-tenant lookups
    with a named reason (rule 1).
-4. **One entry in `src/products/catalog.js`** (`CATALOG_ENTRIES`): `{ product, access, load }`.
-   This is the only shared file a product edits on the API side. Product modes, the role list, the
-   registry, the product gate, the test owners (`tests/helpers/ownership.js`), the CI matrix and
+4. **One entry in `src/products/catalog.js`** (`CATALOG_ENTRIES`): `{ product, access }`, plus one
+   line in `LOADERS` in `src/products/registry.js` that imports `./<key>/index.js` (the catalog
+   stays data only, because build tools and the web image read it).
+   These two lines are the only shared API code a product edits. Product modes, the role list, the
+   product gate, the test owners (`tests/helpers/ownership.js`), the CI matrix and
    the web product list all read this list.
 5. Migration `src/db/migrations/<timestamp>_<key>_<name>.js` (decision 17: the key in the file
    name makes the product the owner of its tables):
