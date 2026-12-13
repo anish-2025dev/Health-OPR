@@ -208,18 +208,17 @@ describe('Production Environment Validation', () => {
   const validProduction = {
     APP_ENV: 'production',
     APP_SECRET_KEY: 'x'.repeat(48),
-    DATABASE_URL:
-      'postgresql://app:pw@ep-xyz-pooler.ap-southeast-1.aws.neon.tech/healthos?sslmode=require',
-    FRONTEND_URL: 'https://healthos-web.onrender.com',
-    MGT_FRONTEND_URL: 'https://suntek-mgt-web.onrender.com',
-    OPS_FRONTEND_URL: 'https://suntek-ops-web.onrender.com',
-    PLATFORM_CONSOLE_URL: 'https://suntek-platform-web.onrender.com',
+    DATABASE_URL: 'postgres://healthos_app:pw@db:5432/healthos?sslmode=verify-full',
+    FRONTEND_URL: 'https://app.example-hospital.in',
+    MGT_FRONTEND_URL: 'https://hrs.example-hospital.in',
+    OPS_FRONTEND_URL: 'https://opr.example-hospital.in',
+    PLATFORM_CONSOLE_URL: 'https://console.example-hospital.in',
   };
 
   it('accepts valid production config with all decoupled frontend URLs', () => {
     const config = loadConfig(validProduction);
     expect(config.PRODUCT_MODE).toBe('all');
-    expect(config.MGT_FRONTEND_URL).toBe('https://suntek-mgt-web.onrender.com');
+    expect(config.MGT_FRONTEND_URL).toBe('https://hrs.example-hospital.in');
   });
 
   it('validates PRODUCT_MODE enum', () => {
@@ -247,141 +246,40 @@ describe('Production Environment Validation', () => {
   });
 });
 
-describe('Blueprint Files Infrastructure as Code Integrity', () => {
-  const migratingBuilds = (content) =>
-    content.split('\n').filter((l) => /^\s*buildCommand:.*db:migrate/.test(l)).length;
+describe('Deployment target: Oracle Cloud only (owner, 2026-11-24)', () => {
+  const root = path.resolve(here, '../../..');
 
-  it('render.yaml (branch demo2) deploys only the free client demo, with keyless providers', () => {
-    const content = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
-
-    // One service serves the API and both websites: no /api forwarding to a hardcoded address.
-    expect(content).toContain('name: healthos-demo2-api');
-    expect(content.match(/^\s+- type: /gm)).toHaveLength(1);
-    expect(content).not.toMatch(/type: rewrite|destination: https/);
-    expect(content).toMatch(/key: DEMO_SERVE_WEB\n\s+value: 'true'/);
-    expect(content).toContain('VITE_BASE_PATH=/patient/ npm run build:patient');
-    expect(content).not.toMatch(/key: (FRONTEND_URL|PATIENT_SITE_URL)/);
-    // Free plan only, built from the demo2 branch, never the pilot service names.
-    expect(content).not.toMatch(/plan: (starter|standard|pro)/);
-    expect(content).not.toMatch(/name: healthos-(api|web|patient|redis)$/m);
-    expect(content.match(/branch: demo2/g)).toHaveLength(1);
-    // No SMS/WhatsApp keys: codes on screen, SMS only logged, WhatsApp switched off.
-    expect(content).toMatch(/key: SMS_PROVIDER\n\s+value: console/);
-    expect(content).toMatch(/key: WHATSAPP_PROVIDER\n\s+value: ''/);
-    expect(content).not.toMatch(/MSG91_AUTH_KEY|WHATSAPP_ACCESS_TOKEN/);
-    // Nightly reset is guarded by the database name, which the owner must enter.
-    expect(content).toMatch(/key: DEMO_DATABASE_NAME\n\s+sync: false/);
-    expect(content).not.toMatch(/name: suntek-/);
-    // No Key Value service: one less free resource the Blueprint has to create.
-    expect(content).not.toMatch(/type: keyvalue/);
-    // The one service runs migrations once, in its (multi-line) build command.
-    expect(content.match(/npm run db:migrate/g)).toHaveLength(1);
-  });
-
-  it('CI rehearses the demo deploy with every literal value from render.yaml', () => {
-    const blueprint = fs.readFileSync(path.resolve(here, '../../../render.yaml'), 'utf8');
-    const ci = fs.readFileSync(path.resolve(here, '../../../.github/workflows/ci.yml'), 'utf8');
-    const job = ci.match(/^ {2}demo-rehearsal:\n[\s\S]*?(?=^ {2}[a-z][\w-]*:\n)/m)?.[0] ?? '';
-    expect(job).toContain('name: Demo deploy rehearsal (as on Render)');
-    const literals = [...blueprint.matchAll(/- key: (\w+)\n\s+value: (.*)/g)].map((m) => [
-      m[1],
-      m[2].trim(),
-    ]);
-    expect(literals.length).toBeGreaterThan(10);
-    // The hospital code is set to the legacy value on purpose (proves demo2 is read as sunrise).
-    const legacy = { DEMO_HOSPITAL_CODE: 'demo2', VITE_DEMO_HOSPITAL_CODE: 'demo2' };
-    for (const [key, value] of literals) {
-      const set = job.match(new RegExp(`^ {6}${key}: (.*)$`, 'm'))?.[1].trim();
-      expect(set, `${key} is set by the rehearsal job`).toBe(legacy[key] ?? value);
+  it('the repository holds no Render deployment files; the Oracle kit is the deployment', () => {
+    for (const file of ['render.yaml', 'render.decoupled.yaml', 'docs/deployment/render-neon.md']) {
+      expect(fs.existsSync(path.join(root, file)), file).toBe(false);
     }
-    // Build and start come from render.yaml itself; the secrets are CI-only stand-ins.
-    expect(job).toMatch(/awk '\/buildCommand: >-\//);
-    expect(job).toMatch(/startCommand: \/\/p' render\.yaml/);
-    for (const key of ['DATABASE_URL', 'DATABASE_MIGRATION_URL']) expect(job).toContain(`${key}=`);
-    for (const key of ['DEMO_DATABASE_NAME', 'DEMO_PASSWORD', 'APP_SECRET_KEY', 'PORT'])
-      expect(job).toMatch(new RegExp(`^ {6}${key}: `, 'm'));
+    expect(fs.existsSync(path.join(root, 'deploy/oracle/docker-compose.yml'))).toBe(true);
+    expect(fs.existsSync(path.join(root, 'docs/deployment/oracle-cloud.md'))).toBe(true);
   });
 
-  it('the Oracle demo (deploy/oracle/demo, branch demo_for_oracle) sets every render.yaml variable', () => {
-    const root = path.resolve(here, '../../..');
-    const read = (file) => fs.readFileSync(path.join(root, file), 'utf8');
-    const blueprint = read('render.yaml');
-    const compose = read('deploy/oracle/demo/docker-compose.yml');
-    const unquote = (v) => v.trim().replace(/^'(.*)'$/, '$1');
-    // Render-only settings, with the reason they have no counterpart on the VM.
-    const renderOnly = {
-      NODE_VERSION: 'the image pins node:22 (api.Dockerfile)',
-      DATABASE_MIGRATION_URL: "Neon's direct URL; the VM's database has one direct connection",
-    };
-    const keys = [...blueprint.matchAll(/- key: (\w+)\n\s+(value|sync|generateValue): (.*)/g)];
-    expect(keys.length).toBeGreaterThan(15);
-    // The API's runtime variables (x-api-env) and the websites' build arguments (migrate.build.args).
-    const runtime = compose.match(/^x-api-env: &api-env\n((?: {2}.*\n|\n)+)/m)?.[1] ?? '';
-    const buildArgs = compose.match(/^ {6}args:\n((?: {8}.*\n)+)/m)?.[1] ?? '';
-    for (const [, key, kind, raw] of keys) {
-      if (renderOnly[key]) {
-        expect(compose, `${key} is Render-only`).not.toMatch(new RegExp(`^\\s+${key}:`, 'm'));
-        continue;
-      }
-      const block = key.startsWith('VITE_') ? buildArgs : runtime;
-      const set = block.match(new RegExp(`^ +${key}: (.*)$`, 'm'))?.[1];
-      expect(set, `${key} is set in deploy/oracle/demo/docker-compose.yml`).toBeDefined();
-      if (kind === 'value') expect(unquote(set), key).toBe(unquote(raw));
-      // Secrets and per-deployment values come from the VM's .env, never from the file itself.
-      else expect(set, `${key} comes from .env`).toMatch(/\$\{[A-Z_]+/);
+  it('exactly one service of the Oracle stack runs migrations, and the API waits for it', () => {
+    const compose = fs.readFileSync(path.join(root, 'deploy/oracle/docker-compose.yml'), 'utf8');
+    expect(compose.match(/migrate:latest/g)).toHaveLength(1);
+    expect(compose).toMatch(/migrate:\n\s+condition: service_completed_successfully/);
+  });
+
+  // QA Q5 durability: a committed booking, payroll approval or repayment survives a crash or power
+  // loss only while PostgreSQL's write-ahead-log safety settings keep their defaults.
+  it('the production database keeps crash safety on and its data on a persistent volume', () => {
+    const files = [
+      'deploy/oracle/docker-compose.yml',
+      ...fs
+        .readdirSync(path.join(root, 'deploy/oracle/postgres-init'))
+        .map((f) => `deploy/oracle/postgres-init/${f}`),
+    ];
+    for (const file of files) {
+      const text = fs.readFileSync(path.join(root, file), 'utf8');
+      expect(text, file).not.toMatch(
+        /\b(fsync|synchronous_commit|full_page_writes)\s*=\s*(off|false|0|local)\b/i,
+      );
     }
-    // The reset guard names the database the API connects to.
-    expect(runtime).toMatch(/DEMO_DATABASE_NAME: \$\{POSTGRES_DB:-healthos_demo\}/);
-    expect(runtime).toMatch(
-      /DATABASE_URL: .*@db:5432\/\$\{POSTGRES_DB:-healthos_demo\}\?sslmode=verify-full/,
-    );
-    expect(runtime).toMatch(/FRONTEND_URL: https:\/\/\$\{DEMO_DOMAIN/);
-
-    // The image builds both websites as render.yaml's buildCommand does, with the same VITE_* values.
-    const dockerfile = read('deploy/oracle/demo/api.Dockerfile');
-    expect(dockerfile).toContain('VITE_BASE_PATH=/patient/ npm run build:patient');
-    for (const [, key, , raw] of keys.filter(
-      ([, k, kind]) => k.startsWith('VITE_') && kind === 'value',
-    ))
-      expect(dockerfile, key).toContain(`ARG ${key}=${unquote(raw)}`);
-
-    // One HTTPS address, everything to the API; geolocation allowed for attendance; no second CSP.
-    const caddy = read('deploy/oracle/demo/Caddyfile');
-    expect(caddy).toMatch(/\{\$DEMO_DOMAIN\} \{[\s\S]*reverse_proxy api:4000/);
-    expect(caddy).toContain('geolocation=(self)');
-    expect(caddy).toMatch(/^\s+\?Content-Security-Policy /m);
-
-    // Placeholders only: the secrets are generated on the VM by scripts/init-env.sh.
-    const example = read('deploy/oracle/demo/.env.example');
-    for (const key of [
-      'APP_SECRET_KEY',
-      'POSTGRES_PASSWORD',
-      'POSTGRES_APP_PASSWORD',
-      'DEMO_PASSWORD',
-    ])
-      expect(example).toMatch(new RegExp(`^${key}=$`, 'm'));
-    const gitignore = read('.gitignore');
-    expect(gitignore).toContain('deploy/oracle/demo/secrets/');
-
-    // CI runs on the branch and starts the stack.
-    const ci = read('.github/workflows/ci.yml');
-    expect(ci).toMatch(/branches: \[[^\]]*demo_for_oracle/);
-    expect(ci).toContain('docker compose -f deploy/oracle/demo/docker-compose.yml config');
-  });
-
-  it('render.decoupled.yaml defines standalone decoupled topology', () => {
-    const decoupledPath = path.resolve(here, '../../../render.decoupled.yaml');
-    expect(fs.existsSync(decoupledPath)).toBe(true);
-
-    const content = fs.readFileSync(decoupledPath, 'utf8');
-    expect(content).toContain('name: suntek-mgt-api');
-    expect(content).toContain('name: suntek-mgt-web');
-    expect(content).toContain('name: suntek-ops-api');
-    expect(content).toContain('name: suntek-ops-web');
-    expect(content).toContain('name: suntek-patient-web');
-    expect(content).toContain('name: suntek-platform-web');
-    expect(content).toContain('name: suntek-redis');
-    // Both APIs share one database today: only one of them may run migrations.
-    expect(migratingBuilds(content)).toBe(1);
+    const compose = fs.readFileSync(path.join(root, 'deploy/oracle/docker-compose.yml'), 'utf8');
+    expect(compose).toMatch(/- db_data:\/var\/lib\/postgresql\/data/);
+    expect(compose).toMatch(/^volumes:\n(?:\s+.*\n)*?\s+db_data:/m);
   });
 });

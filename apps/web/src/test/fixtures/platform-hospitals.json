@@ -1,0 +1,84 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/platform",
+  "routes": {
+    "GET /platform/me": {
+      "email": "platform@e2e.test",
+      "fullName": "Suresh Suntek",
+      "mustChangePassword": false
+    },
+    "GET /platform/organizations": {
+      "data": [
+        {
+          "id": "c86b26d5-1c92-48ea-858a-11dc53015313",
+          "name": "Onboarded Test Hospital",
+          "code": "e2e-onboarded",
+          "status": "active",
+          "otpSmsFallback": true,
+          "createdAt": "2026-11-23T17:03:04.200Z",
+          "counts": {
+            "branches": 1,
+            "staff": 1,
+            "employees": 0,
+            "patients": 0
+          },
+          "owners": [
+            {
+              "id": "da6cc7c2-7503-4619-874c-2c211223c012",
+              "fullName": "Neha Newowner",
+              "email": "owner@onboarded.e2e.test",
+              "lastLoginAt": "2026-11-23T17:03:06.691Z",
+              "activated": true
+            }
+          ]
+        },
+        {
+          "id": "47bb18a9-739c-49ce-9498-a330fc805a81",
+          "name": "Other Clinic",
+          "code": "e2e-other",
+          "status": "active",
+          "otpSmsFallback": true,
+          "createdAt": "2026-11-23T17:01:37.009Z",
+          "counts": {
+            "branches": 1,
+            "staff": 1,
+            "employees": 0,
+            "patients": 1
+          },
+          "owners": [
+            {
+              "id": "da7f63d2-d2ac-4ea9-ba00-58ccb00637d2",
+              "fullName": "Oscar Other",
+              "email": "owner@other.e2e.test",
+              "lastLoginAt": "2026-11-23T17:03:09.678Z",
+              "activated": true
+            }
+          ]
+        },
+        {
+          "id": "d7e27141-546e-45db-a650-a01deab91a69",
+          "name": "E2E Clinic",
+          "code": "e2e-clinic",
+          "status": "active",
+          "otpSmsFallback": true,
+          "createdAt": "2026-11-23T17:01:36.714Z",
+          "counts": {
+            "branches": 1,
+            "staff": 8,
+            "employees": 5,
+            "patients": 5
+          },
+          "owners": [
+            {
+              "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+              "fullName": "Olivia Owner",
+              "email": "owner@e2e.test",
+              "lastLoginAt": "2026-11-23T17:22:07.567Z",
+              "activated": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

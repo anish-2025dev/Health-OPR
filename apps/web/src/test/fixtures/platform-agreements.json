@@ -1,0 +1,27 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/platform/agreements",
+  "routes": {
+    "GET /platform/me": {
+      "email": "platform@e2e.test",
+      "fullName": "Suresh Suntek",
+      "mustChangePassword": false
+    },
+    "GET /platform/products/SUNTEK_MGT/agreements": {
+      "data": [
+        {
+          "id": "52fe2b77-7276-4e40-a929-80de3ea7d58e",
+          "productCode": "SUNTEK_MGT",
+          "version": 1,
+          "title": "Suntek-HRS agreement",
+          "body": "DRAFT FOR SUNTEK REVIEW. Edit before publishing; have it checked by your adviser.\n\nSuntek-HRS agreement\n\n1. Service. Suntek provides Suntek-HRS, online software for managing employees, attendance, leave, shifts, tasks, requests and payroll, to the organization that subscribes to it.\n\n2. Access. The organization owner decides who in the organization gets access and keeps sign-in details safe.\n\n3. Data. The organization owns the employee and business information it enters. Suntek stores and processes it only to provide the service, keeps it separate from other organizations' data and does not sell it.\n\n4. Checking results. Results depend on the rules and information the organization enters. The organization checks them before relying on them.\n\n5. Subscription. Using the product needs an active subscription. If it ends or is suspended, the data stays stored and can be viewed, but not changed, until access is restored.\n\n6. Changes. Suntek may publish a new version of this agreement. An owner must accept it before the product can be used to make changes again.\n\n7. Contact. For questions about this agreement, contact Suntek.\n",
+          "status": "draft",
+          "publishedAt": null,
+          "retiredAt": null,
+          "createdAt": "2026-11-23T17:01:35.810Z",
+          "updatedAt": "2026-11-23T17:01:35.810Z"
+        }
+      ]
+    }
+  }
+}

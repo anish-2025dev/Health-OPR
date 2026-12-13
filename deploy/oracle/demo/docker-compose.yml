@@ -99,7 +99,9 @@ services:
     networks: [backend]
 
   migrate:
-    image: healthos-demo-api:latest
+    # Built here (never pulled); `api` reuses it. A fixed local tag, not `latest`, which the compose
+    # check (.trivy/checks/compose.rego) refuses.
+    image: healthos-demo-api:local
     build:
       context: ../../..
       dockerfile: deploy/oracle/demo/api.Dockerfile
@@ -127,7 +129,7 @@ services:
     networks: [backend]
 
   api:
-    image: healthos-demo-api:latest
+    image: healthos-demo-api:local
     restart: unless-stopped
     logging: *logging
     environment: *api-env

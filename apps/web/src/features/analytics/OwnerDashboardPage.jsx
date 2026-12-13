@@ -5,9 +5,9 @@ import { apiFetch } from '@/lib/api-client';
 import { inrPaise } from '@/lib/money';
 import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Field, Input, PageHeader, Spinner } from '@/components/ui';
-import { currentMonth, monthLabel } from '@/features/attendance/format';
+import { currentMonth, monthLabel } from '@/lib/dates';
 import { productVisible } from '@/app/access';
-import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { productOwnerCards } from '@/products/registry';
 import { CountUp } from '@/components/charts';
 import { OwnerBoard } from './OwnerBoard';
 
@@ -201,12 +201,14 @@ export function OwnerDashboardPage() {
           <ClinicSection month={month} />
         </div>
       )}
-      {/* Hospital figures (HMS P8) only for hospitals that use the hospital product. */}
-      {usesClinic && auth.can('intelligence.read') && (
-        <div className="mb-6">
-          <IntelligenceSummaryCard />
-        </div>
-      )}
+      {/* Product cards (plan M6c), only for products the organization uses. */}
+      {productOwnerCards()
+        .filter((card) => productVisible(auth, card.product) && card.show(auth))
+        .map(({ id, Component }) => (
+          <div key={id} className="mb-6">
+            <Component />
+          </div>
+        ))}
       {usesHr && data.isPending && <Spinner />}
       <ErrorMessage error={data.error} />
       {d && (
@@ -308,10 +310,12 @@ export function OwnerDashboardPage() {
                       </dd>
                     </div>
                   ))}
-                  <div className="col-span-2 text-ink-600">
-                    Recovered this month:{' '}
-                    {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
-                    {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
+                  <div className="col-span-2">
+                    <dt className="font-medium text-ink-700">Recovered this month</dt>
+                    <dd className="text-ink-600">
+                      {inrPaise(d.financialAnalytics.recoveredThisMonth.payroll)} from salaries,{' '}
+                      {inrPaise(d.financialAnalytics.recoveredThisMonth.manual)} recorded by HR
+                    </dd>
                   </div>
                 </dl>
               )}
@@ -382,7 +386,7 @@ export function OwnerDashboardPage() {
           {auth.can('audit.read') && (
             <p className="text-sm text-ink-600">
               Who approved or changed what:{' '}
-              <Link to="/audit" className="text-brand-700 hover:underline">
+              <Link to="/audit" className="text-brand-700 underline">
                 open the audit log
               </Link>
               .

@@ -1,0 +1,342 @@
+{
+  "recordedAt": "2026-11-23T17:30:05.919Z",
+  "path": "/doctors",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /doctors": {
+      "data": [
+        {
+          "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "displayName": "Dr. Asha Doctor",
+          "specialization": "General physician",
+          "branch": {
+            "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+            "name": "Main"
+          },
+          "department": null,
+          "userId": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "consultationMinutes": 10,
+          "bookingWindowDays": 14,
+          "onlineBookingEnabled": true,
+          "status": "active"
+        }
+      ]
+    },
+    "GET /branches": {
+      "data": [
+        {
+          "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+          "name": "Main",
+          "code": "MAIN",
+          "address": null,
+          "timezone": "Asia/Kolkata",
+          "status": "active",
+          "location": {
+            "latitude": 12.9716,
+            "longitude": 77.5946
+          },
+          "geofenceRadiusM": 100,
+          "createdAt": "2026-11-23T17:01:36.714Z"
+        }
+      ]
+    },
+    "GET /users": {
+      "data": [
+        {
+          "id": "09ed1998-ce78-4eba-ae52-17d72ec9112b",
+          "fullName": "Dr. Asha Doctor",
+          "email": "doctor@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:30:05.778Z",
+          "createdAt": "2026-11-23T17:01:36.734Z",
+          "roles": [
+            {
+              "role": "doctor",
+              "label": "Doctor",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "ca0c4b02-04ea-41e8-89eb-152b5e6be494",
+          "fullName": "Harish HR",
+          "email": "hr@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:36.395Z",
+          "createdAt": "2026-11-23T17:01:36.724Z",
+          "roles": [
+            {
+              "role": "hr_manager",
+              "label": "HR manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "93f4b02a-0efc-4c27-846a-dbfa5c4b0390",
+          "fullName": "Lata Lockout",
+          "email": "lockout@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": null,
+          "createdAt": "2026-11-23T17:01:36.739Z",
+          "roles": [
+            {
+              "role": "receptionist",
+              "label": "Receptionist",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "3ae58fde-8045-4d48-8f71-be11be3fd7ee",
+          "fullName": "Mohan Manager",
+          "email": "manager@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:30:05.755Z",
+          "createdAt": "2026-11-23T17:01:36.742Z",
+          "roles": [
+            {
+              "role": "department_manager",
+              "label": "Department manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "8e8aa9cf-12d5-4bb5-a0d1-bf6cab0fb397",
+          "fullName": "Nalini Nurse",
+          "email": "nurse@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:03:13.292Z",
+          "createdAt": "2026-11-23T17:03:12.758Z",
+          "roles": [
+            {
+              "role": "nurse",
+              "label": "Nurse",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "fullName": "Olivia Owner",
+          "email": "owner@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:30:05.718Z",
+          "createdAt": "2026-11-23T17:01:36.714Z",
+          "roles": [
+            {
+              "role": "organization_owner",
+              "label": "Organization owner",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "f4aa1c15-481b-44c0-8493-f0abcd152799",
+          "fullName": "Pavan Payroll",
+          "email": "payroll@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:55.841Z",
+          "createdAt": "2026-11-23T17:01:36.737Z",
+          "roles": [
+            {
+              "role": "payroll_manager",
+              "label": "Payroll manager",
+              "branchId": null
+            }
+          ]
+        },
+        {
+          "id": "3c898294-229f-42b8-bd72-85ffd5948496",
+          "fullName": "Rekha Reception",
+          "email": "reception@e2e.test",
+          "phone": null,
+          "status": "active",
+          "mustChangePassword": false,
+          "lastLoginAt": "2026-11-23T17:02:03.787Z",
+          "createdAt": "2026-11-23T17:01:36.731Z",
+          "roles": [
+            {
+              "role": "receptionist",
+              "label": "Receptionist",
+              "branchId": null
+            }
+          ]
+        }
+      ]
+    },
+    "GET /doctors/869f6a11-eefa-4b8d-91dc-9f494bacaeed/schedule": {
+      "data": [
+        {
+          "dayOfWeek": 0,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 1,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 2,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 3,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 4,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 5,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        },
+        {
+          "dayOfWeek": 6,
+          "startTime": "00:00",
+          "endTime": "23:59",
+          "slotMinutes": 15,
+          "patientsPerSlot": 3
+        }
+      ]
+    },
+    "GET /doctors/869f6a11-eefa-4b8d-91dc-9f494bacaeed/time-off": {
+      "data": []
+    }
+  }
+}

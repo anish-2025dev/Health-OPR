@@ -17,6 +17,17 @@
 on 2026-11-23 and was reverted by PR #33). Product changes reach `main` only by cherry-picking the
 commits listed here.
 
+## Rebuilt from `qa` on 2026-12-13 (owner decision)
+
+`demo_for_oracle` was rebuilt from `qa` (after M5–M8), with the demo-only parts put back; see
+AGENTS.md rule 5. The table below this section is the history of the 2026-12-07 release and is kept
+for reference. Product changes made during the rebuild, to bring to `qa` by cherry-pick:
+
+| Change                                                                                                   | Files                                                    |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| A sample leave never crosses 31 December (`leaveEnd`); the API refuses such a leave, so the seed failed. | `apps/api/scripts/seed-sample.js`, `sample-seed-more.js` |
+| Past payroll runs are made for the branch, so branch-limited payroll managers see the history (M1b).     | `apps/api/scripts/seed-sample.js`                        |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master

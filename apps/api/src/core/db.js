@@ -27,8 +27,8 @@ export function createDb(config) {
 /**
  * Runs `fn(trx)` in a transaction scoped to one organization. PostgreSQL row-level security then
  * rejects rows from other tenants, even if a query forgets its organization_id filter. The setting is
- * transaction-local, so it never leaks through pooled connections (safe with Neon's PgBouncer
- * transaction pooling).
+ * transaction-local, so it never leaks through pooled connections (also safe behind a
+ * transaction-mode pooler such as PgBouncer).
  *
  * Repositories must still filter by organization_id explicitly; RLS is the second layer.
  */
@@ -56,4 +56,26 @@ export async function withSystem(db, fn) {
     await trx.raw("SELECT set_config('app.rls_bypass', 'on', true)");
     return fn(trx);
   });
+}
+
+/**
+ * Runs `fn(sp)` in a savepoint of `trx` whose statements may take at most `ms` milliseconds each
+ * (PostgreSQL `statement_timeout`), and gives back `fallback` if it fails or takes too long. The
+ * savepoint is rolled back on failure, so the outer transaction carries on unharmed (plan M2c: a
+ * slow or broken product section makes only that section unavailable).
+ */
+export async function withTimeLimit(trx, ms, fn, { fallback = null, onError } = {}) {
+  try {
+    return await trx.transaction(async (sp) => {
+      const { rows } = await sp.raw("SELECT current_setting('statement_timeout') AS v");
+      await sp.raw("SELECT set_config('statement_timeout', ?, true)", [String(Math.trunc(ms))]);
+      const result = await fn(sp);
+      // SET LOCAL outlives a released savepoint: put the outer limit back.
+      await sp.raw("SELECT set_config('statement_timeout', ?, true)", [rows[0].v]);
+      return result;
+    });
+  } catch (error) {
+    onError?.(error);
+    return fallback;
+  }
 }

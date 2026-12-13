@@ -11,16 +11,16 @@
  * Render's free plan sleeps when idle, so the check runs at startup (before the API takes requests)
  * and every 15 minutes while awake. Several instances are serialized with an advisory lock.
  */
-import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import knex from 'knex';
 import knexConfig from '../../knexfile.js';
 import { withSystem } from '../core/db.js';
 import { pauseBackgroundJobs } from '../core/jobs.js';
 
 const RESET_HOUR_IST = 3;
-/** platform_audit_logs action written by scripts/seed-demo.js as its very last step. */
+/** platform_audit_logs action written by scripts/seed-sample.js as its very last step. */
 export const DEMO_SEED_COMPLETED = 'seed.completed';
 /** The same record's name before 2026-12-03 (still recognised, to find the earlier hospital code). */
 const LEGACY_SEED_COMPLETED = 'demo.seed_completed';
@@ -28,7 +28,7 @@ const LEGACY_SEED_COMPLETED = 'demo.seed_completed';
  * Version of the demo data. Raise it whenever the seed changes: at the next start (deploy) the
  * demo reloads itself instead of keeping yesterday's data until 03:00 IST.
  */
-export const DEMO_SEED_VERSION = '2026-12-07-analytics';
+export const DEMO_SEED_VERSION = '2026-12-13-rebuild-from-qa';
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const LOCK_KEY = 72_031_103; // any constant; only this job uses it
 const scriptsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../scripts');
@@ -96,19 +96,22 @@ export function decide({
 }
 
 /**
- * Runs a script in a child process. The demo runs on Render's free plan (512 MB), next to the API
- * itself, so the child gets a heap cap: an out-of-memory kill restarted the whole service and the
- * restart started the reset again (the demo looked stuck on "being refreshed").
+ * Runs a script in a worker thread of this process (the API never starts other programs: Semgrep
+ * rule no-child-process-in-api). The worker's heap is capped: the demo shares its server with the
+ * API, and an out-of-memory error ends only the worker, never the API. The script's own
+ * process.exit(n) or process.exitCode ends the worker with that code.
  */
 function runScript(name, args, env, logger, { okCodes = [0] } = {}) {
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      process.execPath,
-      ['--max-old-space-size=200', path.join(scriptsDir, name), ...args],
-      { env, stdio: ['ignore', 'ignore', 'inherit'] },
-    );
-    child.on('error', reject);
-    child.on('exit', (code) => {
+    const worker = new Worker(path.join(scriptsDir, name), {
+      argv: args,
+      env,
+      stdout: true, // the seed's progress report is not needed in the API log
+      resourceLimits: { maxOldGenerationSizeMb: 200 },
+    });
+    worker.stdout.resume();
+    worker.on('error', reject);
+    worker.on('exit', (code) => {
       if (okCodes.includes(code)) resolve(code);
       else reject(new Error(`${name} exited with ${code}`));
     });
@@ -216,10 +219,10 @@ export async function runDemoReset({ db, config, logger, now = new Date() }) {
       } finally {
         await migrator.destroy();
       }
-      // The demo hospital, straight from the seed script (one child process, not bootstrap.js plus
+      // The demo hospital, straight from the seed script (one worker thread, not bootstrap.js plus
       // its own child). Exit code 2 means "seeded, with warnings": the demo is usable.
       const code = await runScript(
-        'seed-demo.js',
+        'seed-sample.js',
         ['--slug', config.DEMO_HOSPITAL_CODE.trim().toLowerCase(), '--allow-deployed'],
         process.env,
         logger,

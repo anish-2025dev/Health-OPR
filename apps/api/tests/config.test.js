@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../src/config/env.js';
 
-const NEON_URL =
-  'postgresql://app_user:pw@ep-example-123456-pooler.ap-southeast-1.aws.neon.tech/healthos?sslmode=require';
+// The shape of the Oracle stack's URL (deploy/oracle/docker-compose.yml); fictional credentials.
+const DB_URL = 'postgres://healthos_app:pw@db:5432/healthos?sslmode=verify-full';
 
 const production = (overrides = {}) => ({
   APP_ENV: 'production',
   APP_SECRET_KEY: 'x'.repeat(48),
-  DATABASE_URL: NEON_URL,
-  FRONTEND_URL: 'https://healthos-web.onrender.com',
-  PATIENT_SITE_URL: 'https://healthos-patient.onrender.com',
+  DATABASE_URL: DB_URL,
+  FRONTEND_URL: 'https://app.example-hospital.in',
+  PATIENT_SITE_URL: 'https://patients.example-hospital.in',
   ...overrides,
 });
 
@@ -37,10 +37,10 @@ describe('loadConfig', () => {
     expect(loadConfig({ API_PORT: '4100' }).API_PORT).toBe(4100);
   });
 
-  it('accepts a complete production configuration (Neon + Render)', () => {
+  it('accepts a complete production configuration', () => {
     const config = loadConfig(production());
     expect(config.APP_ENV).toBe('production');
-    expect(config.DATABASE_URL).toBe(NEON_URL);
+    expect(config.DATABASE_URL).toBe(DB_URL);
   });
 
   it('refuses production with a placeholder secret', () => {
@@ -56,9 +56,9 @@ describe('loadConfig', () => {
   });
 
   it('refuses production without TLS to the database', () => {
-    const noSsl = NEON_URL.replace('?sslmode=require', '');
+    const noSsl = DB_URL.split('?')[0];
     expect(() => loadConfig(production({ DATABASE_URL: noSsl }))).toThrow(/DATABASE_URL.*TLS/);
-    const disabled = NEON_URL.replace('require', 'disable');
+    const disabled = `${noSsl}?sslmode=disable`;
     expect(() => loadConfig(production({ DATABASE_URL: disabled }))).toThrow(/DATABASE_URL/);
   });
 
@@ -91,7 +91,7 @@ describe('PATIENT_SITE_URL', () => {
     const { PATIENT_SITE_URL, ...withoutPatientSite } = production();
     expect(PATIENT_SITE_URL).toBeTruthy();
     const config = loadConfig(withoutPatientSite);
-    expect(config.PATIENT_SITE_URL).toBe('https://healthos-web.onrender.com');
+    expect(config.PATIENT_SITE_URL).toBe('https://app.example-hospital.in');
     expect(config.PATIENT_SITE_URL_SET).toBe(false);
   });
 

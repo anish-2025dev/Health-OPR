@@ -2,6 +2,7 @@
 Description=HealthOS restore drill (restores the latest backup into a scratch database)
 Requires=docker.service
 After=docker.service healthos-backup.service
+OnFailure=healthos-alert@%n.service
 
 [Service]
 Type=oneshot

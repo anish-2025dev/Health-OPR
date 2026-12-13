@@ -1,19 +1,5 @@
-/**
- * Formats a decimal string as Indian rupees with lakh/crore grouping, without float arithmetic.
- * Paise are shown only when there are any.
- */
-export function inr(amount) {
-  if (amount === null || amount === undefined) return '—';
-  const s = String(amount);
-  const negative = s.startsWith('-');
-  const [r, p = '00'] = s.replace('-', '').split('.');
-  const last3 = r.slice(-3);
-  const rest = r.slice(0, -3);
-  const grouped = rest ? `${rest.replace(/\B(?=(\d{2})+(?!\d))/g, ',')},${last3}` : last3;
-  const paise = p.padEnd(2, '0').slice(0, 2);
-  // Whole rupees when there are no paise: ₹80,000 rather than ₹80,000.00 (report B19).
-  return `${negative ? '-' : ''}₹${grouped}${paise === '00' ? '' : `.${paise}`}`;
-}
+// The rupee formatter is shared money code (plan M6b); payroll keeps importing it from here.
+export { inr } from '@/lib/money';
 
 export const RUN_TONE = { draft: 'amber', calculated: 'brand', approved: 'green' };
 export const PAY_TONE = { pending: 'slate', paid: 'green', failed: 'red', on_hold: 'amber' };

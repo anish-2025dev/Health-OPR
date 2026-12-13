@@ -1,6 +1,8 @@
 import { useSearchParams } from 'react-router';
 import { PageHeader } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
+import { useBuild } from '@/shell/build';
+import { productsOfBuild } from '@/products/registry';
 import {
   ClinicDashboard,
   DoctorDashboard,
@@ -39,11 +41,13 @@ const MONTHLY = new Set(['hr', 'me']);
 
 /**
  * "My analytics": the dashboard of each role this person holds (owner request: analytics for every
- * role, with motion). `?view=` picks one when there are several; `?range=` the period. `products`
- * limits the views to one product's app (the separate Suntek-OPR and Suntek-HRS apps).
+ * role, with motion). `?view=` picks one when there are several; `?range=` the period. A product's
+ * own build shows only that product's views.
  */
-export function MyAnalyticsPage({ products = null }) {
+export function MyAnalyticsPage() {
   const auth = useAuth();
+  const build = useBuild();
+  const products = build === 'app' ? null : productsOfBuild(build).map((p) => p.code);
   const views = viewsFor(auth, products);
   const [params, setParams] = useSearchParams();
   const view = views.find((v) => v.id === params.get('view')) ?? views[0];

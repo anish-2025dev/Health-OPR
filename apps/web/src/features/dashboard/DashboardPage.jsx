@@ -2,6 +2,7 @@ import { Link } from 'react-router';
 import { useAuth } from '@/features/auth/auth-context';
 import { PageHeader } from '@/components/ui';
 import { navFor } from '@/app/navigation';
+import { useBuild } from '@/shell/build';
 
 /**
  * Fallback home page for roles without a natural first page (report: no technical status for clinic
@@ -10,7 +11,7 @@ import { navFor } from '@/app/navigation';
 export function DashboardPage() {
   const auth = useAuth();
   const { me } = auth;
-  const groups = navFor(auth);
+  const groups = navFor(auth, useBuild());
   return (
     <>
       <PageHeader

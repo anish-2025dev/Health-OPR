@@ -136,7 +136,7 @@ curl -fsS https://demo.<your-domain>/api/v1/health/ready
 # From the repository root, with Node 22 (any machine): websites, demo data, owner and console sign-in
 DEMO_PASSWORD='<the demo password>' node apps/api/scripts/demo-rehearsal-check.js --url https://demo.<your-domain>
 # Every demo page has data (signs in as every role; runs inside the api container)
-docker compose exec api sh -c 'cd apps/api && node scripts/demo-check-pages.js --slug sunrise'
+docker compose exec api sh -c 'cd apps/api && node scripts/sample-check-pages.js --slug sunrise'
 ```
 
 Then open `https://demo.<your-domain>/`, sign in as `owner@sunrise.test` with the demo password, and
@@ -190,7 +190,7 @@ Run on the Oracle address, with the logins in [DEMO.md](../../DEMO.md). Compare 
 where unsure.
 
 - [ ] `https://` opens with a valid certificate; `http://` redirects to `https://`.
-- [ ] `demo-rehearsal-check.js` and `demo-check-pages.js` pass (section 6).
+- [ ] `demo-rehearsal-check.js` and `sample-check-pages.js` pass (section 6).
 - [ ] Browser console shows no Content-Security-Policy errors on `/`, `/platform` and `/patient/`.
 - [ ] **Quick sign-in** box: owner, admin, clinic manager, receptionist, doctor, nurse, HR, payroll,
       finance, manager, team leader, pharmacist, lab technician each land on their first page.

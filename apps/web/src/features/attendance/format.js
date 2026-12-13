@@ -36,18 +36,12 @@ export const fmtDate = (iso) => {
   return `${DAY_NAMES[date.getUTCDay()]} ${date.getUTCDate()} ${month}`;
 };
 
-export const currentMonth = () => new Date().toISOString().slice(0, 7);
+export { currentMonth, monthLabel } from '@/lib/dates';
 export const shiftMonth = (month, delta) => {
   const [y, m] = month.split('-').map(Number);
   const d = new Date(Date.UTC(y, m - 1 + delta, 1));
   return d.toISOString().slice(0, 7);
 };
-export const monthLabel = (month) =>
-  new Date(`${month}-01T00:00:00Z`).toLocaleString('en-IN', {
-    month: 'long',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
 
 export function penaltyText(p) {
   if (!p || p.mode === 'none') return null;

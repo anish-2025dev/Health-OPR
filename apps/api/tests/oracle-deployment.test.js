@@ -60,14 +60,16 @@ describe('Oracle VM deployment kit', () => {
     expect(service('api')).not.toContain('migrate:latest');
   });
 
-  it('the settings template holds no secret values', () => {
-    const lines = read('.env.example')
-      .split('\n')
-      .filter((l) => /^[A-Z0-9_]+=/.test(l));
-    const secretNames = /(SECRET|PASSWORD|TOKEN|KEY_ID|AUTH_KEY|ACCESS_KEY)/;
-    for (const line of lines) {
-      const [name, value] = [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)];
-      if (secretNames.test(name)) expect(value, name).toBe('');
+  it('the settings templates hold no secret values', () => {
+    for (const template of ['.env.example', '.env.staging.example']) {
+      const lines = read(template)
+        .split('\n')
+        .filter((l) => /^[A-Z0-9_]+=/.test(l));
+      const secretNames = /(SECRET|PASSWORD|TOKEN|KEY_ID|AUTH_KEY|ACCESS_KEY)/;
+      for (const line of lines) {
+        const [name, value] = [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)];
+        if (secretNames.test(name)) expect(value, `${template} ${name}`).toBe('');
+      }
     }
   });
 
@@ -79,10 +81,11 @@ describe('Oracle VM deployment kit', () => {
         'deploy/oracle/.env',
         'deploy/oracle/secrets/db-certs/server.key',
         'deploy/oracle/backups/healthos-1.dump',
+        'deploy/oracle/state/releases.log',
       ],
       { cwd: root, encoding: 'utf8' },
     );
-    expect(ignored.trim().split('\n')).toHaveLength(3);
+    expect(ignored.trim().split('\n')).toHaveLength(4);
   });
 
   it('encrypts off-server backups and never prints database passwords', () => {
@@ -100,5 +103,105 @@ describe('Oracle VM deployment kit', () => {
         execFileSync('bash', ['-n', path.join(kit, dir, file)]);
       }
     }
+  });
+});
+
+// Staging and production (docs/deployment/staging.md, docs/operations/release-process.md).
+const settings = (template) =>
+  Object.fromEntries(
+    read(template)
+      .split('\n')
+      .filter((l) => /^[A-Z0-9_]+=/.test(l))
+      .map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]),
+  );
+const workflow = (file) => fs.readFileSync(path.join(root, '.github/workflows', file), 'utf8');
+
+describe('staging and production environments', () => {
+  it('the staging template cannot reach real people and shows the STAGING banner', () => {
+    const env = settings('.env.staging.example');
+    expect(env).toMatchObject({
+      DEPLOY_ENV: 'staging',
+      APP_ENV: 'staging',
+      SMS_DEMO_CODES: 'true',
+    });
+    expect(env.VITE_ENV_LABEL).toBe('STAGING');
+    for (const name of ['SMS_PROVIDER', 'MSG91_AUTH_KEY', 'WHATSAPP_PROVIDER']) {
+      expect(env[name], name).toBe('');
+    }
+  });
+
+  it('the production template runs no demo mode and no banner', () => {
+    const env = settings('.env.example');
+    expect(env).toMatchObject({ DEPLOY_ENV: 'production', APP_ENV: 'production' });
+    expect(env.SMS_DEMO_CODES ?? '').not.toBe('true');
+    expect(env.VITE_ENV_LABEL ?? '').toBe('');
+  });
+
+  it('the scripts refuse settings that do not fit the environment', () => {
+    const lib = read('scripts/lib.sh');
+    expect(lib).toContain('SMS_DEMO_CODES must be off in production');
+    expect(lib).toContain('MSG91_AUTH_KEY must be empty on staging');
+    expect(lib).toContain('WHATSAPP_PROVIDER must be empty on staging');
+    expect(lib).toMatch(/load_env\(\) \{[\s\S]*check_policy\n\}/);
+    expect(read('scripts/reset-staging.sh')).toContain('only runs on staging');
+  });
+
+  it('runs exact releases: images are tagged with the deployed commit', () => {
+    for (const name of ['api', 'migrate', 'web']) {
+      expect(service(name)).toMatch(/image: healthos-(api|web):\$\{IMAGE_TAG:-latest\}/);
+    }
+    const update = read('scripts/update.sh');
+    expect(update.indexOf('scripts/backup.sh')).toBeLessThan(update.indexOf('checkout'));
+    expect(update).toContain('is not on main');
+    expect(read('scripts/rollback.sh')).toContain('--with-database-restore');
+  });
+
+  it('a restore keeps a safety backup of the database it replaces', () => {
+    const restore = read('scripts/restore.sh');
+    expect(restore.indexOf('backup.sh')).toBeLessThan(restore.indexOf('recreate_database'));
+    expect(restore).toContain('--yes-replace-live-database');
+  });
+
+  it('staging deploys only from qa after every CI job; production only by hand with a tag', () => {
+    const ci = workflow('ci.yml');
+    const staging = ci.slice(ci.indexOf('  deploy-staging:'));
+    expect(staging).toContain("github.ref == 'refs/heads/qa'");
+    expect(staging).toContain("github.event_name == 'push'");
+    for (const job of ['e2e', 'services', 'security', 'secrets', 'deploy-kit', 'staging-kit']) {
+      expect(staging.slice(0, staging.indexOf('runs-on'))).toContain(job);
+    }
+    const production = workflow('deploy-production.yml');
+    expect(production).toMatch(/on:\n {2}workflow_dispatch:/);
+    expect(production).not.toMatch(/\n {2}(push|pull_request|schedule):/);
+    expect(production).toContain('PRODUCTION_DEPLOYERS');
+    expect(production).toContain('is not on main');
+    expect(production).toContain('--status success');
+  });
+
+  it('remote deploys can run only the deploy scripts, with checked arguments and a pinned host key', () => {
+    const remote = fs.readFileSync(path.join(root, 'scripts/ops/remote.sh'), 'utf8');
+    expect(remote).toContain('update.sh | rollback.sh | health-check.sh');
+    expect(remote).toContain('StrictHostKeyChecking=yes');
+    expect(remote).not.toContain('StrictHostKeyChecking=no');
+  });
+
+  it('alerts never put the Telegram token on a command line', () => {
+    for (const file of [
+      path.join(kit, 'scripts/lib.sh'),
+      path.join(root, 'scripts/ops/telegram.sh'),
+      path.join(root, 'scripts/ops/incident.sh'),
+    ]) {
+      const text = fs.readFileSync(file, 'utf8');
+      expect(text, file).toContain('-K -');
+      expect(text, file).not.toMatch(/curl[^\n]*api\.telegram\.org/);
+    }
+  });
+
+  it('the staging reset timer is installed on staging only', () => {
+    const install = read('scripts/install-timers.sh');
+    expect(install).toMatch(
+      /if \[\[ "\$DEPLOY_ENV" == staging \]\]; then\n\s+timers\+=\(healthos-staging-reset.timer\)/,
+    );
+    expect(read('systemd/healthos-backup.service')).toContain('OnFailure=healthos-alert@');
   });
 });

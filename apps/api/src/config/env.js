@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
+import { PRODUCT_MODES } from '../products/catalog.js';
 import { z } from 'zod';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -35,12 +36,13 @@ const optionalUrl = z.preprocess(
 const schema = z
   .object({
     APP_ENV: z.enum(['development', 'test', 'staging', 'production']).default('development'),
-    PRODUCT_MODE: z.enum(['all', 'mgt', 'ops', 'platform']).default('all'),
+    // Values come from the product catalog; an unknown mode refuses to start (plan M2a).
+    PRODUCT_MODE: z.enum(PRODUCT_MODES).default('all'),
     // Product subscriptions and agreements: `enforce` (default) makes unentitled products read-only;
     // `log` only logs what would be blocked (rollback switch); `off` disables the check.
     ENTITLEMENT_MODE: z.enum(['enforce', 'log', 'off']).default('enforce'),
     APP_SECRET_KEY: z.string().default(''),
-    // Render (and most PaaS hosts) inject PORT; API_PORT is the local-development name.
+    // Hosts that inject PORT are honoured; API_PORT is the local-development name.
     PORT: z.coerce.number().int().positive().optional(),
     API_PORT: z.coerce.number().int().positive().default(4000),
     FRONTEND_URL: z.string().url().default('http://localhost:5173'),
@@ -59,9 +61,8 @@ const schema = z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
     DATABASE_URL: z.string().default('postgres://healthos@localhost:5432/healthos'),
-    // DEMO2 branch: unset or empty = no Redis (one demo server, rate limits in memory). Local
-    // development sets it in .env (see .env.example).
-    REDIS_URL: z.string().default(''),
+    // Empty = no Redis (demo only: rate limits in memory; the Oracle demo VM sets it).
+    REDIS_URL: z.string().default('redis://localhost:6379/0'),
     // SMS for employee OTPs: 'msg91' in deployed environments, 'console' for local development.
     SMS_PROVIDER: z.enum(['msg91', 'console', '']).default(''),
     MSG91_AUTH_KEY: z.string().default(''),

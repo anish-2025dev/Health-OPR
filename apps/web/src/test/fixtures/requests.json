@@ -1,0 +1,169 @@
+{
+  "recordedAt": "2026-11-23T17:33:05.419Z",
+  "path": "/requests",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /hr/profile-requests": {
+      "total": 1,
+      "data": [
+        {
+          "id": "12f7fda7-86e3-4f3e-9358-24a818b33c95",
+          "employee": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002",
+            "department": "Front Office",
+            "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109"
+          },
+          "changes": {
+            "emergencyContactName": "Ramesh Test"
+          },
+          "reason": "New emergency contact (test data)",
+          "status": "pending",
+          "decidedBy": null,
+          "decidedAt": null,
+          "decisionComment": null,
+          "appliedChanges": null,
+          "createdAt": "2026-11-23T17:32:58.197Z",
+          "updatedAt": "2026-11-23T17:32:58.197Z"
+        }
+      ]
+    },
+    "GET /shift-requests": {
+      "total": 1,
+      "data": [
+        {
+          "id": "6cc4f305-deb0-4919-8538-6c16b4b46c6c",
+          "requestType": "temporary",
+          "currentShift": {
+            "id": "25fe92ba-7d95-4f4f-9dee-d1fb45f85db5",
+            "name": "General"
+          },
+          "requestedShift": {
+            "id": "b836bc1e-bffa-43ae-b408-86d7f34ba93b",
+            "name": "Evening"
+          },
+          "swapWithEmployee": null,
+          "effectiveFrom": "2026-12-01",
+          "effectiveTo": "2026-12-05",
+          "reason": "Evening class this week (test data)",
+          "status": "pending",
+          "employee": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002",
+            "department": "Front Office",
+            "branchId": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109"
+          },
+          "decidedBy": null,
+          "decidedAt": null,
+          "decisionComment": null,
+          "createdAt": "2026-11-23T17:32:58.177Z",
+          "updatedAt": "2026-11-23T17:32:58.177Z"
+        }
+      ]
+    }
+  }
+}

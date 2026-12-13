@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 import { addDays } from '../../src/core/time.js';
-import { localDate } from '../../src/modules/clinic/calc.js';
+import { localDate } from '../../src/products/opr/modules/clinic/calc.js';
 
 // Fictional people only.
 const { app, db } = setupTestApp();
@@ -17,7 +17,7 @@ let docA;
 let docB;
 const patients = [];
 // The queue tests book slots "today". Doctors' days end at 23:55 and past slots can't be booked, so
-// a fixed timezone made these tests fail when run late at night there (T-1 in docs/audit). Run the
+// a fixed timezone made these tests fail when run late at night there (audit finding T-1, 2026-11-21). Run the
 // clinic in a timezone where it is currently daytime instead; "today" follows that timezone.
 const ZONES = [
   'Asia/Kolkata',

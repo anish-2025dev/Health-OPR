@@ -39,7 +39,7 @@ Isolation is enforced in three layers:
 
    A query made outside both helpers sees **no tenant rows** and cannot insert any (fail closed).
    The settings are transaction-local (`set_config(..., true)`), so they never leak to another request
-   through pooled connections, including Neon's PgBouncer transaction pooling.
+   through pooled connections, including a PgBouncer-style transaction pooler.
 
    **The API's database role must not be a superuser or have `BYPASSRLS`**, because PostgreSQL skips RLS
    for those. The API checks this at startup and refuses to start in staging/production. Local compose
@@ -52,7 +52,7 @@ Isolation is enforced in three layers:
 
 - System roles (`organization_owner`, `organization_admin`, `clinic_manager`, `receptionist`, `doctor`,
   `nurse`, `hr_manager`, `payroll_manager`, `department_manager`, `employee`) and their permissions are
-  defined in code (`apps/api/src/modules/staff-access/permissions.js`). Assignments are stored per user in
+  defined in code (`apps/api/src/shared/staff-access/permissions.js`). Assignments are stored per user in
   `user_role_assignments`, optionally limited to one branch (`branch_id`; `NULL` = all branches).
 - Custom, organization-defined roles can be added later with a `roles` table, without changing how
   permissions are checked.

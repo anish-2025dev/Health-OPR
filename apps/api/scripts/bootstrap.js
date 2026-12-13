@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Deploy-time setup driven by environment variables, for hosts without a shell (e.g. Render's free
- * plan). Runs after migrations in the API build. Does nothing unless the variables are set, never
+ * Deploy-time setup driven by environment variables. On the Oracle server the `migrate` service runs
+ * it after the migrations (deploy/oracle/docker-compose.yml). Does nothing unless the variables are set, never
  * prints passwords, and never fails the deploy: problems are reported as warnings in the build log.
  *
  *   BOOTSTRAP_PLATFORM_ADMIN_EMAIL     create this platform-console login if it doesn't exist yet
@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { loadConfig } from '../src/config/env.js';
 import { createDb, withSystem } from '../src/core/db.js';
-import { hashPassword } from '../src/modules/authentication/passwords.js';
+import { hashPassword } from '../src/shared/authentication/passwords.js';
 
 const env = process.env;
 const warn = (msg) => console.warn(`[bootstrap] WARNING: ${msg}`);
@@ -77,7 +77,7 @@ try {
     else if (!env.DEMO_PASSWORD || env.DEMO_PASSWORD.length < 12)
       warn('DEMO_PASSWORD (12+ characters) is required to create the demo hospital');
     else {
-      const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-demo.js');
+      const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'seed-sample.js');
       const r = spawnSync(process.execPath, [script, '--slug', code, '--allow-deployed'], {
         stdio: 'inherit',
         env,

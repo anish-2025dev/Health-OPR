@@ -32,7 +32,7 @@ dev-patient: ## Run the patient website only
 	npm run dev:patient
 
 seed: ## Create a demo hospital with fictional data
-	npm run seed:demo
+	npm run seed:sample
 
 migrate: ## Apply database migrations (development database)
 	npm run db:migrate

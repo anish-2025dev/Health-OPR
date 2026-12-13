@@ -20,10 +20,11 @@ import {
   setPlatformToken,
 } from './platform-api';
 import { ProductsCard } from './ProductsCard';
+import { ModulesCard } from './ModulesCard';
 import { AgreementsPage } from './AgreementsPage';
 
 /**
- * Platform console for the operator's own team: onboard hospitals, send owner sign-in links, suspend or
+ * Platform console for the operator's own team: onboard clients (hospitals and companies), send owner sign-in links, suspend or
  * reactivate. Shows counts only, never patient or employee records.
  */
 const Ctx = createContext(null);
@@ -81,7 +82,7 @@ function Shell({ children }) {
           {p.status === 'authenticated' && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <Link to="/platform" className="text-ink-700 hover:text-ink-900 hover:underline">
-                Hospitals
+                Clients
               </Link>
               <Link
                 to="/platform/agreements"
@@ -113,7 +114,7 @@ function SignIn() {
     <div className="mx-auto max-w-sm">
       <Card title="Platform console sign-in">
         <p className="mb-3 text-sm text-ink-600">
-          For the Suntek operations team only. Hospital staff sign in on the main login page.
+          For the Suntek operations team only. Client staff sign in on the main login page.
         </p>
         <ErrorMessage error={error} />
         <form
@@ -288,7 +289,7 @@ function Hospitals() {
   return (
     <>
       <PageHeader
-        title="Hospitals"
+        title="Clients"
         description="Every client organization on the platform. Each one's data is separate; this console shows counts only."
         actions={
           !form && (
@@ -298,7 +299,7 @@ function Hospitals() {
                 setForm({ name: '', code: '', ownerName: '', ownerEmail: '', branchName: 'Main' })
               )}
             >
-              Onboard a hospital
+              Onboard a client
             </Button>
           )
         }
@@ -306,8 +307,8 @@ function Hospitals() {
       {created && (
         <div className="mb-6 space-y-2">
           <Alert tone="green">
-            <strong>{created.name}</strong> created with hospital code{' '}
-            <strong>{created.code}</strong>.{' '}
+            <strong>{created.name}</strong> created with client code <strong>{created.code}</strong>
+            .{' '}
             <button
               type="button"
               className="underline"
@@ -320,7 +321,7 @@ function Hospitals() {
         </div>
       )}
       {form && (
-        <Card title="Onboard a hospital" className="mb-6">
+        <Card title="Onboard a client" className="mb-6">
           <ErrorMessage error={create.error} />
           <form
             className="mt-2 grid gap-3 sm:grid-cols-2"
@@ -330,11 +331,11 @@ function Hospitals() {
               create.mutate({ name, code, ownerName, ownerEmail, branchName });
             }}
           >
-            <Field label="Hospital name" htmlFor="hn">
+            <Field label="Client name" htmlFor="hn">
               <Input id="hn" required value={form.name} onChange={set('name')} />
             </Field>
             <Field
-              label="Hospital code"
+              label="Client code"
               htmlFor="hc"
               hint="Patients and employees type this; also in the QR link. Lowercase, digits, dashes."
             >
@@ -363,7 +364,7 @@ function Hospitals() {
             </Field>
             <div className="flex items-end gap-2">
               <Button type="submit" disabled={create.isPending}>
-                Create hospital
+                Create client
               </Button>
               <Button variant="ghost" onClick={() => setForm(null)}>
                 Cancel
@@ -375,15 +376,13 @@ function Hospitals() {
       <Card>
         {list.isPending && <Spinner />}
         <ErrorMessage error={list.error} />
-        {rows.length === 0 && list.data && (
-          <p className="text-sm text-ink-500">No hospitals yet.</p>
-        )}
+        {rows.length === 0 && list.data && <p className="text-sm text-ink-500">No clients yet.</p>}
         {rows.length > 0 && (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-ink-500 uppercase">
                 <tr>
-                  <th className="py-2 pr-4">Hospital</th>
+                  <th className="py-2 pr-4">Client</th>
                   <th className="py-2 pr-4">Owner</th>
                   <th className="py-2 pr-4">Branches</th>
                   <th className="py-2 pr-4">Staff</th>
@@ -472,7 +471,7 @@ function Hospital() {
   const ask = (action) => {
     const reason = window.prompt(
       action === 'suspend'
-        ? 'Why is this hospital being suspended? Everyone will be signed out.'
+        ? 'Why is this client being suspended? Everyone will be signed out.'
         : 'Reason for reactivating',
     );
     if (reason) status.mutate({ action, reason });
@@ -480,11 +479,11 @@ function Hospital() {
   return (
     <>
       <Link to="/platform" className="text-sm text-brand-700">
-        ← All hospitals
+        ← All clients
       </Link>
       <PageHeader
         title={o.name}
-        description={`Hospital code: ${o.code} · on Suntek since ${fmt(o.createdAt)}`}
+        description={`Client code: ${o.code} · on Suntek since ${fmt(o.createdAt)}`}
         actions={
           <div className="flex items-center gap-2">
             <Badge tone={STATUS_TONE[o.status]}>{o.status}</Badge>
@@ -541,10 +540,11 @@ function Hospital() {
           </ul>
           <p className="mt-3 text-xs text-ink-500">
             A new link also helps an owner who forgot their password. Owners add their own admins
-            and staff inside the hospital.
+            and staff inside the organization.
           </p>
         </Card>
         <ProductsCard orgId={id} />
+        <ModulesCard orgId={id} />
         <Card title="Employee sign-in codes">
           <p className="text-sm text-ink-700">
             Codes go on WhatsApp from the Suntek number. SMS fallback is{' '}

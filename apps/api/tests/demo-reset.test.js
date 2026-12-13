@@ -5,7 +5,7 @@ import {
   demoRebuilding,
   lastResetBoundary,
 } from '../src/demo/daily-reset.js';
-import { allCodesOnScreen, demoCodeAllowed } from '../src/core/demo.js';
+import { allCodesOnScreen, stagingCodeAllowed } from '../src/core/staging-codes.js';
 
 const config = {
   DEMO_RESET_DAILY: true,
@@ -133,18 +133,18 @@ describe('demo2 sign-in codes on screen', () => {
   it('shows every code only with the console SMS provider', () => {
     expect(allCodesOnScreen({ ...base, SMS_PROVIDER: 'console' })).toBe(true);
     expect(
-      demoCodeAllowed({ ...base, SMS_PROVIDER: 'console' }, 'visitor-org', '+919876543210'),
+      stagingCodeAllowed({ ...base, SMS_PROVIDER: 'console' }, 'visitor-org', '+919876543210'),
     ).toBe(true);
     expect(allCodesOnScreen({ ...base, SMS_PROVIDER: 'msg91' })).toBe(false);
     expect(
-      demoCodeAllowed({ ...base, SMS_PROVIDER: 'msg91' }, 'visitor-org', '+919876543210'),
+      stagingCodeAllowed({ ...base, SMS_PROVIDER: 'msg91' }, 'visitor-org', '+919876543210'),
     ).toBe(false);
   });
 
   it('keeps the old rule when DEMO_ALL_CODES is off', () => {
     const cfg = { ...base, DEMO_ALL_CODES: false, SMS_PROVIDER: 'console' };
-    expect(demoCodeAllowed(cfg, 'demo2', '+919000000102')).toBe(true);
-    expect(demoCodeAllowed(cfg, 'demo2', '+919876543210')).toBe(false);
+    expect(stagingCodeAllowed(cfg, 'demo2', '+919000000102')).toBe(true);
+    expect(stagingCodeAllowed(cfg, 'demo2', '+919876543210')).toBe(false);
   });
 });
 

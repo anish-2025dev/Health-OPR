@@ -7,8 +7,8 @@ import { loadConfig } from '../../src/config/env.js';
 import { createLogger } from '../../src/core/logger.js';
 import { createMemoryStore } from '../../src/core/rate-limit.js';
 import { withSystem } from '../../src/core/db.js';
-import { createOrganizationWithOwner } from '../../src/modules/organizations/index.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { createOrganizationWithOwner } from '../../src/shared/organizations/index.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 import { testDatabaseUrl } from './test-db.js';
 import { createMemorySms } from '../../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../../src/integrations/whatsapp/index.js';
@@ -51,7 +51,7 @@ const suffix = () => randomUUID().slice(0, 8);
 export async function createTenant(
   db,
   label = 'org',
-  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'], slug } = {},
+  { products = ['SUNTEK_MGT', 'SUNTEK_OPS'], slug, modules = [] } = {},
 ) {
   const s = suffix();
   const result = await createOrganizationWithOwner(db, {
@@ -78,7 +78,29 @@ export async function createTenant(
       );
     });
   }
+  if (modules.length) await switchModulesOn(db, result.organization.id, modules);
   return result;
+}
+
+/**
+ * Switches gated modules on for a test organization (D1; production default: off until Suntek
+ * switches them on after the review).
+ */
+export async function switchModulesOn(db, organizationId, modules = ['nursing', 'clinical']) {
+  await withSystem(db, (t) =>
+    t('organization_module_switches')
+      .insert(
+        modules.map((code) => ({
+          organization_id: organizationId,
+          product_id: t('products').select('id').where({ code: 'SUNTEK_OPS' }),
+          module_code: code,
+          enabled: true,
+          reason: 'Test organization',
+        })),
+      )
+      .onConflict(['organization_id', 'module_code'])
+      .merge(['enabled']),
+  );
 }
 
 /** Adds a user with the given roles and a known password (no forced change). */

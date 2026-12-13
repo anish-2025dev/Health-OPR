@@ -4,6 +4,9 @@ Base path: `/api/v1`. JSON only. Signed-in staff and employee requests send
 `Authorization: Bearer <accessToken>`. Patient-website requests send a patient access token (a separate
 token type that staff APIs reject, and the other way round).
 
+The critical flows are also described as OpenAPI 3.1 in [`openapi/healthos.yaml`](openapi/healthos.yaml);
+tests keep it in step with the API (`docs/qa/README.md`, Q6).
+
 Errors always use one envelope with a machine-readable code:
 
 ```json
@@ -18,6 +21,11 @@ request is still running. A key already used for a different patient or doctor r
 
 ## Platform, staff, HR and attendance
 
+**Employee sign-in is an HRS route (plan M5, 2026-12-11):** `/auth/employee/*` (also
+`/mgt/auth/employee/*`) is served only by a process that serves HRS, and gives a code only when the
+organization uses HRS. An organization without HRS gets the same answer as an unknown company or
+number.
+
 **Employee session limit:** `POST /auth/employee/verify-otp` keeps at most **two** active sessions per
 employee. A third successful sign-in ends the oldest session at once (its access and refresh tokens
 return `401`; audit action `auth.session_limit_revoked`; `revoke_reason = 'session_limit'`). Staff
@@ -30,7 +38,7 @@ email/password sign-ins are not limited.
 | `POST /auth/login`                                                                  | public, rate-limited                              | Email + password → access token + refresh cookie                                                                                                                                                                   |
 | `POST /auth/refresh`                                                                | refresh cookie + `X-Requested-With: healthos-web` | Rotate refresh token, new access token                                                                                                                                                                             |
 | `POST /auth/logout`                                                                 | refresh cookie + header                           | End the session                                                                                                                                                                                                    |
-| `GET /auth/me`                                                                      | signed in                                         | User, organization, roles, permissions, branch scope                                                                                                                                                               |
+| `GET /auth/me`                                                                      | signed in                                         | User, organization, roles, permissions, branch scope, `modules` (`{ nursing, clinical }` switches)                                                                                                                 |
 | `POST /auth/change-password`                                                        | signed in                                         | Change own password; signs out other sessions                                                                                                                                                                      |
 | `GET /organizations/current`                                                        | signed in                                         | Current organization                                                                                                                                                                                               |
 | `PATCH /organizations/current`                                                      | `organization.manage`                             | Update name, legal name, timezone; `otpSmsFallback` (owner only, else 403)                                                                                                                                         |
@@ -101,6 +109,16 @@ for the rules. Endpoint groups:
 | Payroll setup | `GET/PUT /payroll/settings` · `GET/POST /payroll/components` · `PATCH /payroll/components/:id` · `GET/POST /payroll/structures` · `GET /payroll/structures/:employeeId/history` · `GET/POST /payroll/policies` · `PATCH /payroll/policies/:id`                                                                                                                                                     | `payroll.read` / `payroll.manage`                                                               |
 | Payroll runs  | `GET/POST /payroll/runs` · `GET/DELETE /payroll/runs/:id` · `POST /payroll/runs/:id/calculate` · `POST/DELETE /payroll/runs/:id/adjustments` · `POST /payroll/runs/:id/approve` · `POST /payroll/runs/:id/payments` · `GET /payroll/runs/:id/items/:itemId/verify` · `GET /payroll/runs/:id/items/:itemId/payslip.pdf` · `GET /payroll/runs/:id/payslips.zip` · `GET /payroll/runs/:id/export.csv` | `payroll.read` / `payroll.manage`; approve needs `payroll.approve`; payments need `payroll.pay` |
 | Statutory     | `GET/POST /payroll/statutory/rules` · `POST /payroll/statutory/rules/:id/{approve,end}` · `DELETE /payroll/statutory/rules/:id` · `PUT /payroll/statutory/employees/:id` · `GET /payroll/statutory/runs/:id.csv` · `GET /payroll/statutory/gratuity`                                                                                                                                               | `payroll.*` (approve needs `payroll.approve`)                                                   |
+
+**Payroll scope (M1c, owner decision 2026-12-09):** owner and admin see and run payroll for the
+whole organization and for any branch. A payroll manager is assigned to branches
+(`/auth/me` → `payrollBranchIds`) and sees only those branches' runs; other runs answer `404`.
+`POST /payroll/runs` needs their branch (`branchId`, filled in automatically when they have exactly
+one) and refuses a whole-organization run with `403`. Changing configuration that applies to every
+branch (`PUT /payroll/settings`, `POST/PATCH` components and policies, statutory rules: create,
+delete, approve, end) answers `403 FORBIDDEN` for a payroll manager. Assigning `payroll_manager`
+without a branch, or `organization_owner`/`organization_admin` with one, answers
+`400 VALIDATION_ERROR` (`POST /users`, `PUT /users/:id/roles`).
 
 ## Patients, privacy and the patient website
 
@@ -227,8 +245,12 @@ a draft.
 
 ## Nursing station (HMS P6)
 
-Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`). Built on `demo2` with
-fictional data; port to main only after a legal/DPDP review. Readings belong to an admission of the
+Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`) and the `nursing` module switch.
+
+**Module switch (owner decision D1, migration 40):** off for every hospital until Suntek switches it
+on (`PUT /platform/organizations/:id/modules/nursing`). While off, its permissions are removed from
+every request and its routes answer `403 MODULE_DISABLED` (`details.module`).
+Readings belong to an admission of the
 caller's branch scope (others look absent: 404). **Readings are append-only** (database trigger):
 a correction is a new reading that names the one it replaces. **No clinical thresholds in code and no
 early-warning score:** a reading is flagged `low`/`high` only against the organization's own alert
@@ -253,8 +275,13 @@ never their values or the note.
 
 ## Clinical consultations (HMS P7)
 
-Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`). Built on `demo2` with
-fictional data; port to main only after a legal/DPDP review and clinical sign-off. A note belongs to
+Mounted under the Suntek-OPR product gate (also at `/api/v1/ops/...`) and the `clinical` module switch
+(switched on only after a legal/DPDP review and clinical sign-off).
+
+**Module switch (owner decision D1, migration 40):** off for every hospital until Suntek switches it
+on (`PUT /platform/organizations/:id/modules/clinical`). While off, its permissions are removed from
+every request and its routes answer `403 MODULE_DISABLED` (`details.module`).
+A note belongs to
 one encounter (an OPD visit opened from a queue token or appointment, or an inpatient stay) and to the
 doctor who wrote it. **A draft is visible only to its author** (others get 404); a **signed** note is
 visible to every holder of `clinical.read` in branch scope and **never changes** (database trigger);
@@ -423,6 +450,8 @@ give access; `grace_period` gives **no** access until a grace policy is defined.
 | `GET /platform/products`                                     | platform admin                                   | Catalog                                                                                                                                                                                                                                                                                                      |
 | `GET /platform/organizations/:id/subscriptions`              | platform admin                                   | Every product with stored/effective status, `hasAccess`, dates, `version`, `allowedStatuses`, plus history                                                                                                                                                                                                   |
 | `PUT /platform/organizations/:id/otp-sms-fallback`           | platform admin                                   | Body `{ enabled, reason }`. Switches SMS fallback for employee sign-in codes; both audit logs                                                                                                                                                                                                                |
+| `GET /platform/organizations/:id/modules`                    | platform admin                                   | `data`: per gated module (`nursing`, `clinical`) its `code`, `label` and `enabled` (no row = off)                                                                                                                                                                                                            |
+| `PUT /platform/organizations/:id/modules/:code`              | platform admin                                   | Body `{ enabled, reason }` (reason 5–500 chars). Unknown module or hospital `404`. Repeat-safe: the same value again changes nothing and is not audited; a change writes both audit logs (`module.switched_on`/`module.switched_off`, `platform.module_switched`). Returns the list as GET does              |
 | `PUT /platform/organizations/:id/subscriptions/:productCode` | platform admin                                   | Body `{ status, startsAt?, expiresAt?, graceUntil?, reason, expectedVersion? }`. Invalid transition `400 INVALID_TRANSITION`; trial without expiry `400 TRIAL_NEEDS_EXPIRY`; stale `expectedVersion` `409 VERSION_CONFLICT`; planned product `409 PRODUCT_NOT_AVAILABLE`. Writes history and both audit logs |
 | `GET /subscriptions`                                         | organization owner/admin (`organization.manage`) | Own organization's products, read-only. Owners cannot change subscriptions                                                                                                                                                                                                                                   |
 
@@ -471,15 +500,38 @@ create/change returns
 `agreement_pending`, `product_unavailable`. Shared routes (`/auth`, `/agreements`, `/subscriptions`,
 `/organizations`, `/branches`, `/users`, `/audit-logs`) are never blocked, so an owner can always
 accept an agreement. `GET /auth/me` returns `products` (per product: `writable`, `readOnly`,
-`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`.
+`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`. Only products the organization
+uses are listed (M1b, R2): a product it never bought or cancelled is absent, not listed as hidden
+(all are listed while `ENTITLEMENT_MODE` is `log` or `off`).
+
+**Roles follow products (M1b, R1).** Every role is shared (`organization_owner`,
+`organization_admin`) or belongs to one product (`ROLE_PRODUCTS` in `staff-access/permissions.js`).
+`GET /users/roles` lists only shared roles and roles of products the organization uses; creating a
+user or replacing roles with any other role is `400 VALIDATION_ERROR` ("Unknown role"). An
+assignment made earlier stays stored but grants nothing while its product is not used: no
+permissions, not shown in `/auth/me` or `/users`, no branch scope; replacing roles leaves it
+untouched. It counts again as soon as the product is used again. A read-only (suspended, expired)
+product keeps its roles.
 
 Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
+
+**Product missing from the catalog (M1b):** a deployment error, never "allowed". Staff requests
+(reads too) get `503 PRODUCT_NOT_CONFIGURED`; patient writes get the same status with the usual
+patient message; the WhatsApp bot replies that the service is not available. Each case writes an
+error log. A database error while checking stays a `500`. In `log` mode it is only logged.
 
 **Public hospital routes (P3d):** the patient website and the WhatsApp bot follow the same rule.
 While Suntek-OPR is read-only, patients can still view; registering, consents, privacy requests,
 booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that
 does not reveal the hospital's billing reason; the WhatsApp bot only replies that the service is not
 available.
+`GET /public/clinics/:slug` returns `servicesOpen` (false while read-only: the page hides booking).
+
+**Hospital not on the platform (M1c, owner decision 2026-12-09):** when Suntek-OPR was cancelled,
+never bought or is missing from the catalog, `GET /public/clinics/:slug` and joining by code answer
+`404` with the same message as an unknown code ("This hospital is not on our platform at the
+moment."). A signed-in patient who already joined still gets the page (send the patient token; an
+invalid token is treated as a visitor) with `servicesOpen: false`, and can read their own pages.
 
 **Expiry warning (P3d):** a job every 15 minutes warns each active organization owner by SMS 3 days
 before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID`; otherwise

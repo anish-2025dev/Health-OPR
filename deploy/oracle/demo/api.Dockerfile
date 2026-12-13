@@ -1,5 +1,5 @@
 # DEMO ONLY (branch demo_for_oracle, never main): the whole client demo in one image, built the way
-# render.yaml's buildCommand builds it on Render: the API, the staff app (served at /) and the patient
+# the former Render demo was built: the API, the staff app (served at /) and the patient
 # website (served at /patient/, built with VITE_BASE_PATH=/patient/). The API serves both websites
 # itself (DEMO_SERVE_WEB=true, apps/api/src/demo/websites.js). Built by deploy/oracle/demo/docker-compose.yml.
 
@@ -11,6 +11,10 @@ COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --workspace apps/web --include-workspace-root=false
 COPY apps/web ./apps/web
+# The product list (plan M6f): vite.config.js reads it through scripts/products.js from the API
+# catalog. Plain data, used only to build; none of it reaches the web stage's output.
+COPY scripts/products.js ./scripts/
+COPY apps/api/src ./apps/api/src
 # The same values as render.yaml's VITE_* variables.
 ARG VITE_API_BASE_URL=/api/v1
 ARG VITE_PATIENT_PATH=/patient

@@ -4,7 +4,7 @@ import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 import { withTenant } from '../../src/core/db.js';
 import { addDays, localParts } from '../../src/core/time.js';
-import { addLineToOpenBill } from '../../src/modules/billing/index.js';
+import { addLineToOpenBill } from '../../src/products/opr/modules/billing/index.js';
 
 // HMS P3: patient bills, lines, payments and tax rules as data. Fictional people only. The rates in
 // this file are test inputs, not real GST rates.

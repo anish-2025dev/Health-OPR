@@ -1,0 +1,144 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/clinic/e2e-clinic",
+  "routes": {
+    "GET /public/clinics/e2e-clinic": {
+      "organization": {
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic"
+      },
+      "servicesOpen": true,
+      "branches": [
+        {
+          "id": "1e72d345-7b7c-4d4b-b869-6b07bc5ed109",
+          "name": "Main"
+        }
+      ],
+      "privacyNotice": {
+        "id": "5f9bd6a7-c9c7-44ff-8620-2fc75c4c6637",
+        "version": "e2e-1",
+        "title": "Privacy notice",
+        "content": "Placeholder privacy notice for automated tests only."
+      }
+    },
+    "GET /public/clinics/e2e-clinic/me": {
+      "phone": "+91 ••••••0201",
+      "patients": [
+        {
+          "id": "8f194136-4620-4de1-be16-a0c2c2f321f5",
+          "patientNumber": "P-000004",
+          "fullName": "Priya Patient",
+          "relationship": "self",
+          "authorizationStatus": "authorized",
+          "consents": {
+            "privacy_notice": {
+              "status": "granted",
+              "capturedAt": "2026-11-23T17:02:43.212Z",
+              "channel": "portal",
+              "noticeVersion": "e2e-1"
+            },
+            "whatsapp_service": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            },
+            "sms_service": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            },
+            "marketing": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            }
+          }
+        },
+        {
+          "id": "bcd46a29-cd6b-423e-8f4d-3a403177e04f",
+          "patientNumber": "P-000005",
+          "fullName": "Anu Patient",
+          "relationship": "child",
+          "authorizationStatus": "authorized",
+          "consents": {
+            "privacy_notice": {
+              "status": "granted",
+              "capturedAt": "2026-11-23T17:02:46.717Z",
+              "channel": "portal",
+              "noticeVersion": "e2e-1"
+            },
+            "whatsapp_service": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            },
+            "sms_service": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            },
+            "marketing": {
+              "status": "not_given",
+              "capturedAt": null,
+              "channel": null,
+              "noticeVersion": null
+            }
+          }
+        }
+      ]
+    },
+    "GET /public/clinics/e2e-clinic/doctors": {
+      "data": [
+        {
+          "id": "869f6a11-eefa-4b8d-91dc-9f494bacaeed",
+          "name": "Dr. Asha Doctor",
+          "specialization": "General physician",
+          "branch": "Main",
+          "bookingWindowDays": 14
+        }
+      ]
+    },
+    "GET /public/clinics/e2e-clinic/doctors/869f6a11-eefa-4b8d-91dc-9f494bacaeed/slots": {
+      "date": "2026-11-23",
+      "open": true,
+      "slots": [
+        {
+          "start": "2026-11-23T17:30:00.000Z",
+          "time": "23:00"
+        },
+        {
+          "start": "2026-11-23T17:45:00.000Z",
+          "time": "23:15"
+        },
+        {
+          "start": "2026-11-23T18:00:00.000Z",
+          "time": "23:30"
+        }
+      ]
+    },
+    "GET /public/clinics/e2e-clinic/appointments": {
+      "data": [
+        {
+          "id": "a45da233-6c74-4365-839c-020b0f4a66ec",
+          "date": "2026-11-24",
+          "slotStart": "2026-11-23T18:30:00.000Z",
+          "status": "cancelled",
+          "patient": {
+            "id": "8f194136-4620-4de1-be16-a0c2c2f321f5",
+            "fullName": "Priya Patient"
+          },
+          "doctor": "Dr. Asha Doctor",
+          "branch": "Main",
+          "token": 2,
+          "queueStatus": "cancelled",
+          "trackingCode": "Q8YdtpbCNAQPqrTZ"
+        }
+      ]
+    }
+  }
+}

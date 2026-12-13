@@ -25,8 +25,6 @@
     "test:api": "npm run test --workspace apps/api",
     "test:web": "npm run test --workspace apps/web",
     "build": "npm run build --workspace apps/web && npm run build:patient --workspace apps/web",
-    "build:mgt": "npm run build:mgt --workspace apps/web",
-    "build:ops": "npm run build:ops --workspace apps/web",
     "build:patient": "npm run build:patient --workspace apps/web",
     "build:platform": "npm run build:platform --workspace apps/web",
     "build:all": "npm run build && npm run build:all --workspace apps/web",
@@ -34,17 +32,29 @@
     "db:rollback": "npm run db:rollback --workspace apps/api",
     "db:make": "npm run db:make --workspace apps/api --",
     "dev:patient": "npm run dev:patient --workspace apps/web",
-    "seed:demo": "npm run seed:demo --workspace apps/api --",
-    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js"
+    "seed:sample": "npm run seed:sample --workspace apps/api --",
+    "e2e": "node e2e/seed.js && playwright test --config e2e/playwright.config.js",
+    "qa:check-tests": "node scripts/qa/check-test-lists.js",
+    "qa:a11y-summary": "node scripts/qa/a11y-summary.js",
+    "qa:trivy-deps": "scripts/qa/trivy.sh fs --quiet --scanners vuln --include-dev-deps --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules .",
+    "qa:trivy-config": "scripts/qa/trivy.sh config --quiet --config-check .trivy/checks --check-namespaces user --misconfig-scanners dockerfile,yaml --file-patterns 'yaml:(^|/)docker-compose\\.yml$' --severity HIGH,CRITICAL --ignorefile .trivyignore.yaml --exit-code 1 --skip-dirs node_modules --skip-dirs .trivy/tests .",
+    "qa:semgrep-test": "scripts/qa/semgrep-test.sh",
+    "qa:db-tests": "scripts/qa/db-tests.sh",
+    "qa:newman": "node e2e/seed.js && node scripts/qa/newman.js",
+    "qa:openapi-lint": "scripts/qa/openapi-lint.sh",
+    "qa:zap-api": "node e2e/seed.js && node scripts/qa/zap.js api",
+    "qa:zap-baseline": "node scripts/qa/zap.js baseline",
+    "qa:zap-summary": "node scripts/qa/zap-summary.js"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.63.0",
-    "concurrently": "^10.0.7",
-    "eslint": "^10.14.0",
+    "@playwright/test": "^1.65.2",
+    "concurrently": "^10.1.0",
+    "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
-    "eslint-plugin-react-refresh": "^0.5.7",
-    "globals": "^17.14.0",
-    "prettier": "^3.9.10"
+    "eslint-plugin-react-refresh": "^0.5.8",
+    "globals": "^17.15.0",
+    "prettier": "^3.10.2"
   }
 }

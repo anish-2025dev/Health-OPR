@@ -6,17 +6,15 @@
  *     --owner-email owner@example.com --owner-name "Asha Rao" [--branch-name "Main" --branch-code MAIN]
  *
  * Prints a one-time temporary password. The owner must change it at first login.
- * Use synthetic details in development. In production, run it from the Render shell.
+ * Use synthetic details in development. On the Oracle server (in deploy/oracle):
+ *   docker compose exec -w /repo/apps/api api node scripts/create-organization.js --name …
  */
 import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { loadConfig } from '../src/config/env.js';
 import { createDb } from '../src/core/db.js';
-import { createOrganizationWithOwner } from '../src/modules/organizations/index.js';
-import {
-  generateTemporaryPassword,
-  hashPassword,
-} from '../src/modules/authentication/passwords.js';
+import { createOrganizationWithOwner } from '../src/shared/organizations/index.js';
+import { generateTemporaryPassword, hashPassword } from '../src/shared/authentication/passwords.js';
 
 const { values } = parseArgs({
   options: {

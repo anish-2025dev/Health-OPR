@@ -2,8 +2,12 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays, dayOfWeek, localParts } from '../../src/modules/hr-attendance/calc.js';
-import { localDate } from '../../src/modules/clinic/calc.js';
+import {
+  addDays,
+  dayOfWeek,
+  localParts,
+} from '../../src/products/hrs/modules/hr-attendance/calc.js';
+import { localDate } from '../../src/products/opr/modules/clinic/calc.js';
 
 // QA Q5: requests that race. Real PostgreSQL, real API, many requests fired at once with
 // Promise.all. Each test states what must hold however the requests interleave. Fictional people only.
@@ -104,7 +108,7 @@ beforeAll(async () => {
   const staff = async (roles, label) =>
     api((await login(app, (await addUser(db, t.organization.id, roles, label)).email)).token);
   finance = await staff(['finance_manager'], 'fin');
-  payroll = await staff(['payroll_manager'], 'pay');
+  payroll = await staff([{ role: 'payroll_manager', branchId: t.branch.id }], 'pay');
 });
 afterAll(() => db.destroy());
 
@@ -186,7 +190,10 @@ describe('leave: the balance can never be overdrawn by parallel requests', () =>
     for (const r of results.filter((x) => x.status !== 201)) {
       expect(r.body.error.code).toBe('INSUFFICIENT_BALANCE');
     }
-    const balances = (await workerApi.get('/me/leave/balances')).body.balances;
+    // Read the leave year the requests fall in: near the end of December they are moved to January,
+    // while the balances default to the current year.
+    const year = days[0].slice(0, 4);
+    const balances = (await workerApi.get(`/me/leave/balances?year=${year}`)).body.balances;
     const rl = balances.find((b) => b.type.code === 'RL');
     expect(rl.pending).toBe(2);
     expect(rl.available).toBe(0);
@@ -264,7 +271,7 @@ describe('loans: parallel repayments and a payroll approved twice at once', () =
     firstLoan = await paidLoan('1000000', 4, '2025-06-10'); // ₹10,000
     secondLoan = await paidLoan('1200000', 3, '2025-06-20'); // ₹12,000, ₹4,000 a month
     const basic = (
-      await payroll.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
+      await owner.post('/payroll/components', { name: 'Basic', code: 'basic', kind: 'earning' })
     ).body;
     await payroll
       .post('/payroll/structures', {
@@ -294,7 +301,8 @@ describe('loans: parallel repayments and a payroll approved twice at once', () =
   });
 
   it('an approval refused half-way leaves nothing behind: no repayment, audit or message', async () => {
-    const run = (await payroll.post('/payroll/runs', { month: '2025-07' })).body;
+    const run = (await payroll.post('/payroll/runs', { month: '2025-07', branchId: t.branch.id }))
+      .body;
     await payroll.post(`/payroll/runs/${run.id}/calculate`).expect(200);
     // Both loans are deducted; the second (paid out later) is posted after the first.
     const item = (await payroll.get(`/payroll/runs/${run.id}`)).body.items.find(

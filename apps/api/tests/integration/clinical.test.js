@@ -85,8 +85,8 @@ async function signedNote(i, extra = {}) {
 }
 
 beforeAll(async () => {
-  t = await createTenant(db, 'clinp7');
-  other = await createTenant(db, 'clinp7b');
+  t = await createTenant(db, 'clinp7', { modules: ['nursing', 'clinical'] });
+  other = await createTenant(db, 'clinp7b', { modules: ['nursing', 'clinical'] });
   owner = api((await login(app, t.owner.email)).token);
   otherOwner = api((await login(app, other.owner.email)).token);
   manager = await as(t.organization.id, ['clinic_manager'], 'cm');

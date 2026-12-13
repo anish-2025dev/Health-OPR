@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { CSRF, PASSWORD, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 
 // Fictional data only.
 const { app, db } = setupTestApp();

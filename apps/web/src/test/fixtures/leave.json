@@ -1,0 +1,302 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/leave",
+  "routes": {
+    "GET /auth/me": {
+      "user": {
+        "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+        "email": "owner@e2e.test",
+        "fullName": "Olivia Owner",
+        "mustChangePassword": false
+      },
+      "organization": {
+        "id": "d7e27141-546e-45db-a650-a01deab91a69",
+        "name": "E2E Clinic",
+        "slug": "e2e-clinic",
+        "timezone": "Asia/Kolkata"
+      },
+      "roles": [
+        {
+          "role": "organization_owner",
+          "branchId": null,
+          "label": "Organization owner"
+        }
+      ],
+      "permissions": [
+        "appointments.manage",
+        "appointments.read",
+        "attendance.manage",
+        "attendance.read",
+        "audit.read",
+        "branches.manage",
+        "branches.read",
+        "claims.audit",
+        "claims.disburse",
+        "claims.manage",
+        "claims.read",
+        "doctors.manage",
+        "employees.manage",
+        "employees.read",
+        "holidays.read",
+        "leave.manage",
+        "leave.read",
+        "org_structure.manage",
+        "organization.manage",
+        "patients.manage",
+        "patients.read",
+        "payroll.approve",
+        "payroll.manage",
+        "payroll.pay",
+        "payroll.read",
+        "privacy.manage",
+        "profile_requests.manage",
+        "profile_requests.read",
+        "queue.manage",
+        "shift_requests.manage",
+        "shift_requests.read",
+        "tasks.manage",
+        "tasks.read",
+        "users.manage",
+        "users.read"
+      ],
+      "branchIds": null,
+      "employee": null,
+      "departmentScope": null,
+      "products": [
+        {
+          "product": "SUNTEK_MGT",
+          "name": "Suntek-HRS",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_OPS",
+          "name": "Suntek-OPR",
+          "status": "active",
+          "effectiveStatus": "active",
+          "expiresAt": null,
+          "writable": true,
+          "expiresSoon": false,
+          "readOnly": false,
+          "visible": true,
+          "reason": null,
+          "agreementVersion": null
+        },
+        {
+          "product": "SUNTEK_TRANSPORT",
+          "name": "Suntek-transport",
+          "status": "none",
+          "effectiveStatus": "none",
+          "expiresAt": null,
+          "writable": false,
+          "expiresSoon": false,
+          "readOnly": true,
+          "visible": false,
+          "reason": "product_unavailable",
+          "agreementVersion": null
+        }
+      ],
+      "entitlementMode": "enforce"
+    },
+    "GET /leave/requests": {
+      "data": []
+    },
+    "GET /leave/settings": {
+      "leaveYearStartMonth": 1
+    },
+    "GET /leave/calendar": {
+      "month": "2026-11",
+      "data": []
+    },
+    "GET /leave/types": {
+      "data": [
+        {
+          "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+          "name": "Casual Leave",
+          "code": "CL",
+          "isPaid": true,
+          "annualQuota": 12,
+          "accrual": "yearly_upfront",
+          "carryForwardMax": 0,
+          "allowHalfDay": true,
+          "minNoticeDays": 0,
+          "maxConsecutiveDays": null,
+          "approvalLevels": 1,
+          "approver": "manager",
+          "status": "active"
+        }
+      ]
+    },
+    "GET /leave/balances": {
+      "year": 2026,
+      "range": {
+        "start": "2026-01-01",
+        "end": "2026-12-31"
+      },
+      "data": [
+        {
+          "employee": {
+            "id": "12e22629-dac2-4b43-b7de-075ad3d48967",
+            "fullName": "Esha Employee",
+            "employeeNumber": "EMP-0002"
+          },
+          "balances": [
+            {
+              "type": {
+                "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+                "name": "Casual Leave",
+                "code": "CL",
+                "isPaid": true,
+                "annualQuota": 12,
+                "accrual": "yearly_upfront",
+                "carryForwardMax": 0,
+                "allowHalfDay": true,
+                "minNoticeDays": 0,
+                "maxConsecutiveDays": null,
+                "approvalLevels": 1,
+                "approver": "manager",
+                "status": "active"
+              },
+              "accrued": 12,
+              "adjusted": 0,
+              "used": 1,
+              "pending": 0,
+              "available": 11
+            }
+          ]
+        },
+        {
+          "employee": {
+            "id": "1b9bede2-46e0-478c-a8cd-278d8e5d9380",
+            "fullName": "Example Manager",
+            "employeeNumber": "EMP-0101"
+          },
+          "balances": [
+            {
+              "type": {
+                "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+                "name": "Casual Leave",
+                "code": "CL",
+                "isPaid": true,
+                "annualQuota": 12,
+                "accrual": "yearly_upfront",
+                "carryForwardMax": 0,
+                "allowHalfDay": true,
+                "minNoticeDays": 0,
+                "maxConsecutiveDays": null,
+                "approvalLevels": 1,
+                "approver": "manager",
+                "status": "active"
+              },
+              "accrued": 12,
+              "adjusted": 0,
+              "used": 0,
+              "pending": 0,
+              "available": 12
+            }
+          ]
+        },
+        {
+          "employee": {
+            "id": "5d1a5eb8-8ed5-4bb0-afdc-f17165b7ed17",
+            "fullName": "Example Nurse",
+            "employeeNumber": "EMP-0004"
+          },
+          "balances": [
+            {
+              "type": {
+                "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+                "name": "Casual Leave",
+                "code": "CL",
+                "isPaid": true,
+                "annualQuota": 12,
+                "accrual": "yearly_upfront",
+                "carryForwardMax": 0,
+                "allowHalfDay": true,
+                "minNoticeDays": 0,
+                "maxConsecutiveDays": null,
+                "approvalLevels": 1,
+                "approver": "manager",
+                "status": "active"
+              },
+              "accrued": 12,
+              "adjusted": 0,
+              "used": 0,
+              "pending": 0,
+              "available": 12
+            }
+          ]
+        },
+        {
+          "employee": {
+            "id": "c347e1b8-a203-438d-a83d-3040f0089d29",
+            "fullName": "Kiran Kumar",
+            "employeeNumber": "EMP-0003"
+          },
+          "balances": [
+            {
+              "type": {
+                "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+                "name": "Casual Leave",
+                "code": "CL",
+                "isPaid": true,
+                "annualQuota": 12,
+                "accrual": "yearly_upfront",
+                "carryForwardMax": 0,
+                "allowHalfDay": true,
+                "minNoticeDays": 0,
+                "maxConsecutiveDays": null,
+                "approvalLevels": 1,
+                "approver": "manager",
+                "status": "active"
+              },
+              "accrued": 12,
+              "adjusted": 0,
+              "used": 0,
+              "pending": 0,
+              "available": 12
+            }
+          ]
+        },
+        {
+          "employee": {
+            "id": "907308bb-90d4-4fe9-84ee-8e29e9f509f5",
+            "fullName": "Mohan Manager",
+            "employeeNumber": "EMP-0001"
+          },
+          "balances": [
+            {
+              "type": {
+                "id": "5bc84614-3367-42d2-a2b9-b7ad7e79c4fd",
+                "name": "Casual Leave",
+                "code": "CL",
+                "isPaid": true,
+                "annualQuota": 12,
+                "accrual": "yearly_upfront",
+                "carryForwardMax": 0,
+                "allowHalfDay": true,
+                "minNoticeDays": 0,
+                "maxConsecutiveDays": null,
+                "approvalLevels": 1,
+                "approver": "manager",
+                "status": "active"
+              },
+              "accrued": 12,
+              "adjusted": 0,
+              "used": 0,
+              "pending": 0,
+              "available": 12
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

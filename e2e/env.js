@@ -16,9 +16,25 @@ export const E2E = {
   password: 'E2e-only-Passw0rd!',
   owner: 'owner@e2e.test',
   hr: 'hr@e2e.test',
+  reception: 'reception@e2e.test',
+  doctor: 'doctor@e2e.test',
+  payroll: 'payroll@e2e.test',
+  manager: 'manager@e2e.test',
+  // Used only by the lockout journey (it ends up locked).
+  lockout: 'lockout@e2e.test',
+  // Platform console (Suntek operator) login.
+  platformAdmin: 'platform@e2e.test',
+  // A second hospital: cross-tenant checks, and Suntek-HRS suspended there (read-only checks).
+  otherOrg: 'e2e-other',
+  otherOwner: 'owner@other.e2e.test',
+  // Hospital A's branch location (fictional point); the geofence radius is 100 m.
+  branchLocation: { latitude: 12.9716, longitude: 77.5946 },
   // Demo-range numbers (+91 90000 00xxx): with SMS_DEMO_CODES the code is shown on screen.
   employeeMobile: '9000000101',
+  managerMobile: '9000000102',
+  doctorMobile: '9000000103',
   patientMobile: '9000000201',
+  familyPatientMobile: '9000000202',
 };
 
 export const apiEnv = {
@@ -35,3 +51,6 @@ export const apiEnv = {
   STORAGE_PROVIDER: 'local',
   LOCAL_STORAGE_DIR: 'e2e/.uploads',
 };
+
+/** Ids created by e2e/seed.js, read by the specs (written to e2e/.state/seed.json, git-ignored). */
+export const STATE_FILE = new URL('./.state/seed.json', import.meta.url);

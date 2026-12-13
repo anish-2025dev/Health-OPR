@@ -2,10 +2,11 @@ name: CI
 
 on:
   push:
-    # demo2: the client demo branch (Render deploys it only after these checks pass)
-    # demo_for_oracle: the same demo on one Oracle Cloud VM (deploy/oracle/demo)
-    branches: [main, demo2, demo_for_oracle]
+    # demo_for_oracle: the client demo on one Oracle Cloud VM (deploy/oracle/demo)
+    branches: [main, qa, demo_for_oracle]
   pull_request:
+    # `ready_for_review` starts the run when a draft is marked ready (see "Draft pull requests").
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
@@ -14,15 +15,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# QA Q9 (saving Actions minutes on the private repository's free allowance): a pull request runs
+# everything (this file and qa.yml) and is judged by the single "QA gate" job. The push after merging
+# into `qa` repeats nothing, because the pull request already ran it, unless the staging server is
+# configured: staging deploys need the full run. Pushes to `main` always run in full (production
+# deploys require a passing CI run on the release commit). The first jobs (lint-and-format, secrets,
+# security) carry that condition; every other job depends on them.
+#
+# Draft pull requests (owner decision 2026-12-09, Actions minutes): a draft runs no job at all, so no
+# runner starts and nothing is billed. Open pull requests as drafts; marking one "Ready for review"
+# starts the full run. A draft cannot be merged, so the required "QA gate" is never skipped on a
+# pull request that can be merged.
+
 jobs:
   lint-and-format:
     name: Lint & format check
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # The test domains and web surfaces come from the product catalog (plan M6f), not a hand list.
+    outputs:
+      matrix: ${{ steps.products.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -30,6 +47,8 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
+      - id: products
+        run: echo "matrix=$(node scripts/products.js matrix)" >> "$GITHUB_OUTPUT"
 
   # Every unit/component test file (API and web). The domain jobs below run hand-kept file lists, so a
   # new test file is only guaranteed to run here.
@@ -39,9 +58,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -50,7 +69,7 @@ jobs:
       - run: npm test
       - name: Web coverage (fails below the floor in apps/web/vite.config.js)
         run: npm run test:coverage --workspace apps/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-web
@@ -65,11 +84,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        domain: [mgt, ops, platform]
+        domain: ${{ fromJSON(needs.lint-and-format.outputs.matrix).domain }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -86,19 +105,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # `staff` is the default build (apps/web/dist) that Render's healthos-web deploys.
-        surface: [staff, mgt, ops, patient, platform]
+        # `staff` is the default build (apps/web/dist), the one the Oracle web image serves.
+        surface: ${{ fromJSON(needs.lint-and-format.outputs.matrix).surface }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
 
       - run: npm ci
       - name: Build ${{ matrix.surface }} bundle
-        run: npm run ${{ matrix.surface == 'staff' && 'build' || format('build:{0}', matrix.surface) }}
+        run: ${{ matrix.surface == 'staff' && 'npm run build' || format('node scripts/products.js build {0}', matrix.surface) }}
 
   services:
     name: Services and migrations
@@ -106,9 +125,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -126,7 +145,7 @@ jobs:
       - name: Integration tests with coverage (auth, tenant isolation, RLS, permissions)
         run: npm run test:integration:coverage --workspace apps/api
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: coverage-api-integration
@@ -142,9 +161,9 @@ jobs:
           done
           echo "API did not become ready" && exit 1
 
-  # DEMO2 ONLY: the demo seed runs on Render at deploy time and every night, never in the other jobs.
-  # Run it on an empty database "on" every day of the week (a seed that failed on Fridays caused the
-  # platform-console 401), with no Redis and no SMS/WhatsApp keys, exactly like the Render demo.
+  # DEMO ONLY (branch demo_for_oracle): the demo seed runs on the VM at start-up and every night,
+  # never in the other jobs. Run it on an empty database "on" every day of the week (a seed that failed
+  # on Fridays caused the platform-console 401), with no Redis and no SMS/WhatsApp keys, like the demo.
   # The seed exits non-zero when a scenario fails or a module is below its demo minimum.
   demo-seed:
     name: Demo seed (every weekday, no API keys) and every page has data
@@ -152,9 +171,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -180,7 +199,7 @@ jobs:
             export DATABASE_URL="${base%/*}/demo_seed_$d"
             npx knex --knexfile knexfile.js migrate:latest > /dev/null
             echo "::group::seed, clock +$d days"
-            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-demo.js --slug sunrise
+            SHIFT_DAYS=$d node --import ./tests/helpers/shift-clock.mjs scripts/seed-sample.js --slug sunrise
             echo "::endgroup::"
           done
 
@@ -193,99 +212,9 @@ jobs:
           DEMO_PASSWORD: ci-only-demo-password
         run: |
           base=$(grep '^DATABASE_URL=' ../../.env | cut -d= -f2-)
-          DATABASE_URL="${base%/*}/demo_seed_0" npm run demo:check-pages -- --slug sunrise
+          DATABASE_URL="${base%/*}/demo_seed_0" npm run sample:check-pages -- --slug sunrise
 
-  # DEMO2 ONLY: builds and starts the demo exactly as Render does (render.yaml's build command, start
-  # command and environment), then checks the websites, the demo logins and every demo page. The
-  # database gets a non-local name and TLS like Neon, so APP_ENV=production validation runs unchanged.
-  demo-rehearsal:
-    name: Demo deploy rehearsal (as on Render)
-    needs: [test-domains, build-surfaces]
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env:
-      # render.yaml's literal values (tests/deployment-blueprint.test.js checks every key is here).
-      NODE_VERSION: '22'
-      APP_ENV: production
-      LOG_LEVEL: info
-      SMS_PROVIDER: console
-      SMS_DEMO_CODES: 'true'
-      DEMO_ALL_CODES: 'true'
-      WHATSAPP_PROVIDER: ''
-      STORAGE_PROVIDER: local
-      LOCAL_STORAGE_DIR: /tmp/healthos-demo-uploads
-      # The pre-2026-12-03 code: proves an old value on the Render service still loads `sunrise`.
-      DEMO_HOSPITAL_CODE: demo2
-      DEMO_RESET_DAILY: 'true'
-      DEMO_SERVE_WEB: 'true'
-      VITE_API_BASE_URL: /api/v1
-      VITE_PATIENT_PATH: /patient
-      VITE_DEMO_MODE: 'true'
-      VITE_DEMO_HOSPITAL_CODE: demo2
-      # CI stand-ins for render.yaml's sync:false and generated values (never real secrets).
-      PORT: '10000'
-      # Render's address is https; the server itself listens on plain http behind Render's proxy.
-      RENDER_EXTERNAL_URL: https://localhost:10000
-      DEMO_DATABASE_NAME: demo_rehearsal
-      DEMO_PASSWORD: ci-only-demo-password
-      APP_SECRET_KEY: ci-only-rehearsal-secret-key-0123456789-abcdefghijklmnop
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version-file: .nvmrc
-          cache: npm
-
-      - name: PostgreSQL with TLS under a non-local name (like Neon), one fresh database
-        run: |
-          cp .env.example .env
-          docker compose up -d --wait postgres
-          app_url=$(grep '^DATABASE_URL=' .env | cut -d= -f2-)
-          openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=pg.rehearsal.internal \
-            -addext subjectAltName=DNS:pg.rehearsal.internal \
-            -keyout "$RUNNER_TEMP/pg.key" -out "$RUNNER_TEMP/pg.crt"
-          docker compose cp "$RUNNER_TEMP/pg.crt" postgres:/var/lib/postgresql/rehearsal.crt
-          docker compose cp "$RUNNER_TEMP/pg.key" postgres:/var/lib/postgresql/rehearsal.key
-          docker compose exec -T -u root postgres sh -c \
-            'chown postgres:postgres /var/lib/postgresql/rehearsal.* && chmod 600 /var/lib/postgresql/rehearsal.key'
-          admin() { docker compose exec -T postgres psql -U healthos_admin -d healthos -v ON_ERROR_STOP=1 "$@"; }
-          admin -c "ALTER SYSTEM SET ssl_cert_file = '/var/lib/postgresql/rehearsal.crt'" \
-            -c "ALTER SYSTEM SET ssl_key_file = '/var/lib/postgresql/rehearsal.key'" \
-            -c "ALTER SYSTEM SET ssl = on" -c "SELECT pg_reload_conf()"
-          admin -c "CREATE DATABASE $DEMO_DATABASE_NAME OWNER healthos_app"
-          echo "127.0.0.1 pg.rehearsal.internal" | sudo tee -a /etc/hosts
-          host="${app_url#*@}"; creds="${app_url%%@*}"
-          url="$creds@pg.rehearsal.internal:${host#*:}"
-          url="${url%/*}/$DEMO_DATABASE_NAME?sslmode=require&sslrootcert=$RUNNER_TEMP/pg.crt"
-          echo "::add-mask::$url"
-          echo "DATABASE_URL=$url" >> "$GITHUB_ENV"
-          echo "DATABASE_MIGRATION_URL=$url" >> "$GITHUB_ENV"
-          # Render has no .env file: every value comes from the environment. Removed only now,
-          # because docker compose reads POSTGRES_PASSWORD from it in the commands above.
-          rm .env
-
-      - name: Build as on Render (render.yaml buildCommand)
-        run: |
-          build=$(awk '/buildCommand: >-/{f=1;next} f&&!/^      /{f=0} f{sub(/^ +/,"");printf "%s ",$0}' render.yaml)
-          test -n "$build"
-          echo "$build"
-          bash -ec "$build"
-
-      - name: Start as on Render (render.yaml startCommand) and check the demo
-        run: |
-          start=$(sed -n 's/^ *startCommand: //p' render.yaml)
-          echo "$start"
-          nohup bash -c "$start" > "$RUNNER_TEMP/server.log" 2>&1 &
-          node apps/api/scripts/demo-rehearsal-check.js --url "http://localhost:$PORT" --slug sunrise
-          grep -rlq sunrise apps/web/dist/assets
-          npm run demo:check-pages --workspace apps/api -- --slug sunrise
-
-      - name: Server log on failure
-        if: failure()
-        run: tail -200 "$RUNNER_TEMP/server.log" || true
-
-  # DEMO ONLY (branch demo_for_oracle): the demo of render.yaml on one Oracle VM (deploy/oracle/demo).
+  # DEMO ONLY (branch demo_for_oracle): the client demo on one Oracle VM (deploy/oracle/demo).
   # Builds and starts the whole stack (Caddy with its internal certificate for localhost), then checks
   # the websites, the demo logins, the headers, every demo page and the database connection.
   demo-oracle:
@@ -294,9 +223,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
 
@@ -329,7 +258,7 @@ jobs:
       - name: Every demo page has data
         run: |
           docker compose -f deploy/oracle/demo/docker-compose.yml exec -T api \
-            sh -c 'cd apps/api && node scripts/demo-check-pages.js --slug sunrise'
+            sh -c 'cd apps/api && node scripts/sample-check-pages.js --slug sunrise'
 
       - name: The API reaches PostgreSQL over TLS as a non-superuser; plain-text connections are refused
         working-directory: deploy/oracle/demo
@@ -346,9 +275,10 @@ jobs:
 
   secrets:
     name: Secret scan
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: gitleaks
@@ -359,17 +289,33 @@ jobs:
   # rules in .semgrep/ (AGENTS.md hard rules). Report-only for now: Semgrep registry rules, until their
   # first results are triaged.
   security:
-    name: Security scan (npm audit, Semgrep)
+    name: Security scan (npm audit, Trivy, Semgrep)
+    if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: npm audit (high and critical fail the build)
         run: npm audit --audit-level=high
+      # QA Q3. Trivy runs from its image pinned by digest (scripts/qa/trivy.sh), never trivy-action.
+      - name: Trivy dependencies (package-lock.json, dev dependencies included; HIGH/CRITICAL fail)
+        run: npm run qa:trivy-deps
+      - name: Trivy configuration (Dockerfiles, Compose files with .trivy/checks; HIGH/CRITICAL fail)
+        run: npm run qa:trivy-config
+      - name: The project Compose checks still catch an unsafe Compose file (.trivy/tests)
+        run: |
+          scripts/qa/trivy.sh config --quiet --config-check .trivy/checks --check-namespaces user \
+            --misconfig-scanners yaml --file-patterns 'yaml:(^|/)docker-compose\.yml$' \
+            --format json --output .trivy/tests/result.json .trivy/tests/unsafe-compose
+          found="$(node -e "const r=require('./.trivy/tests/result.json');console.log(r.Results.flatMap(x=>x.Misconfigurations||[]).length)")"
+          echo "unsafe Compose file: $found findings (expected 6)"
+          test "$found" -eq 6
+      - name: Semgrep rule examples (every rule still catches its .semgrep/healthos.js cases)
+        run: npm run qa:semgrep-test
       - name: Semgrep project rules (.semgrep/)
         run: |
           docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.186.0 \
@@ -381,16 +327,16 @@ jobs:
             semgrep scan --config p/javascript --config p/nodejsscan --config p/react \
             --metrics=off --error apps
 
-  # Browser tests of the critical journeys (P6, T-5): real API + staff app + patient website on a
-  # throwaway database (fictional data only).
+  # Browser tests of the critical journeys (P6, T-5; 35 journeys since QA Q1): real API + staff app +
+  # patient website on a throwaway database (fictional data only), with axe accessibility checks.
   e2e:
     name: End-to-end journeys (Playwright)
     needs: [test-domains, build-surfaces]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -403,8 +349,11 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Seed the E2E database and run the journeys
         run: npm run e2e
-      - uses: actions/upload-artifact@v4
-        if: failure()
+      - name: Accessibility summary (axe findings on every journey page)
+        if: always()
+        run: npm run qa:a11y-summary
+      - uses: actions/upload-artifact@v7
+        if: always()
         with:
           name: e2e-report
           path: |
@@ -421,7 +370,7 @@ jobs:
       run:
         working-directory: deploy/oracle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Shellcheck the deployment scripts
         working-directory: .
         run: shellcheck -x deploy/oracle/scripts/*.sh deploy/oracle/postgres-init/*.sh
@@ -450,6 +399,212 @@ jobs:
         run: |
           sudo scripts/backup.sh
           sudo scripts/restore-drill.sh
+      - name: Caddy runs as its own unprivileged user
+        run: test "$(docker compose exec -T web id -u)" = 10001
+      # QA Q3. Images built here (api, web) fail on HIGH/CRITICAL findings that have a fix, except
+      # accepted entries in .trivyignore.yaml. Everything else, including PostgreSQL and Redis (only
+      # their maintainers can rebuild them), is reported in the job summary and the trivy-images file.
+      - name: Image scan (Trivy)
+        working-directory: .
+        run: |
+          mkdir -p trivy-images
+          status=0
+          for image in $(docker compose -f deploy/oracle/docker-compose.yml --project-directory deploy/oracle config --images | sort -u); do
+            scripts/qa/trivy.sh image --quiet --format json --output "trivy-images/${image//[:\/]/_}.json" "$image"
+            case "$image" in
+              healthos-*)
+                scripts/qa/trivy.sh image --quiet --severity HIGH,CRITICAL --ignore-unfixed \
+                  --ignorefile .trivyignore.yaml --exit-code 1 "$image" || status=1 ;;
+            esac
+          done
+          node scripts/qa/trivy-summary.js trivy-images
+          exit "$status"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: trivy-images
+          path: trivy-images
+          retention-days: 30
       - name: Logs on failure
         if: failure()
         run: docker compose logs --no-color | tail -200
+
+  # Rehearses the staging server end to end with the real kit (docs/deployment/staging.md): staging
+  # settings, the environment rules, fictional data reset, health check, two versioned releases and a
+  # rollback. Localhost domains use Caddy's internal certificates (hence the insecure-TLS switches).
+  staging-kit:
+    name: Staging kit (releases, rollback, reset, health check)
+    needs: [test-domains, build-surfaces]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: deploy/oracle
+    env:
+      CHECK_INSECURE_TLS: '1'
+      SMOKE_INSECURE_TLS: '1'
+      ALERT_CERT_MIN_DAYS: '0'
+      # The runner's sudo refuses -E, so the scripts get these three settings through `env` instead.
+      AS_ROOT: sudo env CHECK_INSECURE_TLS=1 SMOKE_INSECURE_TLS=1 ALERT_CERT_MIN_DAYS=0
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Staging settings (fictional hospital, no SMS or WhatsApp)
+        run: |
+          scripts/init-env.sh staging
+          sed -i 's/^APP_DOMAIN=.*/APP_DOMAIN=localhost/; s/^PATIENT_DOMAIN=.*/PATIENT_DOMAIN=patient.localhost/' .env
+          sed -i "s#^BACKUP_DIR=.*#BACKUP_DIR=$RUNNER_TEMP/backups#" .env
+          sudo scripts/make-db-certs.sh
+      - name: The environment rules refuse unsafe settings
+        run: |
+          cp .env .env.good
+          # Staging with a real SMS key must be refused.
+          sed -i 's/^MSG91_AUTH_KEY=.*/MSG91_AUTH_KEY=not-allowed-here/' .env
+          if bash -c 'source scripts/lib.sh && load_env'; then echo "NOT refused"; exit 1; fi
+          # Production with on-screen demo codes must be refused.
+          cp .env.good .env
+          sed -i 's/^DEPLOY_ENV=.*/DEPLOY_ENV=production/; s/^APP_ENV=.*/APP_ENV=production/' .env
+          if bash -c 'source scripts/lib.sh && load_env'; then echo "NOT refused"; exit 1; fi
+          mv .env.good .env
+          bash -c 'source scripts/lib.sh && load_env && echo "staging settings accepted"'
+      - name: First start
+        run: docker compose up -d --build --wait
+      - name: Smoke test, the STAGING banner, fresh fictional data
+        working-directory: .
+        run: |
+          R="--resolve localhost:443:127.0.0.1 --resolve patient.localhost:443:127.0.0.1"
+          echo "127.0.0.1 patient.localhost" | sudo tee -a /etc/hosts
+          scripts/ops/smoke.sh https://localhost https://patient.localhost
+          curl -fsSk $R https://localhost/ | grep -o 'assets/index-[^"]*\.js' | head -1 |
+            xargs -I{} curl -fsSk $R https://localhost/{} | grep -q 'test system with fictional data'
+          $AS_ROOT deploy/oracle/scripts/reset-staging.sh --yes
+          password="$(sudo grep ^STAGING_DEMO_PASSWORD= deploy/oracle/.env | cut -d= -f2)"
+          code="$(curl -sk $R -o /dev/null -w '%{http_code}' -X POST https://localhost/api/v1/auth/login \
+            -H 'content-type: application/json' \
+            --data "{\"email\":\"owner@staging-clinic.test\",\"password\":\"$password\"}")"
+          test "$code" = 200 || { echo "fictional owner login answered $code"; exit 1; }
+      - name: Backup and health check
+        run: |
+          $AS_ROOT scripts/backup.sh
+          $AS_ROOT scripts/health-check.sh
+      - name: Versioned releases and rollback
+        run: |
+          previous="$(git rev-parse HEAD~1)"
+          current="$(git rev-parse HEAD)"
+          # Deploying a release checks out its own scripts, so the previous release must already have
+          # this kit (update.sh --ref). The first PR from qa into main has the old main as HEAD~1;
+          # rehearse with the PR branch's own previous commit (second parent of the merge) instead.
+          if ! git show "$previous:deploy/oracle/scripts/update.sh" 2> /dev/null | grep -q -- '--ref'; then
+            previous="$(git rev-parse HEAD^2~1)"
+            echo "HEAD~1 predates the release kit; rehearsing from ${previous:0:12} instead"
+          fi
+          # "First start" already migrated the database with the newest code. When the newest commit
+          # adds migrations, the previous release cannot run on that database (Knex refuses unknown
+          # migrations), so start it from an empty staging database: the rehearsal then upgrades from
+          # the previous schema exactly as a real release does.
+          if ! git diff --quiet "$previous" "$current" -- ../../apps/api/src/db/migrations; then
+            echo "the newest commit changes migrations: recreating the staging database first"
+            docker compose stop web api
+            $AS_ROOT bash -c 'source scripts/lib.sh && load_env && recreate_database'
+          fi
+          $AS_ROOT scripts/update.sh --ref "$previous"
+          $AS_ROOT scripts/update.sh --ref "$current"
+          test "$(sudo cat state/current-release)" = "$current"
+          if git diff --quiet "$previous" "$current" -- ../../apps/api/src/db/migrations; then
+            $AS_ROOT scripts/rollback.sh
+            test "$(sudo cat state/current-release)" = "$previous"
+          else
+            # The newest commit changed the database: a code-only rollback must be refused.
+            if $AS_ROOT scripts/rollback.sh; then echo "rollback NOT refused"; exit 1; fi
+            test "$(sudo cat state/current-release)" = "$current"
+          fi
+          sudo cat state/releases.log
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color | tail -200
+
+  # Staging (docs/deployment/staging.md): every push to `qa` that passes every job above is deployed to
+  # the staging server, then smoke-tested from outside. Skipped until the staging server is configured
+  # (repository variable STAGING_SSH_HOST). Production is never deployed from here.
+  deploy-staging:
+    name: Deploy to staging
+    if: github.event_name == 'push' && github.ref == 'refs/heads/qa' && vars.STAGING_SSH_HOST != ''
+    needs:
+      [
+        lint-and-format,
+        test-all,
+        test-domains,
+        build-surfaces,
+        services,
+        secrets,
+        security,
+        e2e,
+        deploy-kit,
+        staging-kit,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      SSH_HOST: ${{ vars.STAGING_SSH_HOST }}
+      SSH_USER: ${{ vars.STAGING_SSH_USER || 'deployer' }}
+      DEPLOY_PATH: ${{ vars.STAGING_DEPLOY_PATH || '/opt/healthos' }}
+      SSH_KEY: ${{ secrets.STAGING_SSH_KEY }}
+      SSH_KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      APP_URL: ${{ vars.STAGING_APP_URL }}
+      PATIENT_URL: ${{ vars.STAGING_PATIENT_URL }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Deploy this commit (backup first; rolls back by itself if unhealthy)
+        run: scripts/ops/remote.sh update.sh --ref "$GITHUB_SHA"
+      - name: Smoke test from outside
+        run: scripts/ops/smoke.sh "$APP_URL" "$PATIENT_URL"
+      - name: Alert on failure
+        if: failure()
+        run: |
+          scripts/ops/telegram.sh "[staging] deploy of ${GITHUB_SHA::12} FAILED: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+
+  # QA Q9: the QA jobs (qa.yml) run on every pull request, into `qa` or `main`.
+  qa:
+    name: QA
+    if: github.event_name == 'pull_request' && !github.event.pull_request.draft
+    uses: ./.github/workflows/qa.yml
+    secrets: inherit
+
+  # QA Q9: the one check to require before merging. It waits for every job above (deploy-staging
+  # excluded: it runs after the gate's jobs on pushes only), writes one summary table for the run, and
+  # fails if any job failed or was cancelled. On a pull request every job must succeed; on pushes
+  # skipped jobs are allowed (the QA jobs, and the CI jobs after a merge into `qa`, do not run there).
+  qa-gate:
+    name: QA gate
+    if: always() && !github.event.pull_request.draft
+    needs:
+      [
+        lint-and-format,
+        test-all,
+        test-domains,
+        build-surfaces,
+        services,
+        secrets,
+        security,
+        e2e,
+        deploy-kit,
+        staging-kit,
+        demo-seed,
+        demo-oracle,
+        qa,
+      ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+        run: node scripts/qa/gate.js

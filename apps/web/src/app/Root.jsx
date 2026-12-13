@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react';
 import { ServiceStatus } from '@/components/ServiceStatus';
 import { LoadingScreen } from '@/components/LoadingScreen';
+import { EnvironmentBanner } from '@/components/EnvironmentBanner';
 
 /**
  * Multi-product surface selection:
@@ -13,17 +14,18 @@ import { LoadingScreen } from '@/components/LoadingScreen';
 function getSurface() {
   const surface = import.meta.env.VITE_APP_SURFACE;
   switch (surface) {
-    case 'mgt':
-      return lazy(() => import('@/mgt/MgtApp'));
-    case 'ops':
-      return lazy(() => import('@/ops/OpsApp'));
     case 'patient':
       return lazy(() => import('@/patient/PatientApp'));
     case 'platform':
       return lazy(() => import('@/platform/PlatformApp'));
+    case undefined:
     case 'staff':
-    default:
       return lazy(() => import('./StaffRoot'));
+    default: {
+      // A product's own build (its catalog `mode`): the staff app with that product only (M6e).
+      const StaffRoot = lazy(() => import('./StaffRoot'));
+      return () => <StaffRoot build={surface} />;
+    }
   }
 }
 
@@ -32,6 +34,7 @@ const Surface = getSurface();
 export function Root() {
   return (
     <>
+      <EnvironmentBanner />
       <ServiceStatus />
       <Suspense fallback={<LoadingScreen />}>
         <Surface />

@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, enableLoans, login, setupTestApp, sys } from './helpers.js';
-import { runAttachmentRetention } from '../../src/modules/retention/claim-files.js';
+import { runAttachmentRetention } from '../../src/products/hrs/modules/retention/claim-files.js';
 
 // P7a: claim evidence files (owner decisions 2026-11-22). Fake file bytes only; no real documents.
 const { app, db, sms, storage } = setupTestApp();

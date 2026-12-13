@@ -1,0 +1,101 @@
+{
+  "recordedAt": "2026-11-23T17:22:07.749Z",
+  "path": "/platform/hospitals/d7e27141-546e-45db-a650-a01deab91a69",
+  "routes": {
+    "GET /platform/me": {
+      "email": "platform@e2e.test",
+      "fullName": "Suresh Suntek",
+      "mustChangePassword": false
+    },
+    "GET /platform/organizations/d7e27141-546e-45db-a650-a01deab91a69": {
+      "id": "d7e27141-546e-45db-a650-a01deab91a69",
+      "name": "E2E Clinic",
+      "code": "e2e-clinic",
+      "status": "active",
+      "otpSmsFallback": true,
+      "createdAt": "2026-11-23T17:01:36.714Z",
+      "counts": {
+        "branches": 1,
+        "staff": 8,
+        "employees": 5,
+        "patients": 5
+      },
+      "owners": [
+        {
+          "id": "a12008bd-1c05-4e5e-b518-f09ffc98c97d",
+          "fullName": "Olivia Owner",
+          "email": "owner@e2e.test",
+          "lastLoginAt": "2026-11-23T17:22:07.567Z",
+          "activated": true
+        }
+      ],
+      "history": []
+    },
+    "GET /platform/organizations/d7e27141-546e-45db-a650-a01deab91a69/subscriptions": {
+      "data": [
+        {
+          "product": {
+            "code": "SUNTEK_MGT",
+            "name": "Suntek-HRS",
+            "description": "HRMS: employees, attendance, leave, shifts, tasks, requests, payroll",
+            "category": "hrms",
+            "status": "active",
+            "version": "1"
+          },
+          "status": "active",
+          "effectiveStatus": "active",
+          "hasAccess": true,
+          "startsAt": null,
+          "expiresAt": null,
+          "graceUntil": null,
+          "reason": "E2E test organization",
+          "version": 1,
+          "allowedStatuses": ["none", "active", "grace_period", "suspended", "cancelled"],
+          "updatedAt": "2026-11-23T17:01:36.724Z"
+        },
+        {
+          "product": {
+            "code": "SUNTEK_OPS",
+            "name": "Suntek-OPR",
+            "description": "Hospital: patients, consent, doctors, appointments, queue, WhatsApp",
+            "category": "hospital",
+            "status": "active",
+            "version": "1"
+          },
+          "status": "active",
+          "effectiveStatus": "active",
+          "hasAccess": true,
+          "startsAt": null,
+          "expiresAt": null,
+          "graceUntil": null,
+          "reason": "E2E test organization",
+          "version": 1,
+          "allowedStatuses": ["none", "active", "grace_period", "suspended", "cancelled"],
+          "updatedAt": "2026-11-23T17:01:36.724Z"
+        },
+        {
+          "product": {
+            "code": "SUNTEK_TRANSPORT",
+            "name": "Suntek-transport",
+            "description": "Future product (not built)",
+            "category": "transport",
+            "status": "planned",
+            "version": "1"
+          },
+          "status": "none",
+          "effectiveStatus": "none",
+          "hasAccess": false,
+          "startsAt": null,
+          "expiresAt": null,
+          "graceUntil": null,
+          "reason": null,
+          "version": 0,
+          "allowedStatuses": [],
+          "updatedAt": null
+        }
+      ],
+      "history": [],
+      "warnings": []
+    }
+  }
+}

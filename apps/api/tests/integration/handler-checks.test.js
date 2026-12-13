@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays, dayOfWeek } from '../../src/modules/hr-attendance/calc.js';
+import { addDays, dayOfWeek } from '../../src/products/hrs/modules/hr-attendance/calc.js';
 
 /**
  * S-6, part 2: handler-checked routes that validate the body before checking access. With a VALID

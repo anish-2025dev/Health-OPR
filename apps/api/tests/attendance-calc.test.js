@@ -7,7 +7,7 @@ import {
   localParts,
   workDateFor,
   zonedToUtc,
-} from '../src/modules/hr-attendance/calc.js';
+} from '../src/products/hrs/modules/hr-attendance/calc.js';
 
 const TZ = 'Asia/Kolkata';
 const POLICY = {

@@ -1,8 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { withTenant } from '../../src/core/db.js';
-import { createAuthService } from '../../src/modules/authentication/auth.service.js';
-import { createTokenService } from '../../src/modules/authentication/tokens.js';
+import { createAuthService } from '../../src/shared/authentication/auth.service.js';
+import { createTokenService } from '../../src/shared/authentication/tokens.js';
 import { addUser, bearer, CSRF, createTenant, login, setupTestApp, sys } from './helpers.js';
 
 /** Owner decision 2026-11-22: at most two active employee sessions; a third sign-in ends the oldest. */

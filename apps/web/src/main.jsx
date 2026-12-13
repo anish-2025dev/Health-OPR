@@ -25,7 +25,7 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      {/* DEMO2: '' for the staff app, '/patient' when the patient site is served under /patient/ */}
+      {/* Vite BASE_URL: '' for the staff app, '/patient' when a site is served under /patient/ */}
       <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
         <Root />
       </BrowserRouter>

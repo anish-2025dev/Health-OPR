@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { CSRF, addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { localParts, addDays } from '../../src/modules/hr-attendance/calc.js';
+import { localParts, addDays } from '../../src/products/hrs/modules/hr-attendance/calc.js';
 
 const { app, db, sms } = setupTestApp();
 const TZ = 'Asia/Kolkata';

@@ -1,4 +1,4 @@
-// Same-origin by default: Vite proxies /api in development and Render rewrites /api in production,
+// Same-origin by default: Vite proxies /api in development and Caddy forwards /api to the API in production,
 // so the HttpOnly refresh cookie is first-party.
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api/v1';
 const CSRF_HEADERS = { 'X-Requested-With': 'healthos-web' };
@@ -37,8 +37,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 let refreshing = null;
 
-// A sleeping free server waking up (network error, 502/504) or a demo refresh in progress (503) is
-// temporary: it must never sign the user out. Only a real rejection (401/403/400) does.
+// A server restarting or briefly unreachable (network error, 502/503/504), or a demo refresh in
+// progress (503), is temporary: it must never sign the user out. Only a real rejection (401/403/400) does.
 const TEMPORARY = new Set([502, 503, 504]);
 const WAIT_MS = [2000, 3000, 5000, 8000, 10_000, 15_000, 20_000, 20_000, 20_000];
 

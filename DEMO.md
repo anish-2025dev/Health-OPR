@@ -478,10 +478,10 @@ numbers in words for screen readers, and each section appears only with the matc
 ## Checks that keep the demo full
 
 - The seed counts records per module and fails below the minimums in
-  `apps/api/scripts/demo-seed-more.js` (for example 48 leave requests, 36 claims, 30 admissions,
+  `apps/api/scripts/sample-seed-more.js` (for example 48 leave requests, 36 claims, 30 admissions,
   50 bills, 60 dispenses, 80 lab orders, 250 nursing readings, 50 consultation notes). The hospital
-  history is in `apps/api/scripts/demo-seed-hms.js`; a fresh seed takes about 40 seconds locally.
-- `npm run demo:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
+  history is in `apps/api/scripts/sample-seed-hms.js`; a fresh seed takes about 40 seconds locally.
+- `npm run sample:check-pages --workspace apps/api -- --slug sunrise` signs in as every role and every
   employee and fails if a page would be empty (433 checks, including every role dashboard's main chart, 3+ leave requests and 2+
   advances/loans for every employee).
 - CI job `demo-seed` seeds once for each day of the week.
