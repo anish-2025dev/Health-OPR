@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   Select,
+  SkipLink,
   Spinner,
 } from '@/components/ui';
 import {
@@ -73,6 +74,7 @@ function Shell({ children }) {
   const auth = usePatientAuth();
   return (
     <div className="min-h-screen">
+      <SkipLink />
       <header className="glass sticky top-2 z-20 mx-2 mt-2 rounded-[20px] sm:top-4 sm:mx-auto sm:mt-4 sm:max-w-2xl">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-4 py-3">
           <Link to="/" className="flex min-h-11 items-center gap-2">
@@ -91,7 +93,13 @@ function Shell({ children }) {
           </div>
         </div>
       </header>
-      <main className="page-enter mx-auto max-w-2xl space-y-5 px-4 py-6">{children}</main>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="page-enter mx-auto max-w-2xl space-y-5 px-4 py-6 focus:outline-none"
+      >
+        {children}
+      </main>
       <footer className="mx-auto max-w-2xl px-4 pb-8 text-center text-xs text-ink-500">
         Messages from hospitals never include medical details. Waiting times are estimates.
       </footer>
