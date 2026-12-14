@@ -28,6 +28,20 @@ for reference. Product changes made during the rebuild, to bring to `qa` by cher
 | A sample leave never crosses 31 December (`leaveEnd`); the API refuses such a leave, so the seed failed. | `apps/api/scripts/seed-sample.js`, `sample-seed-more.js` |
 | Past payroll runs are made for the branch, so branch-limited payroll managers see the history (M1b).     | `apps/api/scripts/seed-sample.js`                        |
 
+## UI review fixes (2026-12-14), to bring to `qa` by cherry-pick
+
+From the UI/UX review of the client demo (first batch, web only; no API or data change). Each is one
+`demo2(port):` commit with its test.
+
+| Change                                                                                                                                              | Files                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Charts on Insights: the screen-reader table no longer widens the page on phones; the bar chart has no invalid list items (axe).                     | `apps/web/src/features/role-analytics/shared.jsx`, `shared.test.jsx`                               |
+| Bed tiles: the spoken name contains the visible words (WCAG 2.5.3).                                                                                 | `apps/web/src/features/ipd/BedBoard.jsx`                                                           |
+| Employee sign-in: a mobile that belongs to a staff login goes to "Sign in with email" instead of a code that cannot work; hint on the mobile field. | `apps/web/src/features/auth/EmployeeLoginPage.jsx`, `attendance/Attendance.test.jsx`               |
+| A doctor's "My queue" says where to write the note and links to Consultations.                                                                      | `apps/web/src/features/clinic/QueuePages.jsx`, `ClinicScreens.test.jsx`, `app/page-permissions.js` |
+| Leave form: says when the last day is before the first day, and that the reason needs 3 characters.                                                 | `apps/web/src/features/leave/MyLeavePage.jsx`, `Leave.test.jsx`                                    |
+| Cards: a table wider than the card can be scrolled by keyboard and says "Scroll sideways to see more columns."                                      | `apps/web/src/components/ui.jsx`, `Card.test.jsx`                                                  |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
