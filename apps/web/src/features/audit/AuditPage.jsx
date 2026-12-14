@@ -28,7 +28,7 @@ export function AuditPage() {
     queryKey: ['audit-logs'],
     queryFn: ({ pageParam }) =>
       apiFetch(
-        `/audit-logs?limit=50${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`,
+        `/audit-logs?limit=25${pageParam ? `&before=${encodeURIComponent(pageParam)}` : ''}`,
       ),
     initialPageParam: null,
     getNextPageParam: (last) => last.nextBefore,
@@ -82,7 +82,7 @@ export function AuditPage() {
               disabled={query.isFetchingNextPage}
               onClick={() => query.fetchNextPage()}
             >
-              {query.isFetchingNextPage ? 'Loading…' : 'Load more'}
+              {query.isFetchingNextPage ? 'Loading…' : 'Show more'}
             </Button>
           </div>
         )}

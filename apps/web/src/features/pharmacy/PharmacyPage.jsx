@@ -15,6 +15,8 @@ import {
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
 import { inrRupees } from '@/lib/money';
+import { useShowMore } from '@/lib/use-show-more';
+import { ShowMoreButton } from '@/components/ShowMore';
 import { normalizePrice, usePharmacyAccess, useRefreshPharmacy } from './pharmacy-hooks';
 import {
   EXPIRY_STATUS,
@@ -104,6 +106,7 @@ function StockTab() {
     queryKey: ['pharmacy', 'items', status, q],
     queryFn: () => pharmacyApi.items({ status, q }),
   });
+  const list = useShowMore(items.data?.data);
   return (
     <div className="space-y-6">
       {adding && canManage && <NewItemForm onClose={() => setAdding(false)} />}
@@ -152,7 +155,7 @@ function StockTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
-              {items.data.data.map((i) => (
+              {list.shown.map((i) => (
                 <tr key={i.id}>
                   <td className="py-2 pr-3">
                     <Link
@@ -196,6 +199,7 @@ function StockTab() {
             </tbody>
           </table>
         )}
+        <ShowMoreButton hidden={list.hidden} onClick={list.more} />
       </Card>
     </div>
   );

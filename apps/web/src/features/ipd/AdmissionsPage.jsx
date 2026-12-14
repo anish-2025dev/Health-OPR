@@ -14,6 +14,8 @@ import {
   Spinner,
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
+import { useShowMore } from '@/lib/use-show-more';
+import { ShowMoreButton } from '@/components/ShowMore';
 import { BedBoard } from './BedBoard';
 import { ADMISSION_STATUS, BED_STATUS, WARD_TYPE, ipdApi, newRequestKey } from './ipd-api';
 
@@ -41,6 +43,7 @@ export function AdmissionsPage() {
     queryKey: ['ipd', 'admissions', listStatus],
     queryFn: () => ipdApi.admissions(listStatus),
   });
+  const list = useShowMore(admissions.data?.data);
 
   const bedList = beds.data?.data ?? [];
   const bed = bedList.find((b) => b.id === selectedBed) ?? null;
@@ -139,7 +142,7 @@ export function AdmissionsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
-                {admissions.data.data.map((a) => (
+                {list.shown.map((a) => (
                   <tr key={a.id}>
                     <td className="py-2 pr-3">
                       <span className="font-medium">{a.patient.fullName}</span>
@@ -169,6 +172,7 @@ export function AdmissionsPage() {
               </tbody>
             </table>
           )}
+          <ShowMoreButton hidden={list.hidden} onClick={list.more} />
         </Card>
       </div>
 
