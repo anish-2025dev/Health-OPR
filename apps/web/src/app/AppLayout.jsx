@@ -249,8 +249,6 @@ function AccountMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        // The visible words start the accessible name (WCAG 2.5.3 label in name).
-        aria-label={`Profile, ${me.user.fullName}, account menu`}
         onClick={() => setOpen(!open)}
         className="flex min-h-11 items-center gap-2 rounded-full bg-sunk py-1 pl-1 pr-3 text-left hover:bg-ink-200"
       >
@@ -260,12 +258,15 @@ function AccountMenu() {
         >
           {initials}
         </span>
-        <span className="leading-tight">
-          <span className="block text-sm font-medium text-ink-800">Profile</span>
+        {/* The name is the visible words plus "account menu" (WCAG 2.5.3 label in name); the
+            spaces keep the words apart for assistive technology. */}
+        <span className="flex flex-col leading-tight">
+          <span className="text-sm font-medium text-ink-800">Profile</span>{' '}
           <span className="hidden max-w-[12rem] truncate text-xs text-ink-500 lg:block">
             {me.user.fullName}
           </span>
-        </span>
+        </span>{' '}
+        <span className="sr-only">account menu</span>
         <span aria-hidden="true" className="text-xs text-ink-500">
           ▾
         </span>

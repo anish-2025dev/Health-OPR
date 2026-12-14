@@ -129,7 +129,7 @@ describe('employee self-service pages', () => {
 
   it('the Profile button says what it is and leads to the employee profile', async () => {
     renderAt('/my-tasks', EMPLOYEE_ME, {});
-    const button = await screen.findByRole('button', { name: /^Profile, .*account menu$/ });
+    const button = await screen.findByRole('button', { name: /^Profile .*account menu$/ });
     expect(button).toHaveTextContent('Profile');
     await userEvent.setup().click(button);
     expect(screen.getByRole('link', { name: 'My profile & shifts' })).toHaveAttribute(
