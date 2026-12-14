@@ -400,8 +400,16 @@ describe('owner pages', () => {
     await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
     expect(screen.getByRole('button', { name: 'Approve' })).toBeTruthy();
     expect(screen.getByText(/as the owner you can approve any amount/)).toBeTruthy();
-    // The owner can change the loan settings.
-    expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+    // The owner can change the loan settings, in their own tab (owner request 2026-12-14).
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    const tabs = screen.getByRole('tablist', { name: 'Financial request sections' });
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Requests',
+      'Reports',
+      'Loan settings',
+    ]);
+    await user.click(within(tabs).getByRole('tab', { name: 'Loan settings' }));
+    expect(await screen.findByRole('button', { name: 'Save' })).toBeTruthy();
   });
 
   it('shows only https document links as clickable (S-1)', async () => {
