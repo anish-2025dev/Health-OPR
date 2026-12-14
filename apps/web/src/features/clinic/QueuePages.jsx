@@ -626,7 +626,7 @@ export function ClinicDashboardPage() {
         ].map(([label, n]) => (
           <div key={label} className="tile lift p-4">
             <p className="text-xs text-ink-500">{label}</p>
-            <p className="text-2xl font-semibold text-ink-900">{n}</p>
+            <p className="text-2xl font-semibold text-ink-900">{summary.data ? n : '—'}</p>
           </div>
         ))}
       </div>
