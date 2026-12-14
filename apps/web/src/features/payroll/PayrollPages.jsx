@@ -16,6 +16,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { currentMonth } from '@/features/attendance/format';
+import { Toast } from '@/components/overlays';
 import { METRIC_LABELS, PAY_TONE, RATE_LABELS, RUN_TONE, inr } from './format';
 
 function PayrollNav() {
@@ -786,6 +787,7 @@ function SettingsCard({ canManage }) {
     queryFn: () => apiFetch('/payroll/settings'),
   });
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const current = form ?? q.data;
   const save = useMutation({
     mutationFn: () =>
@@ -799,6 +801,7 @@ function SettingsCard({ canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast('Payroll settings saved.');
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -862,6 +865,7 @@ function SettingsCard({ canManage }) {
           </Button>
         )}
       </div>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
@@ -869,6 +873,7 @@ function SettingsCard({ canManage }) {
 function ComponentsCard({ components, canManage }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: () =>
       apiFetch('/payroll/components', {
@@ -881,6 +886,7 @@ function ComponentsCard({ components, canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast(`${form.name}: component added.`);
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -1026,6 +1032,7 @@ function ComponentsCard({ components, canManage }) {
           </li>
         ))}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
@@ -1053,6 +1060,7 @@ function PoliciesCard({ components, canManage }) {
     queryFn: () => apiFetch('/payroll/policies'),
   });
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: () =>
       apiFetch('/payroll/policies', {
@@ -1074,6 +1082,7 @@ function PoliciesCard({ components, canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast(`${form.name}: rule added.`);
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -1273,6 +1282,7 @@ function PoliciesCard({ components, canManage }) {
         ))}
         {q.data?.data.length === 0 && <li className="py-2 text-ink-500">No company rules yet.</li>}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
