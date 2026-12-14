@@ -234,6 +234,35 @@ describe('salaries and set-up', () => {
     );
   });
 
+  it('says loan and advance repayments are automatic, so no rule doubles them', async () => {
+    await open('payroll-setup');
+    expect(
+      await screen.findByText(
+        /repayments of approved loans and salary advances are applied automatically/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/salary advance recovery in instalments/)).toBeNull();
+  });
+
+  it('a branch payroll manager reads the organization-wide setup but cannot change it', async () => {
+    const fx = await fixture('payroll-setup');
+    const me = fx.routes['GET /auth/me'];
+    await open('payroll-setup', {
+      'GET /auth/me': {
+        ...me,
+        roles: [{ role: 'payroll_manager', branchId: 'b-east', label: 'Payroll manager' }],
+        payrollBranchIds: ['b-east'],
+      },
+    });
+    expect(
+      await screen.findByText(/These settings apply to the whole organization/),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText('Day rate basis')).toBeDisabled();
+    expect(await screen.findByRole('heading', { name: 'Salary components' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add component' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add rule' })).toBeNull();
+  });
+
   it('shows the employee their payslips', async () => {
     await open('my-payslips');
     expect(await screen.findByText(/Net pay/)).toBeVisible();
