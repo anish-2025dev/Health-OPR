@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Card, ErrorMessage, Field, Input, Select, Spinner } from '@/components/ui';
 import { Toast } from '@/components/overlays';
 import { platformFetch } from './platform-api';
+import { formatDateTime } from '@/lib/format';
 
 const STATUS_LABEL = {
   none: 'Not purchased (hidden)',
@@ -36,7 +37,7 @@ const TONE = {
   none: 'slate',
 };
 
-const fmt = (v) => (v ? new Date(v).toLocaleString('en-IN') : '—');
+const fmt = (v) => (v ? formatDateTime(v) : '—');
 // <input type="datetime-local"> works in local time; the API takes ISO timestamps.
 const toInput = (v) =>
   v

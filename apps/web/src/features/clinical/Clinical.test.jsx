@@ -368,6 +368,51 @@ describe('Consultations (HMS P7)', () => {
     expect(await within(card).findByText('No prescriptions waiting.')).toBeTruthy();
   });
 
+  it('offers no Dispense once the prescribed quantity is given; a part-fill offers the rest', async () => {
+    // Owner decision 2026-12-14: no Dispense on fully dispensed lines.
+    const done = {
+      ...LINE,
+      id: 'li1',
+      dispensed: { count: 1, quantity: 10, lastAt: '2026-12-06T06:00:00Z' },
+      pending: false,
+    };
+    const part = {
+      ...LINE,
+      id: 'li2',
+      lineNo: 2,
+      medicineName: 'Sample syrup',
+      dispensed: { count: 1, quantity: 4, lastAt: '2026-12-06T06:00:00Z' },
+      pending: false,
+    };
+    renderAt('/pharmacy?tab=prescriptions', PHARMACIST, {
+      'GET /clinical/prescriptions': () =>
+        json(200, {
+          data: [
+            {
+              id: 'rx1',
+              status: 'signed',
+              notes: null,
+              signedAt: '2026-12-06T05:00:00Z',
+              patient: PATIENT,
+              doctor: 'Dr Test',
+              branch: { id: 'b1', name: 'Main' },
+              items: [done, part],
+            },
+          ],
+        }),
+    });
+    const card = (
+      await screen.findByRole('heading', { name: 'Prescriptions to dispense' })
+    ).closest('section');
+    expect(await within(card).findByText('Fully dispensed (10)')).toBeTruthy();
+    expect(within(card).getByText('Dispensed 4 of 10')).toBeTruthy();
+    const buttons = within(card).getAllByRole('button', { name: 'Dispense' });
+    expect(buttons).toHaveLength(1);
+    const user = userEvent.setup();
+    await user.click(buttons[0]);
+    expect(within(card).getByLabelText('Quantity for Sample syrup')).toHaveValue('6');
+  });
+
   it('the timeline shows only the sections the server returns', async () => {
     renderAt('/patients/p1/timeline', RECEPTION, {
       'GET /clinical/patients/p1/timeline': () =>

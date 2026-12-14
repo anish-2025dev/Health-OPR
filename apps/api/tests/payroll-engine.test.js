@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { dayLabel } from '../src/products/hrs/modules/hr-payroll/payslip-pdf.js';
 import {
   amountInWords,
   attendanceMetrics,
@@ -278,5 +279,13 @@ describe('amountInWords', () => {
     );
     expect(amountInWords('10000000')).toBe('Rupees One Crore Only');
     expect(amountInWords('0')).toBe('Rupees Zero Only');
+  });
+});
+
+describe('payslip PDF dates', () => {
+  it('prints dates as "01 Dec 2026", not ISO', () => {
+    expect(dayLabel('2026-12-01')).toBe('01 Dec 2026');
+    expect(dayLabel('2026-12-14T09:30:00.000Z')).toBe('14 Dec 2026');
+    expect(dayLabel(null)).toBe('—');
   });
 });

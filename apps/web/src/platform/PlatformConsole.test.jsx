@@ -92,6 +92,16 @@ describe('clients', () => {
     );
   });
 
+  it('says a reason is needed when it is left empty, and sends nothing', async () => {
+    const { fx, calls, user } = await open('platform-hospital');
+    const o = hospitalOf(fx);
+    vi.spyOn(window, 'prompt').mockReturnValue('   ');
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    await user.click(await screen.findByRole('button', { name: 'Suspend' }));
+    expect(alert).toHaveBeenCalledWith('A reason is needed. Nothing was changed.');
+    expect(callsTo(calls, `POST /platform/organizations/${o.id}/suspend`)).toHaveLength(0);
+  });
+
   it('turns SMS fallback off with a reason', async () => {
     const { fx, calls, user } = await open('platform-hospital');
     const o = hospitalOf(fx);

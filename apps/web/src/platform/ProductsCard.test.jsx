@@ -39,6 +39,7 @@ describe('platform console: products and subscriptions', () => {
               status: 'active',
               effectiveStatus: 'active',
               hasAccess: true,
+              startsAt: '2026-12-14T02:02:00Z',
               version: 3,
               allowedStatuses: ['active', 'grace_period', 'suspended', 'cancelled', 'none'],
             }),
@@ -60,6 +61,10 @@ describe('platform console: products and subscriptions', () => {
     );
     const mgt = (await screen.findByText('Suntek-HRS')).closest('li');
     expect(within(mgt).getByText('Active')).toBeInTheDocument();
+    // Dates read as "14 Dec 2026, 7:32 am" (India time), not "14/12/2026, 7:32:00 am".
+    expect(
+      within(mgt).getByText(/From 14 Dec 2026, 7:32\sam · until no end date/),
+    ).toBeInTheDocument();
     const transport = screen.getByText('Suntek-transport').closest('li');
     expect(within(transport).queryByRole('button', { name: 'Change' })).toBeNull();
     expect(within(transport).getByText(/cannot be assigned yet/)).toBeInTheDocument();

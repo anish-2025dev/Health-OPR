@@ -43,7 +43,11 @@ function previewFlag(p, value) {
   return 'normal';
 }
 
-const ACTION_LABEL = { collect: 'Collect sample', start: 'Start', release: 'Release result' };
+const ACTION_LABEL = {
+  collect: 'Collect sample',
+  start: 'Start processing',
+  release: 'Release result',
+};
 const RELEASE_QUESTION =
   'Release this result? It cannot be changed after release; a correction needs a new order.';
 

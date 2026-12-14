@@ -22,6 +22,7 @@ import {
 import { ProductsCard } from './ProductsCard';
 import { ModulesCard } from './ModulesCard';
 import { AgreementsPage } from './AgreementsPage';
+import { formatDateTime } from '@/lib/format';
 
 /**
  * Platform console for the operator's own team: onboard clients (hospitals and companies), send owner sign-in links, suspend or
@@ -211,6 +212,17 @@ function ChangePassword() {
 }
 
 const STATUS_TONE = { active: 'green', suspended: 'red', closed: 'slate' };
+
+/** Asks for a reason; an empty answer says so instead of doing nothing silently. Null: no change. */
+function askReason(question) {
+  const reason = window.prompt(question);
+  if (reason === null) return null;
+  if (!reason.trim()) {
+    window.alert('A reason is needed. Nothing was changed.');
+    return null;
+  }
+  return reason.trim();
+}
 const fmt = (iso) =>
   iso
     ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
@@ -469,7 +481,7 @@ function Hospital() {
   if (org.error) return <ErrorMessage error={org.error} />;
   const o = org.data;
   const ask = (action) => {
-    const reason = window.prompt(
+    const reason = askReason(
       action === 'suspend'
         ? 'Why is this client being suspended? Everyone will be signed out.'
         : 'Reason for reactivating',
@@ -557,7 +569,7 @@ function Hospital() {
             variant="secondary"
             disabled={fallback.isPending}
             onClick={() => {
-              const reason = window.prompt(
+              const reason = askReason(
                 `Reason for turning SMS fallback ${o.otpSmsFallback ? 'off' : 'on'}`,
               );
               if (reason) fallback.mutate({ enabled: !o.otpSmsFallback, reason });
@@ -570,8 +582,7 @@ function Hospital() {
           <ul className="divide-y divide-ink-100 text-sm">
             {o.history.map((h) => (
               <li key={`${h.action}-${h.at}`} className="py-2">
-                {new Date(h.at).toLocaleString('en-IN')} ·{' '}
-                {h.action.replace('platform.', '').replace(/_/g, ' ')}
+                {formatDateTime(h.at)} · {h.action.replace('platform.', '').replace(/_/g, ' ')}
                 {h.by ? ` by ${h.by}` : ''}
                 {h.reason ? ` — ${h.reason}` : ''}
               </li>

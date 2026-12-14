@@ -84,9 +84,13 @@ export function PrescriptionsToDispense({ canDispense, onDispensed }) {
 }
 
 function PrescriptionLine({ rx, line, stocked, canDispense, onDispensed }) {
+  // What the doctor prescribed and is not yet given; null when no quantity was prescribed.
+  const left = line.quantity ? Math.max(line.quantity - line.dispensed.quantity, 0) : null;
+  // Owner decision 2026-12-14: a fully dispensed line offers no Dispense.
+  const full = left === 0;
   const [open, setOpen] = useState(false);
   const [itemId, setItemId] = useState(line.inventoryItem?.id ?? '');
-  const [quantity, setQuantity] = useState(line.quantity ? String(line.quantity) : '1');
+  const [quantity, setQuantity] = useState(left ? String(left) : '1');
   const [requestKey, setRequestKey] = useState(newRequestKey);
   const dispense = useMutation({
     mutationFn: (body) => pharmacyApi.dispense(body, requestKey),
@@ -109,11 +113,17 @@ function PrescriptionLine({ rx, line, stocked, canDispense, onDispensed }) {
         </span>
         {line.pending ? (
           <Badge tone="amber">Not dispensed</Badge>
+        ) : full ? (
+          <Badge tone="green">Fully dispensed ({line.dispensed.quantity})</Badge>
+        ) : left ? (
+          <Badge tone="amber">
+            Dispensed {line.dispensed.quantity} of {line.quantity}
+          </Badge>
         ) : (
           <Badge tone="green">Dispensed {line.dispensed.quantity}</Badge>
         )}
       </div>
-      {canDispense && !open && (
+      {canDispense && !full && !open && (
         <Button size="sm" variant="secondary" className="mt-1" onClick={() => setOpen(true)}>
           Dispense
         </Button>

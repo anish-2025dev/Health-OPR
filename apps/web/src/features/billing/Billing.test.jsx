@@ -268,6 +268,22 @@ describe('Billing & payments (HMS P3)', () => {
     expect(screen.getByRole('button', { name: 'Print / save as PDF' })).toBeTruthy();
   });
 
+  it('the printable view lists each payment with its reference and date', async () => {
+    const payment = {
+      id: 'p1',
+      amount: '50.00',
+      method: 'upi',
+      reference: 'UPI-TEST-0001',
+      receivedAt: '2026-12-05T07:00:00Z',
+      receivedBy: 'Rita Reception',
+    };
+    renderAt('/billing/bills/bill1/print', RECEPTION, {
+      'GET /billing/bills/bill1': () => json(200, { ...FINAL, payments: [payment] }),
+    });
+    // Reference and when it was received (IST), so the paper bill can be matched to a payment.
+    expect(await screen.findByText(/₹50 UPI · UPI-TEST-0001 · 5 Dec 2026, 12:30/)).toBeTruthy();
+  });
+
   it('tax rules: billing staff read them; an owner adds a draft', async () => {
     renderAt('/billing/tax-rules', RECEPTION);
     expect(await screen.findByText('Fixture source')).toBeTruthy();

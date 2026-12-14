@@ -805,8 +805,13 @@ export function BillPrintPage() {
         <p className="mt-4 text-sm">
           Payments:{' '}
           {b.payments
-            .map((p) => `${inrRupees(p.amount)} ${PAYMENT_METHOD[p.method] ?? p.method}`)
-            .join(', ')}
+            .map(
+              (p) =>
+                `${inrRupees(p.amount)} ${PAYMENT_METHOD[p.method] ?? p.method}${
+                  p.reference ? ` · ${p.reference}` : ''
+                } · ${formatDateTime(p.receivedAt)}`,
+            )
+            .join('; ')}
         </p>
       )}
     </div>

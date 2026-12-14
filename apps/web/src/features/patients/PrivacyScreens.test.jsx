@@ -95,6 +95,8 @@ describe('patient privacy', () => {
     const request = fx.routes['GET /privacy/requests'].data[0];
     await goTo(user, 'Privacy requests');
     expect(await screen.findByText(request.details)).toBeVisible();
+    // Statuses read as words people use, not database values.
+    expect(screen.getByText('Open')).toBeVisible();
     await user.click(screen.getByRole('button', { name: 'Start' }));
     await waitFor(() =>
       expect(callsTo(calls, `PATCH /privacy/requests/${request.id}`)[0]?.body).toEqual({
