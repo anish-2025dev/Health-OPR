@@ -114,7 +114,15 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   change). (2) The pharmacy offers **no Dispense on a fully dispensed prescription line** (dispensed
   quantity at or above the prescribed quantity); a part-filled line shows "Dispensed 4 of 10" and
   offers the rest. Lines without a prescribed quantity stay the pharmacist's call. The pharmacy API
-  itself does not refuse a further dispense.
+  itself does not refuse a further dispense. (3) The **same person may enter and release a lab
+  result** (no two-person rule: small labs often have one technician on a shift). The owner asked
+  for this to be researched rather than decided: NABL (ISO 15189) puts review and release with the
+  lab's **authorized signatory**, whose competence NABL verifies, and the Clinical Establishments
+  rules say a report with a medical diagnosis or opinion is signed by a registered medical
+  practitioner (MBBS or pathologist), while a numbers-only report in a basic lab need not be. So the
+  control that matters is _who_ may release, not that it is a second person. The result card and
+  the release question now name who entered the result. Not built: limiting release to users the
+  hospital marks as authorized signatories; that needs the hospital's legal adviser and is open.
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product
