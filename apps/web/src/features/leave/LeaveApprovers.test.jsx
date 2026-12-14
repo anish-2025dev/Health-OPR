@@ -124,7 +124,9 @@ describe('leave approvers and questions', () => {
         }),
       'GET /leave/types': () => json(200, { data: [TYPE] }),
     });
-    expect(await screen.findByText('waiting for the employee')).toBeTruthy();
+    const badge = await screen.findByText('waiting for the employee');
+    // Read as one sentence: "Whole day? waiting…", not "Whole day?waiting…".
+    expect(badge.parentElement.textContent).toContain('Whole day? waiting for the employee');
     expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
   });
 
