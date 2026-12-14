@@ -5,6 +5,8 @@ import {
   distanceMeters,
   latePenalty,
   localParts,
+  minutesBeforeShift,
+  OUTSIDE_SHIFT_EARLY_MINUTES,
   workDateFor,
   zonedToUtc,
 } from '../src/products/hrs/modules/hr-attendance/calc.js';
@@ -218,5 +220,35 @@ describe('latePenalty', () => {
       latePenalty({ ...base, latePenaltyMode: 'full_day_per_n', latePenaltyEveryN: 2 }, 8)
         .deductionDays,
     ).toBe(2);
+  });
+});
+
+describe('outside shift (owner decision 2026-12-14: flag check-ins over 2 hours early)', () => {
+  const early = (date, hhmm, shiftStart, workDate = date) =>
+    minutesBeforeShift({ firstIn: at(date, hhmm), shiftStart, workDate, timeZone: TZ });
+
+  it('counts the minutes before the shift start', () => {
+    expect(OUTSIDE_SHIFT_EARLY_MINUTES).toBe(120);
+    expect(early('2026-03-02', '06:30', '09:00')).toBe(150);
+    expect(early('2026-03-02', '07:00', '09:00')).toBe(120); // exactly 2 hours: not flagged
+    expect(early('2026-03-02', '09:20', '09:00')).toBe(0); // late, not early
+  });
+
+  it('a night shift checked in during the afternoon is early; after midnight it is not', () => {
+    expect(early('2026-03-02', '13:48', '22:00')).toBe(492);
+    // 02:00 belongs to the previous work date's 22:00 shift (workDateFor)
+    expect(early('2026-03-03', '02:00', '22:00', '2026-03-02')).toBe(0);
+  });
+
+  it('is 0 without a shift or a check-in', () => {
+    expect(early('2026-03-02', '06:00', null)).toBe(0);
+    expect(
+      minutesBeforeShift({
+        firstIn: null,
+        shiftStart: '09:00',
+        workDate: '2026-03-02',
+        timeZone: TZ,
+      }),
+    ).toBe(0);
   });
 });

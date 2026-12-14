@@ -74,6 +74,11 @@ email/password sign-ins are not limited.
 | `GET /attendance/team?month`                                                        | reporting managers                                | Direct reports' monthly summary                                                                                                                                                                                    |
 | `GET /attendance/export?month&branchId`, `GET /attendance/holidays/export?year`     | `attendance.read` / `holidays.read`               | CSV exports                                                                                                                                                                                                        |
 
+Every attendance day also carries `earlyMinutes` (minutes the first check-in came before the shift
+start, 0 if not early) and `outsideShift` (`true` when that is more than 2 hours, owner decision
+2026-12-14). `GET /me/attendance/today` returns `branch.timeZone` so the app can ask before an early
+check-in.
+
 ## Bulk employee upload
 
 `POST /hr/employees/import` (`employees.manage`). Body: `{ rows: [{ column: value }], dryRun: true|false,
@@ -119,6 +124,13 @@ branch (`PUT /payroll/settings`, `POST/PATCH` components and policies, statutory
 delete, approve, end) answers `403 FORBIDDEN` for a payroll manager. Assigning `payroll_manager`
 without a branch, or `organization_owner`/`organization_admin` with one, answers
 `400 VALIDATION_ERROR` (`POST /users`, `PUT /users/:id/roles`).
+
+**Approved payroll locks (owner decision 2026-12-14):** an approved run freezes attendance and leave
+(`409 PAYROLL_LOCKED`) only for the days **before its approval date** (branch time zone); approved
+after the period ended, the whole period. Days from the approval date on are still recorded. When
+the next month's run is calculated, days of that window that turned out unpaid are listed in its
+`warnings` (`code: UNPAID_AFTER_APPROVAL`) for HR to adjust; nothing is deducted automatically.
+`POST /me/attendance/start` refuses a locked day before an OTP is sent.
 
 ## Patients, privacy and the patient website
 

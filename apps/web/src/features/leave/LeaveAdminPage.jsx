@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { currentMonth, fmtDate } from '@/features/attendance/format';
 import { MonthPicker } from '@/features/attendance/MonthView';
+import { Toast } from '@/components/overlays';
 import { REQUEST_TONE } from './format';
 
 const fmtDays = (n) =>
@@ -399,6 +400,7 @@ const EMPTY_TYPE = {
 function Types({ types, canManage }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: () => {
       const body = {
@@ -418,6 +420,7 @@ function Types({ types, canManage }) {
         : apiFetch('/leave/types', { method: 'POST', body });
     },
     onSuccess: () => {
+      setToast(`${form.name}: ${form.id ? 'changes saved' : 'leave type added'}.`);
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['leave'] });
     },
@@ -598,6 +601,7 @@ function Types({ types, canManage }) {
           </li>
         )}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }

@@ -20,6 +20,9 @@ import { fmtDate } from '@/features/attendance/format';
 import { REQUEST_TONE } from '@/features/leave/format';
 import { LoanSettingsCard, PaymentLine } from './LoanPages';
 import { ClaimFiles, FilePicker } from './ClaimFiles';
+
+const istDate = (instant) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date(instant));
 import { uploadAll } from '@/lib/files';
 
 const CLAIM_TYPES = {
@@ -559,7 +562,9 @@ function ClaimRow({ claim, canManage, isHr, isOwner, limits }) {
               <dt className="inline text-ink-500">Submitted: </dt>
               <dd className="inline">{formatDateTime(claim.createdAt)}</dd>
             </div>
-            {claim.requestedDate && (
+            {/* An empty "Needed by" is stored as the day it was sent (the column can't be empty),
+                so it is shown only when the employee chose another date. */}
+            {claim.requestedDate && claim.requestedDate !== istDate(claim.createdAt) && (
               <div>
                 <dt className="inline text-ink-500">Needed by: </dt>
                 <dd className="inline">{fmtDate(claim.requestedDate)}</dd>

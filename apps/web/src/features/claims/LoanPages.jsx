@@ -14,6 +14,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { fmtDate } from '@/features/attendance/format';
+import { Toast } from '@/components/overlays';
 
 const TYPE_LABEL = { loan: 'Employee loan', salary_advance: 'Salary advance' };
 const PAYOUT_LABEL = {
@@ -158,14 +159,22 @@ export function LoanSettingsCard() {
   );
 }
 
-function PayoutForm({ row }) {
+function PayoutForm({ row, onSaved }) {
   const qc = useQueryClient();
   const [expected, setExpected] = useState(row.expectedPaymentDate ?? '');
   const [paidOn, setPaidOn] = useState('');
   const [reference, setReference] = useState('');
   const record = useMutation({
     mutationFn: (body) => apiFetch(`/hr/claims/${row.id}/payout`, { method: 'POST', body }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['claims', 'payouts'] }),
+    onSuccess: (_, body) => {
+      const who = row.employee.fullName;
+      onSaved(
+        body.paidOn
+          ? `Payment recorded: ${inrPaise(row.approvedAmount)} to ${who}.`
+          : `Expected payment date saved for ${who}.`,
+      );
+      qc.invalidateQueries({ queryKey: ['claims', 'payouts'] });
+    },
   });
   return (
     <div className="mt-3 grid gap-3 rounded-xl bg-sunk p-3 sm:grid-cols-4">
@@ -224,10 +233,17 @@ function PayoutForm({ row }) {
   );
 }
 
+const EMPTY_PAYOUTS = {
+  open: 'Nothing waiting for payment.',
+  paid: 'No payments recorded yet.',
+  all: 'No approved loans or salary advances yet.',
+};
+
 /** Finance: approved loans and advances to pay out (OD-8). Suntek never moves money. */
 export function LoanPayoutsPage() {
   const [status, setStatus] = useState('open');
   const [open, setOpen] = useState(null);
+  const [toast, setToast] = useState('');
   const list = useQuery({
     queryKey: ['claims', 'payouts', status],
     queryFn: () => apiFetch(`/hr/claims/payouts?status=${status}`),
@@ -250,7 +266,9 @@ export function LoanPayoutsPage() {
         </div>
         {list.isPending && <Spinner />}
         <ErrorMessage error={list.error} />
-        {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+        {list.data?.data.length === 0 && (
+          <p className="text-sm text-ink-500">{EMPTY_PAYOUTS[status]}</p>
+        )}
         <ul className="divide-y divide-ink-100 text-sm">
           {list.data?.data.map((r) => (
             <li key={r.id} className="py-3">
@@ -282,11 +300,12 @@ export function LoanPayoutsPage() {
                   )}
                 </span>
               </div>
-              {open === r.id && <PayoutForm row={r} />}
+              {open === r.id && <PayoutForm row={r} onSaved={setToast} />}
             </li>
           ))}
         </ul>
       </Card>
+      <Toast message={toast} onClose={() => setToast('')} />
     </>
   );
 }

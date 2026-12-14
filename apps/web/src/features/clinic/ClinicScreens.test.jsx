@@ -67,6 +67,18 @@ describe('reception', () => {
     expect(copy.parentElement.textContent).toMatch(/Token 3 for Ravi Kumar at/);
   });
 
+  it('says when no slot is left on the day instead of showing an empty list', async () => {
+    const fx = await fixture('reception');
+    const key = Object.keys(fx.routes).find((k) => k.endsWith('/slots'));
+    const slots = fx.routes[key];
+    const past = slots.slots.filter((s) => new Date(s.start) <= new Date(fx.recordedAt));
+    await open('reception', { [key]: { ...slots, slots: past } });
+    expect(
+      await screen.findByText('No slots left on this day. Choose another date, or add a walk-in.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No consultation hours on this day.')).not.toBeInTheDocument();
+  });
+
   it('adds a priority walk-in only with a reason', async () => {
     const patients = (await fixture('patients')).routes['GET /patients'];
     const { calls, user } = await open('reception', {
@@ -87,6 +99,8 @@ describe('reception', () => {
     );
     const copy = await screen.findByRole('button', { name: 'Copy live tracking link' });
     expect(copy.parentElement.textContent).toMatch(/Token 4 for Sita Devi/);
+    // The search starts empty again, so the same patient isn't added twice by accident.
+    expect(screen.getByLabelText('Find patient')).toHaveValue('');
   });
 
   it('runs the queue: call next, start, prioritize and cancel with reasons', async () => {
@@ -280,6 +294,28 @@ describe('doctors', () => {
     );
   });
 
+  it('lists doctor logins first when linking a login account', async () => {
+    const { user } = await open('doctors');
+    await user.click(await screen.findByRole('button', { name: 'Add doctor' }));
+    const select = screen.getByLabelText('Login account (optional)');
+    const groups = within(select).getAllByRole('group');
+    expect(groups.map((g) => g.getAttribute('label'))).toEqual(['Doctors', 'Other staff']);
+    expect(
+      within(groups[0])
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Dr. Asha Doctor (doctor@e2e.test)']);
+  });
+
+  it('labels each field of the weekly hours', async () => {
+    const { user } = await open('doctors');
+    await user.click(await screen.findByRole('button', { name: /^Dr\. Asha Doctor/ }));
+    await user.click(await screen.findByRole('button', { name: 'Add session' }));
+    expect(screen.queryByText(/^Columns:/)).toBeNull();
+    expect(screen.getAllByText('Slot (minutes)').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Patients per slot').length).toBeGreaterThan(1);
+  });
+
   it('edits weekly hours and adds a day off', async () => {
     const { fx, calls, user } = await open('doctors');
     const id = fx.routes['GET /doctors'].data[0].id;
@@ -288,6 +324,7 @@ describe('doctors', () => {
     await user.click(screen.getByRole('button', { name: 'Save hours' }));
     await waitFor(() => expect(callsTo(calls, `PUT /doctors/${id}/schedule`)).toHaveLength(1));
     expect(callsTo(calls, `PUT /doctors/${id}/schedule`)[0].body.sessions.length).toBe(8);
+    expect(await screen.findByText('Weekly hours saved for Dr. Asha Doctor.')).toBeVisible();
 
     await user.type(screen.getByLabelText('Date off'), '2026-12-25');
     await user.type(screen.getByLabelText('Reason'), 'Conference');
@@ -298,5 +335,6 @@ describe('doctors', () => {
         reason: 'Conference',
       }),
     );
+    expect(await screen.findByText(/^Day off added: /)).toBeVisible();
   });
 });

@@ -4,6 +4,7 @@ import { apiFetch } from '@/lib/api-client';
 import { Alert, Button, Card, Field, Input, Spinner } from '@/components/ui';
 import { StagingCode } from '@/components/StagingCode';
 import { StatusBadge } from './MonthView';
+import { earlyCheckInQuestion } from './format';
 import { getPosition, geofenceMessage } from './geo';
 
 /**
@@ -95,6 +96,8 @@ export function MarkAttendanceCard() {
             className="min-w-40 py-3 text-base"
             disabled={start.isPending || !t.branch.locationConfigured || !t.smsAvailable}
             onClick={() => {
+              const question = earlyCheckInQuestion(t);
+              if (question && !window.confirm(question)) return;
               setError(null);
               setDone(null);
               start.mutate();

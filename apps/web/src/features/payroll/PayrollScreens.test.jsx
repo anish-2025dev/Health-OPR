@@ -122,6 +122,58 @@ describe('one payroll run', () => {
     expect(body.itemIds).toHaveLength(1);
   });
 
+  it('explains loss of pay for days before the employee was added (owner decision 2026-12-14)', async () => {
+    const fx = await fixture('payroll-run');
+    const key = Object.keys(fx.routes).find((k) => k.startsWith('GET /payroll/runs/'));
+    const run = fx.routes[key];
+    const [item, ...rest] = run.items;
+    const user = userEvent.setup();
+    await open('payroll-run', {
+      [key]: {
+        ...run,
+        items: [
+          {
+            ...item,
+            metrics: { ...item.metrics, lopDays: 10, absentDays: 0, notRecordedDays: 10 },
+          },
+          ...rest,
+        ],
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: item.employee.fullName }));
+    expect(
+      await screen.findByText('Not recorded (before they were added): 10'),
+    ).toBeInTheDocument();
+  });
+
+  it('approving before the period ends says later attendance is still recorded (owner decision 2026-12-14)', async () => {
+    const { key, run } = await runIn({
+      status: 'calculated',
+      warnings: [
+        {
+          code: 'PERIOD_NOT_ENDED',
+          message: 'This period has not ended; attendance may still change',
+        },
+      ],
+    });
+    const { user } = await open('payroll-run', { [key]: run });
+    expect(await screen.findByText('Check before approving:')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Approve payroll' }));
+    expect(screen.getByText(/from today they are still recorded/)).toBeVisible();
+  });
+
+  it('an approved run no longer says "Check before approving"', async () => {
+    const { key, run } = await runIn({
+      status: 'approved',
+      approvedAt: '2026-12-14T06:00:00Z',
+      approvedBy: 'Rhea Owner',
+      warnings: [{ code: 'PERIOD_NOT_ENDED', message: 'This period has not ended' }],
+    });
+    await open('payroll-run', { [key]: run });
+    expect(await screen.findByText(/This payroll can no longer change/)).toBeVisible();
+    expect(screen.queryByText('Check before approving:')).toBeNull();
+  });
+
   it('a calculated run asks for confirmation before approval', async () => {
     const { key, run, id } = await runIn({ status: 'calculated' });
     const { calls, user } = await open('payroll-run', {
@@ -186,6 +238,7 @@ describe('salaries and set-up', () => {
   it('revises a salary from a date', async () => {
     const { calls, user } = await open('payroll-salaries');
     const row = (await screen.findByText('Esha Employee')).closest('tr');
+    expect(within(row).getByText('01 Jan 2025')).toBeInTheDocument(); // since 2025-01-01
     await user.click(within(row).getByRole('button', { name: 'Revise' }));
     const amount = screen.getByLabelText('Basic (earning) ₹/month');
     await user.clear(amount);
@@ -207,6 +260,7 @@ describe('salaries and set-up', () => {
         dayRateBasis: 'working_days',
       }),
     );
+    expect(await screen.findByText('Payroll settings saved.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add component' }));
     await user.type(screen.getByLabelText('Name'), 'Medical allowance');
@@ -218,6 +272,7 @@ describe('salaries and set-up', () => {
         code: 'MED',
       }),
     );
+    expect(await screen.findByText('Medical allowance: component added.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     await user.type(screen.getByLabelText('Name'), 'Staff canteen');
@@ -232,6 +287,36 @@ describe('salaries and set-up', () => {
         amount: '300',
       }),
     );
+    expect(await screen.findByText('Staff canteen: rule added.')).toBeInTheDocument();
+  });
+
+  it('says loan and advance repayments are automatic, so no rule doubles them', async () => {
+    await open('payroll-setup');
+    expect(
+      await screen.findByText(
+        /repayments of approved loans and salary advances are applied automatically/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/salary advance recovery in instalments/)).toBeNull();
+  });
+
+  it('a branch payroll manager reads the organization-wide setup but cannot change it', async () => {
+    const fx = await fixture('payroll-setup');
+    const me = fx.routes['GET /auth/me'];
+    await open('payroll-setup', {
+      'GET /auth/me': {
+        ...me,
+        roles: [{ role: 'payroll_manager', branchId: 'b-east', label: 'Payroll manager' }],
+        payrollBranchIds: ['b-east'],
+      },
+    });
+    expect(
+      await screen.findByText(/These settings apply to the whole organization/),
+    ).toBeInTheDocument();
+    expect(await screen.findByLabelText('Day rate basis')).toBeDisabled();
+    expect(await screen.findByRole('heading', { name: 'Salary components' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add component' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Add rule' })).toBeNull();
   });
 
   it('shows the employee their payslips', async () => {
