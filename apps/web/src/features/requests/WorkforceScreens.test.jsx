@@ -19,9 +19,14 @@ describe('change requests', () => {
     const { fx, calls, user } = await open('requests');
     const shift = fx.routes['GET /shift-requests'].data[0];
     const profile = fx.routes['GET /hr/profile-requests'].data[0];
-    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Approve' })).toHaveLength(2));
-    const items = screen.getAllByRole('button', { name: 'Approve' });
-    const shiftItem = items[0].closest('li');
+    // One queue at a time, in tabs (owner request 2026-12-14).
+    const tabs = await screen.findByRole('tablist', { name: 'Change request sections' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Shift changes', 'Profile changes']);
+    const shiftItem = (await screen.findByRole('button', { name: 'Approve' })).closest('li');
     await user.type(within(shiftItem).getByLabelText('Comment'), 'Covered by Mohan');
     await user.click(within(shiftItem).getByRole('button', { name: 'Approve' }));
     await waitFor(() =>
@@ -30,7 +35,8 @@ describe('change requests', () => {
         decisionComment: 'Covered by Mohan',
       }),
     );
-    const profileItem = items[1].closest('li');
+    await user.click(within(tabs).getByRole('tab', { name: 'Profile changes' }));
+    const profileItem = (await screen.findByRole('button', { name: 'Approve' })).closest('li');
     await user.click(within(profileItem).getByRole('button', { name: 'Reject' }));
     await waitFor(() =>
       expect(callsTo(calls, `POST /hr/profile-requests/${profile.id}/decide`)[0]?.body).toEqual({

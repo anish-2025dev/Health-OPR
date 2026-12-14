@@ -37,7 +37,7 @@ export function hrsApprovalSources(a) {
     sources.push({
       key: 'profiles',
       label: 'Profile change requests',
-      to: '/requests',
+      to: '/requests?tab=profile',
       path: '/hr/profile-requests?status=pending',
       count: (b) => list(b).length,
     });
