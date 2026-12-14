@@ -88,6 +88,8 @@ test('staff authorize the family member after checking; the patient sees it acti
   await page.goto(`${STAFF}/privacy`);
   const pending = page.getByRole('listitem').filter({ hasText: 'Anu Patient' });
   await expect(pending).toBeVisible();
+  // Authorizing asks first (the phone owner may then act for the patient).
+  page.once('dialog', (dialog) => dialog.accept());
   await pending.getByRole('button', { name: 'Authorize' }).click();
   await expect(pending).toHaveCount(0);
 
