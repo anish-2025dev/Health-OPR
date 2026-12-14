@@ -116,7 +116,7 @@ function Breadcrumbs({ match, pathname }) {
             {match.item.label}
           </Link>
           <span aria-hidden="true">›</span>
-          <span className="text-ink-700">Details</span>
+          <span className="text-ink-700">{pathname.endsWith('/new') ? 'New' : 'Details'}</span>
         </>
       ) : (
         <span className="text-ink-700">{match.item.label}</span>

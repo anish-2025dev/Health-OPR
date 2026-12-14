@@ -240,6 +240,10 @@ describe('patients', () => {
           : json(201, { id: 'p2', patient: { id: 'p2' } }),
     });
     await user.type(await screen.findByLabelText('Full name'), 'kumar RAVI');
+    // The breadcrumb names the page as new, not "Details" (review M10).
+    expect(
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('New'),
+    ).toBeVisible();
     await user.type(screen.getByLabelText('Date of birth'), '1990-08-15');
     await user.type(screen.getByLabelText('Phone number'), '9000000402');
     await user.click(
@@ -256,6 +260,8 @@ describe('patients', () => {
       privacyNoticeAcknowledged: true,
     });
     expect(await screen.findByRole('heading', { name: 'kumar RAVI' })).toBeVisible();
+    // Saving says so, with the new patient number (review M10).
+    expect(screen.getByText(/^Patient registered as P-\d+\.$/)).toBeVisible();
   });
 
   it('a patient profile links a phone, records consent and a privacy request', async () => {
