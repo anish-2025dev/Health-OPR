@@ -42,6 +42,19 @@ From the UI/UX review of the client demo (first batch, web only; no API or data 
 | Leave form: says when the last day is before the first day, and that the reason needs 3 characters.                                                 | `apps/web/src/features/leave/MyLeavePage.jsx`, `Leave.test.jsx`                                    |
 | Cards: a table wider than the card can be scrolled by keyboard and says "Scroll sideways to see more columns."                                      | `apps/web/src/components/ui.jsx`, `Card.test.jsx`                                                  |
 
+## End-to-end journey fixes (2026-12-14), to bring to `qa` by cherry-pick
+
+| Change                                                                                                                                                                   | Files                                                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Days between joining and the day an employee was added are "not recorded": unpaid, never absent (owner decision 2026-12-14); the sample seed dates records from joining. | `hr-attendance/service.js`, `hr-payroll/engine.js`, `attendance/format.js`, `scripts/seed-sample.js`, tests, `docs/PROJECT_CONTEXT.md` |
+| A refused form shows the field's message instead of "Request validation failed".                                                                                         | `apps/web/src/lib/api-client.js`, `api-client.test.js`                                                                                 |
+| HR can link a staff login to an employee (Staff login field on the employee page).                                                                                       | `features/employees/EmployeeFormPage.jsx`, `Employees.test.jsx`, `app/page-permissions.js`                                             |
+| New-user form: 10-digit mobile accepted; branch choices follow the role (`branchScope` on `GET /users/roles`).                                                           | `features/users/UsersPage.jsx`, `users.routes.js`, tests, `docs/api.md`                                                                |
+| Leave badges no longer run into the text; "1 item needs your decision".                                                                                                  | `LeaveAdminPage.jsx`, `ApprovalsPage.jsx`, `LeaveApprovers.test.jsx`                                                                   |
+| Statutory checkboxes are named "PF for <name>".                                                                                                                          | `payroll/StatutoryPage.jsx`, `StatutoryScreens.test.jsx`                                                                               |
+| The claim form says when loans or advances are not offered; the correction form says the reason needs 5 characters.                                                      | `claims/ClaimsPages.jsx`, `attendance/MyAttendancePage.jsx`, `Workforce.test.jsx`                                                      |
+| New test files listed in their domain test runs.                                                                                                                         | `apps/web/package.json`                                                                                                                |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
