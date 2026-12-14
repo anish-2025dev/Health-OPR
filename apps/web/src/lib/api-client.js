@@ -168,10 +168,12 @@ export async function apiFetch(path, options = {}) {
   // Readiness returns 503 with a normal body when a dependency is down.
   if (!res.ok && !(res.status === 503 && data?.status)) {
     const err = data?.error ?? {};
+    // "Request validation failed" alone does not say what to fix: show the first field's message.
+    const fieldMessage = err.code === 'VALIDATION_ERROR' ? err.details?.[0]?.message : null;
     throw new ApiError(
       res.status,
       err.code ?? 'HTTP_ERROR',
-      err.message ?? res.statusText,
+      fieldMessage ?? err.message ?? res.statusText,
       err.requestId,
       err.details,
     );
