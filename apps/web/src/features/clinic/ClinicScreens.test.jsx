@@ -280,6 +280,28 @@ describe('doctors', () => {
     );
   });
 
+  it('lists doctor logins first when linking a login account', async () => {
+    const { user } = await open('doctors');
+    await user.click(await screen.findByRole('button', { name: 'Add doctor' }));
+    const select = screen.getByLabelText('Login account (optional)');
+    const groups = within(select).getAllByRole('group');
+    expect(groups.map((g) => g.getAttribute('label'))).toEqual(['Doctors', 'Other staff']);
+    expect(
+      within(groups[0])
+        .getAllByRole('option')
+        .map((o) => o.textContent),
+    ).toEqual(['Dr. Asha Doctor (doctor@e2e.test)']);
+  });
+
+  it('labels each field of the weekly hours', async () => {
+    const { user } = await open('doctors');
+    await user.click(await screen.findByRole('button', { name: /^Dr\. Asha Doctor/ }));
+    await user.click(await screen.findByRole('button', { name: 'Add session' }));
+    expect(screen.queryByText(/^Columns:/)).toBeNull();
+    expect(screen.getAllByText('Slot (minutes)').length).toBeGreaterThan(1);
+    expect(screen.getAllByText('Patients per slot').length).toBeGreaterThan(1);
+  });
+
   it('edits weekly hours and adds a day off', async () => {
     const { fx, calls, user } = await open('doctors');
     const id = fx.routes['GET /doctors'].data[0].id;
