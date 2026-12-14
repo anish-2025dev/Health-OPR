@@ -447,6 +447,16 @@ function QueueBoard({ doctorId, date }) {
               {['waiting', 'called'].includes(e.status) && btn('start', 'Start')}
               {['called', 'in_consultation'].includes(e.status) &&
                 btn('complete', 'Done', 'primary')}
+              {/* A started visit: the note is one click away (review H4). */}
+              {!canManage && auth.can('clinical.write') && e.status === 'in_consultation' && (
+                <Link
+                  to="/consultations"
+                  aria-label={`Write note for ${e.patient.fullName}`}
+                  className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-brand-700 underline"
+                >
+                  Write note
+                </Link>
+              )}
               {['booked', 'waiting', 'called'].includes(e.status) &&
                 btn('no-show', 'No-show', 'ghost')}
               {['called', 'no_show'].includes(e.status) && btn('requeue', 'Back to queue', 'ghost')}

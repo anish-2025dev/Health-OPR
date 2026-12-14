@@ -175,6 +175,27 @@ describe('reception', () => {
     expect(screen.queryByText(/Book appointments/)).toBeNull();
   });
 
+  it('a doctor with a patient in consultation can open the note from the row', async () => {
+    const fx = await fixture('doctor-queue');
+    const me = fx.routes['GET /auth/me'];
+    const board = queueOf(fx);
+    const sita = entry(fx, 'Sita Devi');
+    await open('doctor-queue', {
+      'GET /auth/me': { ...me, permissions: [...me.permissions, 'clinical.write'] },
+      'GET /queue': {
+        ...board,
+        entries: board.entries.map((e) =>
+          e.id === sita.id ? { ...e, status: 'in_consultation' } : e,
+        ),
+      },
+    });
+    const row = await rowOf('Sita Devi');
+    expect(within(row).getByRole('link', { name: 'Write note for Sita Devi' })).toHaveAttribute(
+      'href',
+      '/consultations',
+    );
+  });
+
   it('the clinic summary lists each doctor', async () => {
     await open('clinic');
     expect(await screen.findByRole('link', { name: 'Dr. Asha Doctor' })).toBeVisible();
