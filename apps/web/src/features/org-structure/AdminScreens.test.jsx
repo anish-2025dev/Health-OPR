@@ -93,6 +93,33 @@ describe('users', () => {
       }),
     );
   });
+
+  it('accepts a 10-digit mobile and asks for a branch when the role needs one', async () => {
+    // The recording predates branchScope; the API now marks payroll manager as branch-only.
+    const recorded = (await fixture('users')).routes['GET /users/roles'];
+    const roles = recorded.data.map((r) =>
+      r.key === 'payroll_manager' ? { ...r, branchScope: 'branches' } : r,
+    );
+    const { calls, user } = await open('users', { 'GET /users/roles': { data: roles } });
+    const branchOnly = roles.find((r) => r.branchScope === 'branches');
+    await user.click(await screen.findByRole('button', { name: 'Add user' }));
+    await user.type(screen.getByLabelText('Full name'), 'Pari Payroll');
+    await user.type(screen.getByLabelText('Work email'), 'pari@example.test');
+    await user.type(screen.getByLabelText('Mobile (optional)'), '98765 43210');
+    await user.selectOptions(screen.getByLabelText('Role'), branchOnly.key);
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    expect(await screen.findByText('This role works in one branch: choose it')).toBeVisible();
+    expect(callsTo(calls, 'POST /users')).toHaveLength(0);
+    const branch = within(screen.getByLabelText('Branch access')).getAllByRole('option')[1];
+    await user.selectOptions(screen.getByLabelText('Branch access'), branch.value);
+    await user.click(screen.getByRole('button', { name: 'Create user' }));
+    await waitFor(() =>
+      expect(callsTo(calls, 'POST /users')[0]?.body).toMatchObject({
+        phone: '+919876543210',
+        roles: [{ role: branchOnly.key, branchId: branch.value }],
+      }),
+    );
+  });
 });
 
 describe('holidays and company structure', () => {
