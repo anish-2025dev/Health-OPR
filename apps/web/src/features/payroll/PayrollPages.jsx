@@ -1107,9 +1107,9 @@ function PoliciesCard({ components, canManage }) {
       }
     >
       <p className="mb-3 text-xs text-ink-500">
-        Loss of pay for absences and the late penalty from attendance rules are applied
-        automatically. Add company rules here, for example a canteen deduction, salary advance
-        recovery in instalments, or overtime pay.
+        Loss of pay for absences, the late penalty from attendance rules and repayments of approved
+        loans and salary advances are applied automatically: don&apos;t add rules for them. Add
+        company rules here, for example a canteen deduction or overtime pay.
       </p>
       <ErrorMessage error={q.error || save.error || toggle.error} />
       {form && (
@@ -1279,7 +1279,10 @@ function PoliciesCard({ components, canManage }) {
 
 export function PayrollSetupPage() {
   const auth = useAuth();
-  const canManage = auth.can('payroll.manage');
+  // These settings apply to every branch: a branch payroll manager reads them, only an owner or
+  // admin changes them (owner decision 2026-12-09; the API refuses others).
+  const branchOnly = auth.can('payroll.manage') && (auth.me?.payrollBranchIds ?? null) !== null;
+  const canManage = auth.can('payroll.manage') && !branchOnly;
   const components = useQuery({
     queryKey: ['payroll', 'components'],
     queryFn: () => apiFetch('/payroll/components'),
@@ -1291,6 +1294,14 @@ export function PayrollSetupPage() {
         description="Day rate, salary components and company pay rules."
       />
       <PayrollNav />
+      {branchOnly && (
+        <div className="mb-4">
+          <Alert tone="amber">
+            These settings apply to the whole organization, so only an owner or admin can change
+            them. You can still set salaries and run payroll for your branches.
+          </Alert>
+        </div>
+      )}
       <div className="space-y-6">
         <SettingsCard canManage={canManage} />
         {components.data && (
