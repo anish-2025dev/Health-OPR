@@ -312,29 +312,35 @@ describe('Consultations (HMS P7)', () => {
   });
 
   it('a pharmacist dispenses a prescription line with its link and a request key', async () => {
+    let dispensed = false;
     const calls = renderAt('/pharmacy?tab=prescriptions', PHARMACIST, {
+      // Once dispensed, the line no longer waits, so the API leaves the prescription out.
       'GET /clinical/prescriptions': () =>
         json(200, {
-          data: [
-            {
-              id: 'rx1',
-              status: 'signed',
-              notes: null,
-              signedAt: '2026-12-06T05:00:00Z',
-              patient: PATIENT,
-              doctor: 'Dr Test',
-              branch: { id: 'b1', name: 'Main' },
-              items: [LINE],
-            },
-          ],
+          data: dispensed
+            ? []
+            : [
+                {
+                  id: 'rx1',
+                  status: 'signed',
+                  notes: null,
+                  signedAt: '2026-12-06T05:00:00Z',
+                  patient: PATIENT,
+                  doctor: 'Dr Test',
+                  branch: { id: 'b1', name: 'Main' },
+                  items: [LINE],
+                },
+              ],
         }),
-      'POST /pharmacy/dispenses': () =>
-        json(201, {
+      'POST /pharmacy/dispenses': () => {
+        dispensed = true;
+        return json(201, {
           id: 'dp1',
           quantity: 10,
           item: { name: 'Sample tablet', strength: '500 mg', unit: 'tablet' },
           bill: { billNumber: 'B-0001' },
-        }),
+        });
+      },
     });
     const card = (
       await screen.findByRole('heading', { name: 'Prescriptions to dispense' })
@@ -353,7 +359,13 @@ describe('Consultations (HMS P7)', () => {
       });
       expect(post.headers['Idempotency-Key']).toMatch(/.{8,}/);
     });
-    expect(await within(card).findByText(/added to bill B-0001/)).toBeTruthy();
+    // The confirmation stays on screen after the prescription leaves the list.
+    expect(
+      await screen.findByText(
+        'Dispensed 10 tablet of Sample tablet 500 mg to Asha Patient; added to bill B-0001.',
+      ),
+    ).toBeTruthy();
+    expect(await within(card).findByText('No prescriptions waiting.')).toBeTruthy();
   });
 
   it('the timeline shows only the sections the server returns', async () => {
