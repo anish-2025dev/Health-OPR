@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { TabBar } from '@/components/Tabs';
+import { useUrlTab } from '@/lib/use-url-tab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiDownload, apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
@@ -665,15 +667,28 @@ export function LeaveAdminPage() {
   const canRead = auth.can('leave.read');
   const canManage = auth.can('leave.manage');
   const types = useQuery({ queryKey: ['leave', 'types'], queryFn: () => apiFetch('/leave/types') });
+  // One section at a time (owner request 2026-12-14: no long scrolling).
+  const tabs = [
+    ['requests', 'Requests'],
+    ['calendar', 'Calendar'],
+    ...(canRead ? [['balances', 'Balances']] : []),
+    ...(canRead || canManage ? [['settings', 'Settings']] : []),
+  ];
+  const [tab, setTab] = useUrlTab(tabs);
   return (
     <>
       <PageHeader title="Leave" description="Approvals, balances and leave rules." />
+      <TabBar tabs={tabs} current={tab} onSelect={setTab} label="Leave sections" />
       <div className="space-y-6">
-        <Requests />
-        <Calendar />
-        {canRead && types.data && <Balances canManage={canManage} types={types.data.data} />}
-        {canRead && types.data && <Types types={types.data.data} canManage={canManage} />}
-        {canManage && <Settings />}
+        {tab === 'requests' && <Requests />}
+        {tab === 'calendar' && <Calendar />}
+        {tab === 'balances' && types.data && (
+          <Balances canManage={canManage} types={types.data.data} />
+        )}
+        {tab === 'settings' && canRead && types.data && (
+          <Types types={types.data.data} canManage={canManage} />
+        )}
+        {tab === 'settings' && canManage && <Settings />}
       </div>
     </>
   );
