@@ -39,6 +39,13 @@ export const REQUEST_TYPE_LABEL = {
   nomination: 'Nomination',
 };
 
+export const REQUEST_STATUS_LABEL = {
+  open: 'Open',
+  in_progress: 'In progress',
+  completed: 'Completed',
+  rejected: 'Rejected',
+};
+
 export function age(dob) {
   if (!dob) return null;
   const [y, m, d] = dob.split('-').map(Number);
