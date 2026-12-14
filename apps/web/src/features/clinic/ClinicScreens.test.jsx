@@ -67,6 +67,18 @@ describe('reception', () => {
     expect(copy.parentElement.textContent).toMatch(/Token 3 for Ravi Kumar at/);
   });
 
+  it('says when no slot is left on the day instead of showing an empty list', async () => {
+    const fx = await fixture('reception');
+    const key = Object.keys(fx.routes).find((k) => k.endsWith('/slots'));
+    const slots = fx.routes[key];
+    const past = slots.slots.filter((s) => new Date(s.start) <= new Date(fx.recordedAt));
+    await open('reception', { [key]: { ...slots, slots: past } });
+    expect(
+      await screen.findByText('No slots left on this day. Choose another date, or add a walk-in.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('No consultation hours on this day.')).not.toBeInTheDocument();
+  });
+
   it('adds a priority walk-in only with a reason', async () => {
     const patients = (await fixture('patients')).routes['GET /patients'];
     const { calls, user } = await open('reception', {

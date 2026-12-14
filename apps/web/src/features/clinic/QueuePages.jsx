@@ -259,6 +259,8 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
     onSuccess: (e) => after({ token: e.token, name: e.patient.fullName, code: e.trackingCode }),
   });
 
+  const upcoming = (slots.data?.slots ?? []).filter((s) => new Date(s.start) > new Date());
+
   return (
     <Card title="New booking">
       <div className="space-y-3">
@@ -288,26 +290,29 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
           {slots.data?.slots.length === 0 && slots.data?.timeOff === null && (
             <p className="text-sm text-ink-500">No consultation hours on this day.</p>
           )}
+          {slots.data?.slots.length > 0 && upcoming.length === 0 && (
+            <p className="text-sm text-ink-500">
+              No slots left on this day. Choose another date, or add a walk-in.
+            </p>
+          )}
           <div className="grid max-h-52 grid-cols-4 gap-1 overflow-y-auto">
-            {slots.data?.slots
-              .filter((s) => new Date(s.start) > new Date())
-              .map((s) => (
-                <button
-                  key={s.start}
-                  type="button"
-                  onClick={() => setSlot(s)}
-                  title={`${s.booked}/${s.capacity} booked`}
-                  className={`rounded border px-1 py-1 text-xs ${
-                    slot?.start === s.start
-                      ? 'border-outline bg-primary text-on-primary'
-                      : s.available
-                        ? 'border-ink-300 hover:bg-sunk'
-                        : 'border-ink-200 bg-ink-100 text-ink-400'
-                  }`}
-                >
-                  {s.time}
-                </button>
-              ))}
+            {upcoming.map((s) => (
+              <button
+                key={s.start}
+                type="button"
+                onClick={() => setSlot(s)}
+                title={`${s.booked}/${s.capacity} booked`}
+                className={`rounded border px-1 py-1 text-xs ${
+                  slot?.start === s.start
+                    ? 'border-outline bg-primary text-on-primary'
+                    : s.available
+                      ? 'border-ink-300 hover:bg-sunk'
+                      : 'border-ink-200 bg-ink-100 text-ink-400'
+                }`}
+              >
+                {s.time}
+              </button>
+            ))}
           </div>
           {slot && !slot.available && (
             <p className="mt-1 text-xs text-warning-700">
