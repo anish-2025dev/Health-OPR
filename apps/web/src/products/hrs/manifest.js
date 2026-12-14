@@ -13,7 +13,8 @@ const isManager = (a) => Boolean(a.me.employee?.isManager);
  * (`src/products/registry.js`) reads it; shared code never imports HRS features directly.
  *
  * - `paths`: URL prefixes of HRS pages (product visibility, P8).
- * - `nav`: menu items, each in a shared group, ordered by `order` within the group.
+ * - `nav`: menu items, each in a shared group, ordered by `order` within the group; `account: true`
+ *   puts one in the Profile menu instead of the side menu.
  * - `firstPages`: candidate first pages after sign-in, by `rank` (lower first) across products.
  * - `approvalSources(auth)`: what can wait for this person's decision.
  * - `useBadges(auth)`: a hook returning menu badge counts by key.
@@ -58,7 +59,15 @@ export default Object.freeze({
     { group: 'my', order: 30, to: '/my-tasks', label: 'My tasks', show: isEmployee },
     { group: 'my', order: 40, to: '/my-payslips', label: 'My payslips', show: isEmployee },
     { group: 'my', order: 50, to: '/my-claims', label: 'Loans & advances', show: isEmployee },
-    { group: 'my', order: 60, to: '/my-requests', label: 'My profile & shifts', show: isEmployee },
+    // In the Profile menu, not the side menu (owner decision 2026-12-14).
+    {
+      group: 'my',
+      order: 60,
+      to: '/my-requests',
+      label: 'My profile & shifts',
+      show: isEmployee,
+      account: true,
+    },
     {
       group: 'my',
       order: 70,

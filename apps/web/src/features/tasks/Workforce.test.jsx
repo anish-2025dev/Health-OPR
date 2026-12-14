@@ -121,9 +121,22 @@ describe('employee self-service pages', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My tasks');
     expect(nav).toHaveTextContent('Loans & advances');
-    expect(nav).toHaveTextContent('My profile & shifts');
+    // Owner decision 2026-12-14: the profile is in the Profile menu, not the side menu.
+    expect(nav).not.toHaveTextContent('My profile & shifts');
     expect(nav).not.toHaveTextContent('Owner dashboard');
     expect(nav).not.toHaveTextContent('Change requests');
+  });
+
+  it('the Profile button says what it is and leads to the employee profile', async () => {
+    renderAt('/my-tasks', EMPLOYEE_ME, {});
+    const button = await screen.findByRole('button', { name: /^Profile, .*account menu$/ });
+    expect(button).toHaveTextContent('Profile');
+    await userEvent.setup().click(button);
+    expect(screen.getByRole('link', { name: 'My profile & shifts' })).toHaveAttribute(
+      'href',
+      '/my-requests',
+    );
+    expect(screen.queryByRole('link', { name: 'My profile' })).toBeNull();
   });
 
   it('lists my tasks, highlights overdue ones and marks one completed with notes', async () => {
