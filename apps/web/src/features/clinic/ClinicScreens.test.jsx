@@ -54,11 +54,18 @@ describe('reception', () => {
           queue: { token: 3, trackingCode: 'abc' },
         }),
     });
+    const book = () => screen.getByRole('button', { name: 'Book appointment' });
+    // Review H7: a disabled button says what it is waiting for.
+    expect(
+      await screen.findByRole('button', { name: 'Book appointment' }),
+    ).toHaveAccessibleDescription('Find a patient first.');
     await user.type(await screen.findByLabelText('Find patient'), 'Ravi');
     await user.click(await screen.findByRole('button', { name: /^Ravi Kumar/ }));
+    expect(book()).toHaveAccessibleDescription('Choose a time.');
     const slot = screen.getAllByRole('button', { name: /^\d{2}:\d{2}$/ })[0];
     await user.click(slot);
-    await user.click(screen.getByRole('button', { name: 'Book appointment' }));
+    expect(book()).toHaveAccessibleDescription('');
+    await user.click(book());
     await waitFor(() => expect(callsTo(calls, 'POST /appointments')).toHaveLength(1));
     const [call] = callsTo(calls, 'POST /appointments');
     expect(call.body).toMatchObject({ doctorId: queueOf(fx).doctor.id, overbook: false });

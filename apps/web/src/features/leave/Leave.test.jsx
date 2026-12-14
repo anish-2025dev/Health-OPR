@@ -146,6 +146,10 @@ describe('My leave', () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Apply for leave' }));
+    // Review H7: a disabled button says what it is waiting for.
+    expect(screen.getByRole('button', { name: 'Send request' })).toHaveAccessibleDescription(
+      'Choose the leave type and dates.',
+    );
     await user.selectOptions(await screen.findByLabelText('Leave type'), 't1');
     expect(screen.getByText('At least 3 characters.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('From'), '2026-12-05');

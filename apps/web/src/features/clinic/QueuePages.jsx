@@ -330,9 +330,15 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
           className="w-full"
           disabled={!patient || !slot || book.isPending}
           onClick={() => book.mutate()}
+          aria-describedby={!patient || !slot ? 'book-hint' : undefined}
         >
           Book appointment
         </Button>
+        {(!patient || !slot) && (
+          <p id="book-hint" className="-mt-2 text-xs text-ink-500">
+            {!patient ? 'Find a patient first.' : 'Choose a time.'}
+          </p>
+        )}
         {isToday && (
           <div className="space-y-2 border-t border-ink-100 pt-3">
             <p className="text-xs font-medium text-ink-500 uppercase">Walk-in (now)</p>

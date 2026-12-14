@@ -57,6 +57,8 @@ function ApplyForm({ types, onDone }) {
   const type = types.find((t) => t.id === form.leaveTypeId);
   const backwards = form.startDate && form.endDate && form.endDate < form.startDate;
   const ready = form.leaveTypeId && form.startDate && form.endDate && !backwards;
+  // The other reasons the button is off (dates backwards, short reason) show at their fields.
+  const missing = !form.leaveTypeId || !form.startDate || !form.endDate;
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -195,16 +197,22 @@ function ApplyForm({ types, onDone }) {
           )}
           {previewError && <Alert tone="amber">{previewError}</Alert>}
           <ErrorMessage error={submit.error} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="submit"
               disabled={submit.isPending || !preview || backwards || form.reason.trim().length < 3}
+              aria-describedby={missing ? 'lv-send-hint' : undefined}
             >
               Send request
             </Button>
             <Button variant="ghost" onClick={onDone}>
               Cancel
             </Button>
+            {missing && (
+              <p id="lv-send-hint" className="text-xs text-ink-500">
+                Choose the leave type and dates.
+              </p>
+            )}
           </div>
         </div>
       </form>
