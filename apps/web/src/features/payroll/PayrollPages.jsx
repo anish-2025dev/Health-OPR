@@ -16,9 +16,17 @@ import {
   Spinner,
 } from '@/components/ui';
 import { currentMonth } from '@/features/attendance/format';
-import { formatDate } from '@/features/patients/format';
 import { Toast } from '@/components/overlays';
 import { METRIC_LABELS, PAY_TONE, RATE_LABELS, RUN_TONE, inr } from './format';
+
+/** '2026-12-01' → '01 Dec 2026' (the year matters for a salary's start date). */
+const fullDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 function PayrollNav() {
   const auth = useAuth();
@@ -767,7 +775,7 @@ export function SalariesPage() {
                   {row.fixedEarnings ? inr(row.fixedEarnings) : <Badge tone="amber">not set</Badge>}
                 </td>
                 <td className="py-1.5 pr-3">
-                  {row.structure?.effectiveFrom ? formatDate(row.structure.effectiveFrom) : '—'}
+                  {row.structure?.effectiveFrom ? fullDate(row.structure.effectiveFrom) : '—'}
                 </td>
                 <td className="py-1.5 text-right">
                   {auth.can('payroll.manage') && (
