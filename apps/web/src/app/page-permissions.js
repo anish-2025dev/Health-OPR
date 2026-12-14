@@ -425,7 +425,10 @@ export const PAGES = Object.freeze([
     path: '/reception',
     product: 'opr',
     view: 'queue.manage',
-    actions: { 'Book, walk in, cancel, close the day': 'appointments.manage' },
+    actions: {
+      'Book, walk in, cancel, close the day': 'appointments.manage',
+      'Link to Consultations (doctor)': 'clinical.write',
+    },
     builds: OPR,
     file: 'features/clinic/QueuePages.jsx',
   },

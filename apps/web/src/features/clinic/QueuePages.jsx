@@ -60,17 +60,31 @@ export function ReceptionPage() {
     <>
       <PageHeader
         title={canManage ? 'Reception' : 'My queue'}
-        description="Book appointments, add walk-ins and run the live queue. Updates every few seconds."
+        description={
+          canManage
+            ? 'Book appointments, add walk-ins and run the live queue. Updates every few seconds.'
+            : 'Call patients in and mark them done. Write the consultation note under Consultations. Updates every few seconds.'
+        }
         actions={
-          doctorId && (
-            <Link
-              to={`/queue-display/${doctorId}`}
-              target="_blank"
-              className="rounded-lg border border-ink-300 px-3 py-2 text-sm font-medium text-ink-700"
-            >
-              Open waiting-room display
-            </Link>
-          )
+          <>
+            {!canManage && auth.can('clinical.write') && (
+              <Link
+                to="/consultations"
+                className="rounded-lg bg-primary px-3 py-2 text-sm font-medium text-on-primary"
+              >
+                Open consultations
+              </Link>
+            )}
+            {doctorId && (
+              <Link
+                to={`/queue-display/${doctorId}`}
+                target="_blank"
+                className="rounded-lg border border-ink-300 px-3 py-2 text-sm font-medium text-ink-700"
+              >
+                Open waiting-room display
+              </Link>
+            )}
+          </>
         }
       />
       {doctors.isPending && <Spinner />}

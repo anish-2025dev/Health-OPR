@@ -148,6 +148,19 @@ describe('reception', () => {
     expect(screen.queryByRole('button', { name: 'Close day' })).toBeNull();
   });
 
+  it('a doctor is told where to write the note, not how to book', async () => {
+    // The recording predates clinical notes; today a doctor also has clinical.write.
+    const me = (await fixture('doctor-queue')).routes['GET /auth/me'];
+    await open('doctor-queue', {
+      'GET /auth/me': { ...me, permissions: [...me.permissions, 'clinical.write'] },
+    });
+    expect(await screen.findByRole('link', { name: 'Open consultations' })).toHaveAttribute(
+      'href',
+      '/consultations',
+    );
+    expect(screen.queryByText(/Book appointments/)).toBeNull();
+  });
+
   it('the clinic summary lists each doctor', async () => {
     await open('clinic');
     expect(await screen.findByRole('link', { name: 'Dr. Asha Doctor' })).toBeVisible();
