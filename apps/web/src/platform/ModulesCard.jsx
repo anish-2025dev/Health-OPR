@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Card, ErrorMessage, Field, Input, Spinner } from '@/components/ui';
+import { Toast } from '@/components/overlays';
 import { platformFetch } from './platform-api';
 
 /**
@@ -18,13 +19,16 @@ export function ModulesCard({ orgId }) {
   });
   const [editing, setEditing] = useState(null);
   const [reason, setReason] = useState('');
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: ({ code, enabled }) =>
       platformFetch(`/organizations/${orgId}/modules/${code}`, {
         method: 'PUT',
         body: { enabled, reason },
       }),
-    onSuccess: () => {
+    onSuccess: (_, { code, enabled }) => {
+      const label = modules.data?.data.find((m) => m.code === code)?.label ?? code;
+      setToast(`${label}: switched ${enabled ? 'on' : 'off'}.`);
       setEditing(null);
       setReason('');
       qc.invalidateQueries({ queryKey: key });
@@ -95,6 +99,7 @@ export function ModulesCard({ orgId }) {
           </li>
         ))}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
