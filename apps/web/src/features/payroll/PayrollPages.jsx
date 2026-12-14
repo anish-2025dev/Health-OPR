@@ -196,6 +196,10 @@ function ItemLines({ item }) {
         <p>
           Absent: {item.metrics.absentDays} · half days: {item.metrics.halfDays}
         </p>
+        {item.metrics.notRecordedDays > 0 && (
+          // Before the employee's record was added: unpaid, not absent (owner decision 2026-12-14).
+          <p>Not recorded (before they were added): {item.metrics.notRecordedDays}</p>
+        )}
         <p>Late arrivals: {item.metrics.lateCount}</p>
         <p>Day rate: {inr(item.dayRate)}</p>
       </div>
