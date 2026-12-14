@@ -6,17 +6,15 @@ rules:
     languages: [javascript]
     message: >-
       withSystem() bypasses row-level security. Tenant modules must use withTenant(db,
-      req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform).
+      req.auth.organizationId, ...). withSystem is only for pre-tenant lookups (login, platform);
+      products use the named lookups in src/shared/system-lookups.js.
     paths:
       include:
-        - /apps/api/src/modules/hr-*/
-        - /apps/api/src/modules/tasks/
-        - /apps/api/src/modules/messages/
-        - /apps/api/src/modules/analytics/
-        - /apps/api/src/modules/org-structure/
-        - /apps/api/src/modules/branches/
-        - /apps/api/src/modules/notifications/
-        - /apps/api/src/modules/staff-access/
+        # Plan M4f: no product code uses the RLS bypass; cross-hospital reads go through the
+        # named lookups in src/shared/system-lookups.js.
+        - /apps/api/src/products/
+        - /apps/api/src/shared/branches/
+        - /apps/api/src/shared/staff-access/
     pattern: withSystem(...)
 
   - id: no-float-money
@@ -104,7 +102,7 @@ rules:
     message: >-
       Interpolating into raw SQL risks injection. Use ? bindings; interpolate only constants.
     paths:
-      include: [/apps/api/src/modules/, /apps/api/src/core/]
+      include: [/apps/api/src/shared/, /apps/api/src/products/, /apps/api/src/core/]
     patterns:
       - pattern-either:
           - pattern: $DB.raw(`...${$X}...`, ...)
@@ -123,7 +121,7 @@ rules:
       Validate the request at the route boundary: `const input = schema.parse(req.body)` (zod), then
       use `input`. Reading req.body fields directly skips validation.
     paths:
-      include: [/apps/api/src/modules/, /apps/api/src/core/]
+      include: [/apps/api/src/shared/, /apps/api/src/products/, /apps/api/src/core/]
     pattern-either:
       - pattern: req.body.$FIELD
       - pattern: const {...} = req.body;
@@ -260,8 +258,8 @@ rules:
       effective-dated statutory_rules records (AGENTS.md hard rules).
     paths:
       include:
-        - /apps/api/src/modules/hr-payroll/
-        - /apps/api/src/modules/hr-statutory/
+        - /apps/api/src/products/hrs/modules/hr-payroll/
+        - /apps/api/src/products/hrs/modules/hr-statutory/
         - /apps/web/src/features/payroll/
       exclude: ['*.test.js', '*.test.jsx']
     pattern-either:

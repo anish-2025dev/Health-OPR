@@ -4,7 +4,7 @@ import {
   countLeaveDays,
   leaveYearOf,
   leaveYearRange,
-} from '../src/modules/hr-leave/calc.js';
+} from '../src/products/hrs/modules/hr-leave/calc.js';
 
 describe('leave year', () => {
   it('calendar year', () => {

@@ -255,9 +255,13 @@ function ClinicPage() {
   const auth = usePatientAuth();
   const qc = useQueryClient();
   const base = `/public/clinics/${encodeURIComponent(code)}`;
+  // Signed in, the page also opens for a patient of a hospital that has left the platform (their
+  // history stays visible, booking does not); anonymous visitors get "not on our platform".
+  const signedIn = auth.status === 'authenticated';
   const clinic = useQuery({
-    queryKey: ['clinic', code],
-    queryFn: () => patientFetch(base, { auth: false }),
+    queryKey: ['clinic', code, signedIn],
+    queryFn: () => patientFetch(base, { auth: signedIn }),
+    enabled: auth.status !== 'loading',
     retry: false,
   });
   const me = useQuery({
@@ -275,11 +279,18 @@ function ClinicPage() {
     },
     enabled: auth.status === 'authenticated' && Boolean(clinic.data?.privacyNotice),
   });
-  const [tab, setTab] = useState('book');
+  const [chosenTab, setTab] = useState(null);
 
   if (clinic.isPending || auth.status === 'loading') return <Spinner />;
   if (clinic.error) return <ErrorMessage error={clinic.error} />;
   const c = clinic.data;
+  const servicesOpen = c.servicesOpen !== false;
+  const tab = chosenTab ?? (servicesOpen ? 'book' : 'appointments');
+  const tabs = [
+    servicesOpen && ['book', 'Book'],
+    ['appointments', 'My appointments'],
+    ['family', 'Family & privacy'],
+  ].filter(Boolean);
   return (
     <>
       <div className="text-center">
@@ -289,6 +300,12 @@ function ClinicPage() {
       {!c.privacyNotice && (
         <Alert tone="amber">Online services are not open yet. Please ask at the reception.</Alert>
       )}
+      {c.privacyNotice && !servicesOpen && (
+        <Alert tone="amber">
+          This hospital is not taking online bookings at the moment. You can still see your
+          appointments. Please contact the reception to book.
+        </Alert>
+      )}
       {c.privacyNotice && auth.status === 'anonymous' && <SignIn title="Sign in to continue" />}
       {c.privacyNotice && auth.status === 'authenticated' && (
         <>
@@ -297,11 +314,7 @@ function ClinicPage() {
           {me.data && (
             <>
               <div className="flex gap-2" role="tablist">
-                {[
-                  ['book', 'Book'],
-                  ['appointments', 'My appointments'],
-                  ['family', 'Family & privacy'],
-                ].map(([k, label]) => (
+                {tabs.map(([k, label]) => (
                   <Button
                     key={k}
                     role="tab"
@@ -314,7 +327,7 @@ function ClinicPage() {
                   </Button>
                 ))}
               </div>
-              {tab === 'book' && (
+              {tab === 'book' && servicesOpen && (
                 <Book
                   base={base}
                   code={code}

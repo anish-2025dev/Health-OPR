@@ -7,8 +7,12 @@ import {
   isPending,
   sameAddendumRequest,
   signProblem,
-} from '../src/modules/clinical/clinical.rules.js';
-import { addendumBody, saveBody, startBody } from '../src/modules/clinical/clinical.schemas.js';
+} from '../src/products/opr/modules/clinical/clinical.rules.js';
+import {
+  addendumBody,
+  saveBody,
+  startBody,
+} from '../src/products/opr/modules/clinical/clinical.schemas.js';
 
 // HMS P7: status and ownership rules of consultation notes. No clinical rules exist in code.
 const ME = 'user-me';

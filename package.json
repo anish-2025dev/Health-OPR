@@ -25,8 +25,6 @@
     "test:api": "npm run test --workspace apps/api",
     "test:web": "npm run test --workspace apps/web",
     "build": "npm run build --workspace apps/web && npm run build:patient --workspace apps/web",
-    "build:mgt": "npm run build:mgt --workspace apps/web",
-    "build:ops": "npm run build:ops --workspace apps/web",
     "build:patient": "npm run build:patient --workspace apps/web",
     "build:platform": "npm run build:platform --workspace apps/web",
     "build:all": "npm run build && npm run build:all --workspace apps/web",

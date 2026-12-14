@@ -209,8 +209,19 @@ describe('messages to a team or department, with priority and read status (Q-11,
     // HR (employees.manage) may look; a sender who did not write it may not.
     expect((await hr.get(`/messages/sent/${messageId}/recipients`)).status).toBe(200);
     const pm = api(
-      (await login(app, (await addUser(db, t.organization.id, ['payroll_manager'], 'pm')).email))
-        .token,
+      (
+        await login(
+          app,
+          (
+            await addUser(
+              db,
+              t.organization.id,
+              [{ role: 'payroll_manager', branchId: t.branch.id }],
+              'pm',
+            )
+          ).email,
+        )
+      ).token,
     );
     expect((await pm.get(`/messages/sent/${messageId}/recipients`)).status).toBe(404);
   });

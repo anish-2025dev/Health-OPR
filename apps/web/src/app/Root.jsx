@@ -13,17 +13,18 @@ import { EnvironmentBanner } from '@/components/EnvironmentBanner';
 function getSurface() {
   const surface = import.meta.env.VITE_APP_SURFACE;
   switch (surface) {
-    case 'mgt':
-      return lazy(() => import('@/mgt/MgtApp'));
-    case 'ops':
-      return lazy(() => import('@/ops/OpsApp'));
     case 'patient':
       return lazy(() => import('@/patient/PatientApp'));
     case 'platform':
       return lazy(() => import('@/platform/PlatformApp'));
+    case undefined:
     case 'staff':
-    default:
       return lazy(() => import('./StaffRoot'));
+    default: {
+      // A product's own build (its catalog `mode`): the staff app with that product only (M6e).
+      const StaffRoot = lazy(() => import('./StaffRoot'));
+      return () => <StaffRoot build={surface} />;
+    }
   }
 }
 

@@ -345,3 +345,62 @@ describe('appointment notifications', () => {
     expect((await otherOwner.get('/integrations/whatsapp')).body.channel).toBeNull();
   });
 });
+
+// Entry-point cases for the product moves (plan M1a): the webhook URL and its tenant routing must
+// survive the move of WhatsApp into Suntek-OPR unchanged.
+describe('webhook entry points', () => {
+  const OTHER_NUMBER_ID = '1098765432102';
+  const signedDelivery = (phoneNumberId, from, id) => {
+    const body = JSON.stringify(payload(from, 'Hi', id)).replace(PHONE_NUMBER_ID, phoneNumberId);
+    const signature = `sha256=${createHmac('sha256', config.WHATSAPP_APP_SECRET).update(body).digest('hex')}`;
+    return request(app)
+      .post('/api/v1/webhooks/whatsapp')
+      .set('Content-Type', 'application/json')
+      .set('X-Hub-Signature-256', signature)
+      .send(body);
+  };
+  const eventsFor = (id) =>
+    sys(db, (x) => x('whatsapp_inbound_events').where({ provider_message_id: id }));
+
+  it('a message for an unregistered number is acknowledged, stored nowhere and not answered', async () => {
+    const from = '+919833300101';
+    const res = await signedDelivery('9999999999999', from, 'wamid.entry.unknown');
+    expect(res.status).toBe(200);
+    await app.locals.whatsappProcessor.drain();
+    expect(await eventsFor('wamid.entry.unknown')).toEqual([]);
+    expect(whatsapp.lastTo(from)).toBeUndefined();
+  });
+
+  it('a duplicate delivery is stored and answered once', async () => {
+    const from = '+919833300102';
+    expect((await signedDelivery(PHONE_NUMBER_ID, from, 'wamid.entry.dup')).status).toBe(200);
+    await app.locals.whatsappProcessor.drain();
+    const first = whatsapp.lastTo(from);
+    expect(first).toBeDefined();
+    expect((await signedDelivery(PHONE_NUMBER_ID, from, 'wamid.entry.dup')).status).toBe(200);
+    await app.locals.whatsappProcessor.drain();
+    expect(await eventsFor('wamid.entry.dup')).toHaveLength(1);
+    expect(whatsapp.lastTo(from)).toBe(first);
+  });
+
+  it('a message reaches only the hospital that owns the number, and is answered from that number', async () => {
+    const otherOwner = api((await login(app, other.owner.email)).token);
+    expect(
+      (await otherOwner.put('/integrations/whatsapp', { phoneNumberId: OTHER_NUMBER_ID })).status,
+    ).toBe(200);
+    const from = '+919833300103';
+    await signedDelivery(PHONE_NUMBER_ID, from, 'wamid.entry.a');
+    await app.locals.whatsappProcessor.drain();
+    const [event] = await eventsFor('wamid.entry.a');
+    expect(event.organization_id).toBe(t.organization.id);
+    expect(whatsapp.lastTo(from).phoneNumberId).toBe(PHONE_NUMBER_ID);
+    // The same message id re-sent under the other hospital's number creates nothing there.
+    await signedDelivery(OTHER_NUMBER_ID, from, 'wamid.entry.a');
+    await app.locals.whatsappProcessor.drain();
+    expect(await eventsFor('wamid.entry.a')).toHaveLength(1);
+    const otherEvents = await sys(db, (x) =>
+      x('whatsapp_inbound_events').where({ organization_id: other.organization.id }),
+    );
+    expect(otherEvents).toEqual([]);
+  });
+});

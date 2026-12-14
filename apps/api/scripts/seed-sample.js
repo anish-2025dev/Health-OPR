@@ -25,13 +25,10 @@ import { createDb, withSystem, withTenant } from '../src/core/db.js';
 import { createMemoryStore } from '../src/core/rate-limit.js';
 import { createMemorySms } from '../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../src/integrations/whatsapp/index.js';
-import { createOrganizationWithOwner } from '../src/modules/organizations/index.js';
-import {
-  generateTemporaryPassword,
-  hashPassword,
-} from '../src/modules/authentication/passwords.js';
-import { addDays, dayOfWeek } from '../src/modules/hr-attendance/calc.js';
-import { localDate } from '../src/modules/clinic/calc.js';
+import { createOrganizationWithOwner } from '../src/shared/organizations/index.js';
+import { generateTemporaryPassword, hashPassword } from '../src/shared/authentication/passwords.js';
+import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
+import { localDate } from '../src/products/opr/modules/clinic/calc.js';
 import { sampleSeedRefusal } from './seed-guard.js';
 import { seedMore } from './sample-seed-more.js';
 
@@ -126,6 +123,7 @@ await withSystem(db, (trx) =>
   trx('organization_module_switches').insert(
     ['nursing', 'clinical'].map((code) => ({
       organization_id: org,
+      product_id: trx('products').select('id').where({ code: 'SUNTEK_OPS' }),
       module_code: code,
       enabled: true,
       reason: 'Fictional sample hospital (development or staging only)',
@@ -223,7 +221,8 @@ try {
         organization_id: org,
         user_id: u.id,
         role_key: role,
-        branch_id: null,
+        // A payroll manager is limited to branches; owner and admin cover the whole organization.
+        branch_id: role === 'payroll_manager' ? branchId : null,
       }),
     );
     staff[key] = u.id;
@@ -300,6 +299,13 @@ try {
     ).id;
     emp[name] = { id: emp[name] };
   }
+  // The sample staff have worked here since joining, so their record dates from then: days without
+  // attendance are absences, not "not recorded" days (owner decision 2026-12-14).
+  await withTenant(db, org, (trx) =>
+    trx('employees')
+      .where({ organization_id: org })
+      .update({ created_at: trx.ref('joining_date') }),
+  );
 
   // ---- leave types
   await call('POST', '/leave/types', {

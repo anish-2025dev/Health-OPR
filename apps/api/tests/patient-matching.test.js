@@ -3,7 +3,7 @@ import {
   findPossibleDuplicates,
   nameSimilarity,
   normalizeName,
-} from '../src/modules/patients/matching.js';
+} from '../src/products/opr/modules/patients/matching.js';
 
 const settings = { nameSimilarityThreshold: 0.85, matchRequiresDob: true };
 const subject = { fullName: 'Asha Verma', dateOfBirth: '1990-04-01', contactIds: ['c1'] };

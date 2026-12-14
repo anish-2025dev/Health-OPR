@@ -729,6 +729,10 @@ components:
           description: null means every branch
           type: [array, 'null']
           items: { $ref: '#/components/schemas/Uuid' }
+        payrollBranchIds:
+          description: Branches whose payroll this user handles; null means the whole organization (owner and admin)
+          type: [array, 'null']
+          items: { $ref: '#/components/schemas/Uuid' }
         employee: { type: [object, 'null'] }
         products:
           type: array

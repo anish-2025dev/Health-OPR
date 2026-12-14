@@ -13,11 +13,8 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 import { loadConfig } from '../src/config/env.js';
 import { createDb } from '../src/core/db.js';
-import { createOrganizationWithOwner } from '../src/modules/organizations/index.js';
-import {
-  generateTemporaryPassword,
-  hashPassword,
-} from '../src/modules/authentication/passwords.js';
+import { createOrganizationWithOwner } from '../src/shared/organizations/index.js';
+import { generateTemporaryPassword, hashPassword } from '../src/shared/authentication/passwords.js';
 
 const { values } = parseArgs({
   options: {

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { presentDoctor } from '../src/modules/clinic/routes.js';
+import { presentDoctor } from '../src/products/opr/modules/clinic/routes.js';
 import * as migration17 from '../src/db/migrations/20261121000017_decouple_doctors_department.js';
 
 describe('Phase 4: Database Decoupling & Isolation Strategy', () => {

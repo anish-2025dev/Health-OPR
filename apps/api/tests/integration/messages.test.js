@@ -49,8 +49,19 @@ beforeAll(async () => {
     (await login(app, (await addUser(db, t.organization.id, ['hr_manager'], 'hr')).email)).token,
   );
   payrollUser = api(
-    (await login(app, (await addUser(db, t.organization.id, ['payroll_manager'], 'pm')).email))
-      .token,
+    (
+      await login(
+        app,
+        (
+          await addUser(
+            db,
+            t.organization.id,
+            [{ role: 'payroll_manager', branchId: t.branch.id }],
+            'pm',
+          )
+        ).email,
+      )
+    ).token,
   );
   reception = api(
     (await login(app, (await addUser(db, t.organization.id, ['receptionist'], 'rc')).email)).token,

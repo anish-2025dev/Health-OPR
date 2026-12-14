@@ -9,7 +9,7 @@ How HealthOS is built today. It replaces the separate architecture notes written
 One repository and one Node 22 API (Express 5, ES modules) with React 19 web apps, PostgreSQL 17 and
 Redis. The API serves several **products** from one codebase:
 
-| Product                   | Code         | API modules (`apps/api/src/modules`)                                                                                                                                               |
+| Product                   | Code         | API modules (`apps/api/src/products/<key>/modules`)                                                                                                                                |
 | ------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Suntek-HRS (HR)           | `SUNTEK_MGT` | `hr-*`, `tasks`, `messages`, `org-structure`, `otp`, `device`, `people-analytics` (mounted by `mgt.routes.js`)                                                                     |
 | Suntek-OPR (hospital)     | `SUNTEK_OPS` | `clinic`, `patients`, `patient-accounts`, `whatsapp`, `encounters`, `ipd`, `billing`, `pharmacy`, `lab`, `nursing`, `clinical`, `intelligence`, `role-analytics` (`ops.routes.js`) |
@@ -23,13 +23,17 @@ Redis. The API serves several **products** from one codebase:
   never bought or cancelled does not exist for it (404, no menus); a suspended one is read-only.
 - **Module switches.** Inside Suntek-OPR, `nursing` and `clinical` are also switched per hospital
   (`subscriptions/modules.js`, migration 40), off until Suntek switches them on.
-- **One deployment or several.** `PRODUCT_MODE` (`all`, `mgt`, `ops`, `platform`) mounts only the chosen
-  routers, so products can run as separate services later without code changes. Today one API runs
-  `all`.
+- **Product registry.** `apps/api/src/products/registry.js` lists the products; each product's
+  `product.js` and `index.js` give its data, services, router and background jobs. The registry
+  mounts each router (under its alias and at the root paths) and applies the product gate itself.
+- **One deployment or several.** `PRODUCT_MODE` (`all`, `mgt`, `ops`, `platform`; values from the
+  registry, an unknown one refuses to start) builds only the chosen products' routes, services and
+  jobs. Production runs one API in `all`. Running one API copy per product still needs the jobs
+  worker and routing work in ADR 0012; see the plan's section 14.
 
 ## Request path
 
-`routes → service → repository` in every module (`apps/api/src/modules/README.md`): zod validates the
+`routes → service → repository` in every module (`apps/api/src/README.md`): zod validates the
 request at the route, business rules live in the service, SQL in the repository. Every tenant query
 filters by the caller's organization **and** runs inside `withTenant(db, organizationId, …)`, which
 sets the PostgreSQL row-level-security context, so RLS is the second layer. Expected failures throw
@@ -67,6 +71,8 @@ API starts. Staging deploys from `qa`, production from release tags on `main`
 
 ## Next: more products in the same repository
 
-Retail, factory or other products are added as new product modules on the same shared core, with
-their own migrations and test list, keeping the boundary test. The detailed plan comes for approval
-after the repository cleanup (`docs/roadmap.md`).
+Approved 2026-12-09: [ADR 0012](../adr/0012-product-registry-and-boundaries.md) and the plan
+[`multi-product-plan.md`](multi-product-plan.md) (phases M0–M8). Each product gets its own folder and
+manifest in a product registry; tests enforce imports, table ownership, routes and page permissions;
+the known permission leak and the fail-open gate are fixed first. The reviews of the plan, their
+findings and why earlier versions failed are in [`multi-product-reviews.md`](multi-product-reviews.md).

@@ -55,8 +55,8 @@ const { createMemoryStore } = await import('../apps/api/src/core/rate-limit.js')
 const { createMemorySms } = await import('../apps/api/src/integrations/sms/index.js');
 const { createMemoryWhatsApp } = await import('../apps/api/src/integrations/whatsapp/index.js');
 const { createOrganizationWithOwner } =
-  await import('../apps/api/src/modules/organizations/index.js');
-const { hashPassword } = await import('../apps/api/src/modules/authentication/passwords.js');
+  await import('../apps/api/src/shared/organizations/index.js');
+const { hashPassword } = await import('../apps/api/src/shared/authentication/passwords.js');
 
 const config = loadConfig();
 const db = createDb(config);
@@ -117,7 +117,7 @@ await withSystem(db, async (trx) => {
 });
 
 /** Adds a staff login with one role to an organization (fictional person). */
-async function addStaff(organizationId, email, fullName, role) {
+async function addStaff(organizationId, email, fullName, role, branchId = null) {
   return withSystem(db, async (trx) => {
     const [user] = await trx('users')
       .insert({
@@ -132,6 +132,7 @@ async function addStaff(organizationId, email, fullName, role) {
       organization_id: organizationId,
       user_id: user.id,
       role_key: role,
+      branch_id: branchId,
     });
     return user.id;
   });
@@ -143,7 +144,6 @@ const receptionUser = await addStaff(
   'receptionist',
 );
 const doctorUser = await addStaff(organization.id, E2E.doctor, 'Dr. Asha Doctor', 'doctor');
-await addStaff(organization.id, E2E.payroll, 'Pavan Payroll', 'payroll_manager');
 await addStaff(organization.id, E2E.lockout, 'Lata Lockout', 'receptionist');
 const managerUser = await addStaff(
   organization.id,
@@ -168,6 +168,8 @@ const owner = api(login.accessToken);
 const branch = await withSystem(db, (trx) =>
   trx('branches').where({ organization_id: organization.id }).first('id'),
 );
+// A payroll manager is limited to branches (owner decision 2026-12-09).
+await addStaff(organization.id, E2E.payroll, 'Pavan Payroll', 'payroll_manager', branch.id);
 must(
   await owner.patch(`/branches/${branch.id}`, {
     location: E2E.branchLocation,

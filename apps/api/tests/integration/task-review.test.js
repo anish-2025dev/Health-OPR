@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
 import { addDays, localParts } from '../../src/core/time.js';
-import { runTaskReminders } from '../../src/modules/reminders/task-deadlines.js';
+import { runTaskReminders } from '../../src/products/hrs/modules/reminders/task-deadlines.js';
 
 // P7d: task review step and deadline reminders. Fictional data only.
 const { app, db, sms } = setupTestApp();

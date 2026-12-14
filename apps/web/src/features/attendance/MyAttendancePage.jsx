@@ -76,7 +76,7 @@ function RequestCorrectionForm({ day, onDone }) {
             onChange={(e) => setForm({ ...form, status: e.target.value })}
           />
         </Field>
-        <Field label="Reason" htmlFor="rc-reason">
+        <Field label="Reason" htmlFor="rc-reason" hint="At least 5 characters.">
           <Input
             id="rc-reason"
             placeholder="e.g. Forgot to check out"

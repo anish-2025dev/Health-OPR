@@ -52,12 +52,30 @@ export function PayrollRunsPage() {
   const navigate = useNavigate();
   const canManage = auth.can('payroll.manage');
   const [month, setMonth] = useState(currentMonth());
+  const [branch, setBranch] = useState(null);
   const runs = useQuery({
     queryKey: ['payroll', 'runs'],
     queryFn: () => apiFetch('/payroll/runs'),
   });
+  const branches = useQuery({
+    queryKey: ['branches'],
+    queryFn: () => apiFetch('/branches'),
+    enabled: canManage,
+  });
+  // Owner and admin run payroll for the whole organization or one branch; a payroll manager only
+  // for their own branches (owner decision 2026-12-09).
+  const scope = auth.me?.payrollBranchIds ?? null;
+  const choices = [
+    ...(scope === null ? [{ id: '', name: 'Whole organization' }] : []),
+    ...(branches.data?.data ?? []).filter((b) => scope === null || scope.includes(b.id)),
+  ];
+  const chosen = branch ?? choices[0]?.id ?? '';
   const create = useMutation({
-    mutationFn: () => apiFetch('/payroll/runs', { method: 'POST', body: { month } }),
+    mutationFn: () =>
+      apiFetch('/payroll/runs', {
+        method: 'POST',
+        body: chosen ? { month, branchId: chosen } : { month },
+      }),
     onSuccess: (run) => navigate(`/payroll/runs/${run.id}`),
   });
   return (
@@ -85,6 +103,22 @@ export function PayrollRunsPage() {
                 className="w-48"
               />
             </Field>
+            {choices.length > 1 && (
+              <Field label="For" htmlFor="run-branch">
+                <Select
+                  id="run-branch"
+                  value={chosen}
+                  onChange={(e) => setBranch(e.target.value)}
+                  className="w-56"
+                >
+                  {choices.map((c) => (
+                    <option key={c.id || 'org'} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            )}
             <Button type="submit" disabled={create.isPending}>
               Create run
             </Button>

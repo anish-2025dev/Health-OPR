@@ -1,7 +1,11 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { addUser, bearer, createTenant, login, setupTestApp, sys } from './helpers.js';
-import { addDays, dayOfWeek, zonedToUtc } from '../../src/modules/hr-attendance/calc.js';
+import {
+  addDays,
+  dayOfWeek,
+  zonedToUtc,
+} from '../../src/products/hrs/modules/hr-attendance/calc.js';
 
 const { app, db, sms } = setupTestApp();
 const MONTH = '2026-10';
@@ -71,8 +75,19 @@ beforeAll(async () => {
   other = await createTenant(db, 'payb');
   owner = api((await login(app, t.owner.email)).token);
   payroll = api(
-    (await login(app, (await addUser(db, t.organization.id, ['payroll_manager'], 'pm')).email))
-      .token,
+    (
+      await login(
+        app,
+        (
+          await addUser(
+            db,
+            t.organization.id,
+            [{ role: 'payroll_manager', branchId: t.branch.id }],
+            'pm',
+          )
+        ).email,
+      )
+    ).token,
   );
   receptionist = api(
     (await login(app, (await addUser(db, t.organization.id, ['receptionist'], 'rec')).email)).token,
@@ -113,7 +128,7 @@ afterAll(() => db.destroy());
 describe('setup: settings, components, structures, policies', () => {
   it('day-rate settings', async () => {
     expect((await payroll.get('/payroll/settings')).body.dayRateBasis).toBe('calendar_days');
-    const bad = await payroll.put('/payroll/settings', {
+    const bad = await owner.put('/payroll/settings', {
       dayRateBasis: 'fixed_days',
       incompleteDayLop: 1,
       reducedHoursLop: 0.5,
@@ -123,7 +138,7 @@ describe('setup: settings, components, structures, policies', () => {
 
   it('components: fixed and percentage', async () => {
     c.basic = (
-      await payroll.post('/payroll/components', {
+      await owner.post('/payroll/components', {
         name: 'Basic',
         code: 'basic',
         kind: 'earning',
@@ -131,7 +146,7 @@ describe('setup: settings, components, structures, policies', () => {
       })
     ).body;
     c.hra = (
-      await payroll.post('/payroll/components', {
+      await owner.post('/payroll/components', {
         name: 'House rent allowance',
         code: 'HRA',
         kind: 'earning',
@@ -142,7 +157,7 @@ describe('setup: settings, components, structures, policies', () => {
       })
     ).body;
     c.conv = (
-      await payroll.post('/payroll/components', {
+      await owner.post('/payroll/components', {
         name: 'Conveyance',
         code: 'CONV',
         kind: 'earning',
@@ -152,7 +167,7 @@ describe('setup: settings, components, structures, policies', () => {
     ).body;
     expect(c.basic.code).toBe('BASIC');
     expect(c.hra).toMatchObject({ calc: 'percent_of_component', percent: '40' });
-    const nested = await payroll.post('/payroll/components', {
+    const nested = await owner.post('/payroll/components', {
       name: 'Bad',
       code: 'BAD',
       kind: 'earning',
@@ -162,7 +177,7 @@ describe('setup: settings, components, structures, policies', () => {
     });
     expect(nested.status).toBe(400);
     expect(
-      (await payroll.post('/payroll/components', { name: 'Dup', code: 'BASIC', kind: 'earning' }))
+      (await owner.post('/payroll/components', { name: 'Dup', code: 'BASIC', kind: 'earning' }))
         .status,
     ).toBe(409);
   });
@@ -207,7 +222,7 @@ describe('setup: settings, components, structures, policies', () => {
   });
 
   it('company pay policies', async () => {
-    const canteen = await payroll.post('/payroll/policies', {
+    const canteen = await owner.post('/payroll/policies', {
       name: 'Canteen',
       code: 'CANTEEN',
       kind: 'deduction',
@@ -216,7 +231,7 @@ describe('setup: settings, components, structures, policies', () => {
       effectiveFrom: '2026-01-01',
     });
     expect(canteen.status).toBe(201);
-    const advance = await payroll.post('/payroll/policies', {
+    const advance = await owner.post('/payroll/policies', {
       name: 'Salary advance',
       code: 'ADV',
       kind: 'deduction',
@@ -229,7 +244,7 @@ describe('setup: settings, components, structures, policies', () => {
       effectiveFrom: '2026-10-01',
     });
     expect(advance.status).toBe(201);
-    const invalid = await payroll.post('/payroll/policies', {
+    const invalid = await owner.post('/payroll/policies', {
       name: 'OT',
       code: 'OT',
       kind: 'earning',
@@ -242,10 +257,12 @@ describe('setup: settings, components, structures, policies', () => {
 
 describe('payroll run', () => {
   it('creates one run per month and calculates from attendance', async () => {
-    const run = await payroll.post('/payroll/runs', { month: MONTH });
+    const run = await payroll.post('/payroll/runs', { month: MONTH, branchId: t.branch.id });
     expect(run.status).toBe(201);
     runId = run.body.id;
-    expect((await payroll.post('/payroll/runs', { month: MONTH })).status).toBe(409);
+    expect(
+      (await payroll.post('/payroll/runs', { month: MONTH, branchId: t.branch.id })).status,
+    ).toBe(409);
     const calc = await payroll.post(`/payroll/runs/${runId}/calculate`);
     expect(calc.status).toBe(200);
     expect(calc.body.employees).toBe(1);
@@ -367,7 +384,8 @@ describe('approved payroll is immutable', () => {
   });
 
   it('continues instalments in the next month', async () => {
-    const nov = (await payroll.post('/payroll/runs', { month: '2026-11' })).body;
+    const nov = (await payroll.post('/payroll/runs', { month: '2026-11', branchId: t.branch.id }))
+      .body;
     await payroll.post(`/payroll/runs/${nov.id}/calculate`);
     const item = (await payroll.get(`/payroll/runs/${nov.id}`)).body.items[0];
     expect(item.lines.find((l) => l.code === 'ADV').label).toBe('Salary advance (2 of 2)');

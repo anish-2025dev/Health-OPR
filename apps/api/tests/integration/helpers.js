@@ -7,8 +7,8 @@ import { loadConfig } from '../../src/config/env.js';
 import { createLogger } from '../../src/core/logger.js';
 import { createMemoryStore } from '../../src/core/rate-limit.js';
 import { withSystem } from '../../src/core/db.js';
-import { createOrganizationWithOwner } from '../../src/modules/organizations/index.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { createOrganizationWithOwner } from '../../src/shared/organizations/index.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 import { testDatabaseUrl } from './test-db.js';
 import { createMemorySms } from '../../src/integrations/sms/index.js';
 import { createMemoryWhatsApp } from '../../src/integrations/whatsapp/index.js';
@@ -92,6 +92,7 @@ export async function switchModulesOn(db, organizationId, modules = ['nursing', 
       .insert(
         modules.map((code) => ({
           organization_id: organizationId,
+          product_id: t('products').select('id').where({ code: 'SUNTEK_OPS' }),
           module_code: code,
           enabled: true,
           reason: 'Test organization',

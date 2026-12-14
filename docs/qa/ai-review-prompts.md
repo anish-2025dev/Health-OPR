@@ -55,9 +55,10 @@ What the product is (verify in the code, do not trust this summary either):
   pharmacy, lab, nursing, clinical notes and prescriptions, intelligence dashboards; SUNTEK_OPS),
   and the Suntek platform console (onboarding hospitals). Patients use a separate patient website
   and WhatsApp.
-- API code: apps/api/src/modules/<module>/ as routes -> service -> repository.
+- API code: apps/api/src/shared/<module>/ and apps/api/src/products/<key>/modules/<module>/ as
+  routes -> service -> repository.
   Migrations: apps/api/src/db/migrations. Roles and permissions:
-  apps/api/src/modules/staff-access/permissions.js. Web: apps/web/src (app, mgt, ops, patient,
+  apps/api/src/shared/staff-access/permissions.js. Web: apps/web/src (app, mgt, ops, patient,
   platform, features/<feature>). Tests: apps/api/tests (unit), apps/api/tests/integration,
   apps/api/tests/db (pgTAP), apps/web/src/**/*.test.jsx, e2e/tests (Playwright).
 
@@ -153,7 +154,7 @@ that have no clear real-world reason, are duplicated, or are more complex than a
 HR team needs. Over-building costs money, adds bugs and confuses users.
 
 Method:
-1. List the modules in apps/api/src/modules, the web pages (apps/web/src/app/App.jsx and the
+1. List the modules in apps/api/src/shared and apps/api/src/products/*/modules, the web pages (apps/web/src/app/App.jsx and the
    mgt/ops/patient/platform apps), the migrations, the scripts in apps/api/scripts and scripts/, and
    the dependencies in every package.json.
 2. For each item, write in one line: who uses it, when, and what real problem it solves. Name the
@@ -225,7 +226,7 @@ branches, more products in the same repository (retail, factory, other verticals
 same shared core), more developers, and separate deployments per product later.
 
 Read docs/architecture/README.md, docs/adr/*.md, apps/api/src/app.js, apps/api/src/api/v1/index.js,
-apps/api/src/modules/*.routes.js, apps/api/src/core, apps/api/src/modules/subscriptions,
+apps/api/src/products/*/routes.js, apps/api/src/shared/platform.routes.js, apps/api/src/core, apps/api/src/shared/subscriptions,
 apps/api/tests/product-boundaries.test.js, apps/web/vite.config.js and deploy/oracle.
 
 Assess, with evidence:

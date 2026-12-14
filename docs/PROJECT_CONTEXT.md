@@ -46,6 +46,144 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 
 ### Decision log (most recent first; details in §3 and §8)
 
+- **2026-12-12** M8: a fictional third product that exists only in the tests
+  (`apps/api/tests/proof-product/`) is added the way a real one is: its own folder plus one entry in
+  `CATALOG_ENTRIES` (`apps/api/src/products/catalog.js`, data only) and one loader line in
+  `registry.js`, its own migration and RLS table. It works
+  with all products in one process and alone (`PRODUCT_MODE=proof`), and a test checks the
+  production catalog never contains it. Real processes per mode run side by side and every route in
+  the snapshot is checked against the path-to-product map (`tests/integration/route-map.js`). The
+  checklist for a new product is `docs/architecture/adding-a-product.md`.
+- **2026-12-12** Receptionists reach the clinic QR page again (owner request): the "Patient
+  privacy" menu item shows with `patients.manage`, the page's own rule, as in the old OPR-only
+  menu. M6e had moved that build onto the shared menu, which used `privacy.manage`, so reception
+  lost the way to the QR code patients scan to register without typing the hospital code. They
+  still see only the "Family links" and "Clinic QR page" tabs.
+- **2026-12-12** M7 (D4): the platform console calls an organization a "client" (list, onboarding,
+  detail), because a client can be an HRS-only company; platform API messages say "Client not
+  found". Hospital-only places (module switches, Suntek-OPR, patient site) keep "hospital". URLs
+  are unchanged.
+- **2026-12-12** M6f: builds, the CI test and build matrices and the test-list check come from the
+  API product catalog (`scripts/products.js`); the web product list is generated from it by
+  `vite.config.js` (`virtual:web-products`, `virtual:web-routes`), so a product's own build holds
+  only that product. `build:mgt` and `build:ops` are replaced by `node scripts/products.js build`.
+- **2026-12-12** M6e: the hand-written HRS-only and OPR-only route trees are removed. Every web
+  build runs the same staff app (`App build="app" | "mgt" | "ops"`) with pages, guards and menu
+  from the registry and the page-permission table; the single-product builds keep their own name
+  and flat menu (manifest `shell`).
+- **2026-12-12** M6d: each product's pages are listed in `apps/web/src/products/<key>/routes.jsx`;
+  the combined app builds their routes with `shell/product-routes.jsx`, and each page's guard is
+  its row in the M6a page-permission table. No URL or guard changed.
+- **2026-12-14** (owner decision): working days between an employee's joining date and the day the
+  record was added (`employees.created_at`, in the branch's time zone) are **not recorded**: no
+  attendance data exists, so they are **unpaid (loss of pay) but never "absent"**, because absences
+  can carry penalties (standing orders treat long or habitual absence as misconduct). Status
+  `not_recorded` in the month view and daily register; payroll counts it as LOP. Approved leave still
+  covers such a day, and HR can still mark a day in the register. The sample seed dates its
+  employees' records from their joining date.
+- **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
+  product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
+  header items, approval sources and owner dashboard cards. Shared web code imports no product
+  feature any more; the web boundary test has no exceptions. No screen changed.
+- **2026-12-11** M6a (plan rule 5, decision 11): `apps/web/src/app/page-permissions.js` lists every
+  staff page with who may open it and the permission of each action on it; a page's guard is the
+  permission its main API call needs. `page-permissions.test.jsx` opens every page of every build
+  (combined, HRS-only, OPR-only) by direct URL as a user who may and one who may not. Guards
+  corrected where a build differed (**owner approved 2026-12-12**): combined app
+  `/branches` and `/users` open with `branches.read` and `users.read` (menus unchanged), and
+  `/attendance/employees/:id` needs `attendance.read` or being a manager; HRS-only build payroll
+  setup, salaries and statutory open with `payroll.read`, employee details with `employees.read`,
+  attendance requests with `attendance.manage` or being a manager, and analytics with
+  `employees.read` and `attendance.read`.
+- **2026-12-11** M5 (plan decisions 3 and 32): employee sign-in with a mobile code is an HRS sign-in
+  method. Its code moves to `apps/api/src/products/hrs/modules/employee-sign-in/`, and HRS builds the
+  OTP service. URLs, bodies and rate limits are unchanged; the routes are also served under
+  `/api/v1/mgt/auth/employee/*`. **Behaviour change:** an organization that does not use HRS (never
+  bought or cancelled) gets no code; the answer is the same as for an unknown company or number.
+  Read-only HRS (suspended, expired) still signs in. A process that does not serve HRS
+  (`PRODUCT_MODE=ops` or `platform`) answers 404. Owner, 2026-12-12: no organization without HRS used
+  employee sign-in, so nobody loses access.
+- **2026-12-09** M4 (API folders move, plan §6), one pull request per module family. M4a: shared
+  modules (`agreements`, `audit`, `authentication`, `branches`, `organizations`, `platform`,
+  `staff-access`, `subscriptions`, `platform.routes.js`) move from `apps/api/src/modules/` to
+  `apps/api/src/shared/`. Only file paths and import lines change; Semgrep rule paths follow.
+  M4b: HRS people and payroll (`device`, `hr-*`, `org-structure`, `otp`, `people-analytics`) move to
+  `apps/api/src/products/hrs/modules/`, and `mgt.routes.js` becomes `products/hrs/routes.js`.
+  M4c: HRS `tasks`, `messages`, `reminders` and `retention` move there too; with that, the
+  "shared" reminders and retention modules, which only served HRS (C4, C5), are HRS code.
+  M4d: OPR `clinic`, `patients`, `patient-accounts`, `notifications` and `whatsapp` move to
+  `apps/api/src/products/opr/modules/`.
+  M4e: the other OPR modules (`billing`, `clinical`, `encounters`, `intelligence`, `ipd`, `lab`,
+  `nursing`, `pharmacy`, `role-analytics`) follow, `ops.routes.js` becomes `products/opr/routes.js`,
+  and `apps/api/src/modules/` is gone (its README is now `apps/api/src/README.md`).
+  M4f: product code no longer uses `withSystem` (the RLS bypass). Cross-hospital reads before a
+  tenant is known go through nine named lookups in `apps/api/src/shared/system-lookups.js`, each
+  one fixed query returning only its listed fields (tested). Patient-account tables have no RLS, so
+  their queries use a plain transaction. **Owner decision 2026-12-09, known follow-up:** four
+  lookups read product tables (`queue_entries`, `whatsapp_channels`, `whatsapp_inbound_events`,
+  `claim_attachments`); this is a recorded exception in `tests/product-boundaries.test.js`. When
+  HRS and OPR are separated into their own apps or databases, move each lookup into its product.
+- **2026-12-09** M3 (plan M3a and M3b, decision 15): migrations 41 and 42. Role keys and module
+  switches now point at catalogs (`roles`, `product_modules`) by foreign key instead of CHECK lists.
+  No permission and no API response changed; what a role may do stays in code. The catalog holds
+  14 roles (the plan said 15; the code has 14).
+- **2026-12-09** M2c: product hooks. HRS adds the employee record to the signed-in context through
+  its `authContext` hook (C2); a failing hook fails the request, as before. The platform console's
+  employee and patient counts come from each product's `usage` counter (C6), each limited to 2
+  seconds: a counter that fails or is too slow shows `null` for its own figure only. Analytics
+  sections moved into their products (`people-analytics/sections.js`, `clinic/analytics.js`) with
+  URLs unchanged (C3). Route, audit and role snapshots unchanged.
+- **2026-12-09** Actions minutes: a CI run costs about 46 billed minutes on the private
+  repository. Pull requests are opened as **drafts**, which run no CI job (`ci.yml`); marking one
+  "Ready for review" starts the full run. The owner runs CI in a window (the repository made public
+  for 1–2 hours) and merges afterwards. Related work is combined into few pull requests.
+- **2026-12-09** M2b: role files split per product. HRS and OPR permissions and roles live in
+  `apps/api/src/products/<key>/permissions.js`, shared ones in `staff-access/shared-permissions.js`,
+  combined by `src/products/roles.js`. No permission of any role changed.
+- **2026-12-09** M2a: API product registry (`apps/api/src/products/`). Each product has a data file
+  and an index (services, router, jobs); the registry mounts the routers, applies the product gate
+  and builds only what `PRODUCT_MODE` serves. An unknown mode refuses to start; an HRS-only process
+  no longer builds the OPR notifier and WhatsApp processor, and an OPR-only process no longer runs
+  HRS jobs. No change in production (`all`); the route snapshot is unchanged.
+- **2026-12-09** M1c: owner's access decisions (plan M1a notes 2–4). **Owner and admin roles cover
+  the whole organization**: the API refuses them limited to a branch, and such a stored row grants
+  nothing. **A payroll manager is limited to branches** (`BRANCH_ONLY_ROLES`): it must be assigned
+  with a branch, sees and runs only those branches' payroll (`auth.payrollBranchIds`, separate from
+  the general branch scope so other roles never widen it), and cannot change configuration that
+  applies to every branch (payroll settings, components, policies, statutory rules: owner/admin
+  only, `hr-payroll/scope.js`). Payroll runs for the whole organization are owner/admin only. An
+  organization-wide payroll manager assigned earlier stops working until a branch is assigned; a
+  global payroll role may come later. **Patient website:** a hospital without Suntek-OPR is "not
+  on our platform at the moment" for visitors (404, same as an unknown code); a patient who already
+  joined still sees it and their history, with booking hidden (`servicesOpen: false`).
+- **2026-12-09** Owner answers to the plan's questions (plan section 15): restore targets **RPO 24
+  hours, RTO 8 hours** to start (daily backup copied off the server plus a timed, manually tested
+  restore); **all patient-related information must be separable from HRS** later (records, phone
+  numbers, sign-in codes, sessions, hospital links), so the patient-account tables are now OPR data,
+  not shared (LEGAL: TO VERIFY by a lawyer whether separation is ever required); starting budget
+  per API copy about **1 vCPU, 1 GB, at most 5 PostgreSQL connections**, applied when copies are
+  split and raised with measured traffic. Patient data inventory: plan section 15a.
+- **2026-12-09** M1b PR 2: roles follow products (R1, R2). Roles of products an organization does
+  not use are not listed or assignable; existing assignments stay stored but grant nothing (no
+  permissions, roles or branch scope) until the product is used again. `/auth/me` lists only used
+  products. Closes the leak where an HRS-only company's Clinic manager could read the staff list.
+- **2026-12-09** M1b PR 1: the product gate fails closed. A product missing from the catalog gives
+  `503 PRODUCT_NOT_CONFIGURED` with an error log on staff, patient and WhatsApp paths (it was let
+  through: finding G1); a database error stays an error. Dead `42P01` catch in doctors removed.
+- **2026-12-09** M1a guard rails (tests only, nothing moved): boundary rules for imports, tables and
+  `withSystem` (`apps/api/tests/product-boundaries.test.js`, web too); snapshots of routes with
+  class and product, audit actions, role permissions, undocumented routes (may only shrink) and the
+  database objects; a subscription-state matrix per route class; WhatsApp entry points; high-risk
+  routes across organizations and branches, by root path and alias. Open questions they raised:
+  plan section 7, "M1a notes".
+- **2026-12-09** Multi-product plan approved (ADR 0012, `docs/architecture/multi-product-plan.md`,
+  version 6, after three reviews: `docs/architecture/multi-product-reviews.md`). One repository, one
+  API image, one database; products in their own folders behind a registry. Fixed first (M1b): the
+  gate fails closed for a product missing from the catalog, permissions of roles from products a
+  client does not use are switched off, and `/auth/me` lists only used products. Go-live gates for
+  real data: tested restore meeting RPO 24 h / RTO 8 h, MFA for privileged accounts, the RLS bypass not
+  switchable by the app's normal login, and the security review. Nothing implemented yet; M0 is docs
+  only.
 - **2026-12-07** D1–D5 for the release: nursing and clinical notes per hospital, off by default; one
   release; the owner tested the demo on Oracle first; each branch keeps only its own docs; a realistic
   sample hospital for staging, refused in production. No Undo on approvals (no approve endpoint can be
@@ -149,7 +287,8 @@ Redis      Rate limits only (fails open; DB lockouts still protect logins).
   **also** filter by `organization_id` in SQL.
 - `withSystem()` (bypass) is only for pre-tenant lookups: login by email, refresh token,
   organization by code, patient tracking code, WhatsApp number → hospital, invite token. It is also
-  used for platform-level tables (patient accounts, platform console aggregates) and the WhatsApp
+  used for tables that span organizations (patient accounts, which are OPR data; platform console
+  aggregates) and the WhatsApp
   retry sweep.
 - The API refuses to start in production as a superuser or BYPASSRLS database role.
 
@@ -177,7 +316,7 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 6   | statutory                      | statutory_rules (immutable when approved), employee_statutory                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | 7   | patients_consent               | patient_settings, privacy_notice_versions, contacts, patients, contact_patient_links, consents, patient_duplicate_flags, data_principal_requests                                                                                                                                                                                                                                                                                                                                                                             |
 | 8   | appointments_queue             | doctors, doctor_schedules, doctor_time_off, appointments, queue_counters, queue_entries                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| 9   | patient_accounts               | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (platform-level, no tenant RLS)                                                                                                                                                                                                                                                                                                                                                                                                    |
+| 9   | patient_accounts               | patient_accounts, patient_account_otps, patient_account_sessions, patient_account_clinics (OPR patient identity across hospitals, no tenant RLS)                                                                                                                                                                                                                                                                                                                                                                             |
 | 10  | whatsapp_notifications         | whatsapp_channels, whatsapp_inbound_events, whatsapp_conversations, notification_log                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | 11  | employee_messages              | employee_messages, employee_message_recipients                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | 12  | platform_admin                 | platform_admins, platform_sessions, platform_audit_logs, user_invites (tenant RLS)                                                                                                                                                                                                                                                                                                                                                                                                                                           |
@@ -209,6 +348,8 @@ CSRF: cookie-based endpoints require the header `X-Requested-With: healthos-web`
 | 38  | nursing_observations           | `vital_alert_ranges` (per organization and vital: low/high numeric(6,1), unit, note; the organization's own data, none created by the migration), `nursing_observations` (admission + patient + branch composite FK to `ipd_admissions`; temperature, pulse, resp. rate, BP, SpO2, pain 0–10, blood sugar, intake/output, note; input-bound CHECKs; unique idempotency key; `corrects_id` + reason, one correction per reading); trigger: append-only and only for `admitted` admissions; `nursing` module active            |
 | 39  | clinical_notes                 | `clinical_notes` (encounter + patient + branch composite FK; doctor and author; sections, free-text ICD-10, follow-up date; draft/signed; one draft per doctor and encounter), `clinical_note_addenda` (append-only, signed notes only), `prescriptions` (one per note) and `prescription_items` (free-text lines, optional pharmacy item); triggers: signed notes and prescriptions immutable, notes never deleted; `pharmacy_dispenses.prescription_item_id` (same patient via composite FK); `clinical` module active     |
 | 40  | organization_module_switches   | per-hospital switches for `nursing` and `clinical` (owner decision D1): one row per organization and module with `enabled`, `reason` (5–500 chars) and the Suntek platform admin who changed it; **no row = off**; tenant RLS forced. While off, the module permissions are removed at sign-in and its routes answer `403 MODULE_DISABLED`                                                                                                                                                                                   |
+| 41  | shared_roles_catalog           | plan M3a: `roles` catalog (platform table, no RLS), the 14 roles with their product (empty for owner and admin); `user_role_assignments.role_key` gets a foreign key to `roles.code` instead of the CHECK list. Stops before any change if a stored role is not in the catalog. Forward-only once a role outside the 14 is assigned                                                                                                                                                                                          |
+| 42  | shared_module_switch_catalog   | plan M3b: `product_modules.switchable` (set for OPR `nursing` and `clinical`); `organization_module_switches.product_id` (NOT NULL) with a foreign key `(product_id, module_code)` to the module catalog instead of the CHECK list. Triggers: only switchable modules take a switch; `switchable` cannot be turned off while a hospital has the module on, and only in system mode. **No row = off** is unchanged                                                                                                            |
 
 **Deployment status of migrations:** 1–32 are on `main`; 33–40 (HMS P2–P7 and the module switches) come to `main` with the release from the demo (`release/from-demo`, 2026-12-07). Nursing (38) and clinical notes (39) ship **switched off for every hospital**: Suntek turns them on per hospital (migration 40) only after the legal/DPDP review, and for clinical notes also after clinical sign-off. The old `demo` branch has 1–13 only and is
 not updated. On the Oracle VM the one-shot `migrate` service applies them before the API starts. The final deployment starts from a **new, empty database** and runs every migration once,
@@ -219,38 +360,38 @@ IDs are UUIDs; money is `numeric` and handled as strings or BigInt paise; timest
 
 ## 6. API map (`/api/v1`; full list in `docs/api.md`)
 
-| Mount                                                                                                                            | Module (`apps/api/src/modules/…`)            | Purpose                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/health`                                                                                                                        | `api/v1/health.routes.js`                    | liveness `/health`, readiness `/health/ready`                                                                                                                                                                   |
-| `/auth`                                                                                                                          | authentication                               | staff login/refresh/logout/me/change-password; employee OTP login; **invite** `/invite/:token`, `/invite/accept`                                                                                                |
-| `/organizations`, `/branches`, `/users`, `/audit-logs`                                                                           | organizations, branches, staff-access, audit | org settings, branches + geofence, users & roles, audit                                                                                                                                                         |
-| `/departments` `/designations` `/shifts` `/holidays`                                                                             | org-structure                                | company structure                                                                                                                                                                                               |
-| `/shift-requests`, `/me/shift-requests`                                                                                          | org-structure/shift-requests                 | shift change requests (temporary, permanent, swap)                                                                                                                                                              |
-| `/hr/employees` (+ `/import`, `/:id/device`)                                                                                     | hr-employees, device                         | employees; bulk upload; device registration & reset                                                                                                                                                             |
-| `/me/profile`                                                                                                                    | hr-employees/self-profile                    | employee's own profile (read-only; no pay, bank or statutory data)                                                                                                                                              |
-| `/hr/profile-requests`, `/me/profile-requests`                                                                                   | hr-employees/profile-requests                | profile update requests & HR approval queue                                                                                                                                                                     |
-| `/tasks`, `/me/tasks`                                                                                                            | tasks                                        | task allocation, monitoring, employee task dashboard, deadlines & comments                                                                                                                                      |
-| `/hr/claims`, `/me/claims`                                                                                                       | hr-claims                                    | financial requests: insurance, salary advance, loans & repayment                                                                                                                                                |
-| `/attendance`, `/me`                                                                                                             | hr-attendance                                | admin attendance; self attendance (start → OTP → confirm)                                                                                                                                                       |
-| `/leave`, `/me/leave`                                                                                                            | hr-leave                                     | leave admin; own leave                                                                                                                                                                                          |
-| `/payroll`, `/payroll/statutory`, `/me/payslips`                                                                                 | hr-payroll, hr-statutory                     | payroll runs, payslips PDF/ZIP/CSV, statutory rules                                                                                                                                                             |
-| `/messages`, `/me/messages`                                                                                                      | messages                                     | messages to employees; inbox                                                                                                                                                                                    |
-| `/patients`, `/privacy`                                                                                                          | patients                                     | patients, contacts/family links, consent; notices, duplicates, data requests, matching settings                                                                                                                 |
-| `/doctors`, `/appointments`, `/queue`                                                                                            | clinic                                       | schedules, slots, booking, walk-ins, queue actions, summary, visits                                                                                                                                             |
-| `/encounters`                                                                                                                    | encounters                                   | patient visits (OPD/IPD/emergency); open, edit, close                                                                                                                                                           |
-| `/ipd/wards`, `/ipd/beds`, `/ipd/admissions`                                                                                     | ipd                                          | wards, beds, bed board, admit, transfer, discharge (row locks, idempotency keys)                                                                                                                                |
-| `/billing/bills`, `/billing/tax-rules`                                                                                           | billing                                      | patient bills, lines with GST from tax rules (rate snapshot), finalize, cancel, payments (row lock, idempotency key)                                                                                            |
-| `/pharmacy/items`, `/pharmacy/batches`, `/pharmacy/dispenses`, `/pharmacy/alerts`                                                | pharmacy                                     | medicines per branch, batches by expiry, receive/adjust/write off, stock ledger, FEFO dispensing billed to the patient's open bill (idempotency key), low-stock and expiry alerts                               |
-| `/lab/tests`, `/lab/orders`                                                                                                      | lab                                          | test catalogue; order tests billed to the patient's open bill (idempotency key); collect, start, result, release, cancel; worklist with counts                                                                  |
-| `/nursing/patients`, `/nursing/admissions/:id/observations`, `/nursing/observations/:id/correct`, `/nursing/ranges`              | nursing                                      | ward patients with latest readings and flags; record readings (idempotency key, admitted only); a stay's chart; append-only corrections; per-organization alert ranges                                          |
-| `/clinical/worklist`, `/clinical/consultations`, `/clinical/notes`, `/clinical/prescriptions`, `/clinical/patients/:id/timeline` | clinical                                     | doctor's worklist; start/continue a consultation (opens the OPD encounter); draft notes (author only), sign (immutable), addenda; signed prescriptions for the pharmacy; patient history filtered by permission |
-| `/analytics`                                                                                                                     | analytics, intelligence                      | `/workforce`, `/clinic`, `/owner` (full organization statistics), `/intelligence` (HMS P8 hospital figures, Suntek-OPR only)                                                                                    |
-| `/integrations`                                                                                                                  | whatsapp                                     | hospital WhatsApp number, notification log                                                                                                                                                                      |
-| `/webhooks/whatsapp`                                                                                                             | whatsapp                                     | Meta webhook (signature-verified)                                                                                                                                                                               |
-| `/platform`                                                                                                                      | platform                                     | operator console (separate login)                                                                                                                                                                               |
-| `/patient-auth`, `/patient`                                                                                                      | patient-accounts                             | patient sign-in; my hospitals / join by code                                                                                                                                                                    |
-| `/public/clinics/:code/…`                                                                                                        | patients/portal.routes.js                    | patient website per hospital: profiles, consent, privacy requests, doctors, slots, booking, cancel                                                                                                              |
-| `/public/track/:code`                                                                                                            | clinic                                       | live tracking link                                                                                                                                                                                              |
+| Mount                                                                                                                            | Module (`apps/api/src/shared/…` or `products/<key>/modules/…`) | Purpose                                                                                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/health`                                                                                                                        | `api/v1/health.routes.js`                                      | liveness `/health`, readiness `/health/ready`                                                                                                                                                                   |
+| `/auth`                                                                                                                          | authentication                                                 | staff login/refresh/logout/me/change-password; employee OTP login; **invite** `/invite/:token`, `/invite/accept`                                                                                                |
+| `/organizations`, `/branches`, `/users`, `/audit-logs`                                                                           | organizations, branches, staff-access, audit                   | org settings, branches + geofence, users & roles, audit                                                                                                                                                         |
+| `/departments` `/designations` `/shifts` `/holidays`                                                                             | org-structure                                                  | company structure                                                                                                                                                                                               |
+| `/shift-requests`, `/me/shift-requests`                                                                                          | org-structure/shift-requests                                   | shift change requests (temporary, permanent, swap)                                                                                                                                                              |
+| `/hr/employees` (+ `/import`, `/:id/device`)                                                                                     | hr-employees, device                                           | employees; bulk upload; device registration & reset                                                                                                                                                             |
+| `/me/profile`                                                                                                                    | hr-employees/self-profile                                      | employee's own profile (read-only; no pay, bank or statutory data)                                                                                                                                              |
+| `/hr/profile-requests`, `/me/profile-requests`                                                                                   | hr-employees/profile-requests                                  | profile update requests & HR approval queue                                                                                                                                                                     |
+| `/tasks`, `/me/tasks`                                                                                                            | tasks                                                          | task allocation, monitoring, employee task dashboard, deadlines & comments                                                                                                                                      |
+| `/hr/claims`, `/me/claims`                                                                                                       | hr-claims                                                      | financial requests: insurance, salary advance, loans & repayment                                                                                                                                                |
+| `/attendance`, `/me`                                                                                                             | hr-attendance                                                  | admin attendance; self attendance (start → OTP → confirm)                                                                                                                                                       |
+| `/leave`, `/me/leave`                                                                                                            | hr-leave                                                       | leave admin; own leave                                                                                                                                                                                          |
+| `/payroll`, `/payroll/statutory`, `/me/payslips`                                                                                 | hr-payroll, hr-statutory                                       | payroll runs, payslips PDF/ZIP/CSV, statutory rules                                                                                                                                                             |
+| `/messages`, `/me/messages`                                                                                                      | messages                                                       | messages to employees; inbox                                                                                                                                                                                    |
+| `/patients`, `/privacy`                                                                                                          | patients                                                       | patients, contacts/family links, consent; notices, duplicates, data requests, matching settings                                                                                                                 |
+| `/doctors`, `/appointments`, `/queue`                                                                                            | clinic                                                         | schedules, slots, booking, walk-ins, queue actions, summary, visits                                                                                                                                             |
+| `/encounters`                                                                                                                    | encounters                                                     | patient visits (OPD/IPD/emergency); open, edit, close                                                                                                                                                           |
+| `/ipd/wards`, `/ipd/beds`, `/ipd/admissions`                                                                                     | ipd                                                            | wards, beds, bed board, admit, transfer, discharge (row locks, idempotency keys)                                                                                                                                |
+| `/billing/bills`, `/billing/tax-rules`                                                                                           | billing                                                        | patient bills, lines with GST from tax rules (rate snapshot), finalize, cancel, payments (row lock, idempotency key)                                                                                            |
+| `/pharmacy/items`, `/pharmacy/batches`, `/pharmacy/dispenses`, `/pharmacy/alerts`                                                | pharmacy                                                       | medicines per branch, batches by expiry, receive/adjust/write off, stock ledger, FEFO dispensing billed to the patient's open bill (idempotency key), low-stock and expiry alerts                               |
+| `/lab/tests`, `/lab/orders`                                                                                                      | lab                                                            | test catalogue; order tests billed to the patient's open bill (idempotency key); collect, start, result, release, cancel; worklist with counts                                                                  |
+| `/nursing/patients`, `/nursing/admissions/:id/observations`, `/nursing/observations/:id/correct`, `/nursing/ranges`              | nursing                                                        | ward patients with latest readings and flags; record readings (idempotency key, admitted only); a stay's chart; append-only corrections; per-organization alert ranges                                          |
+| `/clinical/worklist`, `/clinical/consultations`, `/clinical/notes`, `/clinical/prescriptions`, `/clinical/patients/:id/timeline` | clinical                                                       | doctor's worklist; start/continue a consultation (opens the OPD encounter); draft notes (author only), sign (immutable), addenda; signed prescriptions for the pharmacy; patient history filtered by permission |
+| `/analytics`                                                                                                                     | analytics, intelligence                                        | `/workforce`, `/clinic`, `/owner` (full organization statistics), `/intelligence` (HMS P8 hospital figures, Suntek-OPR only)                                                                                    |
+| `/integrations`                                                                                                                  | whatsapp                                                       | hospital WhatsApp number, notification log                                                                                                                                                                      |
+| `/webhooks/whatsapp`                                                                                                             | whatsapp                                                       | Meta webhook (signature-verified)                                                                                                                                                                               |
+| `/platform`                                                                                                                      | platform                                                       | operator console (separate login)                                                                                                                                                                               |
+| `/patient-auth`, `/patient`                                                                                                      | patient-accounts                                               | patient sign-in; my hospitals / join by code                                                                                                                                                                    |
+| `/public/clinics/:code/…`                                                                                                        | patients/portal.routes.js                                      | patient website per hospital: profiles, consent, privacy requests, doctors, slots, booking, cancel                                                                                                              |
+| `/public/track/:code`                                                                                                            | clinic                                                         | live tracking link                                                                                                                                                                                              |
 
 Other building blocks:
 
@@ -261,14 +402,14 @@ Other building blocks:
 - `modules/notifications`: consent-aware appointment confirmations (WhatsApp template → SMS →
   none), logged.
 
-## 7. Roles and permissions (`modules/staff-access/permissions.js`)
+## 7. Roles and permissions (`modules/staff-access/permissions.js`; each product's roles in `src/products/<key>/permissions.js`)
 
 | Role                                   | Permissions                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | organization_owner, organization_admin | everything in their own organization (owner decision 2026-11-22: owners keep full permissions; platform-wide controls stay with Suntek super admins) **except `clinical.write`/`clinical.sign`**: clinical authorship belongs to doctors (HMS P7)                                                                                                                                                                                                  |
 | clinic_manager                         | branches.read, users.read, holidays.read, employees.read, attendance.read, leave.read, patients.read/manage, privacy.manage, doctors.manage, appointments.read/manage, queue.manage, tasks.read/manage, shift_requests.read/manage, ipd.read/manage, ipd.notes, billing.read/manage/pay, pharmacy.read/manage/dispense, lab.* (all six), nursing.read/record/manage, clinical.read, prescriptions.read (reads signed notes; never writes or signs) |
 | hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage, tasks.read/manage, claims.read/manage, shift_requests.read/manage, profile_requests.read/manage (**no patients**)                                                                                                                                                                                                |
-| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**)                                                                                                                                                                                                                                                                                                                   |
+| payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**); **branch-only**: payroll of its branches, no org-wide runs or configuration                                                                                                                                                                                                                                      |
 | department_manager                     | branches.read, holidays.read **only**; sees and manages tasks and shift requests of **their own department** (`auth.departmentScope`, from their employee record) plus team rights from "reports to" (Q-11 decided 2026-11-22)                                                                                                                                                                                                                     |
 | team_leader                            | branches.read, holidays.read **only**; team rights come from "reports to" (owner decision: team leaders see only their own team). Assignable from migration 19                                                                                                                                                                                                                                                                                     |
 | finance_manager                        | claims.disburse **only**: sees approved loans/advances with minimum fields and records the payout (expected date, paid date, reference). Cannot decide, cannot see other requests, payroll or patients. Assignable from migration 26                                                                                                                                                                                                               |
@@ -283,6 +424,9 @@ Other building blocks:
   correction approvals, and can message their team.
 - Users without `patients.manage` see **masked phone numbers**.
 - Payroll **approval** needs `payroll.approve`, which only owner/admin have.
+- **Role scope** (owner decision 2026-12-09): owner and admin are organization-wide only; a payroll
+  manager is branch-only. Other roles may be either. `scopeAllowed` in `permissions.js` checks it on
+  assignment, and `activeAssignments` drops a stored row with the wrong scope.
 - HMS P2 (roadmap §7): `ipd.*` only for owner/admin, clinic_manager, doctor, nurse and receptionist; HR, payroll, finance, department/team roles and employees get none. Encounters reuse `appointments.read/manage`. `ipd.notes` (clinical text) is not in the roadmap matrix; it was added so the front desk never reads admission notes or discharge summaries.
 - HMS P3: `billing.read/manage/pay` for owner/admin, clinic_manager and receptionist; doctors `billing.read` only; nurses, HR, payroll, finance, department/team roles and employees none. `tax_rules.manage` (draft, approve, end GST rules) is owner/admin only; everyone with `billing.read` can read the rules.
 - HMS P4: `pharmacy.read/manage/dispense` for owner/admin, clinic_manager and pharmacist; doctors and nurses `pharmacy.read`; receptionist, HR, payroll, finance, lab technician, department/team roles and employees none. Dispensing adds a bill line without `billing.*` (owner decision 2026-12-06: a dispense is always billed).
@@ -470,7 +614,8 @@ Other building blocks:
   an organization owner must accept the current agreement, and again for each new version. A product
   without an active/trial subscription or with a pending agreement is **read-only** for signed-in
   users (`PRODUCT_READ_ONLY` on writes); a product never subscribed is hidden from menus.
-  `ENTITLEMENT_MODE=log|off` is the rollback switch. The patient website and WhatsApp bot are
+  A product missing from the catalog is refused with `503 PRODUCT_NOT_CONFIGURED` and an error
+  log (M1b, G1). `ENTITLEMENT_MODE=log|off` is the rollback switch. The patient website and WhatsApp bot are
   read-only too (P3d). Owners get an in-app notice and, with a DLT template configured, an SMS 3 days
   before a subscription expires.
 - **Owner dashboard** (`GET /analytics/owner`, `organization.manage`): employees, month attendance,
@@ -577,7 +722,7 @@ br.timezone`); the period defaults to the last 30 days (organization time zone),
 
 ## 9. Web surfaces and main pages (`apps/web/src`)
 
-**Staff/employee app** (`app/App.jsx`):
+**Staff/employee app** (`app/App.jsx`; pages listed in `products/routes.js` and `products/<key>/routes.jsx`; the HRS-only and OPR-only builds are the same app with one product):
 
 | Area                 | Paths                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -602,7 +747,7 @@ dark muted #B8B1CB). Shared chart primitives in `components/charts.jsx` for the 
 Status colors always come with an icon or word. No gamification in clinical, payroll or money flows.
 
 **Platform console** (`platform/PlatformApp.jsx`, served under `/platform` on the staff site):
-sign-in, forced password change, hospital list and onboarding form, hospital detail (usage, owners,
+sign-in, forced password change, client list and onboarding form, client detail (usage, owners,
 new link, suspend/reactivate, history).
 
 ## 10. Configuration (every variable is in `.env.example` with comments)
@@ -769,19 +914,20 @@ templates, the private claim-file bucket.
 
 ## 15. Where to find more
 
-| Topic                     | File                                                                |
-| ------------------------- | ------------------------------------------------------------------- |
-| Original requirements     | `docs/healthos-platform-project-spec.json`                          |
-| Rules for contributors    | `AGENTS.md`                                                         |
-| Setup and overview        | `README.md`                                                         |
-| API reference             | `docs/api.md`                                                       |
-| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                  |
-| Patients and consent      | `docs/requirements/patients-consent.md`                             |
-| Queue                     | `docs/requirements/appointments-queue.md`                           |
-| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                 |
-| Messages                  | `docs/requirements/employee-messages.md`                            |
-| Architecture and security | `docs/architecture/README.md`, `docs/architecture/tenancy-model.md` |
-| Decisions                 | `docs/adr/0001`–`0011`                                              |
-| Roadmap                   | `docs/roadmap.md`                                                   |
-| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`     |
-| Operations                | `docs/operations/runbook.md`                                        |
+| Topic                     | File                                                                  |
+| ------------------------- | --------------------------------------------------------------------- |
+| Original requirements     | `docs/healthos-platform-project-spec.json`                            |
+| Rules for contributors    | `AGENTS.md`                                                           |
+| Setup and overview        | `README.md`                                                           |
+| API reference             | `docs/api.md`                                                         |
+| HR rules                  | `docs/requirements/hr-attendance-leave-payroll.md`                    |
+| Patients and consent      | `docs/requirements/patients-consent.md`                               |
+| Queue                     | `docs/requirements/appointments-queue.md`                             |
+| WhatsApp and SMS          | `docs/requirements/whatsapp-sms.md`                                   |
+| Messages                  | `docs/requirements/employee-messages.md`                              |
+| Architecture and security | `docs/architecture/README.md`, `docs/architecture/tenancy-model.md`   |
+| Decisions                 | `docs/adr/0001`–`0012`                                                |
+| Multi-product plan        | `docs/architecture/multi-product-plan.md`, `multi-product-reviews.md` |
+| Roadmap                   | `docs/roadmap.md`                                                     |
+| Deploy                    | `docs/deployment/oracle-cloud.md`, `docs/deployment/staging.md`       |
+| Operations                | `docs/operations/runbook.md`, `docs/operations/self-hosted-runner.md` |

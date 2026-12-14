@@ -21,6 +21,11 @@ request is still running. A key already used for a different patient or doctor r
 
 ## Platform, staff, HR and attendance
 
+**Employee sign-in is an HRS route (plan M5, 2026-12-11):** `/auth/employee/*` (also
+`/mgt/auth/employee/*`) is served only by a process that serves HRS, and gives a code only when the
+organization uses HRS. An organization without HRS gets the same answer as an unknown company or
+number.
+
 **Employee session limit:** `POST /auth/employee/verify-otp` keeps at most **two** active sessions per
 employee. A third successful sign-in ends the oldest session at once (its access and refresh tokens
 return `401`; audit action `auth.session_limit_revoked`; `revoke_reason = 'session_limit'`). Staff
@@ -104,6 +109,16 @@ for the rules. Endpoint groups:
 | Payroll setup | `GET/PUT /payroll/settings` · `GET/POST /payroll/components` · `PATCH /payroll/components/:id` · `GET/POST /payroll/structures` · `GET /payroll/structures/:employeeId/history` · `GET/POST /payroll/policies` · `PATCH /payroll/policies/:id`                                                                                                                                                     | `payroll.read` / `payroll.manage`                                                               |
 | Payroll runs  | `GET/POST /payroll/runs` · `GET/DELETE /payroll/runs/:id` · `POST /payroll/runs/:id/calculate` · `POST/DELETE /payroll/runs/:id/adjustments` · `POST /payroll/runs/:id/approve` · `POST /payroll/runs/:id/payments` · `GET /payroll/runs/:id/items/:itemId/verify` · `GET /payroll/runs/:id/items/:itemId/payslip.pdf` · `GET /payroll/runs/:id/payslips.zip` · `GET /payroll/runs/:id/export.csv` | `payroll.read` / `payroll.manage`; approve needs `payroll.approve`; payments need `payroll.pay` |
 | Statutory     | `GET/POST /payroll/statutory/rules` · `POST /payroll/statutory/rules/:id/{approve,end}` · `DELETE /payroll/statutory/rules/:id` · `PUT /payroll/statutory/employees/:id` · `GET /payroll/statutory/runs/:id.csv` · `GET /payroll/statutory/gratuity`                                                                                                                                               | `payroll.*` (approve needs `payroll.approve`)                                                   |
+
+**Payroll scope (M1c, owner decision 2026-12-09):** owner and admin see and run payroll for the
+whole organization and for any branch. A payroll manager is assigned to branches
+(`/auth/me` → `payrollBranchIds`) and sees only those branches' runs; other runs answer `404`.
+`POST /payroll/runs` needs their branch (`branchId`, filled in automatically when they have exactly
+one) and refuses a whole-organization run with `403`. Changing configuration that applies to every
+branch (`PUT /payroll/settings`, `POST/PATCH` components and policies, statutory rules: create,
+delete, approve, end) answers `403 FORBIDDEN` for a payroll manager. Assigning `payroll_manager`
+without a branch, or `organization_owner`/`organization_admin` with one, answers
+`400 VALIDATION_ERROR` (`POST /users`, `PUT /users/:id/roles`).
 
 ## Patients, privacy and the patient website
 
@@ -485,15 +500,40 @@ create/change returns
 `agreement_pending`, `product_unavailable`. Shared routes (`/auth`, `/agreements`, `/subscriptions`,
 `/organizations`, `/branches`, `/users`, `/audit-logs`) are never blocked, so an owner can always
 accept an agreement. `GET /auth/me` returns `products` (per product: `writable`, `readOnly`,
-`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`.
+`visible`, `reason`, `status`, `expiresAt`) and `entitlementMode`. Only products the organization
+uses are listed (M1b, R2): a product it never bought or cancelled is absent, not listed as hidden
+(all are listed while `ENTITLEMENT_MODE` is `log` or `off`).
+
+**Roles follow products (M1b, R1).** Every role is shared (`organization_owner`,
+`organization_admin`) or belongs to one product (`ROLE_PRODUCTS` in `staff-access/permissions.js`).
+`GET /users/roles` gives each role a `branchScope`: `all` (owner, admin: whole organization only),
+`branches` (must be limited to a branch, e.g. payroll manager) or `any`.
+`GET /users/roles` lists only shared roles and roles of products the organization uses; creating a
+user or replacing roles with any other role is `400 VALIDATION_ERROR` ("Unknown role"). An
+assignment made earlier stays stored but grants nothing while its product is not used: no
+permissions, not shown in `/auth/me` or `/users`, no branch scope; replacing roles leaves it
+untouched. It counts again as soon as the product is used again. A read-only (suspended, expired)
+product keeps its roles.
 
 Rollback switch: `ENTITLEMENT_MODE=log` only logs would-be blocks; `off` disables the check.
+
+**Product missing from the catalog (M1b):** a deployment error, never "allowed". Staff requests
+(reads too) get `503 PRODUCT_NOT_CONFIGURED`; patient writes get the same status with the usual
+patient message; the WhatsApp bot replies that the service is not available. Each case writes an
+error log. A database error while checking stays a `500`. In `log` mode it is only logged.
 
 **Public hospital routes (P3d):** the patient website and the WhatsApp bot follow the same rule.
 While Suntek-OPR is read-only, patients can still view; registering, consents, privacy requests,
 booking, cancelling and joining a hospital by code return `403 PRODUCT_READ_ONLY` with a message that
 does not reveal the hospital's billing reason; the WhatsApp bot only replies that the service is not
 available.
+`GET /public/clinics/:slug` returns `servicesOpen` (false while read-only: the page hides booking).
+
+**Hospital not on the platform (M1c, owner decision 2026-12-09):** when Suntek-OPR was cancelled,
+never bought or is missing from the catalog, `GET /public/clinics/:slug` and joining by code answer
+`404` with the same message as an unknown code ("This hospital is not on our platform at the
+moment."). A signed-in patient who already joined still gets the page (send the patient token; an
+invalid token is treated as a visitor) with `servicesOpen: false`, and can read their own pages.
 
 **Expiry warning (P3d):** a job every 15 minutes warns each active organization owner by SMS 3 days
 before a trial/active subscription expires (needs `MSG91_SUBSCRIPTION_EXPIRY_TEMPLATE_ID`; otherwise

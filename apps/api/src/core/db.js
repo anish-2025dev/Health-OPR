@@ -57,3 +57,25 @@ export async function withSystem(db, fn) {
     return fn(trx);
   });
 }
+
+/**
+ * Runs `fn(sp)` in a savepoint of `trx` whose statements may take at most `ms` milliseconds each
+ * (PostgreSQL `statement_timeout`), and gives back `fallback` if it fails or takes too long. The
+ * savepoint is rolled back on failure, so the outer transaction carries on unharmed (plan M2c: a
+ * slow or broken product section makes only that section unavailable).
+ */
+export async function withTimeLimit(trx, ms, fn, { fallback = null, onError } = {}) {
+  try {
+    return await trx.transaction(async (sp) => {
+      const { rows } = await sp.raw("SELECT current_setting('statement_timeout') AS v");
+      await sp.raw("SELECT set_config('statement_timeout', ?, true)", [String(Math.trunc(ms))]);
+      const result = await fn(sp);
+      // SET LOCAL outlives a released savepoint: put the outer limit back.
+      await sp.raw("SELECT set_config('statement_timeout', ?, true)", [rows[0].v]);
+      return result;
+    });
+  } catch (error) {
+    onError?.(error);
+    return fallback;
+  }
+}

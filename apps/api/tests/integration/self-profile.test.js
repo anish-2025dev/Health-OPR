@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { PASSWORD, bearer, createTenant, addUser, login, setupTestApp, sys } from './helpers.js';
-import { hashPassword } from '../../src/modules/authentication/passwords.js';
+import { hashPassword } from '../../src/shared/authentication/passwords.js';
 
 // GET /me/profile: an employee's own profile (roadmap 8b). Fictional data only.
 const { app, db, sms, rateLimitStore } = setupTestApp();

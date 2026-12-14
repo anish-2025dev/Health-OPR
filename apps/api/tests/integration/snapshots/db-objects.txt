@@ -1,0 +1,498 @@
+# tables (99)
+table agreement_acceptances rls=true forced=true
+table appointments rls=true forced=true
+table attendance_days rls=true forced=true
+table attendance_policies rls=true forced=true
+table attendance_punches rls=true forced=true
+table attendance_regularizations rls=true forced=true
+table audit_logs rls=true forced=true
+table auth_sessions rls=true forced=true
+table beds rls=true forced=true
+table bill_line_items rls=true forced=true
+table bill_number_counters rls=true forced=true
+table bill_payments rls=true forced=true
+table branches rls=true forced=true
+table claim_attachments rls=true forced=true
+table claim_repayments rls=true forced=true
+table clinical_note_addenda rls=true forced=true
+table clinical_notes rls=true forced=true
+table consents rls=true forced=true
+table contact_patient_links rls=true forced=true
+table contacts rls=true forced=true
+table data_principal_requests rls=true forced=true
+table departments rls=true forced=true
+table designations rls=true forced=true
+table diagnostic_orders rls=true forced=true
+table diagnostic_result_values rls=true forced=true
+table diagnostic_results rls=true forced=true
+table diagnostic_test_parameters rls=true forced=true
+table diagnostic_tests rls=true forced=true
+table doctor_schedules rls=true forced=true
+table doctor_time_off rls=true forced=true
+table doctors rls=true forced=true
+table employee_claims rls=true forced=true
+table employee_device_registrations rls=true forced=true
+table employee_message_recipients rls=true forced=true
+table employee_messages rls=true forced=true
+table employee_statutory rls=true forced=true
+table employees rls=true forced=true
+table encounters rls=true forced=true
+table holidays rls=true forced=true
+table inventory_batches rls=true forced=true
+table inventory_items rls=true forced=true
+table inventory_movements rls=true forced=true
+table ipd_admissions rls=true forced=true
+table leave_balance_adjustments rls=true forced=true
+table leave_requests rls=true forced=true
+table leave_types rls=true forced=true
+table notification_log rls=true forced=true
+table nursing_observations rls=true forced=true
+table organization_module_switches rls=true forced=true
+table organization_subscriptions rls=true forced=true
+table organizations rls=true forced=true
+table otp_challenges rls=true forced=true
+table patient_account_clinics rls=false forced=false
+table patient_account_otps rls=false forced=false
+table patient_account_sessions rls=false forced=false
+table patient_accounts rls=false forced=false
+table patient_bills rls=true forced=true
+table patient_duplicate_flags rls=true forced=true
+table patient_settings rls=true forced=true
+table patients rls=true forced=true
+table pay_policies rls=true forced=true
+table payroll_adjustments rls=true forced=true
+table payroll_items rls=true forced=true
+table payroll_runs rls=true forced=true
+table payroll_settings rls=true forced=true
+table pharmacy_dispenses rls=true forced=true
+table platform_admins rls=false forced=false
+table platform_audit_logs rls=false forced=false
+table platform_sessions rls=false forced=false
+table prescription_items rls=true forced=true
+table prescriptions rls=true forced=true
+table privacy_notice_versions rls=true forced=true
+table product_agreements rls=false forced=false
+table product_modules rls=false forced=false
+table products rls=false forced=false
+table profile_update_requests rls=true forced=true
+table queue_counters rls=true forced=true
+table queue_entries rls=true forced=true
+table roles rls=false forced=false
+table salary_components rls=true forced=true
+table salary_structure_lines rls=true forced=true
+table salary_structures rls=true forced=true
+table shift_change_requests rls=true forced=true
+table shifts rls=true forced=true
+table statutory_rules rls=true forced=true
+table subscription_history rls=true forced=true
+table subscription_notifications rls=true forced=true
+table task_comments rls=true forced=true
+table task_reminders rls=true forced=true
+table tasks rls=true forced=true
+table tax_rules rls=true forced=true
+table user_invites rls=true forced=true
+table user_role_assignments rls=true forced=true
+table users rls=true forced=true
+table vital_alert_ranges rls=true forced=true
+table wards rls=true forced=true
+table whatsapp_channels rls=true forced=true
+table whatsapp_conversations rls=true forced=true
+table whatsapp_inbound_events rls=true forced=true
+
+# foreign keys (252)
+fk agreement_acceptances -> organizations agreement_acceptances_organization_id_fkey on_delete=r
+fk agreement_acceptances -> product_agreements agreement_acceptances_agreement_id_fkey on_delete=a
+fk agreement_acceptances -> products agreement_acceptances_product_id_fkey on_delete=a
+fk agreement_acceptances -> users agreement_acceptances_organization_id_accepted_by_user_id_fkey on_delete=a
+fk appointments -> branches appointments_organization_id_branch_id_fkey on_delete=a
+fk appointments -> doctors appointments_organization_id_doctor_id_fkey on_delete=a
+fk appointments -> patients appointments_organization_id_patient_id_fkey on_delete=a
+fk attendance_days -> branches attendance_days_organization_id_branch_id_fkey on_delete=a
+fk attendance_days -> employees attendance_days_organization_id_employee_id_fkey on_delete=a
+fk attendance_policies -> organizations attendance_policies_organization_id_fkey on_delete=c
+fk attendance_punches -> branches attendance_punches_organization_id_branch_id_fkey on_delete=a
+fk attendance_punches -> employees attendance_punches_organization_id_employee_id_fkey on_delete=a
+fk attendance_regularizations -> employees attendance_regularizations_organization_id_employee_id_fkey on_delete=a
+fk audit_logs -> organizations audit_logs_organization_id_fkey on_delete=r
+fk auth_sessions -> users auth_sessions_organization_id_user_id_fkey on_delete=c
+fk beds -> branches beds_organization_id_branch_id_fkey on_delete=a
+fk beds -> organizations beds_organization_id_fkey on_delete=r
+fk beds -> wards beds_organization_id_branch_id_ward_id_fkey on_delete=a
+fk bill_line_items -> organizations bill_line_items_organization_id_fkey on_delete=r
+fk bill_line_items -> patient_bills bill_line_items_organization_id_bill_id_fkey on_delete=a
+fk bill_line_items -> tax_rules bill_line_items_organization_id_tax_rule_id_fkey on_delete=a
+fk bill_line_items -> users bill_line_items_organization_id_created_by_user_id_fkey on_delete=a
+fk bill_number_counters -> organizations bill_number_counters_organization_id_fkey on_delete=r
+fk bill_payments -> organizations bill_payments_organization_id_fkey on_delete=r
+fk bill_payments -> patient_bills bill_payments_organization_id_branch_id_bill_id_fkey on_delete=a
+fk bill_payments -> users bill_payments_organization_id_received_by_user_id_fkey on_delete=a
+fk branches -> organizations branches_organization_id_fkey on_delete=r
+fk claim_attachments -> employee_claims claim_attachments_organization_id_claim_id_fkey on_delete=a
+fk claim_attachments -> employees claim_attachments_organization_id_employee_id_fkey on_delete=a
+fk claim_attachments -> organizations claim_attachments_organization_id_fkey on_delete=r
+fk claim_attachments -> users claim_attachments_organization_id_uploaded_by_user_id_fkey on_delete=a
+fk claim_repayments -> employee_claims claim_repayments_organization_id_claim_id_fkey on_delete=a
+fk claim_repayments -> employees claim_repayments_organization_id_employee_id_fkey on_delete=a
+fk claim_repayments -> organizations claim_repayments_organization_id_fkey on_delete=r
+fk claim_repayments -> payroll_items claim_repayments_organization_id_payroll_item_id_fkey on_delete=a
+fk claim_repayments -> payroll_runs claim_repayments_organization_id_payroll_run_id_fkey on_delete=a
+fk claim_repayments -> users claim_repayments_organization_id_recorded_by_user_id_fkey on_delete=a
+fk clinical_note_addenda -> clinical_notes clinical_note_addenda_organization_id_patient_id_note_id_fkey on_delete=a
+fk clinical_note_addenda -> organizations clinical_note_addenda_organization_id_fkey on_delete=r
+fk clinical_note_addenda -> users clinical_note_addenda_organization_id_author_user_id_fkey on_delete=a
+fk clinical_notes -> branches clinical_notes_organization_id_branch_id_fkey on_delete=a
+fk clinical_notes -> doctors clinical_notes_organization_id_doctor_id_fkey on_delete=a
+fk clinical_notes -> encounters clinical_notes_organization_id_branch_id_patient_id_encoun_fkey on_delete=a
+fk clinical_notes -> organizations clinical_notes_organization_id_fkey on_delete=r
+fk clinical_notes -> users clinical_notes_organization_id_author_user_id_fkey on_delete=a
+fk clinical_notes -> users clinical_notes_organization_id_signed_by_user_id_fkey on_delete=a
+fk consents -> contacts consents_organization_id_acting_contact_id_fkey on_delete=a
+fk consents -> patients consents_organization_id_patient_id_fkey on_delete=a
+fk consents -> privacy_notice_versions consents_organization_id_notice_version_id_fkey on_delete=a
+fk contact_patient_links -> contacts contact_patient_links_organization_id_contact_id_fkey on_delete=a
+fk contact_patient_links -> patients contact_patient_links_organization_id_patient_id_fkey on_delete=a
+fk contacts -> organizations contacts_organization_id_fkey on_delete=r
+fk data_principal_requests -> patients data_principal_requests_organization_id_patient_id_fkey on_delete=a
+fk departments -> organizations departments_organization_id_fkey on_delete=r
+fk designations -> organizations designations_organization_id_fkey on_delete=r
+fk diagnostic_orders -> branches diagnostic_orders_organization_id_branch_id_fkey on_delete=a
+fk diagnostic_orders -> diagnostic_tests diagnostic_orders_organization_id_test_id_fkey on_delete=a
+fk diagnostic_orders -> encounters diagnostic_orders_organization_id_patient_id_encounter_id_fkey on_delete=a
+fk diagnostic_orders -> ipd_admissions diagnostic_orders_organization_id_admission_id_fkey on_delete=a
+fk diagnostic_orders -> organizations diagnostic_orders_organization_id_fkey on_delete=r
+fk diagnostic_orders -> patient_bills diagnostic_orders_organization_id_bill_id_fkey on_delete=a
+fk diagnostic_orders -> patients diagnostic_orders_organization_id_patient_id_fkey on_delete=a
+fk diagnostic_orders -> users diagnostic_orders_organization_id_cancelled_by_user_id_fkey on_delete=a
+fk diagnostic_orders -> users diagnostic_orders_organization_id_ordered_by_user_id_fkey on_delete=a
+fk diagnostic_orders -> users diagnostic_orders_organization_id_released_by_user_id_fkey on_delete=a
+fk diagnostic_orders -> users diagnostic_orders_organization_id_sample_collected_by_user_fkey on_delete=a
+fk diagnostic_result_values -> diagnostic_orders diagnostic_result_values_organization_id_order_id_fkey on_delete=a
+fk diagnostic_result_values -> organizations diagnostic_result_values_organization_id_fkey on_delete=r
+fk diagnostic_results -> diagnostic_orders diagnostic_results_organization_id_order_id_fkey on_delete=a
+fk diagnostic_results -> organizations diagnostic_results_organization_id_fkey on_delete=r
+fk diagnostic_results -> users diagnostic_results_organization_id_entered_by_user_id_fkey on_delete=a
+fk diagnostic_test_parameters -> diagnostic_tests diagnostic_test_parameters_organization_id_test_id_fkey on_delete=a
+fk diagnostic_test_parameters -> organizations diagnostic_test_parameters_organization_id_fkey on_delete=r
+fk diagnostic_tests -> branches diagnostic_tests_organization_id_branch_id_fkey on_delete=a
+fk diagnostic_tests -> organizations diagnostic_tests_organization_id_fkey on_delete=r
+fk diagnostic_tests -> users diagnostic_tests_organization_id_created_by_user_id_fkey on_delete=a
+fk doctor_schedules -> doctors doctor_schedules_organization_id_doctor_id_fkey on_delete=c
+fk doctor_time_off -> doctors doctor_time_off_organization_id_doctor_id_fkey on_delete=c
+fk doctors -> branches doctors_organization_id_branch_id_fkey on_delete=a
+fk doctors -> departments doctors_organization_id_department_id_fkey on_delete=n
+fk doctors -> organizations doctors_organization_id_fkey on_delete=r
+fk employee_claims -> employees employee_claims_org_employee_id_fkey on_delete=a
+fk employee_claims -> organizations employee_claims_organization_id_foreign on_delete=a
+fk employee_claims -> users employee_claims_org_decided_by_user_id_fkey on_delete=a
+fk employee_claims -> users employee_claims_org_payment_recorded_by_fkey on_delete=a
+fk employee_device_registrations -> employees employee_device_registrations_org_employee_id_fkey on_delete=a
+fk employee_device_registrations -> organizations employee_device_registrations_organization_id_foreign on_delete=a
+fk employee_message_recipients -> employee_messages employee_message_recipients_organization_id_message_id_fkey on_delete=c
+fk employee_message_recipients -> employees employee_message_recipients_organization_id_employee_id_fkey on_delete=a
+fk employee_messages -> organizations employee_messages_organization_id_fkey on_delete=c
+fk employee_statutory -> employees employee_statutory_organization_id_employee_id_fkey on_delete=c
+fk employees -> branches employees_organization_id_branch_id_fkey on_delete=a
+fk employees -> departments employees_organization_id_department_id_fkey on_delete=n
+fk employees -> designations employees_organization_id_designation_id_fkey on_delete=n
+fk employees -> employees employees_organization_id_reporting_manager_id_fkey on_delete=n
+fk employees -> organizations employees_organization_id_fkey on_delete=r
+fk employees -> shifts employees_organization_id_shift_id_fkey on_delete=n
+fk employees -> users employees_organization_id_user_id_fkey on_delete=n
+fk encounters -> appointments encounters_organization_id_appointment_id_fkey on_delete=a
+fk encounters -> branches encounters_organization_id_branch_id_fkey on_delete=a
+fk encounters -> doctors encounters_organization_id_doctor_id_fkey on_delete=a
+fk encounters -> organizations encounters_organization_id_fkey on_delete=r
+fk encounters -> patients encounters_organization_id_patient_id_fkey on_delete=a
+fk encounters -> queue_entries encounters_organization_id_queue_entry_id_fkey on_delete=a
+fk encounters -> users encounters_organization_id_created_by_user_id_fkey on_delete=a
+fk holidays -> branches holidays_organization_id_branch_id_fkey on_delete=c
+fk holidays -> organizations holidays_organization_id_fkey on_delete=r
+fk inventory_batches -> inventory_items inventory_batches_organization_id_branch_id_item_id_fkey on_delete=a
+fk inventory_batches -> organizations inventory_batches_organization_id_fkey on_delete=r
+fk inventory_batches -> users inventory_batches_organization_id_received_by_user_id_fkey on_delete=a
+fk inventory_items -> branches inventory_items_organization_id_branch_id_fkey on_delete=a
+fk inventory_items -> organizations inventory_items_organization_id_fkey on_delete=r
+fk inventory_items -> users inventory_items_organization_id_created_by_user_id_fkey on_delete=a
+fk inventory_movements -> inventory_batches inventory_movements_organization_id_item_id_batch_id_fkey on_delete=a
+fk inventory_movements -> inventory_items inventory_movements_organization_id_branch_id_item_id_fkey on_delete=a
+fk inventory_movements -> organizations inventory_movements_organization_id_fkey on_delete=r
+fk inventory_movements -> patients inventory_movements_organization_id_patient_id_fkey on_delete=a
+fk inventory_movements -> pharmacy_dispenses inventory_movements_organization_id_dispense_id_fkey on_delete=a
+fk inventory_movements -> users inventory_movements_organization_id_actor_user_id_fkey on_delete=a
+fk ipd_admissions -> beds ipd_admissions_organization_id_branch_id_bed_id_fkey on_delete=a
+fk ipd_admissions -> branches ipd_admissions_organization_id_branch_id_fkey on_delete=a
+fk ipd_admissions -> doctors ipd_admissions_organization_id_attending_doctor_id_fkey on_delete=a
+fk ipd_admissions -> encounters ipd_admissions_organization_id_patient_id_encounter_id_fkey on_delete=a
+fk ipd_admissions -> ipd_admissions ipd_admissions_organization_id_transferred_from_id_fkey on_delete=a
+fk ipd_admissions -> organizations ipd_admissions_organization_id_fkey on_delete=r
+fk ipd_admissions -> patients ipd_admissions_organization_id_patient_id_fkey on_delete=a
+fk ipd_admissions -> users ipd_admissions_organization_id_admitted_by_user_id_fkey on_delete=a
+fk ipd_admissions -> users ipd_admissions_organization_id_discharged_by_user_id_fkey on_delete=a
+fk leave_balance_adjustments -> employees leave_balance_adjustments_organization_id_employee_id_fkey on_delete=a
+fk leave_balance_adjustments -> leave_types leave_balance_adjustments_organization_id_leave_type_id_fkey on_delete=a
+fk leave_requests -> employees leave_requests_organization_id_employee_id_fkey on_delete=a
+fk leave_requests -> leave_types leave_requests_organization_id_leave_type_id_fkey on_delete=a
+fk leave_requests -> users leave_requests_org_info_asked_by_fkey on_delete=a
+fk leave_types -> organizations leave_types_organization_id_fkey on_delete=r
+fk notification_log -> organizations notification_log_organization_id_fkey on_delete=c
+fk nursing_observations -> branches nursing_observations_organization_id_branch_id_fkey on_delete=a
+fk nursing_observations -> ipd_admissions nursing_observations_organization_id_branch_id_patient_id__fkey on_delete=a
+fk nursing_observations -> nursing_observations nursing_observations_organization_id_patient_id_corrects_i_fkey on_delete=a
+fk nursing_observations -> organizations nursing_observations_organization_id_fkey on_delete=r
+fk nursing_observations -> users nursing_observations_organization_id_recorded_by_user_id_fkey on_delete=a
+fk organization_module_switches -> organizations organization_module_switches_organization_id_fkey on_delete=r
+fk organization_module_switches -> platform_admins organization_module_switches_changed_by_admin_id_fkey on_delete=n
+fk organization_module_switches -> product_modules organization_module_switches_module_fkey on_delete=a
+fk organization_subscriptions -> organizations organization_subscriptions_organization_id_fkey on_delete=r
+fk organization_subscriptions -> platform_admins organization_subscriptions_updated_by_admin_id_fkey on_delete=a
+fk organization_subscriptions -> products organization_subscriptions_product_id_fkey on_delete=a
+fk otp_challenges -> employees otp_challenges_organization_id_employee_id_fkey on_delete=c
+fk otp_challenges -> organizations otp_challenges_organization_id_fkey on_delete=c
+fk patient_account_clinics -> organizations patient_account_clinics_organization_id_fkey on_delete=c
+fk patient_account_clinics -> patient_accounts patient_account_clinics_account_id_fkey on_delete=c
+fk patient_account_otps -> patient_accounts patient_account_otps_account_id_fkey on_delete=c
+fk patient_account_sessions -> patient_accounts patient_account_sessions_account_id_fkey on_delete=c
+fk patient_bills -> branches patient_bills_organization_id_branch_id_fkey on_delete=a
+fk patient_bills -> encounters patient_bills_organization_id_patient_id_encounter_id_fkey on_delete=a
+fk patient_bills -> ipd_admissions patient_bills_organization_id_patient_id_admission_id_fkey on_delete=a
+fk patient_bills -> organizations patient_bills_organization_id_fkey on_delete=r
+fk patient_bills -> patients patient_bills_organization_id_patient_id_fkey on_delete=a
+fk patient_bills -> users patient_bills_organization_id_cancelled_by_user_id_fkey on_delete=a
+fk patient_bills -> users patient_bills_organization_id_created_by_user_id_fkey on_delete=a
+fk patient_bills -> users patient_bills_organization_id_finalized_by_user_id_fkey on_delete=a
+fk patient_duplicate_flags -> patients patient_duplicate_flags_organization_id_candidate_patient__fkey on_delete=a
+fk patient_duplicate_flags -> patients patient_duplicate_flags_organization_id_patient_id_fkey on_delete=a
+fk patient_settings -> organizations patient_settings_organization_id_fkey on_delete=c
+fk patients -> branches patients_organization_id_registered_branch_id_fkey on_delete=a
+fk patients -> organizations patients_organization_id_fkey on_delete=r
+fk patients -> patients patients_organization_id_merged_into_patient_id_fkey on_delete=a
+fk pay_policies -> organizations pay_policies_organization_id_fkey on_delete=r
+fk pay_policies -> salary_components pay_policies_organization_id_base_component_id_fkey on_delete=a
+fk payroll_adjustments -> employees payroll_adjustments_organization_id_employee_id_fkey on_delete=a
+fk payroll_adjustments -> payroll_runs payroll_adjustments_organization_id_payroll_run_id_fkey on_delete=c
+fk payroll_items -> employees payroll_items_organization_id_employee_id_fkey on_delete=a
+fk payroll_items -> payroll_runs payroll_items_organization_id_payroll_run_id_fkey on_delete=c
+fk payroll_runs -> branches payroll_runs_organization_id_branch_id_fkey on_delete=a
+fk payroll_runs -> organizations payroll_runs_organization_id_fkey on_delete=r
+fk payroll_settings -> organizations payroll_settings_organization_id_fkey on_delete=c
+fk pharmacy_dispenses -> inventory_items pharmacy_dispenses_organization_id_branch_id_item_id_fkey on_delete=a
+fk pharmacy_dispenses -> organizations pharmacy_dispenses_organization_id_fkey on_delete=r
+fk pharmacy_dispenses -> patient_bills pharmacy_dispenses_organization_id_bill_id_fkey on_delete=a
+fk pharmacy_dispenses -> patients pharmacy_dispenses_organization_id_patient_id_fkey on_delete=a
+fk pharmacy_dispenses -> prescription_items pharmacy_dispenses_prescription_item on_delete=a
+fk pharmacy_dispenses -> users pharmacy_dispenses_organization_id_dispensed_by_user_id_fkey on_delete=a
+fk platform_audit_logs -> organizations platform_audit_logs_organization_id_fkey on_delete=n
+fk platform_audit_logs -> platform_admins platform_audit_logs_admin_id_fkey on_delete=n
+fk platform_sessions -> platform_admins platform_sessions_admin_id_fkey on_delete=c
+fk prescription_items -> inventory_items prescription_items_organization_id_inventory_item_id_fkey on_delete=a
+fk prescription_items -> organizations prescription_items_organization_id_fkey on_delete=r
+fk prescription_items -> prescriptions prescription_items_organization_id_patient_id_prescription_fkey on_delete=c
+fk prescriptions -> branches prescriptions_organization_id_branch_id_fkey on_delete=a
+fk prescriptions -> clinical_notes prescriptions_organization_id_patient_id_note_id_fkey on_delete=a
+fk prescriptions -> doctors prescriptions_organization_id_doctor_id_fkey on_delete=a
+fk prescriptions -> organizations prescriptions_organization_id_fkey on_delete=r
+fk privacy_notice_versions -> organizations privacy_notice_versions_organization_id_fkey on_delete=r
+fk product_agreements -> platform_admins product_agreements_created_by_admin_id_fkey on_delete=a
+fk product_agreements -> platform_admins product_agreements_published_by_admin_id_fkey on_delete=a
+fk product_agreements -> products product_agreements_product_id_fkey on_delete=a
+fk product_modules -> products product_modules_product_id_fkey on_delete=a
+fk profile_update_requests -> employees profile_update_requests_org_employee_id_fkey on_delete=a
+fk profile_update_requests -> organizations profile_update_requests_organization_id_foreign on_delete=a
+fk profile_update_requests -> users profile_update_requests_org_decided_by_user_id_fkey on_delete=a
+fk queue_counters -> doctors queue_counters_organization_id_doctor_id_fkey on_delete=a
+fk queue_entries -> appointments queue_entries_organization_id_appointment_id_fkey on_delete=a
+fk queue_entries -> branches queue_entries_organization_id_branch_id_fkey on_delete=a
+fk queue_entries -> doctors queue_entries_organization_id_doctor_id_fkey on_delete=a
+fk queue_entries -> patients queue_entries_organization_id_patient_id_fkey on_delete=a
+fk roles -> products roles_product_id_fkey on_delete=a
+fk salary_components -> organizations salary_components_organization_id_fkey on_delete=r
+fk salary_components -> salary_components salary_components_organization_id_base_component_id_fkey on_delete=a
+fk salary_structure_lines -> salary_components salary_structure_lines_organization_id_component_id_fkey on_delete=a
+fk salary_structure_lines -> salary_structures salary_structure_lines_organization_id_structure_id_fkey on_delete=c
+fk salary_structures -> employees salary_structures_organization_id_employee_id_fkey on_delete=a
+fk shift_change_requests -> employees shift_change_requests_org_employee_id_fkey on_delete=a
+fk shift_change_requests -> employees shift_change_requests_org_swap_with_employee_id_fkey on_delete=a
+fk shift_change_requests -> organizations shift_change_requests_organization_id_foreign on_delete=a
+fk shift_change_requests -> shifts shift_change_requests_org_current_shift_id_fkey on_delete=a
+fk shift_change_requests -> shifts shift_change_requests_org_requested_shift_id_fkey on_delete=a
+fk shift_change_requests -> users shift_change_requests_org_decided_by_user_id_fkey on_delete=a
+fk shifts -> organizations shifts_organization_id_fkey on_delete=r
+fk statutory_rules -> organizations statutory_rules_organization_id_fkey on_delete=r
+fk subscription_history -> organization_subscriptions subscription_history_organization_id_subscription_id_fkey on_delete=a
+fk subscription_history -> platform_admins subscription_history_admin_id_fkey on_delete=a
+fk subscription_history -> products subscription_history_product_id_fkey on_delete=a
+fk subscription_notifications -> organization_subscriptions subscription_notifications_organization_id_subscription_id_fkey on_delete=a
+fk subscription_notifications -> organizations subscription_notifications_organization_id_fkey on_delete=r
+fk task_comments -> employees task_comments_org_author_employee_id_fkey on_delete=a
+fk task_comments -> organizations task_comments_organization_id_foreign on_delete=a
+fk task_comments -> tasks task_comments_org_task_id_fkey on_delete=c
+fk task_comments -> users task_comments_org_author_user_id_fkey on_delete=a
+fk task_reminders -> organizations task_reminders_organization_id_fkey on_delete=r
+fk task_reminders -> tasks task_reminders_organization_id_task_id_fkey on_delete=a
+fk tasks -> branches tasks_org_branch_id_fkey on_delete=a
+fk tasks -> departments tasks_org_department_id_fkey on_delete=a
+fk tasks -> employees tasks_org_assigned_to_employee_id_fkey on_delete=a
+fk tasks -> organizations tasks_organization_id_foreign on_delete=a
+fk tasks -> users tasks_org_assigned_by_user_id_fkey on_delete=a
+fk tasks -> users tasks_org_created_by_user_id_fkey on_delete=a
+fk tasks -> users tasks_org_reviewed_by_fkey on_delete=a
+fk tax_rules -> organizations tax_rules_organization_id_fkey on_delete=r
+fk tax_rules -> users tax_rules_organization_id_approved_by_user_id_fkey on_delete=a
+fk tax_rules -> users tax_rules_organization_id_created_by_user_id_fkey on_delete=a
+fk user_invites -> organizations user_invites_organization_id_fkey on_delete=c
+fk user_invites -> users user_invites_organization_id_user_id_fkey on_delete=c
+fk user_role_assignments -> branches user_role_assignments_organization_id_branch_id_fkey on_delete=c
+fk user_role_assignments -> roles user_role_assignments_role_key_fkey on_delete=a
+fk user_role_assignments -> users user_role_assignments_organization_id_user_id_fkey on_delete=c
+fk users -> organizations users_organization_id_fkey on_delete=r
+fk vital_alert_ranges -> organizations vital_alert_ranges_organization_id_fkey on_delete=r
+fk vital_alert_ranges -> users vital_alert_ranges_organization_id_updated_by_user_id_fkey on_delete=a
+fk wards -> branches wards_organization_id_branch_id_fkey on_delete=a
+fk wards -> organizations wards_organization_id_fkey on_delete=r
+fk whatsapp_channels -> organizations whatsapp_channels_organization_id_fkey on_delete=c
+fk whatsapp_conversations -> organizations whatsapp_conversations_organization_id_fkey on_delete=c
+fk whatsapp_inbound_events -> organizations whatsapp_inbound_events_organization_id_fkey on_delete=c
+
+# functions (22)
+function agreement_acceptances_append_only() security_definer=false
+function audit_logs_immutable() security_definer=false
+function bill_line_items_guard() security_definer=false
+function bill_payments_append_only() security_definer=false
+function claim_repayments_append_only() security_definer=false
+function clinical_addendum_guard() security_definer=false
+function clinical_note_guard() security_definer=false
+function diagnostic_order_final() security_definer=false
+function diagnostic_result_final() security_definer=false
+function module_switch_requires_switchable() security_definer=false
+function nursing_observation_append_only() security_definer=false
+function payroll_adjustments_guard() security_definer=false
+function payroll_items_guard() security_definer=false
+function payroll_runs_guard() security_definer=false
+function pharmacy_append_only() security_definer=false
+function prescription_guard() security_definer=false
+function prescription_item_guard() security_definer=false
+function product_agreements_guard() security_definer=false
+function product_module_keep_switchable() security_definer=false
+function statutory_rules_guard() security_definer=false
+function subscription_history_append_only() security_definer=false
+function tax_rules_guard() security_definer=false
+
+# triggers (24)
+trigger agreement_acceptances agreement_acceptances_no_change -> agreement_acceptances_append_only
+trigger audit_logs audit_logs_no_update -> audit_logs_immutable
+trigger bill_line_items bill_line_items_draft_only -> bill_line_items_guard
+trigger bill_payments bill_payments_immutable -> bill_payments_append_only
+trigger claim_repayments claim_repayments_no_change -> claim_repayments_append_only
+trigger clinical_note_addenda clinical_note_addenda_guard -> clinical_addendum_guard
+trigger clinical_notes clinical_notes_guard -> clinical_note_guard
+trigger diagnostic_orders diagnostic_orders_final -> diagnostic_order_final
+trigger diagnostic_result_values diagnostic_result_values_final -> diagnostic_result_final
+trigger diagnostic_results diagnostic_results_final -> diagnostic_result_final
+trigger inventory_movements inventory_movements_immutable -> pharmacy_append_only
+trigger nursing_observations nursing_observations_append_only -> nursing_observation_append_only
+trigger organization_module_switches organization_module_switches_switchable -> module_switch_requires_switchable
+trigger payroll_adjustments payroll_adjustments_immutable -> payroll_adjustments_guard
+trigger payroll_items payroll_items_immutable -> payroll_items_guard
+trigger payroll_runs payroll_runs_immutable -> payroll_runs_guard
+trigger pharmacy_dispenses pharmacy_dispenses_immutable -> pharmacy_append_only
+trigger prescription_items prescription_items_guard -> prescription_item_guard
+trigger prescriptions prescriptions_guard -> prescription_guard
+trigger product_agreements product_agreements_immutable -> product_agreements_guard
+trigger product_modules product_modules_keep_switchable -> product_module_keep_switchable
+trigger statutory_rules statutory_rules_immutable -> statutory_rules_guard
+trigger subscription_history subscription_history_no_change -> subscription_history_append_only
+trigger tax_rules tax_rules_immutable -> tax_rules_guard
+
+# policies (88)
+policy agreement_acceptances tenant_isolation ALL
+policy appointments tenant_isolation ALL
+policy attendance_days tenant_isolation ALL
+policy attendance_policies tenant_isolation ALL
+policy attendance_punches tenant_isolation ALL
+policy attendance_regularizations tenant_isolation ALL
+policy audit_logs tenant_isolation ALL
+policy auth_sessions tenant_isolation ALL
+policy beds tenant_isolation ALL
+policy bill_line_items tenant_isolation ALL
+policy bill_number_counters tenant_isolation ALL
+policy bill_payments tenant_isolation ALL
+policy branches tenant_isolation ALL
+policy claim_attachments tenant_isolation ALL
+policy claim_repayments tenant_isolation ALL
+policy clinical_note_addenda tenant_isolation ALL
+policy clinical_notes tenant_isolation ALL
+policy consents tenant_isolation ALL
+policy contact_patient_links tenant_isolation ALL
+policy contacts tenant_isolation ALL
+policy data_principal_requests tenant_isolation ALL
+policy departments tenant_isolation ALL
+policy designations tenant_isolation ALL
+policy diagnostic_orders tenant_isolation ALL
+policy diagnostic_result_values tenant_isolation ALL
+policy diagnostic_results tenant_isolation ALL
+policy diagnostic_test_parameters tenant_isolation ALL
+policy diagnostic_tests tenant_isolation ALL
+policy doctor_schedules tenant_isolation ALL
+policy doctor_time_off tenant_isolation ALL
+policy doctors tenant_isolation ALL
+policy employee_claims tenant_isolation ALL
+policy employee_device_registrations tenant_isolation ALL
+policy employee_message_recipients tenant_isolation ALL
+policy employee_messages tenant_isolation ALL
+policy employee_statutory tenant_isolation ALL
+policy employees tenant_isolation ALL
+policy encounters tenant_isolation ALL
+policy holidays tenant_isolation ALL
+policy inventory_batches tenant_isolation ALL
+policy inventory_items tenant_isolation ALL
+policy inventory_movements tenant_isolation ALL
+policy ipd_admissions tenant_isolation ALL
+policy leave_balance_adjustments tenant_isolation ALL
+policy leave_requests tenant_isolation ALL
+policy leave_types tenant_isolation ALL
+policy notification_log tenant_isolation ALL
+policy nursing_observations tenant_isolation ALL
+policy organization_module_switches tenant_isolation ALL
+policy organization_subscriptions tenant_isolation ALL
+policy organizations tenant_isolation ALL
+policy otp_challenges tenant_isolation ALL
+policy patient_bills tenant_isolation ALL
+policy patient_duplicate_flags tenant_isolation ALL
+policy patient_settings tenant_isolation ALL
+policy patients tenant_isolation ALL
+policy pay_policies tenant_isolation ALL
+policy payroll_adjustments tenant_isolation ALL
+policy payroll_items tenant_isolation ALL
+policy payroll_runs tenant_isolation ALL
+policy payroll_settings tenant_isolation ALL
+policy pharmacy_dispenses tenant_isolation ALL
+policy prescription_items tenant_isolation ALL
+policy prescriptions tenant_isolation ALL
+policy privacy_notice_versions tenant_isolation ALL
+policy profile_update_requests tenant_isolation ALL
+policy queue_counters tenant_isolation ALL
+policy queue_entries tenant_isolation ALL
+policy salary_components tenant_isolation ALL
+policy salary_structure_lines tenant_isolation ALL
+policy salary_structures tenant_isolation ALL
+policy shift_change_requests tenant_isolation ALL
+policy shifts tenant_isolation ALL
+policy statutory_rules tenant_isolation ALL
+policy subscription_history tenant_isolation ALL
+policy subscription_notifications tenant_isolation ALL
+policy task_comments tenant_isolation ALL
+policy task_reminders tenant_isolation ALL
+policy tasks tenant_isolation ALL
+policy tax_rules tenant_isolation ALL
+policy user_invites tenant_isolation ALL
+policy user_role_assignments tenant_isolation ALL
+policy users tenant_isolation ALL
+policy vital_alert_ranges tenant_isolation ALL
+policy wards tenant_isolation ALL
+policy whatsapp_channels tenant_isolation ALL
+policy whatsapp_conversations tenant_isolation ALL
+policy whatsapp_inbound_events tenant_isolation ALL
+
+# views (0)
+
+# sequences (0)

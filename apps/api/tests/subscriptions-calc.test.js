@@ -6,7 +6,7 @@ import {
   effectiveStatus,
   hasAccess,
   validateChange,
-} from '../src/modules/subscriptions/calc.js';
+} from '../src/shared/subscriptions/calc.js';
 
 const NOW = new Date('2026-12-01T10:00:00Z');
 const before = '2026-11-01T00:00:00Z';
