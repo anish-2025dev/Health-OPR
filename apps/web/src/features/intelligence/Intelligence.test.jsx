@@ -292,6 +292,16 @@ describe('dashboard cards', () => {
     expect(await screen.findByText('3 / 12')).toBeInTheDocument();
   });
 
+  it('the clinic dashboard shows no zero counts before the numbers arrive', async () => {
+    renderAt('/clinic', me('receptionist', ['appointments.read', 'appointments.manage']), {
+      'GET /queue/summary': () => json(500, { error: { code: 'X', message: 'Server error' } }),
+    });
+    expect(await screen.findByText('Server error')).toBeInTheDocument();
+    const tile = screen.getByText('Patients today').parentElement;
+    expect(within(tile).getByText('—')).toBeInTheDocument();
+    expect(within(tile).queryByText('0')).not.toBeInTheDocument();
+  });
+
   it('the clinic dashboard has no hospital card without intelligence.read', async () => {
     const calls = renderAt(
       '/clinic',
