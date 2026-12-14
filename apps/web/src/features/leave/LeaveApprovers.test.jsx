@@ -172,5 +172,6 @@ describe('leave approvers and questions', () => {
         approver: 'owner',
       }),
     );
+    expect(await screen.findByText(`${TYPE.name}: changes saved.`)).toBeVisible();
   });
 });

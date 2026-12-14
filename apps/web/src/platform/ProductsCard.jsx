@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Badge, Button, Card, ErrorMessage, Field, Input, Select, Spinner } from '@/components/ui';
+import { Toast } from '@/components/overlays';
 import { platformFetch } from './platform-api';
 
 const STATUS_LABEL = {
@@ -70,7 +71,7 @@ function EditForm({ orgId, entitlement: e, onDone }) {
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['platform', 'subs', orgId] });
-      onDone();
+      onDone(`${e.product.name}: ${STATUS_LABEL[form.status]}. Saved.`);
     },
   });
   const id = (k) => `sub-${e.product.code}-${k}`;
@@ -142,7 +143,7 @@ function EditForm({ orgId, entitlement: e, onDone }) {
           >
             Save
           </Button>
-          <Button size="sm" variant="ghost" onClick={onDone}>
+          <Button size="sm" variant="ghost" onClick={() => onDone()}>
             Cancel
           </Button>
         </div>
@@ -157,6 +158,7 @@ function EditForm({ orgId, entitlement: e, onDone }) {
  */
 export function ProductsCard({ orgId }) {
   const [editing, setEditing] = useState(null);
+  const [toast, setToast] = useState('');
   const subs = useQuery({
     queryKey: ['platform', 'subs', orgId],
     queryFn: () => platformFetch(`/organizations/${orgId}/subscriptions`),
@@ -194,7 +196,14 @@ export function ProductsCard({ orgId }) {
                   </span>
                 </div>
                 {editing === e.product.code && (
-                  <EditForm orgId={orgId} entitlement={e} onDone={() => setEditing(null)} />
+                  <EditForm
+                    orgId={orgId}
+                    entitlement={e}
+                    onDone={(message) => {
+                      setEditing(null);
+                      if (message) setToast(message);
+                    }}
+                  />
                 )}
               </li>
             ))}
@@ -215,6 +224,7 @@ export function ProductsCard({ orgId }) {
           )}
         </>
       )}
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }

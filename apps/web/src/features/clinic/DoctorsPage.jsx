@@ -15,6 +15,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { formatDate } from '@/features/patients/format';
+import { Toast } from '@/components/overlays';
 import { DAYS } from './format';
 
 const HOURS_COLS = 'sm:grid-cols-[90px_1fr_1fr_1fr_1fr_auto]';
@@ -287,6 +288,7 @@ export function DoctorsPage() {
 
 function ScheduleEditor({ doctor, canManage }) {
   const qc = useQueryClient();
+  const [toast, setToast] = useState('');
   const schedule = useQuery({
     queryKey: ['doctor-schedule', doctor.id],
     queryFn: () => apiFetch(`/doctors/${doctor.id}/schedule`),
@@ -308,6 +310,7 @@ function ScheduleEditor({ doctor, canManage }) {
       }),
     onSuccess: () => {
       setRows(null);
+      setToast(`Weekly hours saved for ${doctor.displayName}.`);
       qc.invalidateQueries({ queryKey: ['doctor-schedule', doctor.id] });
     },
   });
@@ -428,6 +431,7 @@ function ScheduleEditor({ doctor, canManage }) {
           )}
         </div>
       )}
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
@@ -436,6 +440,7 @@ function TimeOff({ doctor, canManage }) {
   const qc = useQueryClient();
   const [date, setDate] = useState('');
   const [reason, setReason] = useState('');
+  const [toast, setToast] = useState('');
   const list = useQuery({
     queryKey: ['time-off', doctor.id],
     queryFn: () => apiFetch(`/doctors/${doctor.id}/time-off`),
@@ -447,6 +452,7 @@ function TimeOff({ doctor, canManage }) {
         body: { date, reason: reason || undefined },
       }),
     onSuccess: () => {
+      setToast(`Day off added: ${formatDate(date)}.`);
       setDate('');
       setReason('');
       qc.invalidateQueries({ queryKey: ['time-off', doctor.id] });
@@ -508,6 +514,7 @@ function TimeOff({ doctor, canManage }) {
           </Button>
         </form>
       )}
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }

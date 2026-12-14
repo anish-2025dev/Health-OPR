@@ -310,6 +310,7 @@ describe('doctors', () => {
     await user.click(screen.getByRole('button', { name: 'Save hours' }));
     await waitFor(() => expect(callsTo(calls, `PUT /doctors/${id}/schedule`)).toHaveLength(1));
     expect(callsTo(calls, `PUT /doctors/${id}/schedule`)[0].body.sessions.length).toBe(8);
+    expect(await screen.findByText('Weekly hours saved for Dr. Asha Doctor.')).toBeVisible();
 
     await user.type(screen.getByLabelText('Date off'), '2026-12-25');
     await user.type(screen.getByLabelText('Reason'), 'Conference');
@@ -320,5 +321,6 @@ describe('doctors', () => {
         reason: 'Conference',
       }),
     );
+    expect(await screen.findByText(/^Day off added: /)).toBeVisible();
   });
 });
