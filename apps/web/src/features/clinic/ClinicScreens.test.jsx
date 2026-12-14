@@ -262,6 +262,31 @@ describe('patients', () => {
     );
   });
 
+  it('asks before authorizing a family link on the patient profile', async () => {
+    const fx = await fixture('patient');
+    const id = fx.path.split('/').pop();
+    const detail = fx.routes[`GET /patients/${id}`];
+    const pending = {
+      ...detail,
+      contacts: detail.contacts.map((c) => ({ ...c, authorizationStatus: 'pending' })),
+    };
+    const link = pending.contacts[0];
+    const authorize = `POST /patients/${id}/contacts/${link.linkId}/authorize`;
+    const { calls, user } = await open('patient', {
+      [`GET /patients/${id}`]: pending,
+      [authorize]: detail,
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    await user.click(await screen.findByRole('button', { name: 'Authorize' }));
+    expect(confirm).toHaveBeenCalledWith(
+      `Authorize ${link.phone} to act for ${detail.fullName}? Do this only after confirming the relationship.`,
+    );
+    expect(callsTo(calls, authorize)).toHaveLength(0);
+    confirm.mockReturnValueOnce(true);
+    await user.click(screen.getByRole('button', { name: 'Authorize' }));
+    await waitFor(() => expect(callsTo(calls, authorize)).toHaveLength(1));
+  });
+
   it('marks a patient inactive only after confirming, and removes a link with a reason', async () => {
     const { id, calls, user } = await openPatient();
     vi.spyOn(window, 'confirm').mockReturnValue(true);

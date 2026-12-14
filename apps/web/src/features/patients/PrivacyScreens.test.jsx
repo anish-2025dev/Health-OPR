@@ -32,6 +32,14 @@ describe('patient privacy', () => {
     });
     const row = (await screen.findByText('Anu Patient')).closest('li');
     expect(within(row).getByText('OTP verified')).toBeVisible();
+    // Authorizing lets the phone owner act for the patient, so it asks first; "No" sends nothing.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    await user.click(within(row).getByRole('button', { name: 'Authorize' }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Authorize +91 ••••••0201 to act for Anu Patient? Do this only after confirming the relationship.',
+    );
+    expect(callsTo(calls, 'POST /patients/p9/contacts/l1/authorize')).toHaveLength(0);
+    confirm.mockReturnValueOnce(true);
     await user.click(within(row).getByRole('button', { name: 'Authorize' }));
     await waitFor(() =>
       expect(callsTo(calls, 'POST /patients/p9/contacts/l1/authorize')).toHaveLength(1),
