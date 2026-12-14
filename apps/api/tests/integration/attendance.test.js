@@ -479,6 +479,23 @@ describe('dashboard, register and exports', () => {
     expect(holidays.status).toBe(200);
   });
 
+  it("exports one employee's month on its own", async () => {
+    const res = await hr.get(`/attendance/export?month=${month}&employeeId=${worker.id}`);
+    expect(res.status).toBe(200);
+    expect(res.headers['content-disposition']).toContain(
+      `attendance-${month}-${worker.employeeNumber}.csv`,
+    );
+    const rows = res.text.trim().split('\r\n').slice(1);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.every((r) => r.startsWith(`${worker.employeeNumber},`))).toBe(true);
+    // Another organization's employee is not found, and the id must be a UUID.
+    const otherHr = api((await login(app, other.owner.email)).token);
+    expect(
+      (await otherHr.get(`/attendance/export?month=${month}&employeeId=${worker.id}`)).status,
+    ).toBe(404);
+    expect((await hr.get(`/attendance/export?month=${month}&employeeId=x`)).status).toBe(400);
+  });
+
   it('roles and tenants are isolated', async () => {
     expect((await receptionist.get('/attendance/dashboard')).status).toBe(403);
     expect((await receptionist.get(`/attendance/employees/${worker.id}/month`)).status).toBe(404);

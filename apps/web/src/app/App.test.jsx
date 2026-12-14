@@ -122,6 +122,29 @@ describe('authentication flow', () => {
   });
 });
 
+describe('the Profile menu (owner request 2026-12-14)', () => {
+  it('says "Profile" and opens My profile for staff without an employee record', async () => {
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, ME),
+      'GET /health/ready': health,
+    });
+    renderApp('/');
+    const button = await screen.findByRole('button', { name: 'Profile Asha Rao account menu' });
+    expect(button).toHaveTextContent('Profile');
+    const user = userEvent.setup();
+    await user.click(button);
+    await user.click(screen.getByRole('link', { name: 'My profile' }));
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+    expect(screen.getByText('asha@example.test')).toBeInTheDocument();
+    expect(screen.getByText('Organization admin')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Change password' })).toHaveAttribute(
+      'href',
+      '/account/password',
+    );
+  });
+});
+
 describe('navigation by permission', () => {
   it('hides admin sections from a receptionist (the API enforces this too)', async () => {
     mockApi({

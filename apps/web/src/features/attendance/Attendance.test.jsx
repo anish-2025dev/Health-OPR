@@ -308,6 +308,34 @@ describe('mark attendance', () => {
     expect(await screen.findByText('outside shift · 8h 12m early')).toBeInTheDocument();
   });
 
+  it('shows the month and the correction requests in tabs (owner request 2026-12-14)', async () => {
+    mockApi(
+      signedInRoutes({
+        'GET /me/attendance/regularizations': json(200, {
+          data: [
+            {
+              id: 'r1',
+              date: '2026-11-03',
+              checkIn: null,
+              checkOut: '17:30',
+              status: null,
+              reason: 'Forgot to check out',
+              state: 'pending',
+            },
+          ],
+        }),
+      }),
+    );
+    renderAt('/my-attendance');
+    const user = userEvent.setup();
+    expect(await screen.findByText('Daily log')).toBeInTheDocument();
+    expect(screen.queryByText(/Forgot to check out/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'My correction requests' }));
+    expect(await screen.findByText(/Forgot to check out/)).toBeInTheDocument();
+    expect(screen.queryByText('Daily log')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check in' })).toBeInTheDocument();
+  });
+
   it('only an early check-in is questioned', () => {
     const today = {
       ...TODAY,

@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { TabBar } from '@/components/Tabs';
+import { useUrlTab } from '@/lib/use-url-tab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
@@ -693,6 +695,13 @@ export function ClaimsAdminPage() {
     queryFn: () => apiFetch('/hr/claims/analytics'),
   });
   const t = stats.data?.totals;
+  // One section at a time (owner request 2026-12-14: no long scrolling).
+  const tabs = [
+    ['requests', 'Requests'],
+    ['reports', 'Reports'],
+    ['settings', 'Loan settings'],
+  ];
+  const [tab, setTab] = useUrlTab(tabs);
 
   return (
     <>
@@ -721,45 +730,52 @@ export function ClaimsAdminPage() {
         {!canManage && (
           <Alert tone="amber">You can view and audit requests. Only HR can approve them.</Alert>
         )}
-        <LoanSettingsCard />
-        <Card title={`Requests${list.data ? ` (${list.data.total})` : ''}`}>
-          <div className="mb-3 grid gap-3 sm:grid-cols-4">
-            <Field label="Status" htmlFor="cf-status">
-              <Select id="cf-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-                <option value="all">All</option>
-              </Select>
-            </Field>
-            <Field label="Type" htmlFor="cf-type">
-              <Select id="cf-type" value={claimType} onChange={(e) => setClaimType(e.target.value)}>
-                <option value="all">All</option>
-                {Object.entries(CLAIM_TYPES).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-          </div>
-          {list.isPending && <Spinner />}
-          <ErrorMessage error={list.error} />
-          {list.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
-          <ul className="divide-y divide-ink-100">
-            {list.data?.data.map((c) => (
-              <ClaimRow
-                key={c.id}
-                claim={c}
-                canManage={canManage}
-                isHr={isHr}
-                isOwner={isOwner}
-                limits={limits.data}
-              />
-            ))}
-          </ul>
-        </Card>
-        {stats.data && (
+        <TabBar tabs={tabs} current={tab} onSelect={setTab} label="Financial request sections" />
+        {tab === 'settings' && <LoanSettingsCard />}
+        {tab === 'requests' && (
+          <Card title={`Requests${list.data ? ` (${list.data.total})` : ''}`}>
+            <div className="mb-3 grid gap-3 sm:grid-cols-4">
+              <Field label="Status" htmlFor="cf-status">
+                <Select id="cf-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                  <option value="all">All</option>
+                </Select>
+              </Field>
+              <Field label="Type" htmlFor="cf-type">
+                <Select
+                  id="cf-type"
+                  value={claimType}
+                  onChange={(e) => setClaimType(e.target.value)}
+                >
+                  <option value="all">All</option>
+                  {Object.entries(CLAIM_TYPES).map(([k, v]) => (
+                    <option key={k} value={k}>
+                      {v}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+            {list.isPending && <Spinner />}
+            <ErrorMessage error={list.error} />
+            {list.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
+            <ul className="divide-y divide-ink-100">
+              {list.data?.data.map((c) => (
+                <ClaimRow
+                  key={c.id}
+                  claim={c}
+                  canManage={canManage}
+                  isHr={isHr}
+                  isOwner={isOwner}
+                  limits={limits.data}
+                />
+              ))}
+            </ul>
+          </Card>
+        )}
+        {tab === 'reports' && stats.data && (
           <div className="grid gap-6 lg:grid-cols-2">
             <StatsTable
               title="By type"

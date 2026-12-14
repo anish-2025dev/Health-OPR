@@ -529,6 +529,11 @@ export function PayrollRunPage() {
 
       <Card title="Employees">
         {run.items.length === 0 && <p className="text-sm text-ink-500">Not calculated yet.</p>}
+        {run.items.length > 0 && run.status !== 'approved' && (
+          <p className="mb-2 text-sm text-ink-500">
+            Payslips can be downloaded, one by one or all together, once this payroll is approved.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="min-w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wide text-ink-500">
@@ -588,7 +593,8 @@ export function PayrollRunPage() {
                       {run.status === 'approved' && (
                         <Button
                           size="sm"
-                          variant="ghost"
+                          variant="secondary"
+                          aria-label={`Download payslip for ${i.employee.fullName}`}
                           onClick={() =>
                             download(
                               `/payroll/runs/${id}/items/${i.id}/payslip.pdf`,
@@ -597,7 +603,7 @@ export function PayrollRunPage() {
                             )
                           }
                         >
-                          Payslip
+                          Download payslip
                         </Button>
                       )}
                     </td>

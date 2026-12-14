@@ -130,4 +130,9 @@ describe('first page after sign-in', () => {
       expect.arrayContaining(['leave', 'corrections', 'shifts', 'reviews']),
     );
   });
+
+  it('profile change approvals open the Profile changes tab', () => {
+    const hr = auth({ permissions: ['profile_requests.manage'], roles: ['hr_manager'] });
+    expect(approvalSources(hr).find((s) => s.key === 'profiles').to).toBe('/requests?tab=profile');
+  });
 });

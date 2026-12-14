@@ -343,6 +343,24 @@ describe('Lab & radiology (HMS P5)', () => {
     );
   });
 
+  it('shows who entered the result, also when asking to release it', async () => {
+    const result = { ...RESULT, enteredBy: 'Lata Lab', enteredAt: '2026-12-06T06:00:00Z' };
+    const resulted = order('o1', {
+      status: 'resulted',
+      actions: ['release'],
+      hasResult: true,
+      result,
+    });
+    renderAt('/lab/orders/o1', LAB_TECH, { 'GET /lab/orders/o1': () => json(200, resulted) });
+    expect(await screen.findByText(/^Entered by Lata Lab · 6 Dec 2026/)).toBeTruthy();
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Release result' }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Release this result entered by Lata Lab? It cannot be changed after release; a correction needs a new order.',
+    );
+  });
+
   it('a released result shows flags in words and cannot be edited', async () => {
     renderAt('/lab/orders/o2', LAB_TECH);
     expect(await screen.findByText('Released result')).toBeTruthy();

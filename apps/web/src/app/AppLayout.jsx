@@ -6,7 +6,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Button } from '@/components/ui';
 import { useApprovals } from '@/shell/use-approvals';
 import { productHeaderItems, useProductBadges } from '@/products/registry';
-import { findNavItem, navFor } from './navigation';
+import { accountLinksFor, findNavItem, navFor } from './navigation';
 
 function Badge({ n }) {
   if (!n) return null;
@@ -201,10 +201,6 @@ export function AppLayout() {
               <Item key={i} />
             ))}
             <ThemeToggle />
-            <div className="hidden text-right lg:block">
-              <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
-              <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
-            </div>
             <AccountMenu />
           </div>
         </header>
@@ -220,11 +216,17 @@ export function AppLayout() {
   );
 }
 
-/** Theme, password and sign-out in one small menu, so the header stays short on phones. */
+/**
+ * The Profile menu: the person's profile, password, motion and sign-out, so the header stays short
+ * on phones. The button says "Profile" so people know it is theirs (owner request 2026-12-14).
+ */
 function AccountMenu() {
   const auth = useAuth();
   const { me } = auth;
   const location = useLocation();
+  // Product pages about the person (an employee's profile and shift); else the shared account page.
+  const links = accountLinksFor(auth);
+  const profileLinks = links.length > 0 ? links : [{ to: '/account/profile', label: 'My profile' }];
   // Open for the page it was opened on: navigating closes it.
   const [openAt, setOpenAt] = useState(null);
   const open = openAt === location.pathname;
@@ -241,12 +243,27 @@ function AccountMenu() {
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
-        // The visible initials start the accessible name (WCAG 2.5.3 label in name).
-        aria-label={`${initials}, account menu`}
         onClick={() => setOpen(!open)}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary"
+        className="flex min-h-11 items-center gap-2 rounded-full bg-sunk py-1 pl-1 pr-3 text-left hover:bg-ink-200"
       >
-        {initials}
+        <span
+          aria-hidden="true"
+          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-on-primary"
+        >
+          {initials}
+        </span>
+        {/* The name is the visible words plus "account menu" (WCAG 2.5.3 label in name); the
+            spaces keep the words apart for assistive technology. */}
+        <span className="flex flex-col leading-tight">
+          <span className="text-sm font-medium text-ink-800">Profile</span>{' '}
+          <span className="hidden max-w-[12rem] truncate text-xs text-ink-500 lg:block">
+            {me.user.fullName}
+          </span>
+        </span>{' '}
+        <span className="sr-only">account menu</span>
+        <span aria-hidden="true" className="text-xs text-ink-500">
+          ▾
+        </span>
       </button>
       {open && (
         <div
@@ -257,6 +274,15 @@ function AccountMenu() {
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
             <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
           </div>
+          {profileLinks.map((l) => (
+            <Link
+              key={l.to}
+              to={l.to}
+              className="block text-sm font-medium text-brand-700 hover:underline"
+            >
+              {l.label}
+            </Link>
+          ))}
           <MotionToggle />
           {/* Employees sign in with a code and have no password. */}
           {me.user.email && (

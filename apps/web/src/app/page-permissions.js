@@ -152,6 +152,13 @@ export const PAGES = Object.freeze([
     builds: ALL,
     file: 'features/auth/ChangePasswordPage.jsx',
   },
+  {
+    path: '/account/profile',
+    product: null,
+    view: 'signedIn',
+    builds: ALL,
+    file: 'features/auth/ProfilePage.jsx',
+  },
 
   // ----------------------------------------------------------------------------- Suntek-HRS
   {

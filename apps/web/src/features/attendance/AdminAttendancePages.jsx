@@ -447,6 +447,7 @@ export function EmployeeAttendancePage() {
   const { id } = useParams();
   const [month, setMonth] = useState(currentMonth());
   const [editing, setEditing] = useState(null);
+  const [exportError, setExportError] = useState(null);
   const q = useQuery({
     queryKey: ['attendance', 'employee', id, month],
     queryFn: () => apiFetch(`/attendance/employees/${id}/month?month=${month}`),
@@ -460,8 +461,27 @@ export function EmployeeAttendancePage() {
             ? `${q.data.employee.employeeNumber} · ${q.data.employee.branch.name}${q.data.employee.shift ? ` · ${q.data.employee.shift.name} ${q.data.employee.shift.start}–${q.data.employee.shift.end}` : ''}`
             : ''
         }
-        actions={<MonthPicker month={month} onChange={setMonth} />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <MonthPicker month={month} onChange={setMonth} />
+            {/* This person's month on its own, e.g. to send to them. */}
+            <Button
+              variant="secondary"
+              disabled={!q.data}
+              onClick={() => {
+                setExportError(null);
+                apiDownload(
+                  `/attendance/export?month=${month}&employeeId=${id}`,
+                  `attendance-${month}-${q.data.employee.employeeNumber}.csv`,
+                ).catch(setExportError);
+              }}
+            >
+              Export CSV
+            </Button>
+          </div>
+        }
       />
+      <ErrorMessage error={exportError} />
       {editing && q.data && (
         <EditDayForm employee={q.data.employee} day={editing} onDone={() => setEditing(null)} />
       )}
