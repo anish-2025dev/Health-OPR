@@ -116,6 +116,7 @@ describe('clients', () => {
           ?.body,
       ).toMatchObject({ reason: 'Pilot extended' }),
     );
+    expect(await screen.findByText(/\. Saved\.$/)).toBeVisible();
   });
 });
 

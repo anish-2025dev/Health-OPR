@@ -6,6 +6,17 @@ export function StatusBadge({ status }) {
   return <Badge tone={meta.tone}>{meta.label}</Badge>;
 }
 
+/** Checked in more than 2 hours before the shift (owner decision 2026-12-14). */
+export function OutsideShift({ minutes }) {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return (
+    <Badge tone="amber">
+      outside shift · {h}h{m ? ` ${String(m).padStart(2, '0')}m` : ''} early
+    </Badge>
+  );
+}
+
 export function MonthPicker({ month, onChange }) {
   return (
     <div className="flex items-center gap-2">
@@ -123,6 +134,7 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                             </span>
                           )}
                           {d.pendingRegularization && <Badge tone="amber">request pending</Badge>}
+                          {d.outsideShift && <OutsideShift minutes={d.earlyMinutes} />}
                         </div>
                       </td>
                       <td className="py-1.5 pr-3 font-mono text-xs">{d.checkIn ?? '—'}</td>

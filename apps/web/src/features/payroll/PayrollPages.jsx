@@ -16,7 +16,17 @@ import {
   Spinner,
 } from '@/components/ui';
 import { currentMonth } from '@/features/attendance/format';
+import { Toast } from '@/components/overlays';
 import { METRIC_LABELS, PAY_TONE, RATE_LABELS, RUN_TONE, inr } from './format';
+
+/** '2026-12-01' → '01 Dec 2026' (the year matters for a salary's start date). */
+const fullDate = (iso) =>
+  new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-IN', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 function PayrollNav() {
   const auth = useAuth();
@@ -195,6 +205,10 @@ function ItemLines({ item }) {
         <p>
           Absent: {item.metrics.absentDays} · half days: {item.metrics.halfDays}
         </p>
+        {item.metrics.notRecordedDays > 0 && (
+          // Before the employee's record was added: unpaid, not absent (owner decision 2026-12-14).
+          <p>Not recorded (before they were added): {item.metrics.notRecordedDays}</p>
+        )}
         <p>Late arrivals: {item.metrics.lateCount}</p>
         <p>Day rate: {inr(item.dayRate)}</p>
       </div>
@@ -435,7 +449,7 @@ export function PayrollRunPage() {
             into a later month as adjustments.
           </Alert>
         )}
-        {run.warnings?.length > 0 && (
+        {run.status !== 'approved' && run.warnings?.length > 0 && (
           <Alert tone="amber">
             <p className="font-medium">Check before approving:</p>
             <ul className="ml-4 list-disc">
@@ -450,8 +464,11 @@ export function PayrollRunPage() {
             <p className="font-medium">Approve payroll for {run.period.label}?</p>
             <p>
               {run.totals.employees} employees, net pay {inr(run.totals.net)}. After approval
-              nothing in this payroll can be changed, and attendance and leave for the period are
-              locked.
+              nothing in this payroll can be changed.{' '}
+              {/* Owner decision 2026-12-14: an early approval locks only the days before it. */}
+              {run.warnings?.some((w) => w.code === 'PERIOD_NOT_ENDED')
+                ? `The period hasn't ended: attendance and leave before today are locked; from today they are still recorded, and days that turn out unpaid are listed on next month's payroll.`
+                : 'Attendance and leave for the period are locked.'}
             </p>
             <div className="mt-2 flex gap-2">
               <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
@@ -760,7 +777,9 @@ export function SalariesPage() {
                 <td className="py-1.5 pr-3 font-mono">
                   {row.fixedEarnings ? inr(row.fixedEarnings) : <Badge tone="amber">not set</Badge>}
                 </td>
-                <td className="py-1.5 pr-3">{row.structure?.effectiveFrom ?? '—'}</td>
+                <td className="py-1.5 pr-3">
+                  {row.structure?.effectiveFrom ? fullDate(row.structure.effectiveFrom) : '—'}
+                </td>
                 <td className="py-1.5 text-right">
                   {auth.can('payroll.manage') && (
                     <Button size="sm" variant="secondary" onClick={() => setEditing(row)}>
@@ -786,6 +805,7 @@ function SettingsCard({ canManage }) {
     queryFn: () => apiFetch('/payroll/settings'),
   });
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const current = form ?? q.data;
   const save = useMutation({
     mutationFn: () =>
@@ -799,6 +819,7 @@ function SettingsCard({ canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast('Payroll settings saved.');
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -862,6 +883,7 @@ function SettingsCard({ canManage }) {
           </Button>
         )}
       </div>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
@@ -869,6 +891,7 @@ function SettingsCard({ canManage }) {
 function ComponentsCard({ components, canManage }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: () =>
       apiFetch('/payroll/components', {
@@ -881,6 +904,7 @@ function ComponentsCard({ components, canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast(`${form.name}: component added.`);
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -1026,6 +1050,7 @@ function ComponentsCard({ components, canManage }) {
           </li>
         ))}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
@@ -1053,6 +1078,7 @@ function PoliciesCard({ components, canManage }) {
     queryFn: () => apiFetch('/payroll/policies'),
   });
   const [form, setForm] = useState(null);
+  const [toast, setToast] = useState('');
   const save = useMutation({
     mutationFn: () =>
       apiFetch('/payroll/policies', {
@@ -1074,6 +1100,7 @@ function PoliciesCard({ components, canManage }) {
         },
       }),
     onSuccess: () => {
+      setToast(`${form.name}: rule added.`);
       setForm(null);
       queryClient.invalidateQueries({ queryKey: ['payroll'] });
     },
@@ -1107,9 +1134,9 @@ function PoliciesCard({ components, canManage }) {
       }
     >
       <p className="mb-3 text-xs text-ink-500">
-        Loss of pay for absences and the late penalty from attendance rules are applied
-        automatically. Add company rules here, for example a canteen deduction, salary advance
-        recovery in instalments, or overtime pay.
+        Loss of pay for absences, the late penalty from attendance rules and repayments of approved
+        loans and salary advances are applied automatically: don&apos;t add rules for them. Add
+        company rules here, for example a canteen deduction or overtime pay.
       </p>
       <ErrorMessage error={q.error || save.error || toggle.error} />
       {form && (
@@ -1273,13 +1300,17 @@ function PoliciesCard({ components, canManage }) {
         ))}
         {q.data?.data.length === 0 && <li className="py-2 text-ink-500">No company rules yet.</li>}
       </ul>
+      <Toast message={toast} onClose={() => setToast('')} />
     </Card>
   );
 }
 
 export function PayrollSetupPage() {
   const auth = useAuth();
-  const canManage = auth.can('payroll.manage');
+  // These settings apply to every branch: a branch payroll manager reads them, only an owner or
+  // admin changes them (owner decision 2026-12-09; the API refuses others).
+  const branchOnly = auth.can('payroll.manage') && (auth.me?.payrollBranchIds ?? null) !== null;
+  const canManage = auth.can('payroll.manage') && !branchOnly;
   const components = useQuery({
     queryKey: ['payroll', 'components'],
     queryFn: () => apiFetch('/payroll/components'),
@@ -1291,6 +1322,14 @@ export function PayrollSetupPage() {
         description="Day rate, salary components and company pay rules."
       />
       <PayrollNav />
+      {branchOnly && (
+        <div className="mb-4">
+          <Alert tone="amber">
+            These settings apply to the whole organization, so only an owner or admin can change
+            them. You can still set salaries and run payroll for your branches.
+          </Alert>
+        </div>
+      )}
       <div className="space-y-6">
         <SettingsCard canManage={canManage} />
         {components.data && (

@@ -5,6 +5,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
+import { productVisible } from '@/app/access';
 import {
   Alert,
   Badge,
@@ -225,6 +226,18 @@ export function BranchesPage() {
       {locating && (
         <GeofenceForm key={locating.id} branch={locating} onDone={() => setLocating(null)} />
       )}
+      {/* Attendance needs a location per branch (owner decision 2026-12-14: warn until set). */}
+      {productVisible(auth, 'SUNTEK_MGT') &&
+        branches.data?.data
+          .filter((b) => b.status === 'active' && !b.location)
+          .map((b) => (
+            <div key={b.id} className="mb-4">
+              <Alert tone="amber">
+                {b.name} has no attendance location, so its staff can&apos;t check in.
+                {canManage ? ' Use Location in its row to set it.' : ' Ask an administrator.'}
+              </Alert>
+            </div>
+          ))}
       <Card>
         {branches.isPending && <Spinner />}
         <ErrorMessage error={branches.error || toggle.error} />

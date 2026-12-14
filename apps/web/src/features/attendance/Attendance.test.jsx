@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/features/auth/auth-context';
 import { tokenStore } from '@/lib/api-client';
 import { App } from '@/app/App';
+import { earlyCheckInQuestion } from './format';
 
 const json = (status, body) => ({
   ok: status < 400,
@@ -260,6 +261,65 @@ describe('mark attendance', () => {
     await user.click(screen.getByRole('button', { name: 'Confirm check in' }));
     expect(await screen.findByText('Checked in at 09:02.')).toBeInTheDocument();
     expect(bodies.confirm).toEqual({ challengeId: 'c1', code: '424242' });
+  });
+
+  it('asks before checking in more than 2 hours before the shift (owner decision 2026-12-14)', async () => {
+    mockGeolocation({ latitude: 12.97163, longitude: 77.5946, accuracy: 6 });
+    const starts = [];
+    mockApi(
+      signedInRoutes({
+        'GET /me/attendance/today': json(200, {
+          ...TODAY,
+          branch: { ...TODAY.branch, timeZone: 'Asia/Kolkata' },
+          shift: { name: 'Night', start: '22:00', end: '06:00', breakMinutes: 0 },
+        }),
+        'POST /me/attendance/start': () => {
+          starts.push(1);
+          return json(201, { challengeId: 'c1', sentTo: '+91 ••••••0002', distanceM: 3 });
+        },
+      }),
+    );
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T08:18:00Z') }); // 13:48 IST
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    renderAt('/my-attendance');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Check in' }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Your shift starts at 22:00. Check in anyway? HR will see it as outside your shift.',
+    );
+    expect(starts).toHaveLength(0);
+
+    confirm.mockReturnValue(true);
+    await user.click(screen.getByRole('button', { name: 'Check in' }));
+    await waitFor(() => expect(starts).toHaveLength(1));
+    vi.useRealTimers();
+  });
+
+  it('a day checked in far before the shift shows "outside shift"', async () => {
+    mockApi(
+      signedInRoutes({
+        'GET /me/attendance': json(200, {
+          ...MONTH,
+          days: [{ ...MONTH.days[0], outsideShift: true, earlyMinutes: 492 }],
+        }),
+      }),
+    );
+    renderAt('/my-attendance');
+    expect(await screen.findByText('outside shift · 8h 12m early')).toBeInTheDocument();
+  });
+
+  it('only an early check-in is questioned', () => {
+    const today = {
+      ...TODAY,
+      branch: { ...TODAY.branch, timeZone: 'Asia/Kolkata' },
+      shift: { name: 'Night', start: '22:00', end: '06:00' },
+    };
+    const at = (iso) => earlyCheckInQuestion(today, new Date(iso));
+    expect(at('2026-11-10T08:18:00Z')).toMatch(/^Your shift starts at 22:00/); // 13:48
+    expect(at('2026-11-10T15:00:00Z')).toBeNull(); // 20:30, 90 minutes early
+    expect(at('2026-11-10T20:30:00Z')).toBeNull(); // 02:00, during the night shift
+    expect(earlyCheckInQuestion({ ...today, nextAction: 'check_out' }, new Date())).toBeNull();
+    expect(earlyCheckInQuestion(TODAY, new Date('2026-11-10T00:30:00Z'))).toBeNull(); // no zone
   });
 
   it('explains a geofence rejection with the distance and does not ask for a code', async () => {
