@@ -174,6 +174,31 @@ describe('one payroll run', () => {
     expect(screen.queryByText('Check before approving:')).toBeNull();
   });
 
+  it("downloads one employee's payslip from an approved run", async () => {
+    const { fx, calls, user } = await open('payroll-run');
+    const id = fx.path.split('/').pop();
+    await user.click(
+      await screen.findByRole('button', { name: 'Download payslip for Esha Employee' }),
+    );
+    await waitFor(() =>
+      expect(
+        calls.some((c) => /^GET \/payroll\/runs\/.+\/items\/.+\/payslip\.pdf$/.test(c.key)),
+      ).toBe(true),
+    );
+    expect(calls.find((c) => c.key.endsWith('payslip.pdf')).key).toContain(id);
+  });
+
+  it('a calculated run says payslips come after approval', async () => {
+    const { key, run } = await runIn({ status: 'calculated' });
+    await open('payroll-run', { [key]: run });
+    expect(
+      await screen.findByText(
+        'Payslips can be downloaded, one by one or all together, once this payroll is approved.',
+      ),
+    ).toBeVisible();
+    expect(screen.queryByRole('button', { name: /Download payslip for/ })).toBeNull();
+  });
+
   it('a calculated run asks for confirmation before approval', async () => {
     const { key, run, id } = await runIn({ status: 'calculated' });
     const { calls, user } = await open('payroll-run', {
