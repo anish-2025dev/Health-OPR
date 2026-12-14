@@ -7,7 +7,7 @@ import { BarChart, RingGauge } from '@/components/charts';
 import { useAuth } from '@/features/auth/auth-context';
 import { useRoleView, useSelfAnalytics } from './role-analytics-api';
 import { ChartCard, ChartGrid, DashboardState, HBars, KpiRow, KpiTile, TrendLine } from './shared';
-import { inrPaise, keyLabel, plural, rupeesForChart } from './format';
+import { inrPaise, keyLabel, plural, rupeesForChart, staffInNote } from './format';
 
 const pct = (v) => (v === null || v === undefined ? '—' : `${v}%`);
 const monthTable = (caption, rows, columns) => ({
@@ -73,8 +73,8 @@ export function HrDashboard() {
         <KpiTile
           label="In today"
           value={`${t.checkedIn} / ${t.headcount}`}
-          note={t.late ? `${t.late} late` : 'No one late'}
-          tone={t.late ? 'warn' : 'good'}
+          note={staffInNote(t).note}
+          tone={staffInNote(t).tone}
         />
         <KpiTile
           label="Attendance rate"

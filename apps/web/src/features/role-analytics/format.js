@@ -39,6 +39,16 @@ export const sumPaise = (values) => values.reduce((s, v) => s + BigInt(v ?? '0')
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
+/**
+ * The note and chip tone under "Staff in today". Nobody in is not good news, so it is neutral
+ * rather than a green "No one late" (review M2).
+ */
+export const staffInNote = ({ checkedIn, late }) => {
+  if (!checkedIn) return { note: 'Nobody checked in yet', tone: 'neutral' };
+  if (late) return { note: `${late} late`, tone: 'warn' };
+  return { note: 'No one late', tone: 'good' };
+};
+
 export { inrPaise };
 
 /**
