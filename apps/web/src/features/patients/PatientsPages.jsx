@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router';
 import { apiFetch } from '@/lib/api-client';
+import { useShowMore } from '@/lib/use-show-more';
+import { ShowMoreButton } from '@/components/ShowMore';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   Alert,
@@ -47,6 +49,7 @@ export function PatientsPage() {
     queryFn: () => apiFetch(`/patients?${params}`),
     placeholderData: keepPreviousData,
   });
+  const list = useShowMore(patients.data?.data);
 
   return (
     <>
@@ -101,7 +104,7 @@ export function PatientsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink-100">
-                {patients.data.data.map((p) => (
+                {list.shown.map((p) => (
                   <tr key={p.id}>
                     <td className="py-2 pr-4">
                       <Link to={`/patients/${p.id}`} className="font-medium text-brand-700">
@@ -133,6 +136,7 @@ export function PatientsPage() {
             </table>
           </div>
         )}
+        <ShowMoreButton hidden={list.hidden} onClick={list.more} />
       </Card>
     </>
   );

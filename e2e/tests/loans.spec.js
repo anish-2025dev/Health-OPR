@@ -42,7 +42,7 @@ test('HR approves the loan within the limit', async ({ page, a11y }) => {
 
 test('owner manages loan settings', async ({ page, a11y }) => {
   await staffLogin(page, E2E.owner);
-  await page.goto(`${STAFF}/claims`);
+  await page.goto(`${STAFF}/claims?tab=settings`);
   await expect(page.getByText('Loans and salary advances').first()).toBeVisible();
   await expect(page.getByRole('button', { name: 'Save' })).toBeVisible(); // owner can change settings
   await a11y('claims owner settings');

@@ -6,7 +6,7 @@ import { InvitePage } from '@/features/auth/InvitePage';
 import { PlatformApp } from '@/platform/PlatformApp';
 import { AppLayout } from './AppLayout';
 import { pathVisible } from './access';
-import { homePath, navFor } from './navigation';
+import { accountLinksFor, homePath, navFor } from './navigation';
 import { RequirePermission as Guard, RequireAuth, RequireAuthBare } from '@/shell/guards';
 import { productRoutes } from '@/shell/product-routes';
 import { ProductLayout } from '@/shell/ProductLayout';
@@ -38,7 +38,16 @@ function ProductBuildLayout() {
   const [product] = productsOfBuild(build);
   const badges = useProductBadges(auth, [product]);
   const nav = navFor(auth, build).flatMap((g) => g.items);
-  return <ProductLayout name={product.label} {...product.shell} nav={nav} badges={badges} />;
+  const profileTo = accountLinksFor(auth, build)[0]?.to;
+  return (
+    <ProductLayout
+      name={product.label}
+      {...product.shell}
+      nav={nav}
+      profileTo={profileTo}
+      badges={badges}
+    />
+  );
 }
 
 /**

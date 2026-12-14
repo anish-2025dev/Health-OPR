@@ -48,8 +48,9 @@ const ACTION_LABEL = {
   start: 'Start processing',
   release: 'Release result',
 };
-const RELEASE_QUESTION =
-  'Release this result? It cannot be changed after release; a correction needs a new order.';
+// Releasing is final; the question names who entered the result, so the releaser checks it.
+const releaseQuestion = (enteredBy) =>
+  `Release this result${enteredBy ? ` entered by ${enteredBy}` : ''}? It cannot be changed after release; a correction needs a new order.`;
 
 /** One lab or radiology order: its steps, the result (clinical staff only), release, cancel. */
 export function LabOrderPage() {
@@ -164,7 +165,8 @@ export function LabOrderPage() {
                   disabled={act.isPending}
                   onClick={() =>
                     // Releasing is final (corrections need a new order), so it asks first.
-                    (a !== 'release' || window.confirm(RELEASE_QUESTION)) && act.mutate(a)
+                    (a !== 'release' || window.confirm(releaseQuestion(o.result?.enteredBy))) &&
+                    act.mutate(a)
                   }
                 >
                   {ACTION_LABEL[a]}
@@ -239,6 +241,11 @@ function ResultCard({ order: o }) {
   return (
     <Card title={o.status === 'released' ? 'Released result' : 'Result'}>
       <ResultView order={o} />
+      {o.result.enteredBy && (
+        <p className="mt-3 text-xs text-ink-500">
+          Entered by {o.result.enteredBy} · {formatDateTime(o.result.enteredAt)}
+        </p>
+      )}
       {o.status === 'released' && (
         <p className="mt-3 text-xs text-ink-500">
           A released result cannot be changed. For a correction, order the test again.

@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
+import { useUrlTab } from '@/lib/use-url-tab';
+import { TabBar } from '@/components/Tabs';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   Alert,
@@ -112,12 +114,17 @@ function MyRequests() {
     mutationFn: (id) => apiFetch(`/me/attendance/regularizations/${id}/cancel`, { method: 'POST' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
   });
-  if (!requests.data?.data.length) return null;
   return (
     <Card title="My correction requests">
-      <ErrorMessage error={cancel.error} />
+      <ErrorMessage error={requests.error || cancel.error} />
+      {requests.isPending && <Spinner />}
+      {requests.data && !requests.data.data.length && (
+        <p className="text-sm text-ink-500">
+          No correction requests yet. Use "Request correction" on a day in this month.
+        </p>
+      )}
       <ul className="divide-y divide-ink-100 text-sm">
-        {requests.data.data.map((r) => (
+        {requests.data?.data.map((r) => (
           <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span>
               <span className="font-medium">{fmtDate(r.date)}</span>
@@ -152,6 +159,12 @@ export function MyAttendancePage() {
   const { me } = useAuth();
   const [month, setMonth] = useState(currentMonth());
   const [correcting, setCorrecting] = useState(null);
+  // One section at a time (owner request 2026-12-14: no long scrolling).
+  const tabs = [
+    ['month', 'This month'],
+    ['requests', 'My correction requests'],
+  ];
+  const [tab, setTab] = useUrlTab(tabs);
   const data = useQuery({
     queryKey: ['me', 'attendance', month],
     queryFn: () => apiFetch(`/me/attendance?month=${month}`),
@@ -176,20 +189,25 @@ export function MyAttendancePage() {
         {correcting && (
           <RequestCorrectionForm day={correcting} onDone={() => setCorrecting(null)} />
         )}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold text-ink-900">Monthly record</h2>
-          <MonthPicker month={month} onChange={setMonth} />
-        </div>
-        {data.isPending && <Spinner />}
-        {data.error && <Alert>{data.error.message}</Alert>}
-        {data.data && (
-          <MonthView
-            data={data.data}
-            dayActionLabel="Request correction"
-            onDayAction={setCorrecting}
-          />
+        <TabBar tabs={tabs} current={tab} onSelect={setTab} label="Attendance sections" />
+        {tab === 'month' && (
+          <>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-lg font-semibold text-ink-900">Monthly record</h2>
+              <MonthPicker month={month} onChange={setMonth} />
+            </div>
+            {data.isPending && <Spinner />}
+            {data.error && <Alert>{data.error.message}</Alert>}
+            {data.data && (
+              <MonthView
+                data={data.data}
+                dayActionLabel="Request correction"
+                onDayAction={setCorrecting}
+              />
+            )}
+          </>
         )}
-        <MyRequests />
+        {tab === 'requests' && <MyRequests />}
       </div>
     </>
   );

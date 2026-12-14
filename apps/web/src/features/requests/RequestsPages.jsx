@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { TabBar } from '@/components/Tabs';
+import { useUrlTab } from '@/lib/use-url-tab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
@@ -653,18 +655,25 @@ export function RequestsAdminPage() {
   const isManager = Boolean(auth.me.employee?.isManager);
   const seesShift = auth.can('shift_requests.read') || isManager;
   const seesProfile = auth.can('profile_requests.read');
+  // One queue at a time (owner request 2026-12-14: no long scrolling).
+  const tabs = [
+    ...(seesShift ? [['shift', 'Shift changes']] : []),
+    ...(seesProfile ? [['profile', 'Profile changes']] : []),
+  ];
+  const [tab, setTab] = useUrlTab(tabs);
   return (
     <>
       <PageHeader
         title="Change requests"
         description="Shift and profile changes waiting for a decision"
       />
-      <div className="space-y-6">
-        {seesShift && (
-          <ShiftRequestsQueue canDecide={auth.can('shift_requests.manage') || isManager} />
-        )}
-        {seesProfile && <ProfileRequestsQueue canDecide={auth.can('profile_requests.manage')} />}
-      </div>
+      <TabBar tabs={tabs} current={tab} onSelect={setTab} label="Change request sections" />
+      {tab === 'shift' && (
+        <ShiftRequestsQueue canDecide={auth.can('shift_requests.manage') || isManager} />
+      )}
+      {tab === 'profile' && (
+        <ProfileRequestsQueue canDecide={auth.can('profile_requests.manage')} />
+      )}
     </>
   );
 }

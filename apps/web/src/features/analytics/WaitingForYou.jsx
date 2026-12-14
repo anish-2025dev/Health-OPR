@@ -8,7 +8,7 @@
  */
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
-import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import { approvalSources } from '@/app/navigation';
@@ -24,12 +24,30 @@ const day = (iso) =>
         month: 'short',
       })
     : '';
+/** The day a request was made (a UTC timestamp), in the organization's time zone. */
+const askedOn = (ts, timeZone) =>
+  ts
+    ? `Asked ${new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone })}`
+    : null;
+
+/** "Asks to set check-out to 17:30 on 28 Nov; check-in stays as it is" (a missing time is kept). */
+function correctionSentence(r) {
+  const times = [
+    r.checkIn && `check-in to ${r.checkIn}`,
+    r.checkOut && `check-out to ${r.checkOut}`,
+  ].filter(Boolean);
+  const status = r.status && `mark the day as ${r.status.replaceAll('_', ' ')}`;
+  const asks = [times.length && `set ${times.join(' and ')}`, status].filter(Boolean).join(' and ');
+  const kept = times.length === 1 ? `; ${r.checkIn ? 'check-out' : 'check-in'} stays as it is` : '';
+  return `Asks to ${asks || 'confirm the day'} on ${day(r.date)}${kept}`;
+}
+
 /** Rows shown here; the rest are in the approval inbox. */
 const SHOWN = 8;
 const CLAIM = { loan: 'Loan', advance: 'Salary advance', claim: 'Claim' };
 
 /** One row per item, in a single shape: who, what, when, and how it is decided. */
-function rowsOf(key, body) {
+function rowsOf(key, body, timeZone) {
   const items = list(body);
   if (key === 'leave')
     return items
@@ -44,6 +62,9 @@ function rowsOf(key, body) {
         when:
           r.startDate === r.endDate ? day(r.startDate) : `${day(r.startDate)} – ${day(r.endDate)}`,
         detail: r.reason,
+        asked: askedOn(r.createdAt, timeZone),
+        step: r.approvalLevels > 1 ? `Step ${r.approvalLevel} of ${r.approvalLevels}` : null,
+        balanceKey: `${r.employee?.id}:${r.leaveType?.id}`,
         extra:
           r.approvalLevels > 1 ? `Approval level ${r.approvalLevel} of ${r.approvalLevels}` : null,
       }));
@@ -56,7 +77,9 @@ function rowsOf(key, body) {
       who: r.employee?.fullName ?? '—',
       what: `Correction: in ${r.checkIn ?? '—'}, out ${r.checkOut ?? '—'}`,
       when: day(r.date),
+      line: correctionSentence(r),
       detail: r.reason,
+      asked: askedOn(r.createdAt, timeZone),
     }));
   if (key === 'claims')
     return items.map((r) => ({
@@ -68,6 +91,7 @@ function rowsOf(key, body) {
       what: `${inrPaise(r.requestedAmount)}${r.durationMonths ? ` over ${r.durationMonths} months` : ''}`,
       when: day(r.requestedDate ?? r.createdAt),
       detail: r.purpose,
+      asked: askedOn(r.createdAt, timeZone),
     }));
   if (key === 'payroll')
     return items
@@ -138,11 +162,32 @@ export function WaitingForYou() {
     },
   });
 
+  const timeZone = auth.me.organization?.timezone ?? 'Asia/Kolkata';
+  const lists = sources.map((s, i) => rowsOf(s.key, results[i].data, timeZone));
+  const rows = lists.flat();
+  // Days left after a leave request (the balance already counts pending requests).
+  const hasLeave = rows.some((r) => r.kind === 'leave');
+  const balances = useQuery({
+    queryKey: ['leave', 'balances'],
+    queryFn: () => apiFetch('/leave/balances'),
+    enabled: hasLeave && auth.can('leave.read'),
+    staleTime: 60_000,
+  });
+  const left = new Map(
+    list(balances.data).flatMap((e) =>
+      (e.balances ?? []).map((b) => [`${e.employee.id}:${b.type.id}`, b.available]),
+    ),
+  );
+  const metaOf = (r) => {
+    const n = r.balanceKey ? left.get(r.balanceKey) : undefined;
+    const balance =
+      typeof n === 'number' ? `${n} ${n === 1 ? 'day' : 'days'} left after this` : null;
+    return [r.asked, r.step, balance].filter(Boolean).join(' · ');
+  };
+
   if (!sources.length && !others.length) return null;
   const loading = results.some((r) => r.isPending);
-  const rows = sources.flatMap((s, i) => rowsOf(s.key, results[i].data));
   // A few of each kind first (round robin), so loans and payroll are not hidden behind leave.
-  const lists = sources.map((s, i) => rowsOf(s.key, results[i].data));
   const shown = [];
   for (let k = 0; shown.length < SHOWN && lists.some((l) => l.length > k); k += 1)
     for (const l of lists) if (l[k] && shown.length < SHOWN) shown.push(l[k]);
@@ -183,9 +228,11 @@ export function WaitingForYou() {
                     <Badge tone={r.kind === 'review' ? 'amber' : 'brand'}>{r.type}</Badge>
                     <span className="font-semibold text-ink-900">{r.who}</span>
                   </p>
-                  <p className="mt-0.5 truncate text-sm text-ink-600">
-                    {r.what} · {r.when}
-                  </p>
+                  <p className="mt-0.5 text-sm text-ink-700">{r.line ?? `${r.what} · ${r.when}`}</p>
+                  {r.detail && (
+                    <p className="mt-0.5 line-clamp-2 text-sm text-ink-600">{r.detail}</p>
+                  )}
+                  {metaOf(r) && <p className="mt-0.5 text-xs text-ink-500">{metaOf(r)}</p>}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   {state ? (
@@ -279,7 +326,7 @@ export function WaitingForYou() {
           <div className="space-y-4 text-sm">
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
               <dt className="text-ink-500">Request</dt>
-              <dd className="text-ink-900">{open.what}</dd>
+              <dd className="text-ink-900">{open.line ?? open.what}</dd>
               <dt className="text-ink-500">When</dt>
               <dd className="text-ink-900">{open.when}</dd>
               {open.extra && (

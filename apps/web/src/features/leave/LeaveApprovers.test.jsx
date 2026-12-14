@@ -156,8 +156,26 @@ describe('leave approvers and questions', () => {
     );
   });
 
+  it('shows one section at a time, in tabs kept in the address', async () => {
+    renderAt('/leave', HR_ME, {
+      'GET /leave/requests': () => json(200, { data: [] }),
+      'GET /leave/types': () => json(200, { data: [TYPE] }),
+    });
+    const tabs = await screen.findByRole('tablist', { name: 'Leave sections' });
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Requests', 'Calendar', 'Balances', 'Settings']);
+    expect(screen.getByRole('heading', { name: 'Leave requests' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Leave types' })).toBeNull();
+    await userEvent.setup().click(within(tabs).getByRole('tab', { name: 'Settings' }));
+    expect(await screen.findByRole('heading', { name: 'Leave types' })).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Leave requests' })).toBeNull();
+  });
+
   it('HR chooses who approves a leave type', async () => {
-    const calls = renderAt('/leave', HR_ME, {
+    const calls = renderAt('/leave?tab=settings', HR_ME, {
       'GET /leave/requests': () => json(200, { data: [] }),
       'GET /leave/types': () => json(200, { data: [TYPE] }),
       'PATCH /leave/types/t1': () => json(200, { ...TYPE, approver: 'owner' }),

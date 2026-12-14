@@ -16,6 +16,7 @@ export function ProductLayout({
   tagline,
   taglineClassName,
   nav,
+  profileTo = '/account/profile',
   badges = {},
 }) {
   const auth = useAuth();
@@ -77,6 +78,9 @@ export function ProductLayout({
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
             <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
           </div>
+          <NavLink to={profileTo} className="text-xs font-medium text-ink-700 hover:text-ink-900">
+            Profile
+          </NavLink>
           {me.user.email && (
             <NavLink to="/account/password" className="text-xs text-ink-500 hover:text-ink-800">
               Password

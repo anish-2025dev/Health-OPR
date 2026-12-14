@@ -109,12 +109,34 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   on the next month's run (`UNPAID_AFTER_APPROVAL` warning) for HR to adjust by hand; nothing is
   deducted automatically (owner's choice: "list only"). Before, the whole month locked and staff
   could not check in or out after an early approval (found in the end-to-end test).
+- **2026-12-14** (owner requests on layout and downloads): HR can **export one employee's
+  attendance month** as CSV (`GET /attendance/export?month=&employeeId=`, from the employee's
+  attendance page) and download **one employee's payslip** from an approved payroll run with a clear
+  "Download payslip" button. The account circle at the top right says **"Profile"** and opens a menu
+  with the person's profile ("My profile & shifts" for employees, moved out of the side menu; a new
+  "My profile" page at `/account/profile` for staff without an employee record), change password and
+  sign out. Long pages show **one section at a time in tabs** kept in the address (`?tab=`): Leave
+  (Requests, Calendar, Balances, Settings), Loans & claims (Requests, Reports, Loan settings), Change
+  requests (Shift, Profile) and My attendance (This month, My correction requests). The owner
+  dashboard's **month sections are short summaries** that open in place ("Show details"; printing
+  shows them all). **Waiting for you** rows show the reason, when it was asked, the approval step,
+  the leave days left after the request, and corrections as a plain sentence ("Asks to set check-out
+  to 17:30 on 28 Nov; check-in stays as it is"). Long lists (pharmacy medicines, patients,
+  admissions, audit log) show **25 rows and "Show more"**; search and filters are unchanged.
 - **2026-12-14** (owner decisions on the clinic journey review): (1) staff of a **suspended
   organization** keep the sign-in message "This account is not active. Contact your admin." (no
   change). (2) The pharmacy offers **no Dispense on a fully dispensed prescription line** (dispensed
   quantity at or above the prescribed quantity); a part-filled line shows "Dispensed 4 of 10" and
   offers the rest. Lines without a prescribed quantity stay the pharmacist's call. The pharmacy API
-  itself does not refuse a further dispense.
+  itself does not refuse a further dispense. (3) The **same person may enter and release a lab
+  result** (no two-person rule: small labs often have one technician on a shift). The owner asked
+  for this to be researched rather than decided: NABL (ISO 15189) puts review and release with the
+  lab's **authorized signatory**, whose competence NABL verifies, and the Clinical Establishments
+  rules say a report with a medical diagnosis or opinion is signed by a registered medical
+  practitioner (MBBS or pathologist), while a numbers-only report in a basic lab need not be. So the
+  control that matters is _who_ may release, not that it is a second person. The result card and
+  the release question now name who entered the result. Not built: limiting release to users the
+  hospital marks as authorized signatories; that needs the hospital's legal adviser and is open.
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

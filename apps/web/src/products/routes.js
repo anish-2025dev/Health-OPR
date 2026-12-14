@@ -1,5 +1,6 @@
 import { AgreementsPage } from '@/features/agreements/AgreementsPage';
 import { ChangePasswordPage } from '@/features/auth/ChangePasswordPage';
+import { ProfilePage } from '@/features/auth/ProfilePage';
 import { BranchesPage } from '@/features/branches/BranchesPage';
 import { UsersPage } from '@/features/users/UsersPage';
 import { AuditPage } from '@/features/audit/AuditPage';
@@ -36,4 +37,5 @@ export const SHARED_PAGES = [
   { path: '/owner', Page: OwnerDashboardPage },
   { path: '/agreements', Page: AgreementsPage },
   { path: '/account/password', Page: ChangePasswordPage },
+  { path: '/account/profile', Page: ProfilePage },
 ];
