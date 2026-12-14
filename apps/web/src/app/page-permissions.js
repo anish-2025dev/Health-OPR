@@ -318,7 +318,7 @@ export const PAGES = Object.freeze([
     path: '/employees/:id',
     product: 'hrs',
     view: 'employees.read',
-    actions: { 'Change the employee': 'employees.manage' },
+    actions: { 'Change the employee': 'employees.manage', 'Link a staff login': 'users.read' },
     builds: HRS,
     file: 'features/employees/EmployeeFormPage.jsx',
     decided:

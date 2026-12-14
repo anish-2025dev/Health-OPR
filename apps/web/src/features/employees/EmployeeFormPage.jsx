@@ -43,6 +43,7 @@ const schema = z
     designationId: z.string().optional(),
     shiftId: z.string().optional(),
     reportingManagerId: z.string().optional(),
+    userId: z.string().optional(),
     employmentType: z.enum(['full_time', 'part_time', 'contract', 'intern', 'consultant']),
     joiningDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Choose a date'),
     weeklyOffDays: z.array(z.string()),
@@ -63,7 +64,7 @@ const schema = z
 
 const nullIfEmpty = (v) => (v === '' || v === undefined ? null : v);
 
-function toPayload(v, isNew) {
+function toPayload(v, isNew, withLogin) {
   const payload = {
     fullName: v.fullName,
     mobile: v.mobile,
@@ -79,6 +80,8 @@ function toPayload(v, isNew) {
     emergencyContactName: nullIfEmpty(v.emergencyContactName),
     emergencyContactPhone: nullIfEmpty(v.emergencyContactPhone),
   };
+  // Sent only by someone who can see the logins, so nobody else clears a link by accident.
+  if (withLogin) payload.userId = nullIfEmpty(v.userId);
   if (isNew) {
     if (v.employeeNumber) payload.employeeNumber = v.employeeNumber;
   } else {
@@ -98,6 +101,7 @@ const fromEmployee = (e) => ({
   designationId: e.designation?.id ?? '',
   shiftId: e.shift?.id ?? '',
   reportingManagerId: e.reportingManager?.id ?? '',
+  userId: e.userId ?? '',
   employmentType: e.employmentType,
   joiningDate: e.joiningDate,
   weeklyOffDays: e.weeklyOffDays.map(String),
@@ -117,6 +121,7 @@ const EMPTY = {
   designationId: '',
   shiftId: '',
   reportingManagerId: '',
+  userId: '',
   employmentType: 'full_time',
   joiningDate: '',
   weeklyOffDays: ['0'],
@@ -134,6 +139,7 @@ export function EmployeeFormPage() {
   const isNew = id === undefined;
   const auth = useAuth();
   const canManage = auth.can('employees.manage');
+  const canLinkLogin = canManage && auth.can('users.read');
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(false);
@@ -155,6 +161,11 @@ export function EmployeeFormPage() {
       queryKey: ['employees', 'managers'],
       queryFn: () => apiFetch('/hr/employees?status=working&limit=200'),
     }),
+    users: useQuery({
+      queryKey: ['users'],
+      queryFn: () => apiFetch('/users'),
+      enabled: canLinkLogin,
+    }),
   };
 
   const {
@@ -173,8 +184,11 @@ export function EmployeeFormPage() {
   const save = useMutation({
     mutationFn: (values) =>
       isNew
-        ? apiFetch('/hr/employees', { method: 'POST', body: toPayload(values, true) })
-        : apiFetch(`/hr/employees/${id}`, { method: 'PATCH', body: toPayload(values, false) }),
+        ? apiFetch('/hr/employees', { method: 'POST', body: toPayload(values, true, canLinkLogin) })
+        : apiFetch(`/hr/employees/${id}`, {
+            method: 'PATCH',
+            body: toPayload(values, false, canLinkLogin),
+          }),
     onSuccess: (result) => {
       queryClient.invalidateQueries({ queryKey: ['employees'] });
       queryClient.setQueryData(['employee', result.id], result);
@@ -299,6 +313,22 @@ export function EmployeeFormPage() {
                     ))}
                 </Select>
               </Field>
+              {canLinkLogin && (
+                <Field
+                  label="Staff login (optional)"
+                  htmlFor="e-login"
+                  hint="Their email sign-in, so it also shows My leave and their team's requests."
+                >
+                  <Select id="e-login" {...register('userId')}>
+                    <option value="">None</option>
+                    {lookups.users.data?.data.map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.fullName} ({u.email})
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              )}
               <Field label="Employment type" htmlFor="e-type">
                 <Select id="e-type" {...register('employmentType')}>
                   <option value="full_time">Full-time</option>
