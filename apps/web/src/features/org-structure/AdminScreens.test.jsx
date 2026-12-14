@@ -44,6 +44,22 @@ describe('branches', () => {
     );
   });
 
+  it('warns about an active branch without an attendance location (owner decision 2026-12-14)', async () => {
+    const fx = await fixture('branches');
+    const [main] = fx.routes['GET /branches'].data;
+    await open('branches', {
+      'GET /branches': {
+        data: [main, { ...main, id: 'b-new', name: 'East Wing', code: 'EAST', location: null }],
+      },
+    });
+    expect(
+      await screen.findByText(
+        "East Wing has no attendance location, so its staff can't check in. Use Location in its row to set it.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText(/^Main has no attendance location/)).toBeNull();
+  });
+
   it('deactivates a branch', async () => {
     const { fx, calls, user } = await open('branches');
     const branch = fx.routes['GET /branches'].data[0];

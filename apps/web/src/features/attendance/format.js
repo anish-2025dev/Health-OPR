@@ -51,3 +51,34 @@ export function penaltyText(p) {
     return `₹${p.amount} late penalty (${p.penalizedLates} beyond ${p.freeAllowed} allowed)`;
   return `${p.deductionDays} day(s) deduction for late arrivals (${p.penalizedLates} beyond ${p.freeAllowed} allowed)`;
 }
+
+/**
+ * Owner decision (2026-12-14): checking in more than 2 hours before the shift starts is allowed,
+ * but the employee confirms first and HR sees the day as "outside shift". The API flags the day
+ * with the same number (hr-attendance/calc.js OUTSIDE_SHIFT_EARLY_MINUTES).
+ */
+const OUTSIDE_SHIFT_EARLY_MINUTES = 120;
+const toMinutes = (hhmm) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** The question to ask before an early check-in, or null. `today` is GET /me/attendance/today. */
+export function earlyCheckInQuestion(today, now = new Date()) {
+  const shift = today?.shift;
+  if (!shift || today.nextAction === 'check_out' || !today.branch?.timeZone) return null;
+  const local = new Intl.DateTimeFormat('en-GB', {
+    timeZone: today.branch.timeZone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).format(now);
+  let minutes = toMinutes(local);
+  const start = toMinutes(shift.start);
+  const end = toMinutes(shift.end);
+  // After midnight in an overnight shift the check-in belongs to the shift that began yesterday.
+  if (end < start && minutes < end + 120) minutes += 1440;
+  return start - minutes > OUTSIDE_SHIFT_EARLY_MINUTES
+    ? `Your shift starts at ${shift.start}. Check in anyway? HR will see it as outside your shift.`
+    : null;
+}

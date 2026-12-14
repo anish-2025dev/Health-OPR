@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import {
@@ -18,6 +18,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
+import { Toast } from '@/components/overlays';
 import { STATUS_LABEL, STATUS_TONE } from './status';
 import { EmployeeDeviceCard } from '@/features/requests/RequestsPages';
 
@@ -143,6 +144,14 @@ export function EmployeeFormPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [saved, setSaved] = useState(false);
+  const location = useLocation();
+  // A new employee lands here after saving: confirm it once, then drop the flag so a reload
+  // doesn't repeat it.
+  const created = location.state?.created;
+  const [toast, setToast] = useState(created ? 'Employee added.' : '');
+  useEffect(() => {
+    if (created) navigate(location.pathname, { replace: true, state: null });
+  }, [created, location.pathname, navigate]);
 
   const employee = useQuery({
     queryKey: ['employee', id],
@@ -422,6 +431,7 @@ export function EmployeeFormPage() {
           <EmployeeDeviceCard employeeId={id} canReset={canManage} />
         </div>
       )}
+      <Toast message={toast} onClose={() => setToast('')} />
     </>
   );
 }

@@ -10,6 +10,7 @@ import { productVisible } from '@/app/access';
 import { productOwnerCards } from '@/products/registry';
 import { CountUp } from '@/components/charts';
 import { OwnerBoard } from './OwnerBoard';
+import { SetupChecklist } from './SetupChecklist';
 
 function Tiles({ items }) {
   return (
@@ -192,6 +193,7 @@ export function OwnerDashboardPage() {
           </div>
         }
       />
+      <SetupChecklist />
       <OwnerBoard range={range} onRange={setRange} />
       <h2 className="mb-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
         Month in detail · {monthLabel(month)}

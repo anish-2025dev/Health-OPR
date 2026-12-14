@@ -45,5 +45,6 @@ describe('platform console: modules that need a review (D1)', () => {
     expect(puts[0].url).toMatch(/\/platform\/organizations\/org-1\/modules\/nursing$/);
     expect(puts[0].body).toEqual({ enabled: true, reason: 'DPDP review passed' });
     expect(await screen.findByText('On')).toBeTruthy();
+    expect(await screen.findByText('Nursing station: switched on.')).toBeTruthy();
   });
 });

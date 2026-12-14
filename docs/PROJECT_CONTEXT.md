@@ -91,6 +91,24 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   `not_recorded` in the month view and daily register; payroll counts it as LOP. Approved leave still
   covers such a day, and HR can still mark a day in the register. The sample seed dates its
   employees' records from their joining date.
+- **2026-12-14** (owner decisions after the end-to-end review): (1) a check-in **more than 2 hours
+  before the shift starts** is allowed (emergencies, swapped shifts) but the employee confirms it
+  first ("Your shift starts at 22:00. Check in anyway?") and HR sees the day as **outside shift**
+  (`earlyMinutes`, `outsideShift` on every attendance day, computed from the stored first check-in
+  and shift start; no new column; `OUTSIDE_SHIFT_EARLY_MINUTES` in `hr-attendance/calc.js`, not yet a
+  setting). (2) A successful save is confirmed with a toast where a form showed nothing. (3) The
+  consultation note asks "You have unsaved changes. Leave anyway?" before the tab closes or an in-app
+  link is followed (the browser's own Back is not covered: BrowserRouter has no blocker), and always
+  shows "Draft saved at <time>" or "Unsaved changes.". (4) The owner dashboard shows a "Finish
+  setting up" checklist with warnings, e.g. a branch without an attendance location. (5) The doctor's
+  login list puts Doctor-role users first; the hours editor labels each field.
+- **2026-12-14** (owner decision): payroll **approved before its period ends** (e.g. on the 25th) no
+  longer stops attendance for the rest of the month. The approval locks only the days before the
+  approval date (branch time); later days are still recorded. That run paid them, so days that turn
+  out unpaid (absent, half day, no check-out, reduced hours, not recorded, unpaid leave) are **listed**
+  on the next month's run (`UNPAID_AFTER_APPROVAL` warning) for HR to adjust by hand; nothing is
+  deducted automatically (owner's choice: "list only"). Before, the whole month locked and staff
+  could not check in or out after an early approval (found in the end-to-end test).
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

@@ -322,6 +322,49 @@ describe('owner pages', () => {
     );
   });
 
+  it('shows "Needed by" only when the employee chose a date', async () => {
+    const base = {
+      claimType: 'loan',
+      requestedAmount: '100000',
+      purpose: 'Bike',
+      durationMonths: 2,
+      status: 'pending',
+      repaidAmount: '0',
+      outstandingAmount: '0',
+      createdAt: '2026-11-01T05:00:00Z', // 1 Nov in India
+    };
+    renderAt('/claims', OWNER_ME, {
+      'GET /hr/claims': () =>
+        json(200, {
+          total: 2,
+          data: [
+            // left empty: the API stores the day it was sent
+            {
+              ...base,
+              id: 'c3',
+              requestedDate: '2026-11-01',
+              employee: { id: 'e2', fullName: 'Asha Empty', employeeNumber: 'EMP-0002' },
+            },
+            {
+              ...base,
+              id: 'c4',
+              requestedDate: '2026-11-20',
+              employee: { id: 'e3', fullName: 'Binu Chose', employeeNumber: 'EMP-0003' },
+            },
+          ],
+        }),
+      'GET /hr/claims/loan-settings': () => json(200, { ...LOAN_SETTINGS, canChange: true }),
+      'GET /hr/claims/analytics': () => json(200, { byType: {}, byHr: [], byDepartment: [] }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Asha Empty/ }));
+    await user.click(screen.getByRole('button', { name: /Binu Chose/ }));
+    const empty = screen.getByRole('button', { name: /Asha Empty/ }).closest('li');
+    const chose = screen.getByRole('button', { name: /Binu Chose/ }).closest('li');
+    expect(within(empty).queryByText('Needed by:')).toBeNull();
+    expect(within(chose).getByText('Needed by:')).toBeTruthy();
+  });
+
   it('owners can approve loans (any amount, above the HR limit too)', async () => {
     const claim = {
       id: 'c2',

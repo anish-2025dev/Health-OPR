@@ -61,6 +61,24 @@ export function workDateFor(instant, timeZone, shift) {
   return local.date;
 }
 
+// ------------------------------------------------------------------ outside shift
+
+/**
+ * Owner decision (2026-12-14): a check-in more than 2 hours before the shift starts is allowed
+ * (emergencies, swapped shifts) but the employee is warned first and the day is flagged "outside
+ * shift" for HR. Not configurable yet; the web app's check-in warning uses the same number.
+ */
+export const OUTSIDE_SHIFT_EARLY_MINUTES = 120;
+
+/** How many minutes before the shift start the first check-in was (0 if not early, no shift). */
+export function minutesBeforeShift({ firstIn, shiftStart, workDate, timeZone }) {
+  if (!firstIn || !shiftStart) return 0;
+  // Same reference as computeDay: minutes from the work date's local midnight.
+  const midnight = zonedToUtc(workDate, '00:00', timeZone).getTime();
+  const inMinutes = Math.round((new Date(firstIn).getTime() - midnight) / 60_000);
+  return Math.max(0, hhmmToMinutes(shiftStart) - inMinutes);
+}
+
 // ------------------------------------------------------------------ day status
 
 /**

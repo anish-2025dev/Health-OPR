@@ -66,6 +66,13 @@ describe('Finance: loan payouts', () => {
         reference: 'UTR-FAKE-1',
       }),
     );
+    expect(await screen.findByText('Payment recorded: ₹10,000 to Wendy Worker.')).toBeTruthy();
+  });
+
+  it('says what is empty for each filter', async () => {
+    mockApi({ 'GET /hr/claims/payouts': () => json(200, { data: [] }) });
+    wrap(<LoanPayoutsPage />);
+    expect(await screen.findByText('Nothing waiting for payment.')).toBeTruthy();
   });
 });
 

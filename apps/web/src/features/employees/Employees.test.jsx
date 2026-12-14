@@ -169,6 +169,7 @@ describe('add employee form', () => {
       emergencyContactName: null,
       emergencyContactPhone: null,
     });
+    expect(await screen.findByText('Employee added.')).toBeVisible();
   });
 
   it('links a staff login to the employee, so their email sign-in reaches their own pages', async () => {
