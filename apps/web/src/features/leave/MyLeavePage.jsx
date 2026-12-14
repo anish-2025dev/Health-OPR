@@ -54,7 +54,8 @@ function ApplyForm({ types, onDone }) {
   const [preview, setPreview] = useState(null);
   const [previewError, setPreviewError] = useState(null);
   const type = types.find((t) => t.id === form.leaveTypeId);
-  const ready = form.leaveTypeId && form.startDate && form.endDate;
+  const backwards = form.startDate && form.endDate && form.endDate < form.startDate;
+  const ready = form.leaveTypeId && form.startDate && form.endDate && !backwards;
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -132,7 +133,11 @@ function ApplyForm({ types, onDone }) {
             }
           />
         </Field>
-        <Field label="To" htmlFor="lv-to">
+        <Field
+          label="To"
+          htmlFor="lv-to"
+          error={backwards ? 'The last day is before the first day.' : null}
+        >
           <Input
             id="lv-to"
             type="date"
@@ -158,7 +163,7 @@ function ApplyForm({ types, onDone }) {
           )}
         </div>
         <div className="sm:col-span-4">
-          <Field label="Reason" htmlFor="lv-reason">
+          <Field label="Reason" htmlFor="lv-reason" hint="At least 3 characters.">
             <Input
               id="lv-reason"
               value={form.reason}
@@ -177,7 +182,7 @@ function ApplyForm({ types, onDone }) {
               {type.maxConsecutiveDays ? ` Up to ${type.maxConsecutiveDays} day(s) at a time.` : ''}
             </p>
           )}
-          {preview && (
+          {preview && !backwards && (
             <Alert tone="green">
               {fmtDays(preview.days)} working day(s).{' '}
               {preview.balanceAfter !== null
@@ -190,7 +195,7 @@ function ApplyForm({ types, onDone }) {
           <div className="flex gap-2">
             <Button
               type="submit"
-              disabled={submit.isPending || !preview || form.reason.trim().length < 3}
+              disabled={submit.isPending || !preview || backwards || form.reason.trim().length < 3}
             >
               Send request
             </Button>
