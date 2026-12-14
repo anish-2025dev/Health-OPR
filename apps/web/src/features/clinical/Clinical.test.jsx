@@ -268,6 +268,38 @@ describe('Consultations (HMS P7)', () => {
     );
   });
 
+  it('asks before leaving a note with unsaved changes, and shows when the draft was saved', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    let current = NOTE; // the API returns the saved note on the next read too
+    renderAt('/consultations/notes/n1', DOCTOR, {
+      'GET /clinical/notes/n1': () => json(200, current),
+      'PUT /clinical/notes/n1': () => {
+        current = { ...NOTE, updatedAt: '2026-12-06T05:30:00Z' };
+        return json(200, current);
+      },
+    });
+    const user = userEvent.setup();
+    const complaint = await screen.findByLabelText('Chief complaint');
+    expect(screen.getByText(/^Draft saved at /)).toBeTruthy();
+    const leaveBlocked = () => {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(leaveBlocked()).toBe(false);
+
+    await user.type(complaint, 'Fictional fever');
+    expect(screen.getByText('Unsaved changes.')).toBeTruthy();
+    expect(leaveBlocked()).toBe(true);
+    await user.click(screen.getByRole('link', { name: 'Patient history' }));
+    expect(confirm).toHaveBeenCalledWith('You have unsaved changes. Leave anyway?');
+    expect(screen.getByLabelText('Chief complaint').value).toBe('Fictional fever');
+
+    await user.click(screen.getByRole('button', { name: 'Save draft' }));
+    expect(await screen.findByText('Draft saved at 6 Dec 2026, 11:00 am.')).toBeTruthy();
+    expect(leaveBlocked()).toBe(false);
+  });
+
   it('a nurse reads a signed note with its addenda and cannot edit', async () => {
     renderAt('/consultations/notes/n1', NURSE, {
       'GET /clinical/notes/n1': () => json(200, SIGNED),
