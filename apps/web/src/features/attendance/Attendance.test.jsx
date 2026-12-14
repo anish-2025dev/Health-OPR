@@ -349,6 +349,18 @@ describe('mark attendance', () => {
     expect(await screen.findByText('12:30 · 3h 30m late')).toBeInTheDocument();
   });
 
+  it('the phone menu button says what its number counts (review M8)', async () => {
+    mockApi(signedInRoutes({ 'GET /me/messages': json(200, { unread: 3, data: [] }) }));
+    renderAt('/my-attendance');
+    expect(
+      await screen.findByRole(
+        'button',
+        { name: 'Menu 3 waiting for you: 3 unread messages' },
+        { timeout: 3000 },
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('only an early check-in is questioned', () => {
     const today = {
       ...TODAY,

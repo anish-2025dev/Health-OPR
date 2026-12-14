@@ -8,6 +8,7 @@ import { Button, SkipLink } from '@/components/ui';
 import { useApprovals } from '@/shell/use-approvals';
 import { productHeaderItems, useProductBadges } from '@/products/registry';
 import { accountLinksFor, findNavItem, navFor } from './navigation';
+import { plural } from '@/lib/format';
 
 function Badge({ n }) {
   if (!n) return null;
@@ -196,7 +197,22 @@ export function AppLayout() {
             onClick={() => setDrawer(true)}
           >
             <span aria-hidden="true">☰</span> Menu
-            {approvals.total + unread > 0 && <Badge n={approvals.total + unread} />}
+            {approvals.total + unread > 0 && (
+              <>
+                {' '}
+                <Badge n={approvals.total + unread} />{' '}
+                {/* What the number counts, for screen readers (review M8). */}
+                <span className="sr-only">
+                  waiting for you:{' '}
+                  {[
+                    approvals.total && plural(approvals.total, 'approval'),
+                    unread && plural(unread, 'unread message'),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+              </>
+            )}
           </button>
           {DEMO_MODE && (
             <span className="hidden rounded-full bg-warning-100 px-2.5 py-0.5 text-xs font-medium text-warning-800 lg:inline">
