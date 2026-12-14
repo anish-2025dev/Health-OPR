@@ -16,6 +16,7 @@ import {
 import { fmtDate } from '@/features/attendance/format';
 
 import { REQUEST_TONE } from './format';
+import { noun, plural } from '@/lib/format';
 const fmtDays = (n) =>
   n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
 
@@ -178,13 +179,15 @@ function ApplyForm({ types, onDone }) {
               {type.approvalLevels === 2
                 ? 'Approved by your manager, then HR.'
                 : 'Approved by your manager.'}
-              {type.minNoticeDays ? ` Needs ${type.minNoticeDays} day(s) notice.` : ''}
-              {type.maxConsecutiveDays ? ` Up to ${type.maxConsecutiveDays} day(s) at a time.` : ''}
+              {type.minNoticeDays ? ` Needs ${plural(type.minNoticeDays, 'day')} notice.` : ''}
+              {type.maxConsecutiveDays
+                ? ` Up to ${plural(type.maxConsecutiveDays, 'day')} at a time.`
+                : ''}
             </p>
           )}
           {preview && !backwards && (
             <Alert tone="green">
-              {fmtDays(preview.days)} working day(s).{' '}
+              {fmtDays(preview.days)} working {noun(preview.days, 'day')}.{' '}
               {preview.balanceAfter !== null
                 ? `Balance after approval: ${fmtDays(preview.balanceAfter)}.`
                 : 'Unpaid leave.'}
@@ -295,7 +298,7 @@ export function MyLeavePage() {
                 <span>
                   <span className="font-medium">{r.leaveType.name}</span> · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
-                  day(s)
+                  {noun(r.days, 'day')}
                   <span className="block text-xs text-ink-500">
                     {r.reason}
                     {r.status === 'pending' &&

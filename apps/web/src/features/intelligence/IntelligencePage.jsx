@@ -5,6 +5,7 @@ import { inrPaise } from '@/lib/money';
 import { Card, ErrorMessage, Field, Input, PageHeader, Select, Spinner } from '@/components/ui';
 import { IntelligenceTiles } from './IntelligenceCards';
 import { useIntelligence } from './intelligence-api';
+import { plural } from '@/lib/format';
 
 const STATUS_LABEL = {
   ordered: 'Ordered',
@@ -237,8 +238,8 @@ export function IntelligencePage() {
                 </div>
                 <p className="mt-3 text-sm text-ink-700">
                   Still to collect: <strong>{inrPaise(d.billing.outstandingPaise)}</strong> on{' '}
-                  {d.billing.outstandingBills} finalized bill(s) · {d.billing.openDraftBills} open
-                  draft bill(s).
+                  {plural(d.billing.outstandingBills, 'finalized bill')} ·{' '}
+                  {plural(d.billing.openDraftBills, 'open draft bill')}.
                 </p>
                 <h3 className="mt-4 mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">
                   Billed in period by category
