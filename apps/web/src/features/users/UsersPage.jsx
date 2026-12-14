@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { apiFetch } from '@/lib/api-client';
@@ -22,10 +22,15 @@ import {
 const schema = z.object({
   fullName: z.string().trim().min(2, 'At least 2 characters').max(200),
   email: z.string().trim().email('Enter a valid email'),
+  // A 10-digit Indian mobile is accepted as on the employee form, and sent as +91….
   phone: z
     .string()
     .trim()
-    .regex(/^(\+[1-9][0-9]{7,14})?$/, 'Use international format, e.g. +919876543210')
+    .transform((v) => {
+      const raw = v.replace(/[\s-]/g, '');
+      return /^[6-9]\d{9}$/.test(raw) ? `+91${raw}` : raw;
+    })
+    .pipe(z.string().regex(/^(\+[1-9][0-9]{7,14})?$/, 'Enter a 10-digit mobile, or +country code'))
     .optional(),
   role: z.string().min(1, 'Choose a role'),
   branchId: z.string().optional(),
@@ -68,8 +73,12 @@ function CreateUserForm({ roles, branches, onCreated, onCancel }) {
   const {
     register,
     handleSubmit,
+    control,
+    setError,
     formState: { errors },
   } = useForm({ resolver: zodResolver(schema), defaultValues: { branchId: '' } });
+  const roleKey = useWatch({ control, name: 'role' });
+  const branchScope = roles.find((r) => r.key === roleKey)?.branchScope ?? 'any';
   const mutation = useMutation({
     mutationFn: (v) =>
       apiFetch('/users', {
@@ -89,7 +98,11 @@ function CreateUserForm({ roles, branches, onCreated, onCancel }) {
 
   return (
     <form
-      onSubmit={handleSubmit((v) => mutation.mutate(v))}
+      onSubmit={handleSubmit((v) =>
+        branchScope === 'branches' && !v.branchId
+          ? setError('branchId', { message: 'This role works in one branch: choose it' })
+          : mutation.mutate({ ...v, branchId: branchScope === 'all' ? '' : v.branchId }),
+      )}
       noValidate
       className="grid gap-4 sm:grid-cols-2"
     >
@@ -100,7 +113,7 @@ function CreateUserForm({ roles, branches, onCreated, onCancel }) {
         <Input id="u-email" type="email" {...register('email')} />
       </Field>
       <Field label="Mobile (optional)" htmlFor="u-phone" error={errors.phone?.message}>
-        <Input id="u-phone" placeholder="+91…" {...register('phone')} />
+        <Input id="u-phone" type="tel" placeholder="98765 43210" {...register('phone')} />
       </Field>
       <Field label="Role" htmlFor="u-role" error={errors.role?.message}>
         <Select id="u-role" {...register('role')}>
@@ -117,10 +130,17 @@ function CreateUserForm({ roles, branches, onCreated, onCancel }) {
       <Field
         label="Branch access"
         htmlFor="u-branch"
-        hint="Limit this role to one branch, or allow all."
+        hint={
+          branchScope === 'all'
+            ? 'This role always covers all branches.'
+            : branchScope === 'branches'
+              ? 'This role must be limited to one branch.'
+              : 'Limit this role to one branch, or allow all.'
+        }
+        error={errors.branchId?.message}
       >
-        <Select id="u-branch" {...register('branchId')}>
-          <option value="">All branches</option>
+        <Select id="u-branch" {...register('branchId')} disabled={branchScope === 'all'}>
+          <option value="">{branchScope === 'branches' ? 'Choose…' : 'All branches'}</option>
           {branches.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name}
