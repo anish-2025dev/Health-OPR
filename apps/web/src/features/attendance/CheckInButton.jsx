@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api-client';
 import { Alert, Button, Field, Input } from '@/components/ui';
 import { useAuth } from '@/features/auth/auth-context';
 import { productInfo, productVisible } from '@/app/access';
+import { earlyCheckInQuestion } from './format';
 import { getPosition, geofenceMessage } from './geo';
 
 /**
@@ -50,7 +51,10 @@ export function CheckInButton() {
           variant={checkingIn ? 'primary' : 'secondary'}
           className="min-h-11 whitespace-nowrap px-4"
           disabled={readOnly}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            const question = earlyCheckInQuestion(t);
+            if (!question || window.confirm(question)) setOpen(true);
+          }}
         >
           {checkingIn ? 'Check in' : 'Check out'}
         </Button>

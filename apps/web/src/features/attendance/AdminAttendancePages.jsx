@@ -16,7 +16,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { CountUp } from '@/components/charts';
-import { MonthPicker, MonthView, StatusBadge, StatusSelect } from './MonthView';
+import { MonthPicker, MonthView, OutsideShift, StatusBadge, StatusSelect } from './MonthView';
 import { currentMonth, fmtDate, fmtDuration } from './format';
 
 const localToday = () => {
@@ -394,7 +394,10 @@ export function AttendanceRegisterPage() {
                     </td>
                     <td className="py-1.5 pr-3">{employee.department?.name ?? '—'}</td>
                     <td className="py-1.5 pr-3">
-                      <StatusBadge status={day.status} />
+                      <div className="flex flex-wrap items-center gap-1">
+                        <StatusBadge status={day.status} />
+                        {day.outsideShift && <OutsideShift minutes={day.earlyMinutes} />}
+                      </div>
                     </td>
                     <td className="py-1.5 pr-3 font-mono text-xs">{day.checkIn ?? '—'}</td>
                     <td className="py-1.5 pr-3 font-mono text-xs">{day.checkOut ?? '—'}</td>

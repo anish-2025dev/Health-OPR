@@ -74,6 +74,11 @@ email/password sign-ins are not limited.
 | `GET /attendance/team?month`                                                        | reporting managers                                | Direct reports' monthly summary                                                                                                                                                                                    |
 | `GET /attendance/export?month&branchId`, `GET /attendance/holidays/export?year`     | `attendance.read` / `holidays.read`               | CSV exports                                                                                                                                                                                                        |
 
+Every attendance day also carries `earlyMinutes` (minutes the first check-in came before the shift
+start, 0 if not early) and `outsideShift` (`true` when that is more than 2 hours, owner decision
+2026-12-14). `GET /me/attendance/today` returns `branch.timeZone` so the app can ask before an early
+check-in.
+
 ## Bulk employee upload
 
 `POST /hr/employees/import` (`employees.manage`). Body: `{ rows: [{ column: value }], dryRun: true|false,

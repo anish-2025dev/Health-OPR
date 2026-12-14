@@ -7,8 +7,10 @@ import {
   dayOfWeek,
   latePenalty,
   localParts,
+  minutesBeforeShift,
   minutesToHhmm,
   monthEnd,
+  OUTSIDE_SHIFT_EARLY_MINUTES,
   workDateFor,
   zonedToUtc,
 } from './calc.js';
@@ -393,6 +395,12 @@ const localTime = (instant, tz) =>
   instant ? minutesToHhmm(localParts(instant, tz).minutes) : null;
 
 export function presentDay(row, tz) {
+  const earlyMinutes = minutesBeforeShift({
+    firstIn: row.first_in,
+    shiftStart: row.shift_start,
+    workDate: row.work_date,
+    timeZone: tz,
+  });
   return {
     date: row.work_date,
     status: row.status,
@@ -403,6 +411,8 @@ export function presentDay(row, tz) {
     workedMinutes: row.worked_minutes,
     lateMinutes: row.late_minutes,
     isLate: row.is_late,
+    earlyMinutes,
+    outsideShift: earlyMinutes > OUTSIDE_SHIFT_EARLY_MINUTES,
     overtimeMinutes: row.overtime_minutes,
     isHoliday: row.is_holiday,
     isWeekOff: row.is_week_off,
