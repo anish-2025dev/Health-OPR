@@ -92,6 +92,13 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   shows "Draft saved at <time>" or "Unsaved changes.". (4) The owner dashboard shows a "Finish
   setting up" checklist with warnings, e.g. a branch without an attendance location. (5) The doctor's
   login list puts Doctor-role users first; the hours editor labels each field.
+- **2026-12-14** (owner decision): payroll **approved before its period ends** (e.g. on the 25th) no
+  longer stops attendance for the rest of the month. The approval locks only the days before the
+  approval date (branch time); later days are still recorded. That run paid them, so days that turn
+  out unpaid (absent, half day, no check-out, reduced hours, not recorded, unpaid leave) are **listed**
+  on the next month's run (`UNPAID_AFTER_APPROVAL` warning) for HR to adjust by hand; nothing is
+  deducted automatically (owner's choice: "list only"). Before, the whole month locked and staff
+  could not check in or out after an early approval (found in the end-to-end test).
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

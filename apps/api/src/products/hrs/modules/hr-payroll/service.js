@@ -137,6 +137,54 @@ export const setStatutoryProvider = (fn) => {
   statutoryProvider = fn;
 };
 
+const STATUS_WORDS = {
+  absent: 'absent',
+  half_day: 'half day',
+  incomplete: 'no check-out',
+  reduced_hours: 'reduced hours',
+  not_recorded: 'not recorded',
+  leave: 'unpaid leave',
+};
+
+/**
+ * Owner decision 2026-12-14: a payroll approved before its period ended keeps recording attendance
+ * after approval (see lock.js); that run paid those days. Days from the approval date to the period
+ * end that turn out unpaid are LISTED on the next run for HR; nothing is deducted automatically.
+ * Only the period just before `periodStart` is checked, so a day is listed once.
+ */
+export async function unpaidAfterApproval(trx, { organizationId, emp, policy, periodStart }) {
+  const previous = await trx('payroll_items as i')
+    .join('payroll_runs as r', 'r.id', 'i.payroll_run_id')
+    .where({
+      'i.organization_id': organizationId,
+      'i.employee_id': emp.id,
+      'r.status': 'approved',
+      'r.period_end': addDays(periodStart, -1),
+    })
+    .whereRaw('(r.approved_at at time zone ?)::date <= r.period_end', [emp.branch.timeZone])
+    .first(
+      'r.period_start',
+      'r.period_end',
+      trx.raw('to_char(r.approved_at at time zone ?, ?) as approved_on', [
+        emp.branch.timeZone,
+        'YYYY-MM-DD',
+      ]),
+    );
+  if (!previous) return [];
+  const month = await buildMonth(trx, {
+    organizationId,
+    emp,
+    policy,
+    month: previous.period_start.slice(0, 7),
+  });
+  return month.days.filter(
+    (d) =>
+      d.date >= previous.approved_on &&
+      d.date <= previous.period_end &&
+      (d.status === 'leave' ? !d.leave?.isPaid : Boolean(STATUS_WORDS[d.status])),
+  );
+}
+
 export async function calculateRun(trx, { organizationId, run }) {
   const settingsRow = await getPayrollSettings(trx, organizationId);
   const settings = presentSettings(settingsRow);
@@ -268,6 +316,21 @@ export async function calculateRun(trx, { organizationId, run }) {
     });
     for (const w of result.warnings)
       warnings.push({ ...w, employeeId, message: `${emp.fullName}: ${w.message}` });
+    const late = await unpaidAfterApproval(trx, {
+      organizationId,
+      emp,
+      policy: attendancePolicy,
+      periodStart: run.period_start,
+    });
+    if (late.length > 0) {
+      warnings.push({
+        code: 'UNPAID_AFTER_APPROVAL',
+        employeeId,
+        message: `${emp.fullName}: ${late.length} day(s) recorded after last month's payroll was approved look unpaid (${late
+          .map((d) => `${d.date} ${STATUS_WORDS[d.status] ?? d.status}`)
+          .join(', ')}). Last month paid them; add an adjustment here if pay should be reduced.`,
+      });
+    }
     count += 1;
   }
 

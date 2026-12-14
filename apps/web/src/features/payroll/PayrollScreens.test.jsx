@@ -146,6 +146,34 @@ describe('one payroll run', () => {
     ).toBeInTheDocument();
   });
 
+  it('approving before the period ends says later attendance is still recorded (owner decision 2026-12-14)', async () => {
+    const { key, run } = await runIn({
+      status: 'calculated',
+      warnings: [
+        {
+          code: 'PERIOD_NOT_ENDED',
+          message: 'This period has not ended; attendance may still change',
+        },
+      ],
+    });
+    const { user } = await open('payroll-run', { [key]: run });
+    expect(await screen.findByText('Check before approving:')).toBeVisible();
+    await user.click(await screen.findByRole('button', { name: 'Approve payroll' }));
+    expect(screen.getByText(/from today they are still recorded/)).toBeVisible();
+  });
+
+  it('an approved run no longer says "Check before approving"', async () => {
+    const { key, run } = await runIn({
+      status: 'approved',
+      approvedAt: '2026-12-14T06:00:00Z',
+      approvedBy: 'Rhea Owner',
+      warnings: [{ code: 'PERIOD_NOT_ENDED', message: 'This period has not ended' }],
+    });
+    await open('payroll-run', { [key]: run });
+    expect(await screen.findByText(/This payroll can no longer change/)).toBeVisible();
+    expect(screen.queryByText('Check before approving:')).toBeNull();
+  });
+
   it('a calculated run asks for confirmation before approval', async () => {
     const { key, run, id } = await runIn({ status: 'calculated' });
     const { calls, user } = await open('payroll-run', {
