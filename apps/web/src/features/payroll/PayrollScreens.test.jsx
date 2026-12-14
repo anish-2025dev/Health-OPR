@@ -207,6 +207,7 @@ describe('salaries and set-up', () => {
         dayRateBasis: 'working_days',
       }),
     );
+    expect(await screen.findByText('Payroll settings saved.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add component' }));
     await user.type(screen.getByLabelText('Name'), 'Medical allowance');
@@ -218,6 +219,7 @@ describe('salaries and set-up', () => {
         code: 'MED',
       }),
     );
+    expect(await screen.findByText('Medical allowance: component added.')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Add rule' }));
     await user.type(screen.getByLabelText('Name'), 'Staff canteen');
@@ -232,6 +234,7 @@ describe('salaries and set-up', () => {
         amount: '300',
       }),
     );
+    expect(await screen.findByText('Staff canteen: rule added.')).toBeInTheDocument();
   });
 
   it('says loan and advance repayments are automatic, so no rule doubles them', async () => {
