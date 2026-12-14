@@ -62,7 +62,7 @@ export function PharmacyItemPage() {
         <div className="min-w-0 space-y-6">
           <Card title="Stock">
             <dl className="grid grid-cols-2 gap-2 text-sm">
-              <dt className="text-ink-500">In date</dt>
+              <dt className="text-ink-500">Usable stock</dt>
               <dd className="font-semibold">
                 {i.usableQty} {i.unit}
               </dd>

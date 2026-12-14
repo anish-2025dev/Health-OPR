@@ -148,7 +148,7 @@ function StockTab() {
               <tr>
                 <th className="py-2 pr-3">Medicine</th>
                 <th className="py-2 pr-3">Form</th>
-                <th className="py-2 pr-3 text-right">In date</th>
+                <th className="py-2 pr-3 text-right">Usable stock</th>
                 <th className="py-2 pr-3">Stock</th>
                 <th className="py-2 pr-3">Next expiry</th>
                 <th className="py-2 pr-3 text-right">Price</th>
@@ -723,7 +723,7 @@ function AlertsTab() {
               <tr>
                 <th className="py-2 pr-3">Medicine</th>
                 <th className="py-2 pr-3">Stock</th>
-                <th className="py-2 pr-3 text-right">In date</th>
+                <th className="py-2 pr-3 text-right">Usable stock</th>
                 <th className="py-2 pr-3 text-right">Reorder level</th>
               </tr>
             </thead>
