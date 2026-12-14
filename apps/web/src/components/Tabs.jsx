@@ -2,6 +2,8 @@ import { Button } from './ui';
 
 /** The row of tab buttons for `useUrlTab` (`@/lib/use-url-tab`). */
 export function TabBar({ tabs, current, onSelect, label }) {
+  // A single section needs no tabs.
+  if (tabs.length < 2) return null;
   return (
     <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label={label}>
       {tabs.map(([k, text]) => (
