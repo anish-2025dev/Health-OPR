@@ -273,7 +273,7 @@ export function computePayslip(input) {
       label: 'Late arrival deduction',
       amount: mulDivRound([dayRateBase, halves(latePenalty.deductionDays)], [divisor, 2]),
       source: 'attendance_policy',
-      detail: `${latePenalty.deductionDays} day(s) for ${latePenalty.penalizedLates} late arrival(s)`,
+      detail: `${latePenalty.deductionDays} day(s) for ${latePenalty.penalizedLates} late arrival(s) beyond ${latePenalty.freeAllowed} free`,
     });
   }
 

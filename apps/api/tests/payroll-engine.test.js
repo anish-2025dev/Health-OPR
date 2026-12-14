@@ -127,6 +127,8 @@ describe('computePayslip', () => {
       }),
     );
     expect(line(days, 'LATE').amount).toBe('466.67'); // 28000 * 0.5 / 30
+    // The payslip also counts the free ones, so the line names them.
+    expect(line(days, 'LATE').detail).toBe('0.5 day(s) for 3 late arrival(s) beyond 2 free');
   });
 
   it('applies company policies: fixed, percentage, per-unit with installments', () => {
