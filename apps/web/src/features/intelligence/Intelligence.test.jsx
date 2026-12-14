@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -302,5 +302,84 @@ describe('dashboard cards', () => {
       screen.queryByRole('heading', { name: 'Hospital intelligence' }),
     ).not.toBeInTheDocument();
     expect(calls.some((c) => c.key === 'GET /analytics/intelligence')).toBe(false);
+  });
+});
+
+describe('owner setup checklist (owner decision 2026-12-14)', () => {
+  const SETUP_OWNER = me('organization_owner', [
+    'organization.manage',
+    'owner.dashboard',
+    'branches.read',
+    'org_structure.manage',
+    'leave.read',
+    'employees.read',
+    'appointments.read',
+  ]);
+  const NEW_ORG = {
+    'GET /branches': () =>
+      json(200, {
+        data: [
+          {
+            id: 'b1',
+            name: 'Indiranagar',
+            status: 'active',
+            location: { latitude: 1, longitude: 2 },
+          },
+          { id: 'b2', name: 'Koramangala', status: 'active', location: null },
+        ],
+      }),
+    'GET /departments': () => json(200, { data: [] }),
+    'GET /shifts': () => json(200, { data: [{ id: 's1', name: 'General', status: 'active' }] }),
+    'GET /leave/types': () => json(200, { data: [] }),
+    'GET /hr/employees': () => json(200, { data: [], total: 0 }),
+    'GET /doctors': () => json(200, { data: [] }),
+  };
+
+  it('lists what is left and warns about a branch without an attendance location', async () => {
+    renderAt('/owner', SETUP_OWNER, NEW_ORG);
+    const card = (await screen.findByRole('heading', { name: 'Finish setting up' })).closest(
+      'section',
+    );
+    expect(
+      await within(card).findByText(/Koramangala has no attendance location/),
+    ).toBeInTheDocument();
+    expect(await within(card).findByText(/^5 steps left/)).toBeInTheDocument();
+    expect(within(card).getByRole('link', { name: 'Add departments' })).toHaveAttribute(
+      'href',
+      '/company-setup',
+    );
+    expect(within(card).getByRole('link', { name: 'Add doctors and their hours' })).toHaveAttribute(
+      'href',
+      '/doctors',
+    );
+    expect(within(card).getByText('Add shifts')).toBeInTheDocument(); // done: not a link
+    expect(within(card).queryByRole('link', { name: 'Add shifts' })).toBeNull();
+  });
+
+  it('is hidden once everything is set up', async () => {
+    const item = { id: 'x', name: 'X', status: 'active' };
+    const calls = renderAt('/owner', SETUP_OWNER, {
+      ...NEW_ORG,
+      'GET /branches': () =>
+        json(200, { data: [{ ...item, location: { latitude: 1, longitude: 2 } }] }),
+      'GET /departments': () => json(200, { data: [item] }),
+      'GET /leave/types': () => json(200, { data: [item] }),
+      'GET /hr/employees': () => json(200, { data: [item], total: 1 }),
+      'GET /doctors': () => json(200, { data: [item] }),
+    });
+    expect(await screen.findByRole('heading', { name: 'Owner dashboard' })).toBeVisible();
+    const lists = [
+      '/branches',
+      '/departments',
+      '/shifts',
+      '/leave/types',
+      '/hr/employees',
+      '/doctors',
+    ];
+    await waitFor(() =>
+      expect(lists.every((l) => calls.some((c) => c.key === `GET ${l}`))).toBe(true),
+    );
+    await act(() => new Promise((r) => setTimeout(r, 50))); // let the answers render
+    expect(screen.queryByRole('heading', { name: 'Finish setting up' })).toBeNull();
   });
 });
