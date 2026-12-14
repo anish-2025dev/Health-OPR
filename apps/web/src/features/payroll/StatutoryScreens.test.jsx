@@ -106,7 +106,7 @@ describe('statutory rules', () => {
 
   it("changes an employee's statutory settings", async () => {
     const { calls, user } = await open();
-    const pf = await screen.findByLabelText('pfApplicable Esha Employee');
+    const pf = await screen.findByLabelText('PF for Esha Employee');
     await user.click(pf);
     await user.type(screen.getByLabelText('TDS Esha Employee'), '100');
     const row = pf.closest('tr');

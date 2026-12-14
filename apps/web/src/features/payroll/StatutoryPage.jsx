@@ -504,11 +504,15 @@ function EnrolmentRow({ row, canManage, ptStates }) {
         {row.employee.fullName}{' '}
         <span className="font-mono text-xs text-ink-500">{row.employee.employeeNumber}</span>
       </td>
-      {['pfApplicable', 'esiApplicable', 'lwfApplicable'].map((k) => (
+      {[
+        ['pfApplicable', 'PF'],
+        ['esiApplicable', 'ESI'],
+        ['lwfApplicable', 'LWF'],
+      ].map(([k, label]) => (
         <td key={k} className="py-1.5 pr-3">
           <input
             type="checkbox"
-            aria-label={`${k} ${row.employee.fullName}`}
+            aria-label={`${label} for ${row.employee.fullName}`}
             disabled={!canManage}
             checked={s[k]}
             onChange={(e) => set(k, e.target.checked)}
