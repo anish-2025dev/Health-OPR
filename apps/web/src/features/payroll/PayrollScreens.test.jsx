@@ -122,6 +122,30 @@ describe('one payroll run', () => {
     expect(body.itemIds).toHaveLength(1);
   });
 
+  it('explains loss of pay for days before the employee was added (owner decision 2026-12-14)', async () => {
+    const fx = await fixture('payroll-run');
+    const key = Object.keys(fx.routes).find((k) => k.startsWith('GET /payroll/runs/'));
+    const run = fx.routes[key];
+    const [item, ...rest] = run.items;
+    const user = userEvent.setup();
+    await open('payroll-run', {
+      [key]: {
+        ...run,
+        items: [
+          {
+            ...item,
+            metrics: { ...item.metrics, lopDays: 10, absentDays: 0, notRecordedDays: 10 },
+          },
+          ...rest,
+        ],
+      },
+    });
+    await user.click(await screen.findByRole('button', { name: item.employee.fullName }));
+    expect(
+      await screen.findByText('Not recorded (before they were added): 10'),
+    ).toBeInTheDocument();
+  });
+
   it('a calculated run asks for confirmation before approval', async () => {
     const { key, run, id } = await runIn({ status: 'calculated' });
     const { calls, user } = await open('payroll-run', {
