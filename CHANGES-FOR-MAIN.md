@@ -65,6 +65,16 @@ From the UI/UX review of the client demo (first batch, web only; no API or data 
 | Check-in over 2 hours before the shift: the employee confirms; HR sees "outside shift" (`earlyMinutes`, `outsideShift` on attendance days).   | `hr-attendance/calc.js`, `service.js`, `routes.js`, `attendance/*`, tests, `docs/api.md`, `docs/PROJECT_CONTEXT.md`             |
 | Owner dashboard "Finish setting up" checklist; Branches warns about a branch without an attendance location.                                  | `analytics/SetupChecklist.jsx`, `OwnerDashboardPage.jsx`, `branches/BranchesPage.jsx`, tests                                    |
 
+## End-to-end payroll and payout findings (2026-12-14), to bring to `qa` by cherry-pick
+
+| Change                                                                                                                                                 | Files                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| Loan payouts confirm a recorded payment; the empty list says what is empty.                                                                            | `claims/LoanPages.jsx`, `Loans.test.jsx`                                                                  |
+| Payroll setup is read-only for a branch payroll manager; the pay-rules hint no longer suggests a loan-recovery rule (it would deduct twice).           | `payroll/PayrollPages.jsx`, `PayrollScreens.test.jsx`                                                     |
+| Payroll settings, components and rules confirm a save with a toast.                                                                                    | `payroll/PayrollPages.jsx`, `PayrollScreens.test.jsx`                                                     |
+| The payslip breakdown lists days not recorded before the employee was added; the salaries list shows dates as dates.                                   | `payroll/PayrollPages.jsx`, `PayrollScreens.test.jsx`                                                     |
+| Payroll approved before its period ends locks only the days before approval; later unpaid days are listed on the next run (owner decision 2026-12-14). | `hr-payroll/lock.js`, `hr-payroll/service.js`, `hr-attendance/routes.js`, `PayrollPages.jsx`, tests, docs |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
