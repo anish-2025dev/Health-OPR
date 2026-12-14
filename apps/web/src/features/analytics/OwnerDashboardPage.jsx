@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { createContext, useContext, useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
@@ -32,20 +33,48 @@ function Tiles({ items }) {
   );
 }
 
-function Section({ title, link, children }) {
+/** True while printing: every section prints opened. */
+const PrintAll = createContext(false);
+
+/**
+ * A month section shows a one-line summary and opens in place, so the owner does not scroll past
+ * nine full sections (owner request 2026-12-14). An opened section takes the full row.
+ */
+function Section({ title, summary, link, children }) {
+  const printing = useContext(PrintAll);
+  const [open, setOpen] = useState(false);
+  const shown = open || printing;
+  const id = useId();
   return (
-    <Card
-      title={title}
-      actions={
-        link && (
-          <Link to={link.to} className="text-sm text-brand-700 hover:underline">
-            {link.label} →
-          </Link>
-        )
-      }
-    >
-      {children}
-    </Card>
+    <div className={shown ? 'sm:col-span-2 xl:col-span-3' : ''}>
+      <Card
+        className="h-full"
+        title={title}
+        actions={
+          link && (
+            <Link to={link.to} className="text-sm text-brand-700 hover:underline">
+              {link.label} →
+            </Link>
+          )
+        }
+      >
+        {summary && <p className="text-sm text-ink-700">{summary}</p>}
+        <button
+          type="button"
+          className="no-print mt-2 text-sm font-medium text-brand-700 hover:underline"
+          aria-expanded={shown}
+          aria-controls={shown ? id : undefined}
+          onClick={() => setOpen(!open)}
+        >
+          {shown ? 'Show less' : 'Show details'} <span className="sr-only">of {title}</span>
+        </button>
+        {shown && (
+          <div id={id} className="mt-4">
+            {children}
+          </div>
+        )}
+      </Card>
+    </div>
   );
 }
 
@@ -103,7 +132,13 @@ function ClinicSection({ month }) {
   const t = stats.data?.totals;
   const newPatients = Object.values(stats.data?.newPatients ?? {}).reduce((a, b) => a + b, 0);
   return (
-    <Section title="Clinic" link={{ to: '/clinic', label: 'Clinic today' }}>
+    <Section
+      title="Clinic"
+      link={{ to: '/clinic', label: 'Clinic today' }}
+      summary={`${sum('completed')} patients seen today · ${
+        sum('waiting') + sum('booked') + sum('called')
+      } waiting now`}
+    >
       <ErrorMessage error={today.error ?? stats.error} />
       <h3 className="mb-2 text-xs font-semibold tracking-wide text-ink-500 uppercase">Today</h3>
       <Tiles
@@ -168,7 +203,15 @@ export function OwnerDashboardPage() {
     enabled: usesHr,
   });
   const d = data.data?.employeeStats ? data.data : null;
+  const waiting = d?.payrollAnalytics.awaitingApproval;
+  const awaiting = waiting?.netPaise && waiting.netPaise !== '0' ? waiting : null;
   const red = (n) => (n > 0 ? 'text-danger-700' : undefined);
+  const [printing, setPrinting] = useState(false);
+  const print = () => {
+    flushSync(() => setPrinting(true));
+    window.print();
+    setPrinting(false);
+  };
 
   return (
     <>
@@ -187,7 +230,7 @@ export function OwnerDashboardPage() {
               />
             </Field>
             {/* Share with partners or the CA (report M10): the browser saves it as a PDF. */}
-            <Button variant="secondary" className="no-print" onClick={() => window.print()}>
+            <Button variant="secondary" className="no-print" onClick={print}>
               Print / save as PDF
             </Button>
           </div>
@@ -198,53 +241,58 @@ export function OwnerDashboardPage() {
       <h2 className="mb-3 text-xs font-semibold tracking-wide text-ink-500 uppercase">
         Month in detail · {monthLabel(month)}
       </h2>
-      {usesClinic && (
-        <div className="mb-6">
-          <ClinicSection month={month} />
-        </div>
-      )}
-      {/* Product cards (plan M6c), only for products the organization uses. */}
-      {productOwnerCards()
-        .filter((card) => productVisible(auth, card.product) && card.show(auth))
-        .map(({ id, Component }) => (
-          <div key={id} className="mb-6">
-            <Component />
+      <PrintAll.Provider value={printing}>
+        {usesClinic && (
+          <div className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <ClinicSection month={month} />
           </div>
-        ))}
-      {usesHr && data.isPending && <Spinner />}
-      <ErrorMessage error={data.error} />
-      {d && (
-        <div className="space-y-6">
-          <Section title="Employees" link={{ to: '/employees', label: 'Employees' }}>
-            <Tiles
-              items={[
-                ['Total', d.employeeStats.total],
-                ['Working (incl. on notice)', d.employeeStats.active],
-                ['Inactive', d.employeeStats.inactive],
-                [
-                  'Joined / left this month',
-                  `${d.employeeStats.newRegistrationsMonth} / ${d.employeeStats.exitsMonth}`,
-                ],
-              ]}
-            />
-            {Object.keys(d.employeeStats.departmentDistribution).length > 0 && (
-              <ul className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
-                {Object.entries(d.employeeStats.departmentDistribution)
-                  .sort((a, b) => b[1] - a[1])
-                  .map(([dept, count]) => (
-                    <li key={dept} className="flex justify-between border-b border-ink-100 py-1">
-                      <span>{dept}</span>
-                      <span className="font-medium">{count}</span>
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </Section>
+        )}
+        {/* Product cards (plan M6c), only for products the organization uses. */}
+        {productOwnerCards()
+          .filter((card) => productVisible(auth, card.product) && card.show(auth))
+          .map(({ id, Component }) => (
+            <div key={id} className="mb-6">
+              <Component />
+            </div>
+          ))}
+        {usesHr && data.isPending && <Spinner />}
+        <ErrorMessage error={data.error} />
+        {d && (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            <Section
+              title="Employees"
+              link={{ to: '/employees', label: 'Employees' }}
+              summary={`${d.employeeStats.total} employees · ${d.employeeStats.newRegistrationsMonth} joined, ${d.employeeStats.exitsMonth} left this month`}
+            >
+              <Tiles
+                items={[
+                  ['Total', d.employeeStats.total],
+                  ['Working (incl. on notice)', d.employeeStats.active],
+                  ['Inactive', d.employeeStats.inactive],
+                  [
+                    'Joined / left this month',
+                    `${d.employeeStats.newRegistrationsMonth} / ${d.employeeStats.exitsMonth}`,
+                  ],
+                ]}
+              />
+              {Object.keys(d.employeeStats.departmentDistribution).length > 0 && (
+                <ul className="mt-4 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+                  {Object.entries(d.employeeStats.departmentDistribution)
+                    .sort((a, b) => b[1] - a[1])
+                    .map(([dept, count]) => (
+                      <li key={dept} className="flex justify-between border-b border-ink-100 py-1">
+                        <span>{dept}</span>
+                        <span className="font-medium">{count}</span>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </Section>
 
-          <div className="grid gap-6 lg:grid-cols-2">
             <Section
               title="Attendance this month"
               link={{ to: '/attendance', label: 'Attendance' }}
+              summary={`${d.attendanceAnalytics.presentDays} days worked · ${d.attendanceAnalytics.lateDays} late arrivals`}
             >
               <Tiles
                 items={[
@@ -255,7 +303,11 @@ export function OwnerDashboardPage() {
                 ]}
               />
             </Section>
-            <Section title="Tasks" link={{ to: '/tasks', label: 'Tasks' }}>
+            <Section
+              title="Tasks"
+              link={{ to: '/tasks', label: 'Tasks' }}
+              summary={`${d.taskAnalytics.completed} of ${d.taskAnalytics.total} done · ${d.taskAnalytics.overdue} overdue`}
+            >
               <Tiles
                 items={[
                   ['Total', d.taskAnalytics.total],
@@ -267,7 +319,11 @@ export function OwnerDashboardPage() {
                 ]}
               />
             </Section>
-            <Section title="Leave (all time)" link={{ to: '/leave', label: 'Leave' }}>
+            <Section
+              title="Leave (all time)"
+              link={{ to: '/leave', label: 'Leave' }}
+              summary={`${d.leaveAnalytics.pending} pending · ${d.leaveAnalytics.approved} approved`}
+            >
               <Tiles
                 items={[
                   ['Applications', d.leaveAnalytics.total],
@@ -281,6 +337,9 @@ export function OwnerDashboardPage() {
             <Section
               title="Financial requests (all time)"
               link={auth.can('claims.read') ? { to: '/claims', label: 'Audit requests' } : null}
+              summary={`${d.financialAnalytics.pendingClaims} pending · ${inrPaise(
+                d.financialAnalytics.totalOutstandingLoanAmount,
+              )} still owed on loans`}
             >
               <Tiles
                 items={[
@@ -322,80 +381,93 @@ export function OwnerDashboardPage() {
                 </dl>
               )}
             </Section>
-          </div>
 
-          <Section title="Payroll this month" link={{ to: '/payroll', label: 'Payroll' }}>
-            <Tiles
-              items={[
-                ['Gross pay', inrPaise(d.payrollAnalytics.totalGrossPaise)],
-                ['Deductions', inrPaise(d.payrollAnalytics.totalDeductionsPaise)],
-                ['Net pay', inrPaise(d.payrollAnalytics.totalNetPaise)],
-                [
-                  'Runs approved',
-                  `${d.payrollAnalytics.approvedRunsCount} of ${d.payrollAnalytics.runsCount}`,
-                ],
-              ]}
-            />
-            <p className="mt-2 text-xs text-ink-500">Amounts include approved payroll runs only.</p>
-            {d.payrollAnalytics.awaitingApproval?.netPaise &&
-              d.payrollAnalytics.awaitingApproval.netPaise !== '0' && (
-                <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-900">
-                  Calculated and waiting for your approval: gross{' '}
-                  {inrPaise(d.payrollAnalytics.awaitingApproval.grossPaise)}, net{' '}
-                  {inrPaise(d.payrollAnalytics.awaitingApproval.netPaise)}.{' '}
-                  <Link to="/payroll" className="font-medium underline">
-                    Review and approve
-                  </Link>
-                </p>
-              )}
-            {d.payrollAnalytics.byDepartment?.length > 0 && (
-              <div className="mt-4">
-                <h3 className="mb-1 text-sm font-medium text-ink-700">By department</h3>
-                <Table
-                  caption="Payroll by department"
-                  columns={[
-                    ['Department', (r) => r.department],
-                    ['Employees', (r) => r.employees],
-                    ['Gross', (r) => inrPaise(r.grossPaise)],
-                    ['Net', (r) => inrPaise(r.netPaise)],
-                  ]}
-                  rows={d.payrollAnalytics.byDepartment}
-                />
-              </div>
-            )}
-          </Section>
-
-          {d.trends?.length > 0 && (
-            <Section title="Last six months">
-              <Table
-                caption="Monthly trends"
-                columns={[
-                  ['Month', (r) => monthLabel(r.month)],
-                  ['Headcount', (r) => r.headcount],
-                  ['Joined', (r) => r.joined],
-                  ['Left', (r) => r.exited],
-                  ['Days present', (r) => r.presentDays],
-                  ['Late days', (r) => r.lateDays],
-                  ['Leave days', (r) => r.leaveDays],
-                  ['Tasks done', (r) => r.tasksCompleted],
-                  ['Net pay', (r) => inrPaise(r.netPayPaise)],
+            <Section
+              title="Payroll this month"
+              link={{ to: '/payroll', label: 'Payroll' }}
+              summary={
+                awaiting
+                  ? `Net pay ${inrPaise(awaiting.netPaise)} is waiting for your approval`
+                  : `Net pay ${inrPaise(d.payrollAnalytics.totalNetPaise)} · ${d.payrollAnalytics.approvedRunsCount} of ${d.payrollAnalytics.runsCount} runs approved`
+              }
+            >
+              <Tiles
+                items={[
+                  ['Gross pay', inrPaise(d.payrollAnalytics.totalGrossPaise)],
+                  ['Deductions', inrPaise(d.payrollAnalytics.totalDeductionsPaise)],
+                  ['Net pay', inrPaise(d.payrollAnalytics.totalNetPaise)],
+                  [
+                    'Runs approved',
+                    `${d.payrollAnalytics.approvedRunsCount} of ${d.payrollAnalytics.runsCount}`,
+                  ],
                 ]}
-                rows={d.trends}
               />
+              <p className="mt-2 text-xs text-ink-500">
+                Amounts include approved payroll runs only.
+              </p>
+              {d.payrollAnalytics.awaitingApproval?.netPaise &&
+                d.payrollAnalytics.awaitingApproval.netPaise !== '0' && (
+                  <p className="mt-3 rounded-lg bg-warning-50 px-3 py-2 text-sm text-warning-900">
+                    Calculated and waiting for your approval: gross{' '}
+                    {inrPaise(d.payrollAnalytics.awaitingApproval.grossPaise)}, net{' '}
+                    {inrPaise(d.payrollAnalytics.awaitingApproval.netPaise)}.{' '}
+                    <Link to="/payroll" className="font-medium underline">
+                      Review and approve
+                    </Link>
+                  </p>
+                )}
+              {d.payrollAnalytics.byDepartment?.length > 0 && (
+                <div className="mt-4">
+                  <h3 className="mb-1 text-sm font-medium text-ink-700">By department</h3>
+                  <Table
+                    caption="Payroll by department"
+                    columns={[
+                      ['Department', (r) => r.department],
+                      ['Employees', (r) => r.employees],
+                      ['Gross', (r) => inrPaise(r.grossPaise)],
+                      ['Net', (r) => inrPaise(r.netPaise)],
+                    ]}
+                    rows={d.payrollAnalytics.byDepartment}
+                  />
+                </div>
+              )}
             </Section>
-          )}
 
-          {auth.can('audit.read') && (
-            <p className="text-sm text-ink-600">
-              Who approved or changed what:{' '}
-              <Link to="/audit" className="text-brand-700 underline">
-                open the audit log
-              </Link>
-              .
-            </p>
-          )}
-        </div>
-      )}
+            {d.trends?.length > 0 && (
+              <Section
+                title="Last six months"
+                summary="Headcount, attendance, leave, tasks and net pay, month by month"
+              >
+                <Table
+                  caption="Monthly trends"
+                  columns={[
+                    ['Month', (r) => monthLabel(r.month)],
+                    ['Headcount', (r) => r.headcount],
+                    ['Joined', (r) => r.joined],
+                    ['Left', (r) => r.exited],
+                    ['Days present', (r) => r.presentDays],
+                    ['Late days', (r) => r.lateDays],
+                    ['Leave days', (r) => r.leaveDays],
+                    ['Tasks done', (r) => r.tasksCompleted],
+                    ['Net pay', (r) => inrPaise(r.netPayPaise)],
+                  ]}
+                  rows={d.trends}
+                />
+              </Section>
+            )}
+
+            {auth.can('audit.read') && (
+              <p className="text-sm text-ink-600 sm:col-span-2 xl:col-span-3">
+                Who approved or changed what:{' '}
+                <Link to="/audit" className="text-brand-700 underline">
+                  open the audit log
+                </Link>
+                .
+              </p>
+            )}
+          </div>
+        )}
+      </PrintAll.Provider>
     </>
   );
 }

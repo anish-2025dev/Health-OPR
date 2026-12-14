@@ -250,12 +250,28 @@ describe('owner pages', () => {
           ],
         }),
     });
-    expect(await screen.findByText('₹30,000')).toBeInTheDocument();
-    expect(screen.getByText('₹6,30,000.50')).toBeInTheDocument(); // Nursing net pay
+    // Each month section is a short summary that opens in place (owner request 2026-12-14).
+    expect(
+      await screen.findByText('12 employees · 2 joined, 0 left this month'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('6 of 10 done · 2 overdue')).toBeInTheDocument();
     expect(screen.getByText('Last six months')).toBeInTheDocument();
-    expect(screen.getByText('₹10,45,000')).toBeInTheDocument(); // October net pay
+    expect(screen.queryByText('₹6,30,000.50')).not.toBeInTheDocument();
+    expect(screen.queryByText('₹10,45,000')).not.toBeInTheDocument();
+    const user = userEvent.setup();
+    const showPayroll = screen.getByRole('button', { name: 'Show details of Payroll this month' });
+    expect(showPayroll).toHaveAttribute('aria-expanded', 'false');
+    await user.click(showPayroll);
+    expect(showPayroll).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('₹6,30,000.50')).toBeInTheDocument(); // Nursing net pay
     expect(screen.getByText('₹12,34,567')).toBeInTheDocument();
     expect(screen.getByText('1 of 1')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show details of Last six months' }));
+    expect(screen.getByText('₹10,45,000')).toBeInTheDocument(); // October net pay
+    await user.click(
+      screen.getByRole('button', { name: 'Show details of Financial requests (all time)' }),
+    );
+    expect(screen.getByText('₹30,000')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'open the audit log' })).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('Owner dashboard');
@@ -403,11 +419,11 @@ describe('owner pages', () => {
     // The owner can change the loan settings, in their own tab (owner request 2026-12-14).
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
     const tabs = screen.getByRole('tablist', { name: 'Financial request sections' });
-    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'Requests',
-      'Reports',
-      'Loan settings',
-    ]);
+    expect(
+      within(tabs)
+        .getAllByRole('tab')
+        .map((t) => t.textContent),
+    ).toEqual(['Requests', 'Reports', 'Loan settings']);
     await user.click(within(tabs).getByRole('tab', { name: 'Loan settings' }));
     expect(await screen.findByRole('button', { name: 'Save' })).toBeTruthy();
   });
