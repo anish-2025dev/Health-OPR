@@ -99,6 +99,8 @@ describe('reception', () => {
     );
     const copy = await screen.findByRole('button', { name: 'Copy live tracking link' });
     expect(copy.parentElement.textContent).toMatch(/Token 4 for Sita Devi/);
+    // The search starts empty again, so the same patient isn't added twice by accident.
+    expect(screen.getByLabelText('Find patient')).toHaveValue('');
   });
 
   it('runs the queue: call next, start, prioritize and cancel with reasons', async () => {

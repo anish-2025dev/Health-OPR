@@ -277,7 +277,13 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
             </button>
           </Alert>
         )}
-        <PatientPicker value={patient} onChange={setPatient} initialPatientId={initialPatientId} />
+        {/* A new key after each booking clears the search, so nobody adds the same patient twice. */}
+        <PatientPicker
+          key={key}
+          value={patient}
+          onChange={setPatient}
+          initialPatientId={initialPatientId}
+        />
         <ErrorMessage error={book.error || walkIn.error || slots.error} />
         {slots.data?.timeOff !== null && slots.data?.timeOff !== undefined && (
           <Alert tone="amber">
