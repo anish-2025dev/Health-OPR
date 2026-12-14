@@ -116,7 +116,7 @@ describe('bulk employee upload', () => {
     await upload(user);
     await user.click(await screen.findByRole('button', { name: 'Check file' }));
     expect(await screen.findByText('Mobile already used')).toBeVisible();
-    expect(screen.getByText(/1 row\(s\) need fixing/)).toBeVisible();
+    expect(screen.getByText(/1 row need fixing/)).toBeVisible();
     expect(screen.getByText('Ignored columns: Blood group')).toBeVisible();
     expect(callsTo(calls, 'POST /hr/employees/import')).toHaveLength(1);
   });

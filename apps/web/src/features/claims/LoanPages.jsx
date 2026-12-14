@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { fmtDate } from '@/features/attendance/format';
 import { Toast } from '@/components/overlays';
+import { plural } from '@/lib/format';
 
 const TYPE_LABEL = { loan: 'Employee loan', salary_advance: 'Salary advance' };
 const PAYOUT_LABEL = {
@@ -46,7 +47,7 @@ export function PaymentLine({ claim }) {
           ? `Payment expected on ${fmtDate(p.expectedDate)}`
           : 'Approved, waiting for payment'}
       {claim.instalmentAmount &&
-        ` · ${inrPaise(claim.instalmentAmount)} a month from salary for ${claim.approvedMonths} month(s)${
+        ` · ${inrPaise(claim.instalmentAmount)} a month from salary for ${plural(claim.approvedMonths, 'month')}${
           p.repaymentStartsOn ? `, starting ${monthName(p.repaymentStartsOn)}` : ''
         }`}
     </span>
@@ -278,7 +279,7 @@ export function LoanPayoutsPage() {
                   <span className="text-xs text-ink-500">{r.employee.employeeNumber}</span>
                   <span className="block">
                     {TYPE_LABEL[r.claimType]} · {inrPaise(r.approvedAmount)} ·{' '}
-                    {inrPaise(r.instalmentAmount)} a month for {r.approvedMonths} month(s)
+                    {inrPaise(r.instalmentAmount)} a month for {plural(r.approvedMonths, 'month')}
                   </span>
                   <span className="block text-xs text-ink-500">
                     Approved by {r.approvedBy} on {fmtDate(String(r.approvedAt).slice(0, 10))}
@@ -295,7 +296,7 @@ export function LoanPayoutsPage() {
                       variant="secondary"
                       onClick={() => setOpen(open === r.id ? null : r.id)}
                     >
-                      {open === r.id ? 'Close' : 'Update'}
+                      {open === r.id ? 'Close' : 'Payment details'}
                     </Button>
                   )}
                 </span>

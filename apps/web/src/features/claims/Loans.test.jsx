@@ -52,9 +52,9 @@ describe('Finance: loan payouts', () => {
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     wrap(<LoanPayoutsPage />);
-    expect(await screen.findByText(/₹3,333.33 a month for 3 month\(s\)/)).toBeTruthy();
+    expect(await screen.findByText(/₹3,333.33 a month for 3 months/)).toBeTruthy();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await user.click(screen.getByRole('button', { name: 'Payment details' }));
     const pay = screen.getByRole('button', { name: 'Record payment' });
     expect(pay).toBeDisabled();
     await user.type(screen.getByLabelText('Paid on'), '2026-11-20');
@@ -140,7 +140,7 @@ describe('employee: payment status', () => {
       />,
     );
     expect(
-      screen.getByText(/₹3,333.33 a month from salary for 3 month\(s\), starting February 2026/),
+      screen.getByText(/₹3,333.33 a month from salary for 3 months, starting February 2026/),
     ).toBeTruthy();
   });
 });

@@ -142,7 +142,7 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                       <td className="py-1.5 pr-3">{fmtDuration(d.workedMinutes)}</td>
                       <td className="py-1.5 pr-3">
                         {d.isLate ? (
-                          <span className="text-warning-700">{d.lateMinutes}m</span>
+                          <span className="text-warning-700">{fmtDuration(d.lateMinutes)}</span>
                         ) : (
                           '—'
                         )}
@@ -174,7 +174,7 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
                   <li key={l.date} className="flex justify-between py-1.5">
                     <span>{fmtDate(l.date)}</span>
                     <span className="text-warning-700">
-                      {l.checkIn} · {l.lateMinutes} min late
+                      {l.checkIn} · {fmtDuration(l.lateMinutes)} late
                     </span>
                   </li>
                 ))}

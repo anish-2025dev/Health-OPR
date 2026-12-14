@@ -123,6 +123,16 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   the leave days left after the request, and corrections as a plain sentence ("Asks to set check-out
   to 17:30 on 28 Nov; check-in stays as it is"). Long lists (pharmacy medicines, patients,
   admissions, audit log) show **25 rows and "Show more"**; search and filters are unchanged.
+- **2026-12-14** (UI review refinements, batch 5; no owner decision needed, wording and
+  accessibility only): a doctor's **My queue** row for a patient in consultation links to "Write
+  note"; every layout has a **"Skip to content"** link and each page sets the browser tab title
+  ("My profile · Suntek"); **Staff in today** says "Nobody checked in yet" before anyone is in;
+  late arrivals read "3h 30m late"; counts read "1 day"/"3 days" instead of "day(s)"; empty task and
+  change-request lists say what is empty; pharmacy says **"Usable stock"** for unexpired stock;
+  the phone menu button names what its number counts; registering a patient confirms the new patient
+  number; **page titles match their menu labels** (Reception & queue, Send messages, Loans &
+  advances, Loans, advances & claims, Departments & shifts; the menu now says Loan payouts and My
+  messages); a disabled "Book appointment" or leave "Send request" says what it is waiting for.
 - **2026-12-14** (owner decisions on the clinic journey review): (1) staff of a **suspended
   organization** keep the sign-in message "This account is not active. Contact your admin." (no
   change). (2) The pharmacy offers **no Dispense on a fully dispensed prescription line** (dispensed

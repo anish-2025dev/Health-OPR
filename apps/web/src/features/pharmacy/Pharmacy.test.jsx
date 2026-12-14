@@ -203,6 +203,8 @@ describe('Pharmacy (HMS P4)', () => {
     const calls = renderAt('/', PHARMACIST);
     expect(await screen.findByRole('heading', { name: 'Pharmacy' })).toBeTruthy();
     const row = (await screen.findByRole('link', { name: 'Amoxicillin 500 mg' })).closest('tr');
+    // Plain words, not trade jargon ("In date"), for stock that has not expired (review LOW).
+    expect(screen.getByRole('columnheader', { name: 'Usable stock' })).toBeTruthy();
     expect(within(row).getByText('Low stock')).toBeTruthy();
     expect(within(row).getByText(/Expires soon/)).toBeTruthy();
     expect(within(row).getByText('+ 100 expired')).toBeTruthy();

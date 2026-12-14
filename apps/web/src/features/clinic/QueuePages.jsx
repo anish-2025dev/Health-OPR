@@ -59,7 +59,7 @@ export function ReceptionPage() {
   return (
     <>
       <PageHeader
-        title={canManage ? 'Reception' : 'My queue'}
+        title={canManage ? 'Reception & queue' : 'My queue'}
         description={
           canManage
             ? 'Book appointments, add walk-ins and run the live queue. Updates every few seconds.'
@@ -330,9 +330,15 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
           className="w-full"
           disabled={!patient || !slot || book.isPending}
           onClick={() => book.mutate()}
+          aria-describedby={!patient || !slot ? 'book-hint' : undefined}
         >
           Book appointment
         </Button>
+        {(!patient || !slot) && (
+          <p id="book-hint" className="-mt-2 text-xs text-ink-500">
+            {!patient ? 'Find a patient first.' : 'Choose a time.'}
+          </p>
+        )}
         {isToday && (
           <div className="space-y-2 border-t border-ink-100 pt-3">
             <p className="text-xs font-medium text-ink-500 uppercase">Walk-in (now)</p>
@@ -447,6 +453,16 @@ function QueueBoard({ doctorId, date }) {
               {['waiting', 'called'].includes(e.status) && btn('start', 'Start')}
               {['called', 'in_consultation'].includes(e.status) &&
                 btn('complete', 'Done', 'primary')}
+              {/* A started visit: the note is one click away (review H4). */}
+              {!canManage && auth.can('clinical.write') && e.status === 'in_consultation' && (
+                <Link
+                  to="/consultations"
+                  aria-label={`Write note for ${e.patient.fullName}`}
+                  className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-brand-700 underline"
+                >
+                  Write note
+                </Link>
+              )}
               {['booked', 'waiting', 'called'].includes(e.status) &&
                 btn('no-show', 'No-show', 'ghost')}
               {['called', 'no_show'].includes(e.status) && btn('requeue', 'Back to queue', 'ghost')}

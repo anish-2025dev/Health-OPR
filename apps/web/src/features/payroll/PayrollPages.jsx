@@ -18,6 +18,7 @@ import {
 import { currentMonth } from '@/features/attendance/format';
 import { Toast } from '@/components/overlays';
 import { METRIC_LABELS, PAY_TONE, RATE_LABELS, RUN_TONE, inr } from './format';
+import { plural } from '@/lib/format';
 
 /** '2026-12-01' → '01 Dec 2026' (the year matters for a salary's start date). */
 const fullDate = (iso) =>
@@ -198,7 +199,7 @@ function ItemLines({ item }) {
       </div>
       <div className="text-sm text-ink-600">
         <p className="mb-1 text-xs font-semibold uppercase text-ink-500">Attendance used</p>
-        <p>Loss of pay: {item.metrics.lopDays} day(s)</p>
+        <p>Loss of pay: {plural(item.metrics.lopDays, 'day')}</p>
         <p>
           Paid leave: {item.metrics.paidLeaveDays} · unpaid leave: {item.metrics.unpaidLeaveDays}
         </p>
@@ -506,7 +507,7 @@ export function PayrollRunPage() {
       )}
 
       {run.status === 'approved' && auth.can('payroll.pay') && selected.length > 0 && (
-        <Card title={`Record payment for ${selected.length} employee(s)`} className="mb-6">
+        <Card title={`Record payment for ${plural(selected.length, 'employee')}`} className="mb-6">
           <div className="flex flex-wrap items-end gap-2">
             <Field label="Bank reference (optional)" htmlFor="pay-ref">
               <Input

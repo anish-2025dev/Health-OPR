@@ -49,6 +49,8 @@ describe('messages: department, priority and read status', () => {
     });
     wrap(<MessagesPage />);
     const user = userEvent.setup();
+    // Review M4: the page title is the menu label.
+    expect(screen.getByRole('heading', { level: 1, name: 'Send messages' })).toBeVisible();
     expect(await screen.findByRole('option', { name: 'My department (Nursing)' })).toBeTruthy();
     await user.type(screen.getByLabelText('Title'), 'Ward meeting');
     await user.type(screen.getByLabelText('Message'), 'At 4 pm today.');
@@ -83,6 +85,7 @@ describe('messages: department, priority and read status', () => {
     });
     wrap(<MyMessagesPage />);
     expect(await screen.findByText('Important')).toBeTruthy();
+    expect(screen.getByRole('heading', { level: 1, name: 'My messages' })).toBeVisible();
   });
 
   it('the sender sees who has read it', async () => {

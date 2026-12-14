@@ -3,6 +3,7 @@ import { inrPaise } from '@/lib/money';
 import { Card, ErrorMessage, Spinner } from '@/components/ui';
 import { CountUp } from '@/components/charts';
 import { useIntelligence } from './intelligence-api';
+import { plural } from '@/lib/format';
 
 /** One headline figure. `tone` marks figures that need attention. */
 function Tile({ label, value, hint, tone }) {
@@ -54,14 +55,14 @@ export function IntelligenceTiles({ data }) {
     items.push({
       label: 'Outstanding bills',
       value: inrPaise(data.billing.outstandingPaise),
-      hint: `${data.billing.outstandingBills} bill(s)`,
+      hint: plural(data.billing.outstandingBills, 'bill'),
     });
   }
   if (data.pharmacy) {
     items.push({
       label: 'Low stock items',
       value: data.pharmacy.lowStockItems,
-      hint: `${data.pharmacy.batchesExpiringSoon} batch(es) expiring soon`,
+      hint: `${plural(data.pharmacy.batchesExpiringSoon, 'batch', 'batches')} expiring soon`,
       tone: alert(data.pharmacy.lowStockItems),
     });
   }
@@ -69,7 +70,7 @@ export function IntelligenceTiles({ data }) {
     items.push({
       label: 'Out-of-range vitals',
       value: data.nursing.readingsOutOfRange,
-      hint: `Last ${data.nursing.windowHours} h · ${data.nursing.patientsOutOfRange} patient(s)`,
+      hint: `Last ${data.nursing.windowHours} h · ${plural(data.nursing.patientsOutOfRange, 'patient')}`,
       tone: alert(data.nursing.readingsOutOfRange),
     });
   }

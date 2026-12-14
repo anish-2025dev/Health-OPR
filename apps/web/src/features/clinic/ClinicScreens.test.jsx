@@ -54,11 +54,18 @@ describe('reception', () => {
           queue: { token: 3, trackingCode: 'abc' },
         }),
     });
+    const book = () => screen.getByRole('button', { name: 'Book appointment' });
+    // Review H7: a disabled button says what it is waiting for.
+    expect(
+      await screen.findByRole('button', { name: 'Book appointment' }),
+    ).toHaveAccessibleDescription('Find a patient first.');
     await user.type(await screen.findByLabelText('Find patient'), 'Ravi');
     await user.click(await screen.findByRole('button', { name: /^Ravi Kumar/ }));
+    expect(book()).toHaveAccessibleDescription('Choose a time.');
     const slot = screen.getAllByRole('button', { name: /^\d{2}:\d{2}$/ })[0];
     await user.click(slot);
-    await user.click(screen.getByRole('button', { name: 'Book appointment' }));
+    expect(book()).toHaveAccessibleDescription('');
+    await user.click(book());
     await waitFor(() => expect(callsTo(calls, 'POST /appointments')).toHaveLength(1));
     const [call] = callsTo(calls, 'POST /appointments');
     expect(call.body).toMatchObject({ doctorId: queueOf(fx).doctor.id, overbook: false });
@@ -105,6 +112,10 @@ describe('reception', () => {
 
   it('runs the queue: call next, start, prioritize and cancel with reasons', async () => {
     const { fx, calls, user } = await open('reception');
+    // Review M4: the page title is the menu label.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Reception & queue' }),
+    ).toBeVisible();
     const sita = entry(fx, 'Sita Devi');
     const doctorId = queueOf(fx).doctor.id;
     await user.click(await screen.findByRole('button', { name: 'Call next' }));
@@ -175,6 +186,27 @@ describe('reception', () => {
     expect(screen.queryByText(/Book appointments/)).toBeNull();
   });
 
+  it('a doctor with a patient in consultation can open the note from the row', async () => {
+    const fx = await fixture('doctor-queue');
+    const me = fx.routes['GET /auth/me'];
+    const board = queueOf(fx);
+    const sita = entry(fx, 'Sita Devi');
+    await open('doctor-queue', {
+      'GET /auth/me': { ...me, permissions: [...me.permissions, 'clinical.write'] },
+      'GET /queue': {
+        ...board,
+        entries: board.entries.map((e) =>
+          e.id === sita.id ? { ...e, status: 'in_consultation' } : e,
+        ),
+      },
+    });
+    const row = await rowOf('Sita Devi');
+    expect(within(row).getByRole('link', { name: 'Write note for Sita Devi' })).toHaveAttribute(
+      'href',
+      '/consultations',
+    );
+  });
+
   it('the clinic summary lists each doctor', async () => {
     await open('clinic');
     expect(await screen.findByRole('link', { name: 'Dr. Asha Doctor' })).toBeVisible();
@@ -219,6 +251,10 @@ describe('patients', () => {
           : json(201, { id: 'p2', patient: { id: 'p2' } }),
     });
     await user.type(await screen.findByLabelText('Full name'), 'kumar RAVI');
+    // The breadcrumb names the page as new, not "Details" (review M10).
+    expect(
+      within(screen.getByRole('navigation', { name: 'Breadcrumb' })).getByText('New'),
+    ).toBeVisible();
     await user.type(screen.getByLabelText('Date of birth'), '1990-08-15');
     await user.type(screen.getByLabelText('Phone number'), '9000000402');
     await user.click(
@@ -235,6 +271,8 @@ describe('patients', () => {
       privacyNoticeAcknowledged: true,
     });
     expect(await screen.findByRole('heading', { name: 'kumar RAVI' })).toBeVisible();
+    // Saving says so, with the new patient number (review M10).
+    expect(screen.getByText(/^Patient registered as P-\d+\.$/)).toBeVisible();
   });
 
   it('a patient profile links a phone, records consent and a privacy request', async () => {

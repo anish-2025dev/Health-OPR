@@ -17,6 +17,7 @@ import {
 import { formatDate } from '@/features/patients/format';
 import { Toast } from '@/components/overlays';
 import { DAYS } from './format';
+import { plural } from '@/lib/format';
 
 const HOURS_COLS = 'sm:grid-cols-[90px_1fr_1fr_1fr_1fr_auto]';
 
@@ -467,8 +468,9 @@ function TimeOff({ doctor, canManage }) {
       <ErrorMessage error={add.error || remove.error} />
       {add.data?.affectedAppointments > 0 && (
         <Alert tone="amber">
-          {add.data.affectedAppointments} patient(s) are already booked that day. Contact them to
-          reschedule.
+          {plural(add.data.affectedAppointments, 'patient')}{' '}
+          {add.data.affectedAppointments === 1 ? 'is' : 'are'} already booked that day. Contact them
+          to reschedule.
         </Alert>
       )}
       <ul className="mb-3 space-y-1 text-sm">

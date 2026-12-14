@@ -16,6 +16,7 @@ import {
 import { fmtDate } from '@/features/attendance/format';
 
 import { REQUEST_TONE } from './format';
+import { noun, plural } from '@/lib/format';
 const fmtDays = (n) =>
   n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
 
@@ -56,6 +57,8 @@ function ApplyForm({ types, onDone }) {
   const type = types.find((t) => t.id === form.leaveTypeId);
   const backwards = form.startDate && form.endDate && form.endDate < form.startDate;
   const ready = form.leaveTypeId && form.startDate && form.endDate && !backwards;
+  // The other reasons the button is off (dates backwards, short reason) show at their fields.
+  const missing = !form.leaveTypeId || !form.startDate || !form.endDate;
 
   useEffect(() => {
     if (!ready) return undefined;
@@ -178,13 +181,15 @@ function ApplyForm({ types, onDone }) {
               {type.approvalLevels === 2
                 ? 'Approved by your manager, then HR.'
                 : 'Approved by your manager.'}
-              {type.minNoticeDays ? ` Needs ${type.minNoticeDays} day(s) notice.` : ''}
-              {type.maxConsecutiveDays ? ` Up to ${type.maxConsecutiveDays} day(s) at a time.` : ''}
+              {type.minNoticeDays ? ` Needs ${plural(type.minNoticeDays, 'day')} notice.` : ''}
+              {type.maxConsecutiveDays
+                ? ` Up to ${plural(type.maxConsecutiveDays, 'day')} at a time.`
+                : ''}
             </p>
           )}
           {preview && !backwards && (
             <Alert tone="green">
-              {fmtDays(preview.days)} working day(s).{' '}
+              {fmtDays(preview.days)} working {noun(preview.days, 'day')}.{' '}
               {preview.balanceAfter !== null
                 ? `Balance after approval: ${fmtDays(preview.balanceAfter)}.`
                 : 'Unpaid leave.'}
@@ -192,16 +197,22 @@ function ApplyForm({ types, onDone }) {
           )}
           {previewError && <Alert tone="amber">{previewError}</Alert>}
           <ErrorMessage error={submit.error} />
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="submit"
               disabled={submit.isPending || !preview || backwards || form.reason.trim().length < 3}
+              aria-describedby={missing ? 'lv-send-hint' : undefined}
             >
               Send request
             </Button>
             <Button variant="ghost" onClick={onDone}>
               Cancel
             </Button>
+            {missing && (
+              <p id="lv-send-hint" className="text-xs text-ink-500">
+                Choose the leave type and dates.
+              </p>
+            )}
           </div>
         </div>
       </form>
@@ -295,7 +306,7 @@ export function MyLeavePage() {
                 <span>
                   <span className="font-medium">{r.leaveType.name}</span> · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
-                  day(s)
+                  {noun(r.days, 'day')}
                   <span className="block text-xs text-ink-500">
                     {r.reason}
                     {r.status === 'pending' &&
