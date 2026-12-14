@@ -130,7 +130,7 @@ describe('the Profile menu (owner request 2026-12-14)', () => {
       'GET /health/ready': health,
     });
     renderApp('/');
-    const button = await screen.findByRole('button', { name: 'Profile, Asha Rao, account menu' });
+    const button = await screen.findByRole('button', { name: 'Profile Asha Rao account menu' });
     expect(button).toHaveTextContent('Profile');
     const user = userEvent.setup();
     await user.click(button);
