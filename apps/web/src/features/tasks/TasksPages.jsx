@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, plural } from '@/lib/format';
 import { useAuth } from '@/features/auth/auth-context';
 import {
   Alert,
@@ -280,7 +280,7 @@ export function MyTasksPage() {
         {tasks.data && <StatTiles summary={tasks.data.summary} />}
         {upcoming.length > 0 && (
           <Alert tone="amber">
-            {upcoming.length} task(s) due in the next 3 days:{' '}
+            {plural(upcoming.length, 'task')} due in the next 3 days:{' '}
             {upcoming.map((t) => t.title).join(', ')}
           </Alert>
         )}

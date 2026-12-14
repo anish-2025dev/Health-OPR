@@ -3,7 +3,7 @@ import { TabBar } from '@/components/Tabs';
 import { useUrlTab } from '@/lib/use-url-tab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, plural } from '@/lib/format';
 import { inrPaise, paiseToRupees, rupeesToPaise } from '@/lib/money';
 import { useAuth } from '@/features/auth/auth-context';
 import {
@@ -575,7 +575,7 @@ function ClaimRow({ claim, canManage, isHr, isOwner, limits }) {
             {claim.durationMonths && (
               <div>
                 <dt className="inline text-ink-500">Duration: </dt>
-                <dd className="inline">{claim.durationMonths} month(s)</dd>
+                <dd className="inline">{plural(claim.durationMonths, 'month')}</dd>
               </div>
             )}
             {claim.repaymentNotes && (

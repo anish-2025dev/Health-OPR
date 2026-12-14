@@ -14,6 +14,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { CATEGORY, when } from './shared';
+import { plural } from '@/lib/format';
 
 // ------------------------------------------------------------------ compose + sent (HR, payroll, managers)
 export function MessagesPage() {
@@ -92,7 +93,7 @@ export function MessagesPage() {
           {options.isPending && <Spinner />}
           <ErrorMessage error={options.error || send.error} />
           {send.isSuccess && (
-            <Alert tone="green">Sent to {send.data.recipients} employee(s).</Alert>
+            <Alert tone="green">Sent to {plural(send.data.recipients, 'employee')}.</Alert>
           )}
           {o && (
             <form
