@@ -22,6 +22,7 @@ import {
 import { ProductsCard } from './ProductsCard';
 import { ModulesCard } from './ModulesCard';
 import { AgreementsPage } from './AgreementsPage';
+import { formatDateTime } from '@/lib/format';
 
 /**
  * Platform console for the operator's own team: onboard clients (hospitals and companies), send owner sign-in links, suspend or
@@ -570,8 +571,7 @@ function Hospital() {
           <ul className="divide-y divide-ink-100 text-sm">
             {o.history.map((h) => (
               <li key={`${h.action}-${h.at}`} className="py-2">
-                {new Date(h.at).toLocaleString('en-IN')} ·{' '}
-                {h.action.replace('platform.', '').replace(/_/g, ' ')}
+                {formatDateTime(h.at)} · {h.action.replace('platform.', '').replace(/_/g, ' ')}
                 {h.by ? ` by ${h.by}` : ''}
                 {h.reason ? ` — ${h.reason}` : ''}
               </li>
