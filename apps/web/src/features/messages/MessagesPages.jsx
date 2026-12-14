@@ -85,7 +85,7 @@ export function MessagesPage() {
   return (
     <>
       <PageHeader
-        title="Messages to employees"
+        title="Send messages"
         description="Payroll, performance, leave and general messages. Employees read them in the app under My messages."
       />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">

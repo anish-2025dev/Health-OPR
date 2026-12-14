@@ -308,7 +308,7 @@ export function MyClaimsPage() {
   return (
     <>
       <PageHeader
-        title="Financial requests"
+        title="Loans & advances"
         description="Insurance, salary advances and loans. HR reviews every request."
         actions={!creating && <Button onClick={() => setCreating(true)}>New request</Button>}
       />
@@ -706,7 +706,7 @@ export function ClaimsAdminPage() {
   return (
     <>
       <PageHeader
-        title="Financial requests"
+        title="Loans, advances & claims"
         description="Insurance, salary advances and loans: approvals, repayments and who decided"
       />
       <div className="space-y-6">
