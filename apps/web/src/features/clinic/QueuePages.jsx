@@ -59,7 +59,7 @@ export function ReceptionPage() {
   return (
     <>
       <PageHeader
-        title={canManage ? 'Reception' : 'My queue'}
+        title={canManage ? 'Reception & queue' : 'My queue'}
         description={
           canManage
             ? 'Book appointments, add walk-ins and run the live queue. Updates every few seconds.'

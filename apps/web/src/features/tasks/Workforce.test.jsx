@@ -121,6 +121,7 @@ describe('employee self-service pages', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' });
     expect(nav).toHaveTextContent('My tasks');
     expect(nav).toHaveTextContent('Loans & advances');
+    expect(nav).toHaveTextContent('My messages');
     // Owner decision 2026-12-14: the profile is in the Profile menu, not the side menu.
     expect(nav).not.toHaveTextContent('My profile & shifts');
     expect(nav).not.toHaveTextContent('Owner dashboard');
@@ -165,6 +166,10 @@ describe('employee self-service pages', () => {
       'POST /me/claims': () => json(201, { id: 'c1' }),
     });
     const user = userEvent.setup();
+    // Review M4: the page title is the menu label.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Loans & advances' }),
+    ).toBeVisible();
     await user.click(await screen.findByRole('button', { name: 'New request' }));
     await user.type(screen.getByLabelText('Amount (₹)'), '25000.50');
     await user.type(screen.getByLabelText('Duration (months)'), '5');
@@ -331,6 +336,10 @@ describe('owner pages', () => {
     };
     const requests = renderAt('/claims', HR_ME, routes);
     const user = userEvent.setup();
+    // Review M4: the page title is the menu label.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Loans, advances & claims' }),
+    ).toBeVisible();
     await user.click(await screen.findByRole('button', { name: /Wendy Worker/ }));
     const amount = screen.getByLabelText('Approved amount (₹)');
     expect(amount).toHaveValue('50000.00');

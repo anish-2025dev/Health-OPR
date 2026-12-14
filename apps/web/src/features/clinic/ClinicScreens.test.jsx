@@ -105,6 +105,10 @@ describe('reception', () => {
 
   it('runs the queue: call next, start, prioritize and cancel with reasons', async () => {
     const { fx, calls, user } = await open('reception');
+    // Review M4: the page title is the menu label.
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Reception & queue' }),
+    ).toBeVisible();
     const sita = entry(fx, 'Sita Devi');
     const doctorId = queueOf(fx).doctor.id;
     await user.click(await screen.findByRole('button', { name: 'Call next' }));

@@ -154,7 +154,7 @@ export function CompanySetupPage() {
   return (
     <>
       <PageHeader
-        title="Company setup"
+        title="Departments & shifts"
         description="Departments, designations and shift timings used in employee profiles."
       />
       <div className="grid gap-6 lg:grid-cols-2">
