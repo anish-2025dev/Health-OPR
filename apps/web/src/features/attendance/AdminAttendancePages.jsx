@@ -404,7 +404,7 @@ export function AttendanceRegisterPage() {
                     <td className="py-1.5 pr-3">{fmtDuration(day.workedMinutes)}</td>
                     <td className="py-1.5 pr-3">
                       {day.isLate ? (
-                        <span className="text-warning-700">{day.lateMinutes}m</span>
+                        <span className="text-warning-700">{fmtDuration(day.lateMinutes)}</span>
                       ) : (
                         '—'
                       )}
