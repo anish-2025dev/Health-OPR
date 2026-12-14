@@ -17,6 +17,28 @@ import {
 import { formatDate } from '@/features/patients/format';
 import { DAYS } from './format';
 
+const HOURS_COLS = 'sm:grid-cols-[90px_1fr_1fr_1fr_1fr_auto]';
+
+/** Users who can be a doctor's login, doctors first (users without an email can't sign in). */
+function loginGroups(users = []) {
+  const withEmail = users.filter((u) => u.email);
+  const isDoctor = (u) => u.roles?.some((r) => r.role === 'doctor');
+  return [
+    ['Doctors', withEmail.filter(isDoctor)],
+    ['Other staff', withEmail.filter((u) => !isDoctor(u))],
+  ].filter(([, list]) => list.length > 0);
+}
+
+/** One field of the hours editor; on a phone the column headings are hidden, so it shows its own. */
+function HoursCell({ label, children }) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-xs text-ink-500 sm:hidden">{label}</span>
+      {children}
+    </label>
+  );
+}
+
 const NEW_DOCTOR = {
   displayName: '',
   specialization: '',
@@ -157,7 +179,7 @@ export function DoctorsPage() {
                 <Field
                   label="Login account (optional)"
                   htmlFor="du"
-                  hint="Lets the doctor run their own queue"
+                  hint="Lets the doctor run their own queue. Staff with the Doctor role are listed first."
                 >
                   <Select
                     id="du"
@@ -165,13 +187,15 @@ export function DoctorsPage() {
                     onChange={(e) => setForm({ ...form, userId: e.target.value })}
                   >
                     <option value="">None</option>
-                    {users.data?.data
-                      .filter((u) => u.email)
-                      .map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.fullName} ({u.email})
-                        </option>
-                      ))}
+                    {loginGroups(users.data?.data).map(([group, list]) => (
+                      <optgroup key={group} label={group}>
+                        {list.map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.fullName} ({u.email})
+                          </option>
+                        ))}
+                      </optgroup>
+                    ))}
                   </Select>
                 </Field>
                 <Field
@@ -297,55 +321,74 @@ function ScheduleEditor({ doctor, canManage }) {
         <p className="mb-2 text-sm text-ink-500">No hours set; patients can&apos;t book yet.</p>
       )}
       <div className="space-y-2">
-        {current.map((r, i) => (
+        {current.length > 0 && (
           <div
-            key={i}
-            className="grid grid-cols-2 gap-2 text-sm sm:grid-cols-[90px_1fr_1fr_1fr_1fr_auto]"
+            aria-hidden="true"
+            className={`hidden gap-2 text-xs text-ink-500 sm:grid ${HOURS_COLS}`}
           >
-            <Select
-              aria-label="Day"
-              disabled={!canManage}
-              value={r.dayOfWeek}
-              onChange={(e) => update(i, 'dayOfWeek', e.target.value)}
-            >
-              {DAYS.map((d, n) => (
-                <option key={d} value={n}>
-                  {d}
-                </option>
-              ))}
-            </Select>
-            <Input
-              aria-label="From"
-              type="time"
-              disabled={!canManage}
-              value={r.startTime}
-              onChange={(e) => update(i, 'startTime', e.target.value)}
-            />
-            <Input
-              aria-label="To"
-              type="time"
-              disabled={!canManage}
-              value={r.endTime}
-              onChange={(e) => update(i, 'endTime', e.target.value)}
-            />
-            <Input
-              aria-label="Slot minutes"
-              type="number"
-              min="5"
-              title="Slot length (minutes)"
-              disabled={!canManage}
-              value={r.slotMinutes}
-              onChange={(e) => update(i, 'slotMinutes', e.target.value)}
-            />
-            <Input
-              aria-label="Patients per slot"
-              type="number"
-              min="1"
-              title="Patients per slot"
-              disabled={!canManage}
-              value={r.patientsPerSlot}
-              onChange={(e) => update(i, 'patientsPerSlot', e.target.value)}
-            />
+            <span>Day</span>
+            <span>From</span>
+            <span>To</span>
+            <span>Slot (minutes)</span>
+            <span>Patients per slot</span>
+          </div>
+        )}
+        {current.map((r, i) => (
+          <div key={i} className={`grid grid-cols-2 gap-2 text-sm ${HOURS_COLS}`}>
+            <HoursCell label="Day">
+              <Select
+                aria-label="Day"
+                disabled={!canManage}
+                value={r.dayOfWeek}
+                onChange={(e) => update(i, 'dayOfWeek', e.target.value)}
+              >
+                {DAYS.map((d, n) => (
+                  <option key={d} value={n}>
+                    {d}
+                  </option>
+                ))}
+              </Select>
+            </HoursCell>
+            <HoursCell label="From">
+              <Input
+                aria-label="From"
+                type="time"
+                disabled={!canManage}
+                value={r.startTime}
+                onChange={(e) => update(i, 'startTime', e.target.value)}
+              />
+            </HoursCell>
+            <HoursCell label="To">
+              <Input
+                aria-label="To"
+                type="time"
+                disabled={!canManage}
+                value={r.endTime}
+                onChange={(e) => update(i, 'endTime', e.target.value)}
+              />
+            </HoursCell>
+            <HoursCell label="Slot (minutes)">
+              <Input
+                aria-label="Slot minutes"
+                type="number"
+                min="5"
+                title="Slot length (minutes)"
+                disabled={!canManage}
+                value={r.slotMinutes}
+                onChange={(e) => update(i, 'slotMinutes', e.target.value)}
+              />
+            </HoursCell>
+            <HoursCell label="Patients per slot">
+              <Input
+                aria-label="Patients per slot"
+                type="number"
+                min="1"
+                title="Patients per slot"
+                disabled={!canManage}
+                value={r.patientsPerSlot}
+                onChange={(e) => update(i, 'patientsPerSlot', e.target.value)}
+              />
+            </HoursCell>
             {canManage && (
               <Button
                 variant="ghost"
@@ -358,9 +401,6 @@ function ScheduleEditor({ doctor, canManage }) {
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink-500">
-        Columns: day · from · to · slot minutes · patients per slot
-      </p>
       {canManage && (
         <div className="mt-3 flex gap-2">
           <Button
