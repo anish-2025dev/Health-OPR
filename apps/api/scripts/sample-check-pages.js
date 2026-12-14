@@ -95,6 +95,18 @@ function count(body) {
 }
 
 const today = localDate('Asia/Kolkata');
+// The seed spreads today's arrivals from 00:05 up to shortly before it runs, so in the first 90
+// minutes after midnight (India time) they can all fall in one hour.
+const [hh, mm] = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Asia/Kolkata',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+  .format(new Date())
+  .split(':')
+  .map(Number);
+const justAfterMidnight = hh * 60 + mm < 90;
 const month = today.slice(0, 7);
 const [y, m] = month.split('-').map(Number);
 const prevMonth = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`;
@@ -688,7 +700,9 @@ try {
     reception,
     'Analytics: arrivals today',
     role('reception', 'today'),
-    2,
+    // Arrivals in two different hours, except just after midnight: the seed never dates an
+    // arrival in the future, so today has had only one hour so far.
+    justAfterMidnight ? 1 : 2,
     active(
       (b) => b.today?.arrivalsByHour,
       (h) => h.arrivals > 0,
