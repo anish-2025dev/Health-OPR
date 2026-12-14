@@ -125,6 +125,13 @@ delete, approve, end) answers `403 FORBIDDEN` for a payroll manager. Assigning `
 without a branch, or `organization_owner`/`organization_admin` with one, answers
 `400 VALIDATION_ERROR` (`POST /users`, `PUT /users/:id/roles`).
 
+**Approved payroll locks (owner decision 2026-12-14):** an approved run freezes attendance and leave
+(`409 PAYROLL_LOCKED`) only for the days **before its approval date** (branch time zone); approved
+after the period ended, the whole period. Days from the approval date on are still recorded. When
+the next month's run is calculated, days of that window that turned out unpaid are listed in its
+`warnings` (`code: UNPAID_AFTER_APPROVAL`) for HR to adjust; nothing is deducted automatically.
+`POST /me/attendance/start` refuses a locked day before an OTP is sent.
+
 ## Patients, privacy and the patient website
 
 See [`docs/requirements/patients-consent.md`](requirements/patients-consent.md).

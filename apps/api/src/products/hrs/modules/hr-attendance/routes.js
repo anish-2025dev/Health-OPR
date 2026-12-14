@@ -7,6 +7,7 @@ import { maskMobile } from '../../../../core/phone.js';
 import { auditContext, recordAudit } from '../../../../shared/audit/index.js';
 import { PERMISSIONS, requirePermission } from '../../../../shared/staff-access/permissions.js';
 import { checkGeofence, monthEnd } from './calc.js';
+import { assertNotPayrollLocked } from '../hr-payroll/lock.js';
 import {
   applyCorrection,
   buildMonth,
@@ -227,7 +228,16 @@ export function selfAttendanceRouter({ db, otp }) {
       const emp = await loadSelf(trx, req);
       const geo = checkGeofence({ branch: emp.branch, position: body });
       if (!geo.ok) return { rejected: geo, emp };
-      const { action } = await nextAction(trx, req.auth.organizationId, emp);
+      const { action, workDate } = await nextAction(trx, req.auth.organizationId, emp);
+      // Refuse before a code is sent, in words for the employee (the HR wording names adjustments).
+      await assertNotPayrollLocked(trx, req.auth.organizationId, emp.id, workDate).catch((err) => {
+        if (err.code !== 'PAYROLL_LOCKED') throw err;
+        throw new AppError(
+          409,
+          'PAYROLL_LOCKED',
+          "Payroll for this day is already closed, so attendance can't be marked. Ask HR to correct it.",
+        );
+      });
       const challenge = await otp.issue(trx, {
         organizationId: req.auth.organizationId,
         employeeId: emp.id,

@@ -449,7 +449,7 @@ export function PayrollRunPage() {
             into a later month as adjustments.
           </Alert>
         )}
-        {run.warnings?.length > 0 && (
+        {run.status !== 'approved' && run.warnings?.length > 0 && (
           <Alert tone="amber">
             <p className="font-medium">Check before approving:</p>
             <ul className="ml-4 list-disc">
@@ -464,8 +464,11 @@ export function PayrollRunPage() {
             <p className="font-medium">Approve payroll for {run.period.label}?</p>
             <p>
               {run.totals.employees} employees, net pay {inr(run.totals.net)}. After approval
-              nothing in this payroll can be changed, and attendance and leave for the period are
-              locked.
+              nothing in this payroll can be changed.{' '}
+              {/* Owner decision 2026-12-14: an early approval locks only the days before it. */}
+              {run.warnings?.some((w) => w.code === 'PERIOD_NOT_ENDED')
+                ? `The period hasn't ended: attendance and leave before today are locked; from today they are still recorded, and days that turn out unpaid are listed on next month's payroll.`
+                : 'Attendance and leave for the period are locked.'}
             </p>
             <div className="mt-2 flex gap-2">
               <Button onClick={() => approve.mutate()} disabled={approve.isPending}>
