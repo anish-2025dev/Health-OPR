@@ -18,6 +18,7 @@ import {
 } from '@/components/ui';
 import {
   RELATIONSHIP_LABEL,
+  REQUEST_STATUS_LABEL,
   REQUEST_TYPE_LABEL,
   authorizeLinkQuestion,
   formatDate,
@@ -249,7 +250,7 @@ function Requests() {
                   ]
                 }
               >
-                {r.status.replace('_', ' ')}
+                {REQUEST_STATUS_LABEL[r.status]}
               </Badge>
               {r.status === 'open' && (
                 <Button

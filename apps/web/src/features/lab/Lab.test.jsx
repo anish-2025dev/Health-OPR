@@ -279,6 +279,19 @@ describe('Lab & radiology (HMS P5)', () => {
     expect(screen.queryByRole('button', { name: 'Cancel order' })).toBeNull();
   });
 
+  it('after collection the next step says what it starts', async () => {
+    const calls = renderAt('/lab/orders/o1', LAB_TECH, {
+      'GET /lab/orders/o1': () =>
+        json(200, order('o1', { status: 'sample_collected', actions: ['start', 'cancel'] })),
+      'POST /lab/orders/o1/start': () => json(200, order('o1', { status: 'in_progress' })),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Start processing' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.key === 'POST /lab/orders/o1/start')).toBe(true),
+    );
+  });
+
   it('enters lab values: the flag shows as a word while typing', async () => {
     ORDERS[0] = order('o1', { status: 'in_progress', actions: ['result'] });
     const calls = renderAt('/lab/orders/o1', LAB_TECH, {

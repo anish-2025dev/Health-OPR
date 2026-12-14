@@ -99,6 +99,12 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   on the next month's run (`UNPAID_AFTER_APPROVAL` warning) for HR to adjust by hand; nothing is
   deducted automatically (owner's choice: "list only"). Before, the whole month locked and staff
   could not check in or out after an early approval (found in the end-to-end test).
+- **2026-12-14** (owner decisions on the clinic journey review): (1) staff of a **suspended
+  organization** keep the sign-in message "This account is not active. Contact your admin." (no
+  change). (2) The pharmacy offers **no Dispense on a fully dispensed prescription line** (dispensed
+  quantity at or above the prescribed quantity); a part-filled line shows "Dispensed 4 of 10" and
+  offers the rest. Lines without a prescribed quantity stay the pharmacist's call. The pharmacy API
+  itself does not refuse a further dispense.
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

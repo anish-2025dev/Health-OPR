@@ -13,6 +13,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { platformFetch } from './platform-api';
+import { formatDateTime } from '@/lib/format';
 
 const PRODUCTS = [
   ['SUNTEK_MGT', 'Suntek-HRS (HR)'],
@@ -148,12 +149,8 @@ export function AgreementsPage() {
                   {a.body}
                 </pre>
                 <p className="mt-2 text-xs text-ink-500">
-                  {a.publishedAt
-                    ? `Published ${new Date(a.publishedAt).toLocaleString('en-IN')}`
-                    : 'Draft'}
-                  {a.retiredAt
-                    ? ` · replaced ${new Date(a.retiredAt).toLocaleString('en-IN')}`
-                    : ''}
+                  {a.publishedAt ? `Published ${formatDateTime(a.publishedAt)}` : 'Draft'}
+                  {a.retiredAt ? ` · replaced ${formatDateTime(a.retiredAt)}` : ''}
                 </p>
                 {a.status === 'draft' && (
                   <div className="mt-3 flex gap-2">
