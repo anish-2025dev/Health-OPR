@@ -30,7 +30,7 @@ import { generateTemporaryPassword, hashPassword } from '../src/shared/authentic
 import { addDays, dayOfWeek } from '../src/products/hrs/modules/hr-attendance/calc.js';
 import { localDate } from '../src/products/opr/modules/clinic/calc.js';
 import { sampleSeedRefusal } from './seed-guard.js';
-import { seedMore } from './sample-seed-more.js';
+import { leaveEnd, seedMore } from './sample-seed-more.js';
 
 const { values } = parseArgs({
   options: {
@@ -486,10 +486,16 @@ try {
   await book('Rohit Sharma', doctorA);
   await book('Kabir Rao', doctorB);
 
-  // ---- two weeks of past visits for the analytics screens (direct inserts, clearly synthetic)
+  // ---- two weeks of past visits for the analytics screens (direct inserts, clearly synthetic),
+  // plus one clinic day about 1-5 months back, so the six-month chart has past months on any day
+  // of the month (with two weeks only, it showed a single month from the 15th onwards).
+  const monthly = [150, 120, 90, 60, 30].map((b) =>
+    dayOfWeek(addDays(today, -b)) === 0 ? b + 1 : b,
+  );
+  const pastDays = [...monthly, ...Array.from({ length: 14 }, (_, k) => 14 - k)];
   await withTenant(db, org, async (trx) => {
     const ids = Object.values(patients);
-    for (let back = 14; back >= 1; back--) {
+    for (const back of pastDays) {
       const date = addDays(today, -back);
       if (dayOfWeek(date) === 0) continue;
       let token = 0;
@@ -678,13 +684,14 @@ try {
     multiplier: '1.5',
     effectiveFrom: addDays(today, -400),
   });
-  // Approved payroll for the history months, oldest first, then last month.
+  // Approved payroll for the history months, oldest first, then last month. Run for the branch, as
+  // this hospital's payroll managers are limited to it and see only their branches' runs (M1b).
   for (const month of historyMonths) {
-    const old = await call('POST', '/payroll/runs', { month });
+    const old = await call('POST', '/payroll/runs', { month, branchId });
     await call('POST', `/payroll/runs/${old.id}/calculate`);
     await call('POST', `/payroll/runs/${old.id}/approve`, { confirm: true });
   }
-  const run = await call('POST', '/payroll/runs', { month: prev });
+  const run = await call('POST', '/payroll/runs', { month: prev, branchId });
   await call('POST', `/payroll/runs/${run.id}/calculate`);
   await call('POST', `/payroll/runs/${run.id}/approve`, { confirm: true });
 
@@ -744,7 +751,10 @@ try {
     call('POST', '/me/leave/requests', {
       leaveTypeId: cl.id,
       startDate: workday(addDays(today, 7)),
-      endDate: workday(addDays(workday(addDays(today, 7)), 1)),
+      endDate: leaveEnd(
+        workday(addDays(today, 7)),
+        workday(addDays(workday(addDays(today, 7)), 1)),
+      ),
       reason: 'Family function',
     }),
   );

@@ -5,6 +5,7 @@ import { useAuth } from '@/features/auth/auth-context';
 import { Button, Card, ErrorMessage, Input, PageHeader, Spinner } from '@/components/ui';
 import { todayIst } from '@/lib/dates';
 import { CountUp } from '@/components/charts';
+import { plural } from '@/lib/format';
 
 /** A headline number. */
 function Stat({ label, value, hint }) {
@@ -115,7 +116,7 @@ function Workforce() {
               />
               {d.pendingLeaveRequests > 0 && (
                 <p className="mt-3 text-xs text-ink-500">
-                  {d.pendingLeaveRequests} leave request(s) waiting for approval.
+                  {plural(d.pendingLeaveRequests, 'leave request')} waiting for approval.
                 </p>
               )}
             </Card>

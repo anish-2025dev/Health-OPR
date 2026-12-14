@@ -61,6 +61,10 @@ describe('menu', () => {
       expect(l).not.toContain(hidden);
   });
 
+  it('names the payouts page after what is paid (review M4)', () => {
+    expect(links(auth({ permissions: ['claims.disburse'] }))).toContain('Loan payouts');
+  });
+
   it('the clinic manager sees the clinic, not HR pages', () => {
     const clinic = auth({
       permissions: [

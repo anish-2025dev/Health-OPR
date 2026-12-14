@@ -23,6 +23,7 @@ import {
   plural,
   rangeLabel,
   rupeesForChart,
+  staffInNote,
   trimHours,
 } from '@/features/role-analytics/format';
 import { WaitingForYou } from './WaitingForYou';
@@ -103,8 +104,8 @@ export function OwnerBoard({ range, onRange }) {
           <KpiTile
             label="Staff in today"
             value={`${today.checkedIn} / ${today.headcount}`}
-            note={today.late ? `${today.late} late` : 'No one late'}
-            tone={today.late ? 'warn' : 'good'}
+            note={staffInNote(today).note}
+            tone={staffInNote(today).tone}
           />
         )}
         {approvals.items.length > 0 && (

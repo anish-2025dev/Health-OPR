@@ -4,7 +4,7 @@ import { apiFetch } from '@/lib/api-client';
 import { Alert, Button, Card, Field, Input, Spinner } from '@/components/ui';
 import { StagingCode } from '@/components/StagingCode';
 import { StatusBadge } from './MonthView';
-import { earlyCheckInQuestion } from './format';
+import { earlyCheckInQuestion, fmtDuration } from './format';
 import { getPosition, geofenceMessage } from './geo';
 
 /**
@@ -86,7 +86,7 @@ export function MarkAttendanceCard() {
               In <span className="font-mono">{t.today.checkIn ?? '—'}</span> · Out{' '}
               <span className="font-mono">{t.today.checkOut ?? '—'}</span>
               {t.today.isLate && (
-                <span className="text-warning-700"> · {t.today.lateMinutes} min late</span>
+                <span className="text-warning-700"> · {fmtDuration(t.today.lateMinutes)} late</span>
               )}
             </p>
           )}

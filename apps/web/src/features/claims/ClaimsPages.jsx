@@ -3,7 +3,7 @@ import { TabBar } from '@/components/Tabs';
 import { useUrlTab } from '@/lib/use-url-tab';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
-import { formatDateTime } from '@/lib/format';
+import { formatDateTime, plural } from '@/lib/format';
 import { inrPaise, paiseToRupees, rupeesToPaise } from '@/lib/money';
 import { useAuth } from '@/features/auth/auth-context';
 import {
@@ -308,7 +308,7 @@ export function MyClaimsPage() {
   return (
     <>
       <PageHeader
-        title="Financial requests"
+        title="Loans & advances"
         description="Insurance, salary advances and loans. HR reviews every request."
         actions={!creating && <Button onClick={() => setCreating(true)}>New request</Button>}
       />
@@ -575,7 +575,7 @@ function ClaimRow({ claim, canManage, isHr, isOwner, limits }) {
             {claim.durationMonths && (
               <div>
                 <dt className="inline text-ink-500">Duration: </dt>
-                <dd className="inline">{claim.durationMonths} month(s)</dd>
+                <dd className="inline">{plural(claim.durationMonths, 'month')}</dd>
               </div>
             )}
             {claim.repaymentNotes && (
@@ -706,7 +706,7 @@ export function ClaimsAdminPage() {
   return (
     <>
       <PageHeader
-        title="Financial requests"
+        title="Loans, advances & claims"
         description="Insurance, salary advances and loans: approvals, repayments and who decided"
       />
       <div className="space-y-6">

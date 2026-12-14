@@ -1,3 +1,5 @@
+import { plural } from '@/lib/format';
+
 export const STATUS = {
   present: { label: 'Present', tone: 'green' },
   half_day: { label: 'Half day', tone: 'amber' },
@@ -49,7 +51,7 @@ export function penaltyText(p) {
   if (!p || p.mode === 'none') return null;
   if (p.mode === 'fixed_amount')
     return `₹${p.amount} late penalty (${p.penalizedLates} beyond ${p.freeAllowed} allowed)`;
-  return `${p.deductionDays} day(s) deduction for late arrivals (${p.penalizedLates} beyond ${p.freeAllowed} allowed)`;
+  return `${plural(p.deductionDays, 'day')} deduction for late arrivals (${p.penalizedLates} beyond ${p.freeAllowed} allowed)`;
 }
 
 /**

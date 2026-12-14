@@ -19,6 +19,7 @@ import { currentMonth, fmtDate } from '@/features/attendance/format';
 import { MonthPicker } from '@/features/attendance/MonthView';
 import { Toast } from '@/components/overlays';
 import { REQUEST_TONE } from './format';
+import { noun, plural } from '@/lib/format';
 
 const fmtDays = (n) =>
   n === null || n === undefined ? '∞' : Number.isInteger(n) ? String(n) : n.toFixed(1); // nosemgrep: no-float-money (leave days)
@@ -90,7 +91,7 @@ function Requests() {
                 <p className="text-ink-600">
                   {r.leaveType.name} · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
-                  day(s) {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
+                  {noun(r.days, 'day')} {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
                 </p>
                 <p className="text-ink-500">“{r.reason}”</p>
                 {r.info && (
@@ -279,7 +280,7 @@ function Balances({ canManage, types }) {
       <ErrorMessage error={q.error || adjust.error || carry.error || downloadError} />
       {carry.data && (
         <p className="mb-3 text-sm text-success-700">
-          Carried forward: {carry.data.entries} balance(s).
+          Carried forward: {plural(carry.data.entries, 'balance')}.
         </p>
       )}
       {adjusting && (

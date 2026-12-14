@@ -122,6 +122,25 @@ describe('authentication flow', () => {
   });
 });
 
+describe('keyboard and tab titles (review M5)', () => {
+  it('offers "Skip to content" first and names the browser tab after the page', async () => {
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, ME),
+      'GET /health/ready': health,
+    });
+    renderApp('/account/profile');
+    expect(await screen.findByRole('heading', { name: 'My profile' })).toBeInTheDocument();
+    expect(document.title).toBe('My profile · Suntek');
+    const user = userEvent.setup();
+    await user.tab();
+    const skip = screen.getByRole('link', { name: 'Skip to content' });
+    expect(skip).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('main')).toHaveFocus();
+  });
+});
+
 describe('the Profile menu (owner request 2026-12-14)', () => {
   it('says "Profile" and opens My profile for staff without an employee record', async () => {
     mockApi({

@@ -22,6 +22,11 @@ const MIN = 60_000;
 const ago = (minutes) => new Date(Date.now() - minutes * MIN);
 const today = localParts(new Date(), 'Asia/Kolkata').date;
 const daysAgo = (n) => addDays(today, -n);
+// "Today" events counted by their time (queue arrivals, payments, dispenses) stay on today's date
+// in India even when the suite runs just after midnight: their clock is never before 01:00 IST.
+// The analytics compare dates only, so a time a little ahead of the database's now() is fine.
+const todayAgo = (minutes) =>
+  new Date(Math.max(Date.now(), Date.parse(`${today}T01:00:00+05:30`)) - minutes * MIN);
 const uid = () => randomUUID().slice(0, 8).toUpperCase();
 const key = () => `role-${randomUUID()}`;
 
@@ -81,14 +86,14 @@ async function seedBranch(x, org, branchId, users) {
       ...extra,
     });
   const seen = (startedMinutesAgo) => ({
-    checked_in_at: ago(startedMinutesAgo + 15),
-    called_at: ago(startedMinutesAgo + 5),
-    started_at: ago(startedMinutesAgo),
-    completed_at: ago(startedMinutesAgo - 10),
+    checked_in_at: todayAgo(startedMinutesAgo + 15),
+    called_at: todayAgo(startedMinutesAgo + 5),
+    started_at: todayAgo(startedMinutesAgo),
+    completed_at: todayAgo(startedMinutesAgo - 10),
   });
   await entry(d1.id, p1, today, 'completed', seen(30));
   await entry(d1.id, p2, today, 'completed', seen(15));
-  await entry(d1.id, p3, today, 'waiting', { checked_in_at: ago(3) });
+  await entry(d1.id, p3, today, 'waiting', { checked_in_at: todayAgo(3) });
   await entry(d1.id, p4, today, 'no_show');
   await entry(d1.id, p1, daysAgo(3), 'completed', {
     checked_in_at: new Date(Date.now() - 3 * 86_400_000 - 20 * MIN),
@@ -150,8 +155,8 @@ async function seedBranch(x, org, branchId, users) {
       received_by_user_id: users.staff,
       received_at: at,
     });
-  await pay('200.00', 'cash', ago(1));
-  await pay('50.50', 'upi', ago(2));
+  await pay('200.00', 'cash', todayAgo(1));
+  await pay('50.50', 'upi', todayAgo(2));
   await pay('100.00', 'card', ago(3 * 1440));
 
   // --------------------------------------------------------------------------- diagnostics
@@ -224,7 +229,7 @@ async function seedBranch(x, org, branchId, users) {
       dispensed_by_user_id: users.staff,
       dispensed_at: at,
     });
-  await dispense(tablet, 3, '1.50', ago(1));
+  await dispense(tablet, 3, '1.50', todayAgo(1));
   await dispense(syrup, 1, '20.00', ago(2 * 1440));
 
   // ------------------------------------------------------------------------------- nursing

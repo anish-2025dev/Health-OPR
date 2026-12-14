@@ -3,10 +3,11 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
-import { Button } from '@/components/ui';
+import { Button, SkipLink } from '@/components/ui';
 import { useApprovals } from '@/shell/use-approvals';
 import { productHeaderItems, useProductBadges } from '@/products/registry';
 import { accountLinksFor, findNavItem, navFor } from './navigation';
+import { plural } from '@/lib/format';
 
 function Badge({ n }) {
   if (!n) return null;
@@ -115,7 +116,7 @@ function Breadcrumbs({ match, pathname }) {
             {match.item.label}
           </Link>
           <span aria-hidden="true">›</span>
-          <span className="text-ink-700">Details</span>
+          <span className="text-ink-700">{pathname.endsWith('/new') ? 'New' : 'Details'}</span>
         </>
       ) : (
         <span className="text-ink-700">{match.item.label}</span>
@@ -158,6 +159,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+      <SkipLink />
       {/* Desktop: the menu is always there, a glass panel floating over the background. */}
       <aside className="glass hidden rounded-[24px] md:sticky md:top-4 md:m-4 md:mr-0 md:block md:h-[calc(100vh-2rem)] md:overflow-y-auto">
         <Brand name={me.organization.name} />
@@ -194,7 +196,22 @@ export function AppLayout() {
             onClick={() => setDrawer(true)}
           >
             <span aria-hidden="true">☰</span> Menu
-            {approvals.total + unread > 0 && <Badge n={approvals.total + unread} />}
+            {approvals.total + unread > 0 && (
+              <>
+                {' '}
+                <Badge n={approvals.total + unread} />{' '}
+                {/* What the number counts, for screen readers (review M8). */}
+                <span className="sr-only">
+                  waiting for you:{' '}
+                  {[
+                    approvals.total && plural(approvals.total, 'approval'),
+                    unread && plural(unread, 'unread message'),
+                  ]
+                    .filter(Boolean)
+                    .join(', ')}
+                </span>
+              </>
+            )}
           </button>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {productHeaderItems().map((Item, i) => (
@@ -204,7 +221,11 @@ export function AppLayout() {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-7"
+        >
           <ProductNotices />
           <Breadcrumbs match={match} pathname={location.pathname} />
           <div key={location.pathname} className="page-enter">

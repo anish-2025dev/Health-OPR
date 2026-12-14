@@ -98,6 +98,18 @@ describe('employees list', () => {
     );
   });
 
+  it('the company setup page is titled like its menu item (review M4)', async () => {
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, me(HR)),
+      ...LOOKUPS,
+    });
+    renderAt('/company-setup');
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Departments & shifts' }),
+    ).toBeVisible();
+  });
+
   it('payroll can view but not add employees, and has no company setup', async () => {
     mockApi({
       'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),

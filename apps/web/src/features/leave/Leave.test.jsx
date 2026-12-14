@@ -97,7 +97,7 @@ describe('My leave', () => {
     await user.type(screen.getByLabelText('To'), '2026-12-02');
     await user.type(screen.getByLabelText('Reason'), 'Family function');
     expect(
-      await screen.findByText(/2 working day\(s\)\. Balance after approval: 8\./),
+      await screen.findByText(/2 working days\. Balance after approval: 8\./),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Send request' }));
     await waitFor(() => expect(posted).toHaveLength(1));
@@ -146,6 +146,10 @@ describe('My leave', () => {
     );
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Apply for leave' }));
+    // Review H7: a disabled button says what it is waiting for.
+    expect(screen.getByRole('button', { name: 'Send request' })).toHaveAccessibleDescription(
+      'Choose the leave type and dates.',
+    );
     await user.selectOptions(await screen.findByLabelText('Leave type'), 't1');
     expect(screen.getByText('At least 3 characters.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('From'), '2026-12-05');

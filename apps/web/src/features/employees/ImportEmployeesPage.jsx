@@ -5,6 +5,7 @@ import { readSheet } from 'read-excel-file/browser';
 import { apiFetch } from '@/lib/api-client';
 import { Alert, Badge, Button, Card, ErrorMessage, PageHeader } from '@/components/ui';
 import { parseCsv, toCsv, toRecords } from './csv';
+import { noun, plural } from '@/lib/format';
 
 const COLUMNS = [
   ['Employee ID', 'Optional. Left empty: EMP-0001, EMP-0002…'],
@@ -166,7 +167,7 @@ export function ImportEmployeesPage() {
           )}
           {rows && (
             <p className="mt-3 text-sm text-ink-600">
-              {file.name}: <strong>{rows.length}</strong> row(s) found.
+              {file.name}: <strong>{rows.length}</strong> {noun(rows.length, 'row')} found.
             </p>
           )}
           <label className="mt-3 flex items-start gap-2 text-sm">
@@ -194,8 +195,8 @@ export function ImportEmployeesPage() {
             <ErrorMessage error={check.error || doImport.error} />
             {result && result.errorCount > 0 && (
               <Alert tone="amber">
-                {result.errorCount} row(s) need fixing. Correct them in your file and upload it
-                again.
+                {plural(result.errorCount, 'row')} need fixing. Correct them in your file and upload
+                it again.
               </Alert>
             )}
             {result?.unknownHeaders?.length > 0 && (
@@ -206,10 +207,10 @@ export function ImportEmployeesPage() {
               <Alert tone="green">
                 {doImport.data.imported} employees added
                 {doImport.data.created?.departments
-                  ? `, ${doImport.data.created.departments} department(s)`
+                  ? `, ${plural(doImport.data.created.departments, 'department')}`
                   : ''}
                 {doImport.data.created?.designations
-                  ? `, ${doImport.data.created.designations} designation(s)`
+                  ? `, ${plural(doImport.data.created.designations, 'designation')}`
                   : ''}
                 .{' '}
                 <Link to="/employees" className="underline">
