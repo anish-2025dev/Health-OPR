@@ -605,6 +605,62 @@ describe('owner board', () => {
     expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument();
   });
 
+  it('shows the reason, when it was asked, the step and the balance on each row (owner request 2026-12-14)', async () => {
+    const who = OWNER();
+    who.permissions = [...who.permissions, 'leave.read'];
+    renderAt('/owner', who, {
+      'GET /leave/requests': () =>
+        json(200, {
+          data: [
+            {
+              ...LEAVE.data[0],
+              employee: { id: 'e7', fullName: 'Asha Example' },
+              leaveType: { id: 'lt1', name: 'Casual Leave' },
+              approvalLevel: 1,
+              approvalLevels: 2,
+              createdAt: '2026-12-05T04:30:00Z',
+            },
+          ],
+        }),
+      'GET /leave/balances': () =>
+        json(200, {
+          data: [
+            {
+              employee: { id: 'e7', fullName: 'Asha Example' },
+              balances: [{ type: { id: 'lt1' }, available: 6 }],
+            },
+          ],
+        }),
+      'GET /attendance/regularizations': () =>
+        json(200, {
+          data: [
+            {
+              id: 'rg1',
+              employee: { id: 'e8', fullName: 'Ravi Example' },
+              date: '2026-11-28',
+              checkIn: null,
+              checkOut: '17:30',
+              status: null,
+              reason: 'Forgot to check out',
+              createdAt: '2026-11-29T05:00:00Z',
+            },
+          ],
+        }),
+    });
+    const table = (await screen.findByRole('heading', { name: 'Waiting for you' })).closest(
+      'section',
+    );
+    expect(await within(table).findByText('Family function')).toBeInTheDocument();
+    expect(
+      await within(table).findByText('Asked 5 Dec · Step 1 of 2 · 6 days left after this'),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByText('Asks to set check-out to 17:30 on 28 Nov; check-in stays as it is'),
+    ).toBeInTheDocument();
+    expect(within(table).getByText('Forgot to check out')).toBeInTheDocument();
+    expect(within(table).getByText('Asked 29 Nov')).toBeInTheDocument();
+  });
+
   it('rejects from the details drawer only with a comment', async () => {
     const calls = renderAt('/owner', OWNER(), {
       'GET /leave/requests': () => json(200, LEAVE),
