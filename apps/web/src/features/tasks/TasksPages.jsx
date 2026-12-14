@@ -248,10 +248,22 @@ function MyTaskRow({ task }) {
 }
 
 const MY_FILTERS = {
-  active: { label: 'To do', test: (t) => OPEN.includes(t.status) },
-  overdue: { label: 'Overdue', test: (t) => t.isOverdue },
-  completed: { label: 'Completed', test: (t) => t.status === 'completed' },
-  all: { label: 'All', test: () => true },
+  active: {
+    label: 'To do',
+    test: (t) => OPEN.includes(t.status),
+    empty: 'No tasks to do. New tasks from your manager appear here.',
+  },
+  overdue: { label: 'Overdue', test: (t) => t.isOverdue, empty: 'No overdue tasks.' },
+  completed: {
+    label: 'Completed',
+    test: (t) => t.status === 'completed',
+    empty: 'No completed tasks yet.',
+  },
+  all: {
+    label: 'All',
+    test: () => true,
+    empty: 'No tasks assigned to you yet. New tasks from your manager appear here.',
+  },
 };
 
 /** Employee task dashboard (SRS §4.2, §4.3). */
@@ -303,7 +315,9 @@ export function MyTasksPage() {
             </div>
           }
         >
-          {tasks.data && list.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+          {tasks.data && list.length === 0 && (
+            <p className="text-sm text-ink-500">{MY_FILTERS[filter].empty}</p>
+          )}
           <ul className="divide-y divide-ink-100">
             {list.map((t) => (
               <MyTaskRow key={t.id} task={t} />
