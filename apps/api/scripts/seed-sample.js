@@ -486,10 +486,16 @@ try {
   await book('Rohit Sharma', doctorA);
   await book('Kabir Rao', doctorB);
 
-  // ---- two weeks of past visits for the analytics screens (direct inserts, clearly synthetic)
+  // ---- two weeks of past visits for the analytics screens (direct inserts, clearly synthetic),
+  // plus one clinic day about 1-5 months back, so the six-month chart has past months on any day
+  // of the month (with two weeks only, it showed a single month from the 15th onwards).
+  const monthly = [150, 120, 90, 60, 30].map((b) =>
+    dayOfWeek(addDays(today, -b)) === 0 ? b + 1 : b,
+  );
+  const pastDays = [...monthly, ...Array.from({ length: 14 }, (_, k) => 14 - k)];
   await withTenant(db, org, async (trx) => {
     const ids = Object.values(patients);
-    for (let back = 14; back >= 1; back--) {
+    for (const back of pastDays) {
       const date = addDays(today, -back);
       if (dayOfWeek(date) === 0) continue;
       let token = 0;
