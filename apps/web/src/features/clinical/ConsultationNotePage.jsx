@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Alert,
   Button,
   Card,
   ErrorMessage,
@@ -109,6 +108,38 @@ const itemBody = (i) => ({
   quantity: /^\d{1,6}$/.test(i.quantity.trim()) ? Number(i.quantity) : null,
 });
 
+const LEAVE_MESSAGE = 'You have unsaved changes. Leave anyway?';
+
+/**
+ * While the note has unsaved changes, ask before the page is closed or reloaded and before an
+ * in-app link is followed (the app uses BrowserRouter, which has no navigation blocker). The
+ * browser's own Back button is not covered. Owner decision 2026-12-14: warn before leaving.
+ */
+function useUnsavedWarning(dirty) {
+  useEffect(() => {
+    if (!dirty) return undefined;
+    const onBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const onClick = (e) => {
+      const link = e.target.closest?.('a[href]');
+      if (!link || link.target === '_blank' || e.button !== 0) return;
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!window.confirm(LEAVE_MESSAGE)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', onBeforeUnload);
+      document.removeEventListener('click', onClick, true);
+    };
+  }, [dirty]);
+}
+
 function NoteEditor({ note }) {
   const { auth, canSign } = useClinicalAccess();
   const qc = useQueryClient();
@@ -120,7 +151,9 @@ function NoteEditor({ note }) {
     rxNotes: note.prescription?.notes ?? '',
   }));
   const [items, setItems] = useState(() => note.prescription?.items.map(itemFromApi) ?? []);
-  const [saved, setSaved] = useState(false);
+  // A save replaces the note in the cache, which remounts this editor with dirty = false.
+  const [dirty, setDirty] = useState(false);
+  useUnsavedWarning(dirty);
   const stock = useQuery({
     queryKey: ['clinical', 'pharmacy-items'],
     queryFn: clinicalApi.pharmacyItems,
@@ -130,11 +163,11 @@ function NoteEditor({ note }) {
     (i) => i.active && i.branch.id === note.branch.id,
   );
   const set = (field) => (e) => {
-    setSaved(false);
+    setDirty(true);
     setForm((f) => ({ ...f, [field]: e.target.value }));
   };
   const setItem = (index, field, value) => {
-    setSaved(false);
+    setDirty(true);
     setItems((list) => list.map((it, i) => (i === index ? { ...it, [field]: value } : it)));
   };
   const body = () => ({
@@ -153,7 +186,7 @@ function NoteEditor({ note }) {
   const save = useMutation({
     mutationFn: () => clinicalApi.save(note.id, body()),
     onSuccess: (data) => {
-      setSaved(true);
+      setDirty(false);
       afterSave(data);
     },
   });
@@ -218,7 +251,10 @@ function NoteEditor({ note }) {
               size="sm"
               variant="secondary"
               type="button"
-              onClick={() => setItems((list) => [...list, emptyItem()])}
+              onClick={() => {
+                setDirty(true);
+                setItems((list) => [...list, emptyItem()]);
+              }}
             >
               Add medicine
             </Button>
@@ -281,7 +317,10 @@ function NoteEditor({ note }) {
                   size="sm"
                   variant="ghost"
                   type="button"
-                  onClick={() => setItems((list) => list.filter((_, i) => i !== index))}
+                  onClick={() => {
+                    setDirty(true);
+                    setItems((list) => list.filter((_, i) => i !== index));
+                  }}
                 >
                   Remove
                 </Button>
@@ -302,7 +341,9 @@ function NoteEditor({ note }) {
           </div>
         </Card>
         <Card title="Save and sign">
-          {saved && <Alert tone="green">Draft saved.</Alert>}
+          <p role="status" className="mb-2 text-sm text-ink-600">
+            {dirty ? 'Unsaved changes.' : `Draft saved at ${formatDateTime(note.updatedAt)}.`}
+          </p>
           <ErrorMessage error={save.error || sign.error} />
           <p className="mb-3 text-sm text-ink-600">
             Only you see this draft. Once signed, the note and prescription cannot be changed;
