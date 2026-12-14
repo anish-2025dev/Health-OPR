@@ -55,6 +55,16 @@ From the UI/UX review of the client demo (first batch, web only; no API or data 
 | The claim form says when loans or advances are not offered; the correction form says the reason needs 5 characters.                                                      | `claims/ClaimsPages.jsx`, `attendance/MyAttendancePage.jsx`, `Workforce.test.jsx`                                                      |
 | New test files listed in their domain test runs.                                                                                                                         | `apps/web/package.json`                                                                                                                |
 
+## Owner decisions on the open review items (2026-12-14), to bring to `qa` by cherry-pick
+
+| Change                                                                                                                                        | Files                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Doctor login list puts Doctor-role users first; the weekly hours editor labels each field.                                                    | `clinic/DoctorsPage.jsx`, `ClinicScreens.test.jsx`                                                                              |
+| A toast confirms saves that showed nothing: employee added, doctor hours and day off, leave type, platform product and review-module changes. | `EmployeeFormPage.jsx`, `DoctorsPage.jsx`, `LeaveAdminPage.jsx`, `platform/ProductsCard.jsx`, `platform/ModulesCard.jsx`, tests |
+| Consultation note: asks before leaving with unsaved changes; always shows "Draft saved at <time>" or "Unsaved changes.".                      | `clinical/ConsultationNotePage.jsx`, `Clinical.test.jsx`                                                                        |
+| Check-in over 2 hours before the shift: the employee confirms; HR sees "outside shift" (`earlyMinutes`, `outsideShift` on attendance days).   | `hr-attendance/calc.js`, `service.js`, `routes.js`, `attendance/*`, tests, `docs/api.md`, `docs/PROJECT_CONTEXT.md`             |
+| Owner dashboard "Finish setting up" checklist; Branches warns about a branch without an attendance location.                                  | `analytics/SetupChecklist.jsx`, `OwnerDashboardPage.jsx`, `branches/BranchesPage.jsx`, tests                                    |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
