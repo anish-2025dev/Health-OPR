@@ -300,6 +300,13 @@ try {
     ).id;
     emp[name] = { id: emp[name] };
   }
+  // The sample staff have worked here since joining, so their record dates from then: days without
+  // attendance are absences, not "not recorded" days (owner decision 2026-12-14).
+  await withTenant(db, org, (trx) =>
+    trx('employees')
+      .where({ organization_id: org })
+      .update({ created_at: trx.ref('joining_date') }),
+  );
 
   // ---- leave types
   await call('POST', '/leave/types', {
