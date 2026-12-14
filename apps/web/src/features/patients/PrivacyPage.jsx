@@ -17,7 +17,12 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
-import { RELATIONSHIP_LABEL, REQUEST_TYPE_LABEL, formatDate } from './format';
+import {
+  RELATIONSHIP_LABEL,
+  REQUEST_TYPE_LABEL,
+  authorizeLinkQuestion,
+  formatDate,
+} from './format';
 
 const TABS = [
   ['links', 'Family links to authorize'],
@@ -100,7 +105,14 @@ function PendingLinks() {
               ({l.patient.patientNumber}) · {RELATIONSHIP_LABEL[l.relationship]} of {l.phone}
               {l.phoneVerified && <Badge tone="green">OTP verified</Badge>}
             </span>
-            <Button size="sm" onClick={() => authorize.mutate(l)} disabled={authorize.isPending}>
+            <Button
+              size="sm"
+              onClick={() =>
+                window.confirm(authorizeLinkQuestion(l.phone, l.patient.fullName)) &&
+                authorize.mutate(l)
+              }
+              disabled={authorize.isPending}
+            >
               Authorize
             </Button>
           </li>

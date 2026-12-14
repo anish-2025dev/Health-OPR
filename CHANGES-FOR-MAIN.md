@@ -75,6 +75,15 @@ From the UI/UX review of the client demo (first batch, web only; no API or data 
 | The payslip breakdown lists days not recorded before the employee was added; the salaries list shows dates as dates.                                   | `payroll/PayrollPages.jsx`, `PayrollScreens.test.jsx`                                                     |
 | Payroll approved before its period ends locks only the days before approval; later unpaid days are listed on the next run (owner decision 2026-12-14). | `hr-payroll/lock.js`, `hr-payroll/service.js`, `hr-attendance/routes.js`, `PayrollPages.jsx`, tests, docs |
 
+## Clinic journey findings (2026-12-14), to bring to `qa` by cherry-pick
+
+| Change                                                                                                        | Files                                                               |
+| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Pharmacy confirms a dispensed prescription with a toast (the prescription leaves the "waiting" list at once). | `clinical/PrescriptionsToDispense.jsx`, `Clinical.test.jsx`         |
+| The lab asks before releasing a result (a released result cannot be changed).                                 | `lab/LabOrderPage.jsx`, `Lab.test.jsx`                              |
+| Admissions asks before discharging a patient.                                                                 | `ipd/AdmissionsPage.jsx`, `Admissions.test.jsx`                     |
+| Patient privacy and the patient profile ask before authorizing a family link.                                 | `patients/PrivacyPage.jsx`, `PatientsPages.jsx`, `format.js`, tests |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
