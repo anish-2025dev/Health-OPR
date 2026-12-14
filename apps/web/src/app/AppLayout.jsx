@@ -4,7 +4,7 @@ import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { DEMO_MODE } from '@/lib/demo';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
-import { Button } from '@/components/ui';
+import { Button, SkipLink } from '@/components/ui';
 import { useApprovals } from '@/shell/use-approvals';
 import { productHeaderItems, useProductBadges } from '@/products/registry';
 import { accountLinksFor, findNavItem, navFor } from './navigation';
@@ -159,6 +159,7 @@ export function AppLayout() {
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+      <SkipLink />
       {/* Desktop: the menu is always there, a glass panel floating over the background. */}
       <aside className="glass hidden rounded-[24px] md:sticky md:top-4 md:m-4 md:mr-0 md:block md:h-[calc(100vh-2rem)] md:overflow-y-auto">
         <Brand name={me.organization.name} />
@@ -210,7 +211,11 @@ export function AppLayout() {
             <AccountMenu />
           </div>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-7"
+        >
           <ProductNotices />
           <Breadcrumbs match={match} pathname={location.pathname} />
           <div key={location.pathname} className="page-enter">

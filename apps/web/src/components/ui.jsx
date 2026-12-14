@@ -182,7 +182,34 @@ export function Alert({ tone = 'red', children }) {
   );
 }
 
+/** The browser tab names the page, so tabs and history can be told apart (review M5). */
+function usePageTitle(title) {
+  useEffect(() => {
+    if (typeof title === 'string' && title) document.title = `${title} · Suntek`;
+  }, [title]);
+}
+
+/**
+ * The first thing a keyboard reaches on every page: jumps past the menu to the page itself
+ * (review M5). The layout's <main> has id="main" and tabIndex -1.
+ */
+export function SkipLink() {
+  return (
+    <a
+      href="#main"
+      onClick={(e) => {
+        e.preventDefault();
+        document.getElementById('main')?.focus();
+      }}
+      className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink-900 focus:shadow-lg"
+    >
+      Skip to content
+    </a>
+  );
+}
+
 export function PageHeader({ title, description, actions }) {
+  usePageTitle(title);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
       <div>

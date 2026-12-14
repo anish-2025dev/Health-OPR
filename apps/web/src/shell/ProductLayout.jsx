@@ -2,7 +2,7 @@ import { NavLink, Outlet, useLocation } from 'react-router';
 import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { ProductNotices } from '@/components/ProductNotices';
 import { useAuth } from '@/features/auth/auth-context';
-import { Button } from '@/components/ui';
+import { Button, SkipLink } from '@/components/ui';
 
 /**
  * The shell of a single-product build (plan M6b): side menu, header with the signed-in user, and
@@ -29,6 +29,7 @@ export function ProductLayout({
 
   return (
     <div className="min-h-screen md:grid md:grid-cols-[256px_minmax(0,1fr)]">
+      <SkipLink />
       <aside className="glass m-2 rounded-[20px] md:sticky md:top-4 md:m-4 md:mr-0 md:h-[calc(100vh-2rem)] md:overflow-y-auto md:rounded-[24px]">
         <div className="flex items-center gap-2 px-5 py-4">
           <img src="/favicon.svg" alt="" className="h-7 w-7" />
@@ -92,7 +93,11 @@ export function ProductLayout({
             Sign out
           </Button>
         </header>
-        <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-7">
+        <main
+          id="main"
+          tabIndex={-1}
+          className="mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-7"
+        >
           <ProductNotices />
           <div key={location.pathname} className="page-enter">
             <Outlet />

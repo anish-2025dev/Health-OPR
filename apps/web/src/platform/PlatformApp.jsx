@@ -11,6 +11,7 @@ import {
   Field,
   Input,
   PageHeader,
+  SkipLink,
   Spinner,
 } from '@/components/ui';
 import {
@@ -74,6 +75,7 @@ function Shell({ children }) {
   const p = usePlatform();
   return (
     <div className="min-h-screen">
+      <SkipLink />
       <header className="glass sticky top-2 z-20 mx-2 mt-2 rounded-[20px] text-ink-900 sm:top-4 sm:mx-4 sm:mt-4">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
           <Link to="/platform" className="flex items-center gap-2">
@@ -100,7 +102,13 @@ function Shell({ children }) {
           )}
         </div>
       </header>
-      <main className="page-enter mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="page-enter mx-auto max-w-6xl px-4 py-6 focus:outline-none sm:px-6 sm:py-8"
+      >
+        {children}
+      </main>
     </div>
   );
 }
