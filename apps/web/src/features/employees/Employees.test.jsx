@@ -170,4 +170,27 @@ describe('add employee form', () => {
       emergencyContactPhone: null,
     });
   });
+
+  it('links a staff login to the employee, so their email sign-in reaches their own pages', async () => {
+    const patch = vi.fn(() => json(200, { ...EMPLOYEE, userId: 'u7' }));
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, me([...HR, 'users.read'])),
+      'GET /hr/employees': json(200, { data: [], total: 0, limit: 200, offset: 0 }),
+      'GET /hr/employees/e1': json(200, { ...EMPLOYEE, userId: null }),
+      'GET /users': json(200, {
+        data: [{ id: 'u7', fullName: 'Asha Rao', email: 'asha@example.test' }],
+      }),
+      'PATCH /hr/employees/e1': (init) => patch(JSON.parse(init.body)),
+      ...LOOKUPS,
+    });
+    renderAt('/employees/e1');
+    const user = userEvent.setup();
+    const login = await screen.findByLabelText('Staff login (optional)');
+    await waitFor(() => expect(login).toHaveTextContent('asha@example.test'));
+    await user.selectOptions(login, 'u7');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(patch).toHaveBeenCalledTimes(1));
+    expect(patch.mock.calls[0][0]).toMatchObject({ userId: 'u7' });
+  });
 });
