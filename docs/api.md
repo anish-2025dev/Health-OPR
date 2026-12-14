@@ -506,6 +506,8 @@ uses are listed (M1b, R2): a product it never bought or cancelled is absent, not
 
 **Roles follow products (M1b, R1).** Every role is shared (`organization_owner`,
 `organization_admin`) or belongs to one product (`ROLE_PRODUCTS` in `staff-access/permissions.js`).
+`GET /users/roles` gives each role a `branchScope`: `all` (owner, admin: whole organization only),
+`branches` (must be limited to a branch, e.g. payroll manager) or `any`.
 `GET /users/roles` lists only shared roles and roles of products the organization uses; creating a
 user or replacing roles with any other role is `400 VALIDATION_ERROR` ("Unknown role"). An
 assignment made earlier stays stored but grants nothing while its product is not used: no

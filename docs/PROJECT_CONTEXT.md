@@ -74,6 +74,13 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 - **2026-12-12** M6d: each product's pages are listed in `apps/web/src/products/<key>/routes.jsx`;
   the combined app builds their routes with `shell/product-routes.jsx`, and each page's guard is
   its row in the M6a page-permission table. No URL or guard changed.
+- **2026-12-14** (owner decision): working days between an employee's joining date and the day the
+  record was added (`employees.created_at`, in the branch's time zone) are **not recorded**: no
+  attendance data exists, so they are **unpaid (loss of pay) but never "absent"**, because absences
+  can carry penalties (standing orders treat long or habitual absence as misconduct). Status
+  `not_recorded` in the month view and daily register; payroll counts it as LOP. Approved leave still
+  covers such a day, and HR can still mark a day in the register. The sample seed dates its
+  employees' records from their joining date.
 - **2026-12-12** M6c: the web registry (`apps/web/src/products/registry.js`, one manifest per
   product in `src/products/<key>/manifest.js`) gives the menu, first pages, product visibility,
   header items, approval sources and owner dashboard cards. Shared web code imports no product

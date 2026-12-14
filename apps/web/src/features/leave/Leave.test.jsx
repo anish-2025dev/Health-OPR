@@ -108,4 +108,54 @@ describe('My leave', () => {
       reason: 'Family function',
     });
   });
+
+  it('says why it cannot send: a last day before the first day, or a short reason', async () => {
+    const previews = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, init = {}) => {
+      const key = `${init.method ?? 'GET'} ${
+        String(url)
+          .replace(/^.*\/api\/v1/, '')
+          .split('?')[0]
+      }`;
+      if (key === 'POST /auth/refresh') return json(200, { accessToken: 't', expiresIn: 900 });
+      if (key === 'GET /auth/me') return json(200, ME);
+      if (key === 'GET /leave/types') return json(200, { data: [CL] });
+      if (key === 'POST /me/leave/preview') {
+        previews.push(JSON.parse(init.body));
+        return json(200, { days: 1, year: 2026, balanceAfter: 9 });
+      }
+      if (key === 'GET /me/leave/balances')
+        return json(200, {
+          year: 2026,
+          range: { start: '2026-01-01', end: '2026-12-31' },
+          balances: [],
+        });
+      return json(200, { data: [] });
+    });
+    tokenStore.clear();
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <MemoryRouter initialEntries={['/my-leave']}>
+          <AuthProvider>
+            <App />
+          </AuthProvider>
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Apply for leave' }));
+    await user.selectOptions(await screen.findByLabelText('Leave type'), 't1');
+    expect(screen.getByText('At least 3 characters.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('From'), '2026-12-05');
+    await user.clear(screen.getByLabelText('To'));
+    await user.type(screen.getByLabelText('To'), '2026-12-03');
+    expect(await screen.findByText('The last day is before the first day.')).toBeInTheDocument();
+    await user.type(screen.getByLabelText('Reason'), 'Family function');
+    expect(screen.queryByText(/working day/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Send request' })).toBeDisabled();
+    await new Promise((r) => setTimeout(r, 400));
+    expect(previews.some((p) => p.endDate === '2026-12-03')).toBe(false);
+  });
 });

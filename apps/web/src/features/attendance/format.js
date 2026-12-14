@@ -11,6 +11,8 @@ export const STATUS = {
   leave: { label: 'Leave', tone: 'brand' },
   upcoming: { label: '—', tone: 'slate' },
   not_employed: { label: '—', tone: 'slate' },
+  // Before the employee was added: unpaid, but not an absence (owner decision 2026-12-14).
+  not_recorded: { label: 'Not recorded (unpaid)', tone: 'slate' },
 };
 
 export const EDITABLE_STATUSES = [

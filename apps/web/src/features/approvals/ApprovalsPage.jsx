@@ -12,7 +12,7 @@ export function ApprovalsPage() {
         description={
           total === 0
             ? 'Nothing is waiting for your decision.'
-            : `${total} item${total === 1 ? '' : 's'} need your decision.`
+            : `${total} item${total === 1 ? ' needs' : 's need'} your decision.`
         }
       />
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

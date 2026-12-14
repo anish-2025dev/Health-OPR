@@ -126,6 +126,12 @@ export function usersRouter({ db }) {
         label: ROLES[key].label,
         permissions: ROLES[key].permissions,
         assignable: canAssignRole(req.auth.roleKeys, key),
+        // Which branch choices the role accepts, so the form offers only those.
+        branchScope: !scopeAllowed(key, null)
+          ? 'branches'
+          : !scopeAllowed(key, 'x')
+            ? 'all'
+            : 'any',
       })),
     });
   });

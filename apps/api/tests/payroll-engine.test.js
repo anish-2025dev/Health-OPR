@@ -256,6 +256,12 @@ describe('attendanceMetrics', () => {
     });
   });
 
+  // Owner decision 2026-12-14: days before the employee was added are unpaid but never absences.
+  it('counts a day before the employee was added as loss of pay, not as an absence', () => {
+    const m = attendanceMetrics(month([day('not_recorded'), day('present')]), settings);
+    expect(m).toMatchObject({ lopDays: 1, absentDays: 0, notRecordedDays: 1 });
+  });
+
   it('marks a period that has not ended', () => {
     expect(
       attendanceMetrics(month([day('present'), day('upcoming')]), settings).incompletePeriod,

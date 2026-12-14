@@ -1,5 +1,5 @@
 /* Shared UI primitives in the glass theme. Colors come only from the tokens in styles/index.css. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -97,6 +97,19 @@ export const Select = ({ className, ...props }) => (
 );
 
 export function Card({ title, actions, children, className }) {
+  // Wide content (tables on phones) scrolls sideways; then keyboard users must be able to reach
+  // the scroll area, and everyone needs to know there is more to see.
+  const body = useRef(null);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const el = body.current;
+    if (typeof ResizeObserver === 'undefined') return undefined; // jsdom has none
+    const check = () => setOverflows(el.scrollWidth > el.clientWidth + 1);
+    const observer = new ResizeObserver(check);
+    observer.observe(el);
+    if (el.firstElementChild) observer.observe(el.firstElementChild);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section className={cx('card-pop min-w-0', className)}>
       {(title || actions) && (
@@ -106,7 +119,22 @@ export function Card({ title, actions, children, className }) {
         </header>
       )}
       {/* Wide tables scroll inside the card on phones instead of widening the whole page. */}
-      <div className="overflow-x-auto p-4 sm:p-5">{children}</div>
+      <div
+        ref={body}
+        className={cx('overflow-x-auto p-4 sm:p-5', focusRing)}
+        {...(overflows && {
+          tabIndex: 0,
+          role: 'region',
+          'aria-label': typeof title === 'string' ? title : 'Wide content',
+        })}
+      >
+        {children}
+      </div>
+      {overflows && (
+        <p className="border-t border-outline px-4 py-2 text-xs text-ink-500 sm:px-5">
+          Scroll sideways to see more columns.
+        </p>
+      )}
     </section>
   );
 }

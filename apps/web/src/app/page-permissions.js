@@ -318,7 +318,7 @@ export const PAGES = Object.freeze([
     path: '/employees/:id',
     product: 'hrs',
     view: 'employees.read',
-    actions: { 'Change the employee': 'employees.manage' },
+    actions: { 'Change the employee': 'employees.manage', 'Link a staff login': 'users.read' },
     builds: HRS,
     file: 'features/employees/EmployeeFormPage.jsx',
     decided:
@@ -425,7 +425,10 @@ export const PAGES = Object.freeze([
     path: '/reception',
     product: 'opr',
     view: 'queue.manage',
-    actions: { 'Book, walk in, cancel, close the day': 'appointments.manage' },
+    actions: {
+      'Book, walk in, cancel, close the day': 'appointments.manage',
+      'Link to Consultations (doctor)': 'clinical.write',
+    },
     builds: OPR,
     file: 'features/clinic/QueuePages.jsx',
   },

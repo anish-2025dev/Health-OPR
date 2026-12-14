@@ -42,7 +42,7 @@ const halves = (days) => BigInt(Math.round(Number(days) * 2));
 /**
  * Converts an attendance month (from the attendance service, with leave overlaid) into payroll metrics.
  * Loss of pay (LOP) days:
- * - absent day: 1; not yet employed / already left: 1
+ * - absent day: 1; not yet employed / already left: 1; not recorded (before the employee was added): 1
  * - missed check-out: settings.incompleteDayLop; reduced hours: settings.reducedHoursLop
  * - half day: 0.5 (0 if the other half is paid leave)
  * - leave: paid leave covers its fraction; unpaid leave counts as LOP; an uncovered half counts 0.5
@@ -58,6 +58,7 @@ export function attendanceMetrics(month, settings) {
     incompleteDays: 0,
     reducedHourDays: 0,
     notEmployedDays: 0,
+    notRecordedDays: 0,
     paidLeaveDays: 0,
     unpaidLeaveDays: 0,
     presentDays: 0,
@@ -81,6 +82,10 @@ export function attendanceMetrics(month, settings) {
     switch (d.status) {
       case 'not_employed':
         m.notEmployedDays += 1;
+        m.lopDays += 1;
+        break;
+      case 'not_recorded':
+        m.notRecordedDays += 1;
         m.lopDays += 1;
         break;
       case 'absent':
