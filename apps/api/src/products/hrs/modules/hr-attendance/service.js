@@ -74,6 +74,8 @@ export async function loadEmployee(trx, organizationId, employeeId) {
     status: e.employment_status,
     joiningDate: e.joining_date,
     exitDate: e.exit_date,
+    // Day the record was added: working days between joining and this have no attendance data.
+    addedDate: localParts(e.created_at, e.branch_timezone).date,
     weeklyOffDays: e.weekly_off_days,
     reportingManagerId: e.reporting_manager_id,
     managerName: e.manager_name,
@@ -440,6 +442,9 @@ export async function buildMonth(trx, { organizationId, emp, policy, month }) {
       if (d < emp.joiningDate || (emp.exitDate && d > emp.exitDate)) status = 'not_employed';
       else if (isHoliday) status = 'holiday';
       else if (isWeekOff) status = 'week_off';
+      // Owner decision 2026-12-14: before the employee was added there is nothing to record, so the
+      // day is "not recorded" (unpaid in payroll), never "absent" (absences can carry penalties).
+      else if (d < emp.addedDate) status = 'not_recorded';
       else if (d > today) status = 'upcoming';
       else if (d === today) status = 'not_checked_in';
       else status = 'absent';
@@ -464,7 +469,7 @@ export async function buildMonth(trx, { organizationId, emp, policy, month }) {
       leave &&
       entry.statusSource === 'computed' &&
       !entry.checkIn &&
-      ['absent', 'incomplete', 'not_checked_in', 'upcoming'].includes(entry.status)
+      ['absent', 'incomplete', 'not_checked_in', 'upcoming', 'not_recorded'].includes(entry.status)
     ) {
       entry = { ...entry, status: 'leave' };
     }
@@ -542,6 +547,7 @@ export async function buildRegister(trx, { auth, date, branchId, departmentId })
       'e.id',
       'e.employee_number',
       'e.full_name',
+      'e.created_at',
       'e.branch_id',
       'e.weekly_off_days',
       'b.name as branch_name',
@@ -598,11 +604,13 @@ export async function buildRegister(trx, { auth, date, branchId, departmentId })
         ? 'holiday'
         : isWeekOff
           ? 'week_off'
-          : date === today
-            ? 'not_checked_in'
-            : date > today
-              ? 'upcoming'
-              : 'absent';
+          : date < localParts(e.created_at, e.timezone).date
+            ? 'not_recorded' // added later: see buildMonth
+            : date === today
+              ? 'not_checked_in'
+              : date > today
+                ? 'upcoming'
+                : 'absent';
       day = {
         date,
         status,
@@ -620,7 +628,7 @@ export async function buildRegister(trx, { auth, date, branchId, departmentId })
       leave &&
       !isOff &&
       !day.checkIn &&
-      ['absent', 'not_checked_in', 'upcoming', 'incomplete'].includes(day.status)
+      ['absent', 'not_checked_in', 'upcoming', 'incomplete', 'not_recorded'].includes(day.status)
     ) {
       const half =
         (leave.start_half && leave.start_date === date) ||

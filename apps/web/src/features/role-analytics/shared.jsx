@@ -91,27 +91,30 @@ export function KpiRow({ children, label = 'Key numbers' }) {
  */
 export function SrTable({ caption, columns, rows }) {
   return (
-    <table className="sr-only">
-      <caption>{caption}</caption>
-      <thead>
-        <tr>
-          {columns.map(([head]) => (
-            <th key={head} scope="col">
-              {head}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((r, i) => (
-          <tr key={i}>
-            {columns.map(([head, get]) => (
-              <td key={head}>{get(r)}</td>
+    // Wrapped: a table ignores sr-only's 1 px width and widened the page on phones.
+    <div className="sr-only">
+      <table>
+        <caption>{caption}</caption>
+        <thead>
+          <tr>
+            {columns.map(([head]) => (
+              <th key={head} scope="col">
+                {head}
+              </th>
             ))}
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {rows.map((r, i) => (
+            <tr key={i}>
+              {columns.map(([head, get]) => (
+                <td key={head}>{get(r)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -142,9 +145,10 @@ export function HBars({ data, label, format = (v) => v }) {
   if (!data?.length) return null;
   const max = Math.max(...data.map((d) => d.value), 1);
   return (
-    <ul role="img" aria-label={label} className="space-y-2.5">
+    // Not a list: role="img" removes the list role, so <li> children would be invalid.
+    <div role="img" aria-label={label} className="space-y-2.5">
       {data.map((d, i) => (
-        <li key={`${d.label}-${i}`} className="min-w-0">
+        <div key={`${d.label}-${i}`} className="min-w-0">
           <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-ink-700">{d.label}</span>
             <span className="shrink-0 font-semibold text-ink-900 tabular-nums">
@@ -160,9 +164,9 @@ export function HBars({ data, label, format = (v) => v }) {
               }}
             />
           </div>
-        </li>
+        </div>
       ))}
-    </ul>
+    </div>
   );
 }
 

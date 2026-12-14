@@ -178,6 +178,40 @@ describe('employee sign-in', () => {
     expect(nav).not.toHaveTextContent('Dashboard');
     expect(await screen.findByText(/₹50.00 late penalty/)).toBeInTheDocument();
   });
+
+  it('sends a staff member to the email sign-in instead of leaving a code that cannot work', async () => {
+    mockApi({
+      'POST /auth/refresh': () => json(401, { error: { code: 'INVALID_SESSION', message: 'no' } }),
+      'POST /auth/employee/request-otp': () =>
+        json(202, { message: 'A 6-digit code has been sent.', demoCode: '123456' }),
+      'POST /auth/employee/verify-otp': () =>
+        json(403, {
+          error: {
+            code: 'USE_PASSWORD_LOGIN',
+            message: 'This person has a staff login. Please sign in with email and password.',
+          },
+        }),
+      'GET /auth/me': () => json(401, { error: { code: 'X', message: 'x' } }),
+    });
+    renderAt('/employee-login?company=sunrise');
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Mobile number'), '9100000005');
+    await user.click(screen.getByRole('button', { name: 'Send code' }));
+    await user.type(await screen.findByLabelText('6-digit code'), '123456');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText(/has a staff login/)).toBeInTheDocument();
+    expect(screen.queryByText('A 6-digit code has been sent.')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('6-digit code')).not.toBeInTheDocument();
+    expect(screen.queryByText(/123456/)).not.toBeInTheDocument();
+    expect(
+      screen
+        .getAllByRole('link', { name: 'Sign in with email' })
+        .map((a) => a.getAttribute('href')),
+    ).toContain('/login');
+    await user.click(screen.getByRole('button', { name: 'Use another number' }));
+    expect(await screen.findByLabelText('Mobile number')).toBeInTheDocument();
+  });
 });
 
 describe('mark attendance', () => {

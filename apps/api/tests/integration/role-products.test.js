@@ -57,6 +57,16 @@ describe('the role list', () => {
     expect(keys.sort()).toEqual([...SHARED_ROLES, ...HRS_ROLES].sort());
   });
 
+  it('says which branch choices each role accepts, so the form offers only those', async () => {
+    const roles = (await (await ownerOf(hrsOnly)).get('/users/roles')).body.data;
+    const scope = Object.fromEntries(roles.map((r) => [r.key, r.branchScope]));
+    expect(scope).toMatchObject({
+      organization_owner: 'all',
+      payroll_manager: 'branches',
+      hr_manager: 'any',
+    });
+  });
+
   it('an OPR-only organization sees shared and OPR roles only', async () => {
     const keys = (await (await ownerOf(oprOnly)).get('/users/roles')).body.data.map((r) => r.key);
     expect(keys.sort()).toEqual([...SHARED_ROLES, ...OPR_ROLES].sort());

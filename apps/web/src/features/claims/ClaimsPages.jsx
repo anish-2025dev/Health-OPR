@@ -69,6 +69,12 @@ function NewClaimForm({ onDone }) {
       (k !== 'loan' || options.data?.loansEnabled) &&
       (k !== 'salary_advance' || options.data?.advancesEnabled),
   );
+  const off = options.data
+    ? [
+        !options.data.advancesEnabled && 'salary advances',
+        !options.data.loansEnabled && 'employee loans',
+      ].filter(Boolean)
+    : [];
   const [chosen, setForm] = useState(EMPTY);
   const [files, setFiles] = useState([]);
   const [uploadFailed, setUploadFailed] = useState([]);
@@ -128,7 +134,15 @@ function NewClaimForm({ onDone }) {
           submit.mutate();
         }}
       >
-        <Field label="Type" htmlFor="cl-type">
+        <Field
+          label="Type"
+          htmlFor="cl-type"
+          hint={
+            off.length
+              ? `Your organization does not offer ${off.join(' or ')} at the moment.`
+              : null
+          }
+        >
           <Select id="cl-type" value={form.claimType} onChange={set('claimType')}>
             {Object.entries(CLAIM_TYPES)
               .filter(([k]) => available.includes(k))

@@ -87,13 +87,12 @@ function Requests() {
                 <p className="text-ink-600">
                   {r.leaveType.name} · {fmtDate(r.startDate)}
                   {r.endDate !== r.startDate && ` – ${fmtDate(r.endDate)}`} · {fmtDays(r.days)}{' '}
-                  day(s)
-                  {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
+                  day(s) {!r.leaveType.isPaid && <Badge tone="amber">unpaid</Badge>}
                 </p>
                 <p className="text-ink-500">“{r.reason}”</p>
                 {r.info && (
                   <p className="text-xs text-ink-600">
-                    Asked: {r.info.question}
+                    Asked: {r.info.question}{' '}
                     {r.info.waitingForEmployee ? (
                       <Badge tone="amber">waiting for the employee</Badge>
                     ) : (

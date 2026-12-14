@@ -182,6 +182,9 @@ describe('loans and advances switched off by the owner', () => {
       expect(within(type).queryByRole('option', { name: 'Employee loan' })).toBeNull(),
     );
     expect(within(type).getByRole('option', { name: 'Salary advance' })).toBeInTheDocument();
+    expect(
+      screen.getByText('Your organization does not offer employee loans at the moment.'),
+    ).toBeInTheDocument();
   });
 });
 

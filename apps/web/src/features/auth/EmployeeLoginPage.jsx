@@ -65,6 +65,13 @@ export function EmployeeLoginPage() {
       await auth.loginWithOtp(company.trim().toLowerCase(), mobile, code.trim());
       navigate('/', { replace: true });
     } catch (err) {
+      // A staff member cannot use a code at all: drop the code step so it is not tried again.
+      if (err.code === 'USE_PASSWORD_LOGIN') {
+        setInfo(null);
+        setDemoCode(null);
+        setCode('');
+        setStep('staff');
+      }
       setError(err.message);
     } finally {
       setBusy(false);
@@ -90,7 +97,27 @@ export function EmployeeLoginPage() {
             </Alert>
           )}
           {error && <Alert>{error}</Alert>}
-          {step === 'mobile' ? (
+          {step === 'staff' ? (
+            <div className="space-y-3">
+              <Link
+                to="/login"
+                className="flex min-h-11 w-full items-center justify-center rounded-[14px] bg-primary px-5 py-2 text-sm font-semibold text-on-primary hover:bg-primary-hover"
+              >
+                Sign in with email
+              </Link>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full"
+                onClick={() => {
+                  setError(null);
+                  setStep('mobile');
+                }}
+              >
+                Use another number
+              </Button>
+            </div>
+          ) : step === 'mobile' ? (
             <form onSubmit={sendCode} className="space-y-4" noValidate>
               <Field label="Company code" htmlFor="company" hint="Ask HR if you don't know it">
                 <Input
@@ -101,7 +128,11 @@ export function EmployeeLoginPage() {
                   onChange={(e) => setCompany(e.target.value)}
                 />
               </Field>
-              <Field label="Mobile number" htmlFor="mobile">
+              <Field
+                label="Mobile number"
+                htmlFor="mobile"
+                hint="10 digits, the number HR has for you."
+              >
                 <Input
                   id="mobile"
                   type="tel"
