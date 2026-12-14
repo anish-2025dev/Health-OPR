@@ -743,12 +743,17 @@ export function attendanceRouter({ db }) {
   router.post('/regularizations/:id/approve', decide(true));
   router.post('/regularizations/:id/reject', decide(false));
 
-  /** Daily attendance rows for every employee in scope for a month (CSV). */
+  /** Daily attendance rows for every employee in scope for a month, or for one employee (CSV). */
   router.get('/export', requirePermission(P.ATTENDANCE_READ), async (req, res) => {
     const q = validate(
-      z.object({ month: MONTH, branchId: z.string().uuid().optional() }),
+      z.object({
+        month: MONTH,
+        branchId: z.string().uuid().optional(),
+        employeeId: z.string().uuid().optional(),
+      }),
       req.query,
     );
+    let filename = `attendance-${q.month}.csv`;
     const rows = await withTenant(db, req.auth.organizationId, async (trx) => {
       const query = trx('employees')
         .where({ organization_id: req.auth.organizationId })
@@ -757,7 +762,13 @@ export function attendanceRouter({ db }) {
         .pluck('id');
       if (req.auth.branchIds !== null) query.whereIn('branch_id', req.auth.branchIds);
       if (q.branchId) query.where('branch_id', q.branchId);
+      if (q.employeeId) query.where('id', q.employeeId);
       const ids = await query;
+      if (q.employeeId && ids.length === 0) throw notFound('Employee not found');
+      if (q.employeeId) {
+        const emp = await loadEmployee(trx, req.auth.organizationId, ids[0]);
+        filename = `attendance-${q.month}-${emp.employeeNumber}.csv`;
+      }
       const policy = await getPolicy(trx, req.auth.organizationId);
       const out = [
         [
@@ -805,7 +816,7 @@ export function attendanceRouter({ db }) {
       }
       return out;
     });
-    sendCsv(res, `attendance-${q.month}.csv`, rows);
+    sendCsv(res, filename, rows);
   });
 
   router.get('/holidays/export', requirePermission(P.HOLIDAYS_READ), async (req, res) => {

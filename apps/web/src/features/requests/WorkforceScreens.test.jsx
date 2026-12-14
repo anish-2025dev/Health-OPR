@@ -114,6 +114,19 @@ describe('attendance administration', () => {
     expect(new Set(months).size).toBeGreaterThanOrEqual(2);
   });
 
+  it("downloads one employee's month as CSV", async () => {
+    const { fx, calls, user } = await open('attendance-employee');
+    await screen.findByRole('heading', { name: 'Esha Employee' });
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }));
+    const id = Object.keys(fx.routes)
+      .find((k) => k.endsWith('/month'))
+      .split('/')[3];
+    await waitFor(() => {
+      const get = calls.find((c) => c.key === 'GET /attendance/export');
+      expect(get?.url).toMatch(new RegExp(`month=\\d{4}-\\d{2}&employeeId=${id}$`));
+    });
+  });
+
   it('the dashboard and the register show the recorded day', async () => {
     await open('attendance');
     expect(await screen.findByRole('heading', { name: 'Late arrivals' })).toBeVisible();
