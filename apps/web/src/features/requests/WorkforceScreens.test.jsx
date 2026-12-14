@@ -45,6 +45,14 @@ describe('change requests', () => {
     );
   });
 
+  it('an empty queue says what is empty (review: no "Nothing here.")', async () => {
+    await open('requests', {
+      'GET /shift-requests': { data: [] },
+      'GET /hr/profile-requests': { data: [] },
+    });
+    expect(await screen.findByText('No pending shift change requests.')).toBeVisible();
+  });
+
   it('the reporting manager sees the team member’s shift request', async () => {
     await open('manager-requests');
     expect(await screen.findByText(/Evening class this week/)).toBeVisible();

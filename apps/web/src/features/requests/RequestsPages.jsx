@@ -543,6 +543,9 @@ function DecideButtons({ path, invalidate }) {
   );
 }
 
+/** "No pending shift change requests." for an empty queue. */
+const emptyText = (status, what) => `No ${status === 'all' ? '' : `${status} `}${what}.`;
+
 function StatusFilter({ id, value, onChange }) {
   return (
     <div className="mb-3 max-w-48">
@@ -569,7 +572,9 @@ function ShiftRequestsQueue({ canDecide }) {
       <StatusFilter id="sq-status" value={status} onChange={setStatus} />
       {list.isPending && <Spinner />}
       <ErrorMessage error={list.error} />
-      {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+      {list.data?.data.length === 0 && (
+        <p className="text-sm text-ink-500">{emptyText(status, 'shift change requests')}</p>
+      )}
       <ul className="divide-y divide-ink-100 text-sm">
         {list.data?.data.map((r) => (
           <li key={r.id} className="py-3">
@@ -614,7 +619,9 @@ function ProfileRequestsQueue({ canDecide }) {
       <StatusFilter id="pq-status" value={status} onChange={setStatus} />
       {list.isPending && <Spinner />}
       <ErrorMessage error={list.error} />
-      {list.data?.data.length === 0 && <p className="text-sm text-ink-500">Nothing here.</p>}
+      {list.data?.data.length === 0 && (
+        <p className="text-sm text-ink-500">{emptyText(status, 'profile change requests')}</p>
+      )}
       <ul className="divide-y divide-ink-100 text-sm">
         {list.data?.data.map((r) => (
           <li key={r.id} className="py-3">
