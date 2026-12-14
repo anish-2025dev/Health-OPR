@@ -204,6 +204,8 @@ export function selfAttendanceRouter({ db, otp }) {
           name: emp.branch.name,
           locationConfigured: Boolean(emp.branch.location),
           radiusM: emp.branch.geofenceRadiusM,
+          // For the early check-in warning (the shift times are in this zone).
+          timeZone: emp.branch.timeZone,
         },
         // Today's shift, including an approved temporary change.
         shift: await effectiveShift(trx, req.auth.organizationId, emp, workDate),
