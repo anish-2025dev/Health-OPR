@@ -26,6 +26,12 @@ const MONTHS = [
 export const periodLabel = (start) =>
   `${MONTHS[Number(start.slice(5, 7)) - 1]} ${start.slice(0, 4)}`;
 
+/** '2026-12-01' (or a full ISO timestamp) → '01 Dec 2026'; the date part is used as written. */
+export const dayLabel = (iso) =>
+  iso
+    ? `${iso.slice(8, 10)} ${MONTHS[Number(iso.slice(5, 7)) - 1].slice(0, 3)} ${iso.slice(0, 4)}`
+    : '—';
+
 /**
  * Renders a payslip PDF from an item's immutable calculation snapshot. Returns a Buffer.
  * Uses only the stored snapshot, so a re-download always matches what was approved.
@@ -64,8 +70,8 @@ export function renderPayslip({ organization, item, run }) {
     ['Department', s.employee.department ?? '—'],
     ['Designation', s.employee.designation ?? '—'],
     ['Branch', s.employee.branch],
-    ['Date of joining', s.employee.joiningDate],
-    ['Pay period', `${s.period.start} to ${s.period.end}`],
+    ['Date of joining', dayLabel(s.employee.joiningDate)],
+    ['Pay period', `${dayLabel(s.period.start)} to ${dayLabel(s.period.end)}`],
   ];
   const attendance = [
     ['Days in period', String(m.daysInPeriod)],
@@ -177,10 +183,10 @@ export function renderPayslip({ organization, item, run }) {
   doc.fillColor('#64748b').fontSize(8);
   const paid =
     item.payment_status === 'paid'
-      ? `Paid${item.paid_at ? ` on ${new Date(item.paid_at).toISOString().slice(0, 10)}` : ''}`
+      ? `Paid${item.paid_at ? ` on ${dayLabel(new Date(item.paid_at).toISOString())}` : ''}`
       : 'Payment status: pending';
   doc.text(
-    `${paid}. Approved on ${run.approved_at ? new Date(run.approved_at).toISOString().slice(0, 10) : '—'}.`,
+    `${paid}. Approved on ${run.approved_at ? dayLabel(new Date(run.approved_at).toISOString()) : '—'}.`,
     40,
     y,
   );
