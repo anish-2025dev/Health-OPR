@@ -296,7 +296,7 @@ export function LoanPayoutsPage() {
                       variant="secondary"
                       onClick={() => setOpen(open === r.id ? null : r.id)}
                     >
-                      {open === r.id ? 'Close' : 'Update'}
+                      {open === r.id ? 'Close' : 'Payment details'}
                     </Button>
                   )}
                 </span>

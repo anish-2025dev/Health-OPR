@@ -54,7 +54,7 @@ describe('Finance: loan payouts', () => {
     wrap(<LoanPayoutsPage />);
     expect(await screen.findByText(/₹3,333.33 a month for 3 months/)).toBeTruthy();
     const user = userEvent.setup();
-    await user.click(screen.getByRole('button', { name: 'Update' }));
+    await user.click(screen.getByRole('button', { name: 'Payment details' }));
     const pay = screen.getByRole('button', { name: 'Record payment' });
     expect(pay).toBeDisabled();
     await user.type(screen.getByLabelText('Paid on'), '2026-11-20');
