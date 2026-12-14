@@ -88,13 +88,22 @@ function inBuild(item, build) {
 const itemVisible = (auth, item, build) =>
   inBuild(item, build) && (!item.product || productVisible(auth, item.product)) && item.show(auth);
 
-/** The groups and items this user sees in a build (empty groups dropped). */
+/**
+ * The groups and items this user sees in a build's side menu (empty groups dropped). Items marked
+ * `account` are in the Profile menu instead (owner decision 2026-12-14).
+ */
 export function navFor(auth, build = 'app') {
   return NAV_GROUPS.map((g) => ({
     ...g,
-    items: g.items.filter((item) => itemVisible(auth, item, build)),
+    items: g.items.filter((item) => !item.account && itemVisible(auth, item, build)),
   })).filter((g) => g.items.length > 0);
 }
+
+/** The `account` items this user sees, for the Profile menu. */
+export const accountLinksFor = (auth, build = 'app') =>
+  NAV_GROUPS.flatMap((g) => g.items).filter(
+    (item) => item.account && itemVisible(auth, item, build),
+  );
 
 /** The menu item a path belongs to (longest matching prefix), with its group. */
 export function findNavItem(groups, pathname) {
