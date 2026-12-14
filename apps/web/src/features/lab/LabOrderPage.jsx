@@ -44,6 +44,8 @@ function previewFlag(p, value) {
 }
 
 const ACTION_LABEL = { collect: 'Collect sample', start: 'Start', release: 'Release result' };
+const RELEASE_QUESTION =
+  'Release this result? It cannot be changed after release; a correction needs a new order.';
 
 /** One lab or radiology order: its steps, the result (clinical staff only), release, cancel. */
 export function LabOrderPage() {
@@ -153,7 +155,14 @@ export function LabOrderPage() {
           {(stepActions.length > 0 || (can('cancel') && access.canOrder)) && (
             <div className="mt-4 flex flex-wrap gap-2">
               {stepActions.map((a) => (
-                <Button key={a} disabled={act.isPending} onClick={() => act.mutate(a)}>
+                <Button
+                  key={a}
+                  disabled={act.isPending}
+                  onClick={() =>
+                    // Releasing is final (corrections need a new order), so it asks first.
+                    (a !== 'release' || window.confirm(RELEASE_QUESTION)) && act.mutate(a)
+                  }
+                >
                   {ACTION_LABEL[a]}
                 </Button>
               ))}

@@ -24,6 +24,7 @@ import {
   RELATIONSHIP_LABEL,
   REQUEST_TYPE_LABEL,
   age,
+  authorizeLinkQuestion,
   formatDate,
 } from './format';
 
@@ -513,6 +514,7 @@ export function PatientDetailPage() {
                     <Button
                       size="sm"
                       onClick={() =>
+                        window.confirm(authorizeLinkQuestion(c.phone, p.fullName)) &&
                         call.mutate({ path: `/contacts/${c.linkId}/authorize`, body: {} })
                       }
                     >

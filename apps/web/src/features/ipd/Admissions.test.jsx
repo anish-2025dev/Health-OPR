@@ -177,6 +177,14 @@ describe('Admissions & beds (HMS P2)', () => {
     expect(within(move).getByRole('option', { name: 'B01 · General Ward' })).toBeTruthy();
     expect(within(move).queryByRole('option', { name: /B03/ })).toBeNull();
     expect(screen.queryByLabelText(/Discharge summary/)).toBeNull();
+    // Discharging ends the stay and frees the bed, so it asks first; "No" sends nothing.
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    await user.click(screen.getByRole('button', { name: 'Discharge patient' }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Discharge Asha Inpatient from bed B02? This ends the stay and frees the bed.',
+    );
+    expect(calls.some((c) => c.key === 'POST /ipd/admissions/adm1/discharge')).toBe(false);
+    confirm.mockReturnValueOnce(true);
     await user.click(screen.getByRole('button', { name: 'Discharge patient' }));
     await waitFor(() =>
       expect(calls.find((c) => c.key === 'POST /ipd/admissions/adm1/discharge')?.body).toEqual({}),

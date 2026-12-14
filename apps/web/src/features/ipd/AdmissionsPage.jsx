@@ -409,7 +409,7 @@ function BedPanel({ bed, beds, wards, canManage, canNotes, onClose }) {
       {canManage && bed.admission && (
         <>
           <TransferForm admissionId={bed.admission.id} bed={bed} beds={beds} onDone={onClose} />
-          <DischargeForm admissionId={bed.admission.id} canNotes={canNotes} onDone={onClose} />
+          <DischargeForm bed={bed} canNotes={canNotes} onDone={onClose} />
         </>
       )}
     </div>
@@ -466,7 +466,8 @@ function TransferForm({ admissionId, bed, beds, onDone }) {
   );
 }
 
-function DischargeForm({ admissionId, canNotes, onDone }) {
+function DischargeForm({ bed, canNotes, onDone }) {
+  const admissionId = bed.admission.id;
   const refresh = useRefreshIpd();
   const [summary, setSummary] = useState('');
   const save = useMutation({
@@ -487,7 +488,14 @@ function DischargeForm({ admissionId, canNotes, onDone }) {
         className="mt-2 space-y-3"
         onSubmit={(e) => {
           e.preventDefault();
-          save.mutate();
+          // Ends the stay and frees the bed (it can't be undone), so it asks first.
+          if (
+            window.confirm(
+              `Discharge ${bed.admission.patient.fullName} from bed ${bed.bedCode}? This ends the stay and frees the bed.`,
+            )
+          ) {
+            save.mutate();
+          }
         }}
       >
         {canNotes && (

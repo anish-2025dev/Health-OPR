@@ -305,6 +305,31 @@ describe('Lab & radiology (HMS P5)', () => {
     ORDERS[0] = order('o1', { priority: 'urgent' });
   });
 
+  it('asks before releasing a result, because a released result cannot be changed', async () => {
+    const resulted = order('o1', {
+      status: 'resulted',
+      actions: ['result', 'release'],
+      hasResult: true,
+      result: RESULT,
+    });
+    const calls = renderAt('/lab/orders/o1', LAB_TECH, {
+      'GET /lab/orders/o1': () => json(200, resulted),
+      'POST /lab/orders/o1/release': () => json(200, { ...resulted, status: 'released' }),
+    });
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Release result' }));
+    expect(confirm).toHaveBeenCalledWith(
+      'Release this result? It cannot be changed after release; a correction needs a new order.',
+    );
+    expect(calls.some((c) => c.key === 'POST /lab/orders/o1/release')).toBe(false);
+    confirm.mockReturnValueOnce(true);
+    await user.click(screen.getByRole('button', { name: 'Release result' }));
+    await waitFor(() =>
+      expect(calls.some((c) => c.key === 'POST /lab/orders/o1/release')).toBe(true),
+    );
+  });
+
   it('a released result shows flags in words and cannot be edited', async () => {
     renderAt('/lab/orders/o2', LAB_TECH);
     expect(await screen.findByText('Released result')).toBeTruthy();

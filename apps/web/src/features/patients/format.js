@@ -10,6 +10,10 @@ export const RELATIONSHIPS = [
 ];
 export const RELATIONSHIP_LABEL = Object.fromEntries(RELATIONSHIPS);
 
+/** Asked before authorizing a family link: the phone owner may then act for the patient. */
+export const authorizeLinkQuestion = (phone, patientName) =>
+  `Authorize ${phone} to act for ${patientName}? Do this only after confirming the relationship.`;
+
 export const CONSENT_LABEL = {
   privacy_notice: 'Privacy notice acknowledged',
   whatsapp_service: 'WhatsApp service messages',
