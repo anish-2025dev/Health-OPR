@@ -210,6 +210,7 @@ describe('salaries and set-up', () => {
   it('revises a salary from a date', async () => {
     const { calls, user } = await open('payroll-salaries');
     const row = (await screen.findByText('Esha Employee')).closest('tr');
+    expect(within(row).getByText('01 Jan 2025')).toBeInTheDocument(); // since 2025-01-01
     await user.click(within(row).getByRole('button', { name: 'Revise' }));
     const amount = screen.getByLabelText('Basic (earning) ₹/month');
     await user.clear(amount);

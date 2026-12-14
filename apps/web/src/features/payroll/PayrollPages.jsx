@@ -16,6 +16,7 @@ import {
   Spinner,
 } from '@/components/ui';
 import { currentMonth } from '@/features/attendance/format';
+import { formatDate } from '@/features/patients/format';
 import { Toast } from '@/components/overlays';
 import { METRIC_LABELS, PAY_TONE, RATE_LABELS, RUN_TONE, inr } from './format';
 
@@ -765,7 +766,9 @@ export function SalariesPage() {
                 <td className="py-1.5 pr-3 font-mono">
                   {row.fixedEarnings ? inr(row.fixedEarnings) : <Badge tone="amber">not set</Badge>}
                 </td>
-                <td className="py-1.5 pr-3">{row.structure?.effectiveFrom ?? '—'}</td>
+                <td className="py-1.5 pr-3">
+                  {row.structure?.effectiveFrom ? formatDate(row.structure.effectiveFrom) : '—'}
+                </td>
                 <td className="py-1.5 text-right">
                   {auth.can('payroll.manage') && (
                     <Button size="sm" variant="secondary" onClick={() => setEditing(row)}>
