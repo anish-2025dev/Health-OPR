@@ -40,15 +40,22 @@ export function BedBoard({ wards, beds, selectedId, onSelect }) {
                       type="button"
                       onClick={() => onSelect(b.id)}
                       aria-pressed={selectedId === b.id}
-                      aria-label={`Bed ${b.bedCode}: ${s.label}${b.admission ? `, ${b.admission.patient.fullName}` : ''}`}
                       className={`w-full rounded-xl border-2 px-3 py-2 text-left text-sm ${s.tile} ${
                         selectedId === b.id ? 'ring-[3px] ring-reward' : ''
                       }`}
                     >
-                      <span className="block font-bold">{b.bedCode}</span>
-                      <span className="block text-xs font-semibold">{s.label}</span>
+                      {/* Spoken name from content, not aria-label, so it contains the visible words (WCAG 2.5.3). */}
+                      <span className="sr-only">
+                        {`Bed ${b.bedCode}: ${s.label}${b.admission ? `, ${b.admission.patient.fullName}` : ''}`}
+                      </span>
+                      <span aria-hidden="true" className="block font-bold">
+                        {b.bedCode}
+                      </span>
+                      <span aria-hidden="true" className="block text-xs font-semibold">
+                        {s.label}
+                      </span>
                       {b.admission && (
-                        <span className="block truncate text-xs">
+                        <span aria-hidden="true" className="block truncate text-xs">
                           {b.admission.patient.fullName}
                         </span>
                       )}
