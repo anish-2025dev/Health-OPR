@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Toast } from '@/components/overlays';
 import { apiFetch } from '@/lib/api-client';
 import { useShowMore } from '@/lib/use-show-more';
 import { ShowMoreButton } from '@/components/ShowMore';
@@ -198,7 +199,7 @@ export function RegisterPatientPage() {
           confirmNotDuplicate,
         },
       }),
-    onSuccess: (p) => navigate(`/patients/${p.id}`),
+    onSuccess: (p) => navigate(`/patients/${p.id}`, { state: { created: true } }),
     onError: (err) => {
       if (err.code === 'POSSIBLE_DUPLICATE') setMatches(err.details.matches);
     },
@@ -370,6 +371,14 @@ function Check({ label, checked, onChange }) {
 export function PatientDetailPage() {
   const { id } = useParams();
   const auth = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
+  // Just registered: confirm it once with the new patient number (review M10), then drop the
+  // flag so a reload does not repeat it.
+  const [justCreated, setJustCreated] = useState(Boolean(location.state?.created));
+  useEffect(() => {
+    if (location.state?.created) navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, location.pathname, navigate]);
   const canManage = auth.can('patients.manage');
   const qc = useQueryClient();
   const patient = useQuery({
@@ -687,6 +696,11 @@ export function PatientDetailPage() {
           </Card>
         )}
       </div>
+      <Toast
+        message={justCreated ? `Patient registered as ${p.patientNumber}.` : ''}
+        onClose={() => setJustCreated(false)}
+        duration={6000}
+      />
     </>
   );
 }
