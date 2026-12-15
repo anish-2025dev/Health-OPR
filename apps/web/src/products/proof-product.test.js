@@ -24,6 +24,7 @@ const PROOF = Object.freeze({
   firstPages: [],
   headerItems: [],
   ownerCards: [],
+  approvalsCards: [],
   approvalSources: () => [],
   useBadges: () => ({}),
 });
