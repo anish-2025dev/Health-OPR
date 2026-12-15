@@ -126,8 +126,8 @@ export const approvalSources = (a) => productApprovalSources(a, (code) => produc
 /**
  * The first page after sign-in is each role's main page (owner request 2026-11-24: no extra click).
  * Owner: owner dashboard; anyone with decisions to make: "Waiting for me"; payroll, finance and
- * clinic staff (a pharmacist: the pharmacy; a lab technician: the lab; nurses keep their queue
- * and find the nursing station in the menu): their work page; employees: their attendance.
+ * clinic staff (a pharmacist: the pharmacy; a lab technician: the lab; a nurse: the nursing
+ * station, owner approved 2026-12-15): their work page; employees: their attendance.
  * Otherwise a short welcome page.
  */
 const FIRST_PAGES = [
@@ -139,6 +139,6 @@ const FIRST_PAGES = [
 export function homePath(auth, build = 'app') {
   const groups = navFor(auth, build);
   const has = (to) => groups.some((g) => g.items.some((i) => i.to === to));
-  for (const { to } of FIRST_PAGES) if (has(to)) return to;
+  for (const { to, when } of FIRST_PAGES) if (has(to) && (!when || when(auth))) return to;
   return null;
 }

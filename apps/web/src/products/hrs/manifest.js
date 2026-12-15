@@ -15,7 +15,8 @@ const isManager = (a) => Boolean(a.me.employee?.isManager);
  * - `paths`: URL prefixes of HRS pages (product visibility, P8).
  * - `nav`: menu items, each in a shared group, ordered by `order` within the group; `account: true`
  *   puts one in the Profile menu instead of the side menu.
- * - `firstPages`: candidate first pages after sign-in, by `rank` (lower first) across products.
+ * - `firstPages`: candidate first pages after sign-in, by `rank` (lower first) across products;
+ *   an optional `when(auth)` limits one to the people it suits.
  * - `approvalSources(auth)`: what can wait for this person's decision.
  * - `useBadges(auth)`: a hook returning menu badge counts by key.
  * - `headerItems`: components shown in the shared header.
