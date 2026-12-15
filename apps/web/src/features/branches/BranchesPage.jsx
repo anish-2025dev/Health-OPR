@@ -6,7 +6,6 @@ import { z } from 'zod';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import { productVisible } from '@/app/access';
-import { getPosition } from '@/features/attendance/geo';
 import {
   Alert,
   Badge,
@@ -100,20 +99,29 @@ function GeofenceForm({ branch, onDone }) {
     },
   });
 
-  // The same location reading and messages as the attendance check-in (owner report 2026-12-15:
-  // a blocked permission only said "denied", without how to allow it).
   const useCurrentLocation = () => {
     setGeoError(null);
+    if (!navigator.geolocation) return setGeoError('This browser cannot share its location.');
     setLocating(true);
-    getPosition()
-      .then((pos) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
         // Map coordinates, not money.
-        setLat(pos.latitude.toFixed(6)); // nosemgrep: no-float-money
-        setLng(pos.longitude.toFixed(6)); // nosemgrep: no-float-money
-        setFix(Math.round(pos.accuracy));
-      })
-      .catch((err) => setGeoError(err.message))
-      .finally(() => setLocating(false));
+        setLat(pos.coords.latitude.toFixed(6)); // nosemgrep: no-float-money
+        setLng(pos.coords.longitude.toFixed(6)); // nosemgrep: no-float-money
+        setFix(Math.round(pos.coords.accuracy));
+      },
+      (err) => {
+        setLocating(false);
+        // Say how to fix it, as the attendance check-in does (owner report 2026-12-15).
+        setGeoError(
+          err.code === 1
+            ? 'Location permission is blocked. Allow location for this site in your browser settings, then try again.'
+            : 'Could not get your location. Make sure location is on and try again.',
+        );
+      },
+      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
+    );
   };
 
   const latValid = lat === '' || (Number(lat) >= -90 && Number(lat) <= 90);
