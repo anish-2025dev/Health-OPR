@@ -173,6 +173,23 @@ describe('Billing & payments (HMS P3)', () => {
     );
   });
 
+  it('the list opens with what is due and shows 25 bills first (review 2026-12-15)', async () => {
+    const bills = Array.from({ length: 27 }, (_, i) => ({
+      ...BILL,
+      id: `bill${i}`,
+      billNumber: `BILL-${String(i).padStart(6, '0')}`,
+      status: i < 20 ? 'draft' : i < 25 ? 'finalized' : 'partially_paid',
+      balanceAmount: i < 25 ? '100.50' : '1000.00',
+    }));
+    renderAt('/billing', RECEPTION, { 'GET /billing/bills': () => json(200, { data: bills }) });
+    expect(
+      await screen.findByText('27 bills · 20 drafts · 5 unpaid · 2 part paid · ₹4,512.50 due'),
+    ).toBeVisible();
+    expect(screen.getAllByRole('link', { name: /^BILL-/ })).toHaveLength(25);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show more (2 not shown)' }));
+    expect(screen.getAllByRole('link', { name: /^BILL-/ })).toHaveLength(27);
+  });
+
   it('reception opens a new bill for a patient', async () => {
     const calls = renderAt('/billing', RECEPTION, {
       'POST /billing/bills': () => json(201, BILL),

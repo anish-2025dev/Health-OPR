@@ -15,8 +15,10 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
-import { formatDateTime } from '@/lib/format';
-import { inrRupees, paiseToRupees, rupeesToPaise } from '@/lib/money';
+import { formatDateTime, plural } from '@/lib/format';
+import { inrPaise, inrRupees, paiseToRupees, rupeesToPaise } from '@/lib/money';
+import { useShowMore } from '@/lib/use-show-more';
+import { ShowMoreButton } from '@/components/ShowMore';
 import { BILL_STATUS, CATEGORY, PAYMENT_METHOD, billingApi, newRequestKey } from './billing-api';
 
 /** What the signed-in person may do here. The API enforces every rule; this only hides actions. */
@@ -45,6 +47,24 @@ function normalizeAmount(value, { allowNegative = false } = {}) {
 
 // ---------------------------------------------------------------------------------- list
 /** Billing & payments (HMS P3): the bills list with filters, and a new bill for a patient. */
+/**
+ * One line over the bills list: how many of each status and the balance due, so the desk sees
+ * its open work without reading every row (review 2026-12-15). Money is added in paise.
+ */
+function billsSummary(bills) {
+  const count = (status) => bills.filter((b) => b.status === status).length;
+  const due = bills.reduce((sum, b) => sum + BigInt(rupeesToPaise(b.balanceAmount) ?? 0), 0n);
+  return [
+    plural(bills.length, 'bill'),
+    count('draft') && plural(count('draft'), 'draft'),
+    count('finalized') && `${count('finalized')} unpaid`,
+    count('partially_paid') && `${count('partially_paid')} part paid`,
+    due > 0n && `${inrPaise(String(due))} due`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 export function BillingPage() {
   const { canManage } = useBillingAccess();
   const [status, setStatus] = useState('open');
@@ -55,6 +75,7 @@ export function BillingPage() {
     queryKey: ['billing', 'bills', status, q],
     queryFn: () => billingApi.bills({ status, q }),
   });
+  const list = useShowMore(bills.data?.data);
   return (
     <>
       <PageHeader
@@ -109,6 +130,9 @@ export function BillingPage() {
         <ErrorMessage error={bills.error} />
         {bills.data?.data.length === 0 && <p className="text-sm text-ink-500">No bills to show.</p>}
         {bills.data?.data.length > 0 && (
+          <p className="mb-2 text-sm text-ink-600">{billsSummary(bills.data.data)}</p>
+        )}
+        {bills.data?.data.length > 0 && (
           <table className="w-full min-w-[720px] text-left text-sm">
             <thead className="text-xs uppercase text-ink-500">
               <tr>
@@ -121,7 +145,7 @@ export function BillingPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-ink-100">
-              {bills.data.data.map((b) => (
+              {list.shown.map((b) => (
                 <tr key={b.id}>
                   <td className="py-2 pr-3">
                     <Link
@@ -151,6 +175,7 @@ export function BillingPage() {
             </tbody>
           </table>
         )}
+        <ShowMoreButton hidden={list.hidden} onClick={list.more} />
       </Card>
     </>
   );
