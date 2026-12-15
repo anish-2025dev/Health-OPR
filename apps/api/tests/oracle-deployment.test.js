@@ -162,6 +162,11 @@ describe('staging and production environments', () => {
     expect(restore).toContain('--yes-replace-live-database');
   });
 
+  it('CI runs only for pull requests into main, qa and demo_for_oracle (owner, 2026-12-15)', () => {
+    const trigger = workflow('ci.yml').match(/\n {2}pull_request:\n([\s\S]*?)\n\S/)[1];
+    expect(trigger).toMatch(/\n {4}branches: \[main, qa, demo_for_oracle\]\n/);
+  });
+
   it('staging deploys only from qa after every CI job; production only by hand with a tag', () => {
     const ci = workflow('ci.yml');
     const staging = ci.slice(ci.indexOf('  deploy-staging:'));

@@ -5,6 +5,9 @@ on:
     # demo_for_oracle: the client demo on one Oracle Cloud VM (deploy/oracle/demo)
     branches: [main, qa, demo_for_oracle]
   pull_request:
+    # Only pull requests into these branches run CI (owner decision 2026-12-15, Actions minutes): a
+    # pull request between working branches runs nothing, so work is combined there first.
+    branches: [main, qa, demo_for_oracle]
     # `ready_for_review` starts the run when a draft is marked ready (see "Draft pull requests").
     types: [opened, synchronize, reopened, ready_for_review]
 
