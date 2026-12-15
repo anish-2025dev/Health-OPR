@@ -15,6 +15,10 @@ export const SHARED_PERMISSIONS = Object.freeze({
   // Owner only (owner decision 2026-11-24): the money overview, product agreements.
   OWNER_DASHBOARD: 'owner.dashboard',
   AGREEMENTS_MANAGE: 'agreements.manage',
+  // Owner decision D2 (2026-12-15): Finance sees money totals read-only (collections, outstanding
+  // bills, payroll per month) for its branches: totals only, no patient names, no one's salary.
+  // Each product serves its own totals behind this permission.
+  FINANCE_TOTALS: 'finance.totals',
 });
 
 /** Shared powers only an organization owner has (an admin has every other permission). */

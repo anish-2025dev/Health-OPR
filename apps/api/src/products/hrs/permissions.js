@@ -112,6 +112,7 @@ export const roles = Object.freeze({
   },
   // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no
   // unapproved requests, HR files, payroll or patient data, and cannot change HR decisions.
-  finance_manager: { label: 'Finance', permissions: [P.CLAIMS_DISBURSE] },
+  // Owner decision D2 (2026-12-15): plus money totals, read-only (finance.totals).
+  finance_manager: { label: 'Finance', permissions: [P.CLAIMS_DISBURSE, P.FINANCE_TOTALS] },
   employee: { label: 'Employee', permissions: [P.HOLIDAYS_READ] },
 });

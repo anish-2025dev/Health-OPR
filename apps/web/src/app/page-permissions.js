@@ -139,6 +139,14 @@ export const PAGES = Object.freeze([
     file: 'features/analytics/OwnerDashboardPage.jsx',
   },
   {
+    // Owner decision D2 (2026-12-15): Finance's read-only money totals.
+    path: '/money',
+    product: null,
+    view: 'finance.totals',
+    builds: ['app'],
+    file: 'features/analytics/MoneyOverviewPage.jsx',
+  },
+  {
     path: '/agreements',
     product: null,
     view: 'agreements.manage',

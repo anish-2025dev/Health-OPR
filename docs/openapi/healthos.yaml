@@ -397,6 +397,70 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
+  /analytics/money/hospital:
+    get:
+      tags: [payroll]
+      operationId: financeHospitalMoney
+      summary: Hospital collections and outstanding bills, totals only (finance.totals)
+      description: >-
+        Owner decision D2 (2026-12-15). Totals for the caller's branches; no patient or bill detail.
+        Served by Suntek-OPR. Money is paise as text.
+      responses:
+        '200':
+          description: Totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [period, collected, outstandingPaise, outstandingBills]
+                properties:
+                  generatedAt: { type: string, format: date-time }
+                  period:
+                    type: object
+                    properties:
+                      from: { type: string, format: date }
+                      to: { type: string, format: date }
+                      days: { type: integer }
+                  collected:
+                    type: object
+                    properties:
+                      todayPaise: { type: string }
+                      monthToDatePaise: { type: string }
+                      periodPaise: { type: string }
+                  outstandingPaise: { type: string }
+                  outstandingBills: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+  /analytics/money/payroll:
+    get:
+      tags: [payroll]
+      operationId: financePayrollMoney
+      summary: Payroll totals per month, the last six (finance.totals)
+      description: >-
+        Owner decision D2 (2026-12-15). Totals for the caller's branches; no one's salary. Served
+        by Suntek-HRS. Money is paise as text.
+      responses:
+        '200':
+          description: Totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [months]
+                properties:
+                  generatedAt: { type: string, format: date-time }
+                  months:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        month: { type: string, example: '2026-12' }
+                        netPaise: { type: string }
+                        grossPaise: { type: string }
+                        awaitingApprovalNetPaise: { type: string }
+                        employees: { type: integer }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
   /me/leave/balances:
     get:
       tags: [leave]

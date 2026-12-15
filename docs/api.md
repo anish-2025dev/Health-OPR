@@ -410,6 +410,13 @@ current month:
   `pending` {`leaveRequests`, `corrections`} plus `loans`, `advances`, `claims`, `awaitingPayout`
   with `claims.read`, and `payroll` [{`month`, `netPaise`, `grossPaise` (approved runs),
   `awaitingApprovalNetPaise`, `employees`}] with `payroll.read`.
+- `GET /analytics/money/hospital` (no query keys; Suntek-OPR): `finance.totals` (Finance, owner,
+  admin; owner decision D2, 2026-12-15). Totals for the caller's branches only: `collected`
+  {`todayPaise`, `monthToDatePaise`, `periodPaise` (last 30 days)}, `outstandingPaise`,
+  `outstandingBills`, `period`. No patient or bill detail.
+- `GET /analytics/money/payroll` (no query keys; Suntek-HRS): `finance.totals`. `months` (last six)
+  [{`month`, `netPaise`, `grossPaise` (approved runs), `awaitingApprovalNetPaise`, `employees`}] for
+  the caller's branches. Totals only, no one's salary.
 - `GET /me/analytics` (no query keys): the signed-in employee's own `thisMonth` (with `expected`
   working days so far), `months` (as above), `leave` {`year`, `balances` [{`type`, `available`,
   `used`, `pending`}]} and `payslips` [{`month`, `netPaise`}] (last six released, oldest first).
