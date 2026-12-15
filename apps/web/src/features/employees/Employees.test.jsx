@@ -207,3 +207,34 @@ describe('add employee form', () => {
     expect(patch.mock.calls[0][0]).toMatchObject({ userId: 'u7' });
   });
 });
+
+describe('edit employee form', () => {
+  it('shows the saved manager and login even when their lists load after the employee (review 2026-12-15)', async () => {
+    const later = (body) => () => new Promise((r) => setTimeout(() => r(json(200, body)), 50));
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, me([...HR, 'users.read'])),
+      'GET /hr/employees': later({
+        data: [{ ...EMPLOYEE, id: 'm1', fullName: 'Vikram Reddy', employeeNumber: 'EMP-0002' }],
+        total: 1,
+        limit: 200,
+        offset: 0,
+      }),
+      'GET /hr/employees/e1': json(200, {
+        ...EMPLOYEE,
+        reportingManager: { id: 'm1', name: 'Vikram Reddy', employeeNumber: 'EMP-0002' },
+        userId: 'u7',
+      }),
+      'GET /users': later({
+        data: [{ id: 'u7', fullName: 'Asha Rao', email: 'asha@example.test' }],
+      }),
+      ...LOOKUPS,
+    });
+    renderAt('/employees/e1');
+    const manager = await screen.findByLabelText('Reporting manager');
+    await waitFor(() => expect(manager).toHaveDisplayValue('Vikram Reddy (EMP-0002)'));
+    expect(screen.getByLabelText('Staff login (optional)')).toHaveDisplayValue(
+      'Asha Rao (asha@example.test)',
+    );
+  });
+});
