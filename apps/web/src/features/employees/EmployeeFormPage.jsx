@@ -236,6 +236,15 @@ export function EmployeeFormPage() {
                 {STATUS_LABEL[e.employmentStatus]}
               </Badge>
             )}
+            {/* This person's other records, one click away (review 2026-12-15). */}
+            {!isNew && auth.can('attendance.read') && (
+              <Link
+                to={`/attendance/employees/${e.id}`}
+                className="text-sm text-brand-700 hover:underline"
+              >
+                Attendance month
+              </Link>
+            )}
             <Link to="/employees" className="text-sm text-ink-600 hover:text-ink-900">
               ← All employees
             </Link>

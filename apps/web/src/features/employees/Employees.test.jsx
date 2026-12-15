@@ -237,4 +237,18 @@ describe('edit employee form', () => {
       'Asha Rao (asha@example.test)',
     );
   });
+
+  it("links to the person's attendance month when HR may read attendance (review 2026-12-15)", async () => {
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, me([...HR, 'attendance.read'])),
+      'GET /hr/employees/e1': json(200, EMPLOYEE),
+      ...LOOKUPS,
+    });
+    renderAt('/employees/e1');
+    expect(await screen.findByRole('link', { name: 'Attendance month' })).toHaveAttribute(
+      'href',
+      '/attendance/employees/e1',
+    );
+  });
 });
