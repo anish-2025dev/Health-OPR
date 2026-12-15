@@ -564,19 +564,26 @@ body::before {
   animation: shake 250ms ease-in-out 1;
 }
 
-/* Hover tooltip on chart bars (also shown on keyboard focus). */
+/*
+ * Hover tooltip on chart bars (also shown on keyboard focus). It is out of the layout until shown:
+ * an invisible tip on the last bar still stuck out of the card, which then said "Scroll sideways
+ * to see more columns" for a chart that fits (review 2026-12-15).
+ */
 .chart-tip {
-  opacity: 0;
-  transform: translate(-50%, 4px);
-  transition:
-    opacity 0.18s,
-    transform 0.18s;
+  display: none;
+  transform: translate(-50%, 0);
   pointer-events: none;
 }
 .chart-col:hover .chart-tip,
 .chart-col:focus-visible .chart-tip {
-  opacity: 1;
-  transform: translate(-50%, 0);
+  display: block;
+  animation: chart-tip-in 0.18s;
+}
+@keyframes chart-tip-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
 }
 
 /*
