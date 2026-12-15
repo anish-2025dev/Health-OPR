@@ -106,7 +106,7 @@ describe('leave approvers and questions', () => {
       'POST /leave/requests/r1/request-info': () => json(200, REQUEST),
     });
     const user = userEvent.setup();
-    await user.click(await screen.findByRole('button', { name: 'Ask for more information' }));
+    await user.click(await screen.findByRole('button', { name: 'Ask a question' }));
     await user.type(screen.getByLabelText('Question for the employee'), 'Whole day?');
     await user.click(screen.getByRole('button', { name: 'Send question' }));
     await waitFor(() =>
@@ -114,6 +114,20 @@ describe('leave approvers and questions', () => {
         question: 'Whole day?',
       }),
     );
+  });
+
+  it('one reply form at a time, each with Cancel (owner decision D6, 2026-12-15)', async () => {
+    renderAt('/leave', HR_ME, {
+      'GET /leave/requests': () => json(200, { data: [REQUEST] }),
+      'GET /leave/types': () => json(200, { data: [TYPE] }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Reject' }));
+    expect(screen.getByLabelText('Reason for rejecting')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Ask a question' }));
+    expect(screen.queryByLabelText('Reason for rejecting')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByLabelText('Question for the employee')).toBeNull();
   });
 
   it('approval is disabled while waiting for the answer', async () => {
