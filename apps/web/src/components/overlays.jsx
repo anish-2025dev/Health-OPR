@@ -1,5 +1,6 @@
 /* Drawer, toast and check mark for the glass theme. Motion is CSS only and stops under reduced motion. */
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useScrollLock } from '@/lib/use-dismiss';
 
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
@@ -33,6 +34,7 @@ export function Drawer({ open, onClose, title, side = 'right', children, footer 
   useLayoutEffect(() => {
     close.current = onClose;
   });
+  useScrollLock(open);
   useEffect(() => {
     if (!open) return undefined;
     const before = document.activeElement;
