@@ -93,7 +93,10 @@ export function IntelligenceSummaryCard() {
     <Card
       title="Hospital intelligence"
       actions={
-        <Link to="/intelligence" className="text-sm text-brand-700 hover:underline">
+        <Link
+          to="/intelligence"
+          className="inline-flex min-h-11 items-center sm:min-h-0 text-sm text-brand-700 hover:underline"
+        >
           Details →
         </Link>
       }

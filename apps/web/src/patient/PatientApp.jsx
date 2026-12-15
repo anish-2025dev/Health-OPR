@@ -86,7 +86,12 @@ function Shell({ children }) {
           <div className="flex items-center gap-2">
             <ThemeToggle />
             {auth.status === 'authenticated' && (
-              <Button size="sm" variant="ghost" onClick={() => auth.signOut()}>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="whitespace-nowrap"
+                onClick={() => auth.signOut()}
+              >
                 Sign out
               </Button>
             )}

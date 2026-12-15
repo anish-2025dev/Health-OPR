@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Card } from './ui';
+import { Button, Card } from './ui';
 
 // jsdom has no layout: fake a ResizeObserver that reports once, and the widths it would see.
 function fakeLayout(scrollWidth, clientWidth) {
@@ -39,5 +39,15 @@ describe('Card', () => {
     render(<Card title="Staff">narrow</Card>);
     expect(screen.queryByRole('region')).toBeNull();
     expect(screen.queryByText(/Scroll sideways/)).toBeNull();
+  });
+});
+
+// jsdom has no layout, so the class is what can be checked; the live sizes were measured at 390 px.
+describe('Button', () => {
+  it('a small button is a 44 px touch target on phones and compact from sm up (owner request 2026-12-15)', () => {
+    render(<Button size="sm">Approve</Button>);
+    const cls = screen.getByRole('button', { name: 'Approve' }).className.split(' ');
+    expect(cls).toContain('min-h-11');
+    expect(cls).toContain('sm:min-h-9');
   });
 });

@@ -113,8 +113,11 @@ function GeofenceForm({ branch, onDone }) {
       },
       (err) => {
         setLocating(false);
+        // Say how to fix it, as the attendance check-in does (owner report 2026-12-15).
         setGeoError(
-          err.code === 1 ? 'Location permission was denied.' : 'Could not get a location fix.',
+          err.code === 1
+            ? 'Location permission is blocked. Allow location for this site in your browser settings, then try again.'
+            : 'Could not get your location. Make sure location is on and try again.',
         );
       },
       { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
