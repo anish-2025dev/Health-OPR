@@ -633,7 +633,7 @@ describe('GET /analytics/role/nursing, pharmacy, lab, reception', () => {
 });
 
 describe('GET /analytics/role/hr and /me/analytics', () => {
-  it('HR sees today, headcount and pending in their branch scope; no payroll without payroll.read', async () => {
+  it('HR sees today, headcount, pending and payroll in their branch scope', async () => {
     const hr = await mainScoped('hr_manager', 'ra-hr');
     const res = await hr.get('/analytics/role/hr');
     expect(res.status).toBe(200);
@@ -643,7 +643,8 @@ describe('GET /analytics/role/hr and /me/analytics', () => {
     expect(res.body.leaveByType).toHaveLength(1);
     expect(res.body.leaveByType[0]).toMatchObject({ days: 1, requests: 1 });
     expect(res.body.pending).toMatchObject({ leaveRequests: 0, corrections: 0 });
-    expect(res.body.payroll).toBeUndefined();
+    // Owner decision D1 (2026-12-15): HR managers read payroll for their own branches (before: none).
+    expect(res.body.payroll).toHaveLength(6);
     expect((await hr.get(`/analytics/role/hr?branchId=${north.id}`)).status).toBe(404);
   });
 

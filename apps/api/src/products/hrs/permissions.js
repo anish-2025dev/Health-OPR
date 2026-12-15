@@ -52,6 +52,8 @@ export const ownerOnly = Object.freeze([permissions.PAYROLL_APPROVE]);
 export const branchOnlyRoles = Object.freeze(['payroll_manager']);
 
 export const roles = Object.freeze({
+  // Owner decision D1 (2026-12-15): HR managers see salaries and download payslips (payroll.read).
+  // Preparing, approving and paying payroll stay with payroll managers and the owner.
   hr_manager: {
     label: 'HR manager',
     permissions: [
@@ -65,6 +67,7 @@ export const roles = Object.freeze({
       P.ATTENDANCE_MANAGE,
       P.LEAVE_READ,
       P.LEAVE_MANAGE,
+      P.PAYROLL_READ,
       P.TASKS_READ,
       P.TASKS_MANAGE,
       P.CLAIMS_READ,

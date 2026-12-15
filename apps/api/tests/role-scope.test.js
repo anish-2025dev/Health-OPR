@@ -33,12 +33,16 @@ describe('role scope', () => {
     expect(kept).toEqual([a('hr_manager'), a('payroll_manager', 'b2')]);
   });
 
-  it('payroll scope: null for owner/admin, else the payroll branches only', () => {
+  it('payroll scope: null for owner/admin, else the payroll (or HR) branches', () => {
     expect(payrollScope([a('organization_admin'), a('payroll_manager', 'b1')])).toBeNull();
     expect(
       payrollScope([a('hr_manager'), a('payroll_manager', 'b1'), a('payroll_manager', 'b2')]),
     ).toEqual(['b1', 'b2']);
-    // HR for the whole organization does not give payroll for the whole organization.
-    expect(payrollScope([a('hr_manager'), a('receptionist')])).toEqual([]);
+    // Owner decision D1 (2026-12-15): HR reads the payroll of their own HR branches; organization
+    // -wide HR reads every branch (before: none). A payroll manager's HR role never widens it.
+    expect(payrollScope([a('hr_manager'), a('receptionist')])).toBeNull();
+    expect(payrollScope([a('hr_manager', 'b1'), a('hr_manager', 'b2')])).toEqual(['b1', 'b2']);
+    expect(payrollScope([a('hr_manager', 'b1'), a('payroll_manager', 'b2')])).toEqual(['b2']);
+    expect(payrollScope([a('receptionist')])).toEqual([]);
   });
 });

@@ -33,6 +33,7 @@ describe('product snapshots', () => {
     await expect(`${actions.join('\n')}\n`).toMatchFileSnapshot('snapshots/audit-actions.txt');
   });
 
+  // Changes, each with the owner's decision: hr_manager gained payroll.read (D1, 2026-12-15).
   it('every role keeps exactly its permissions', async () => {
     const lines = Object.entries(ROLES)
       .sort(([a], [b]) => a.localeCompare(b))

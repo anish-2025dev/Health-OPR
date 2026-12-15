@@ -68,6 +68,7 @@ hr_manager (HR manager)
   leave.manage
   leave.read
   org_structure.manage
+  payroll.read
   profile_requests.manage
   profile_requests.read
   shift_requests.manage
