@@ -213,7 +213,7 @@ export const PAGES = Object.freeze([
     path: '/attendance/employees/:id',
     product: 'hrs',
     view: 'employeeAttendance',
-    actions: { 'Correct a day': 'attendance.manage' },
+    actions: { 'Correct a day': 'attendance.manage', 'Profile and job link': 'employees.read' },
     builds: HRS,
     file: 'features/attendance/AdminAttendancePages.jsx',
     decided: 'app: no guard; mgt: attendance.read. The API allows attendance.read or the manager',
@@ -325,7 +325,11 @@ export const PAGES = Object.freeze([
     path: '/employees/:id',
     product: 'hrs',
     view: 'employees.read',
-    actions: { 'Change the employee': 'employees.manage', 'Link a staff login': 'users.read' },
+    actions: {
+      'Change the employee': 'employees.manage',
+      'Link a staff login': 'users.read',
+      'Attendance month link': 'attendance.read',
+    },
     builds: HRS,
     file: 'features/employees/EmployeeFormPage.jsx',
     decided:
