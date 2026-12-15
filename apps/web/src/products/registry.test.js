@@ -23,6 +23,7 @@ describe('web product registry', () => {
         'headerItems',
         'ownerCards',
         'approvalsCards',
+        'reportTabs',
       ])
         expect(Array.isArray(p[part])).toBe(true);
       expect(typeof p.approvalSources).toBe('function');

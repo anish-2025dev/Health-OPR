@@ -23,6 +23,7 @@ const isManager = (a) => Boolean(a.me.employee?.isManager);
  * - `headerItems`: components shown in the shared header.
  * - `ownerCards`: owner dashboard cards `{ id, show(auth), Component }`.
  * - `approvalsCards`: cards on "Waiting for me" (the managers' first page), same shape.
+ * - `reportTabs`: tabs of Reports (/analytics) `{ id, label, show(auth), Component }`.
  * - `build`: the name of the product's own web build (`vite build --mode <build>`), and `shell`:
  *   its name badge, menu label and header tagline there (plan M6e).
  */
@@ -155,5 +156,6 @@ export default Object.freeze({
   useBadges: (auth) => ({ unread: useUnreadMessages(Boolean(auth.me.employee)) }),
   headerItems: [CheckInButton],
   ownerCards: [],
+  reportTabs: [],
   approvalsCards: [{ id: 'team-today', show: isManager, Component: TeamTodayCard }],
 });
