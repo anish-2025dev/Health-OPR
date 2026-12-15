@@ -222,6 +222,12 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   repository. Pull requests are opened as **drafts**, which run no CI job (`ci.yml`); marking one
   "Ready for review" starts the full run. The owner runs CI in a window (the repository made public
   for 1–2 hours) and merges afterwards. Related work is combined into few pull requests.
+- **2026-12-15** (owner decision, Actions minutes): CI can run on the **owner's own computer** (a
+  self-hosted runner). Every job in `ci.yml` and `qa.yml` runs where the repository variable
+  `CI_RUNNER` says (`self-hosted`); without it, on GitHub's `ubuntu-latest`. Dependabot's runs, the
+  uptime monitor and the production deploy always stay on GitHub's machines. A job hook
+  (`scripts/ci/runner-job-hook.sh`) removes what each job leaves behind. Setup:
+  `docs/ci/self-hosted-runner.md`; checked in `tests/static-security.test.js`.
 - **2026-12-09** M2b: role files split per product. HRS and OPR permissions and roles live in
   `apps/api/src/products/<key>/permissions.js`, shared ones in `staff-access/shared-permissions.js`,
   combined by `src/products/roles.js`. No permission of any role changed.

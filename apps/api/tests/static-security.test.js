@@ -33,6 +33,27 @@ describe('Dependabot', () => {
   });
 });
 
+// Owner decision 2026-12-15: CI runs on the owner's own self-hosted runner when CI_RUNNER is set.
+describe('self-hosted CI runner', () => {
+  const RUNNER =
+    "runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}";
+
+  it('every CI and QA job follows CI_RUNNER, and Dependabot always stays on GitHub machines', () => {
+    for (const file of ['.github/workflows/ci.yml', '.github/workflows/qa.yml']) {
+      const runsOn = read(file).match(/^ {4}runs-on: .*$/gm);
+      expect(runsOn.length, file).toBeGreaterThan(0);
+      for (const line of runsOn) expect(line.trim(), file).toBe(RUNNER);
+    }
+  });
+
+  it('the cleanup hook only removes Compose stacks started from the runner work folder', () => {
+    const hook = read('scripts/ci/runner-job-hook.sh');
+    expect(hook).toMatch(/com\.docker\.compose\.project\.working_dir/);
+    expect(hook).toContain('[[ "$dir/" == "$work/"* ]]');
+    expect(hook).not.toMatch(/docker (system|volume|container) prune/);
+  });
+});
+
 describe('Trivy', () => {
   const wrapper = read('scripts/qa/trivy.sh');
   const workflows = fs

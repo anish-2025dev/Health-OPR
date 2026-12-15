@@ -1,7 +1,8 @@
 # QA pipeline: the extra quality and security checks (docs/qa/README.md), added phase by phase.
 # QA Q9: called by ci.yml on every pull request (job `qa`), so a pull request has one run and one
 # "QA gate" check covering ci.yml and these jobs. Not triggered on its own, and not re-run on the push
-# after a merge (the pull request already ran it). Concurrency is set by the caller.
+# after a merge (the pull request already ran it). Concurrency is set by the caller. Jobs run on the
+# self-hosted runner when CI_RUNNER is set, as in ci.yml (docs/ci/self-hosted-runner.md).
 name: QA
 
 on:
@@ -15,7 +16,7 @@ jobs:
   # jobs in ci.yml cannot silently skip a file. Also writes the test inventory to the job summary.
   test-inventory:
     name: Test inventory and domain lists
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
@@ -30,7 +31,7 @@ jobs:
   # Community Build and reports in the job summary and the sonar-report file. Report only for now.
   sonar:
     name: SonarQube (Cloud with SONAR_TOKEN, otherwise a temporary server in CI)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
@@ -69,7 +70,7 @@ jobs:
   # fictional rows, all rolled back.
   db-tests:
     name: Database schema checks (pgTAP)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -114,7 +115,7 @@ jobs:
   # pinned by digest. The schema check of every response is in ci.yml (contract.test.js).
   api-contract:
     name: API contract (OpenAPI lint, Newman black-box run)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -143,7 +144,7 @@ jobs:
   # High-risk alerts block unless accepted with a reason in qa/zap/accepted.json; the rest are reported.
   zap-api:
     name: OWASP ZAP API scan (signed in)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -172,7 +173,7 @@ jobs:
   # on the staff site, the patient site and the public API answers (qa/zap/baseline.yaml).
   zap-baseline:
     name: OWASP ZAP baseline scan (production-like stack)
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7

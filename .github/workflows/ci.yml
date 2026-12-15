@@ -25,12 +25,18 @@ concurrency:
 # runner starts and nothing is billed. Open pull requests as drafts; marking one "Ready for review"
 # starts the full run. A draft cannot be merged, so the required "QA gate" is never skipped on a
 # pull request that can be merged.
+#
+# Where jobs run (owner decision 2026-12-15, Actions minutes): on the owner's own self-hosted runner
+# when the repository variable CI_RUNNER is set (value `self-hosted`), otherwise on GitHub's
+# ubuntu-latest. Dependabot's runs always stay on GitHub's machines: its pull requests install new,
+# unreviewed packages, which must not run on the owner's computer. Setup and cleanup hook:
+# docs/ci/self-hosted-runner.md.
 
 jobs:
   lint-and-format:
     name: Lint & format check
     if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     # The test domains and web surfaces come from the product catalog (plan M6f), not a hand list.
     outputs:
@@ -54,7 +60,7 @@ jobs:
   test-all:
     name: Unit tests (all files)
     needs: lint-and-format
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -78,7 +84,7 @@ jobs:
   test-domains:
     name: Unit tests (${{ matrix.domain }})
     needs: lint-and-format
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -99,7 +105,7 @@ jobs:
   build-surfaces:
     name: Build frontend surfaces (${{ matrix.surface }})
     needs: lint-and-format
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 10
     strategy:
       fail-fast: false
@@ -121,7 +127,7 @@ jobs:
   services:
     name: Services and migrations
     needs: [test-domains, build-surfaces]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -163,7 +169,7 @@ jobs:
   secrets:
     name: Secret scan
     if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -178,7 +184,7 @@ jobs:
   security:
     name: Security scan (npm audit, Trivy, Semgrep)
     if: (github.event_name != 'push' || github.ref != 'refs/heads/qa' || vars.STAGING_SSH_HOST != '') && !github.event.pull_request.draft
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -219,7 +225,7 @@ jobs:
   e2e:
     name: End-to-end journeys (Playwright)
     needs: [test-domains, build-surfaces]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
@@ -251,7 +257,7 @@ jobs:
   deploy-kit:
     name: Oracle VM deployment kit (production stack, backup, restore drill)
     needs: [test-domains, build-surfaces]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 25
     defaults:
       run:
@@ -322,7 +328,7 @@ jobs:
   staging-kit:
     name: Staging kit (releases, rollback, reset, health check)
     needs: [test-domains, build-surfaces]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 40
     defaults:
       run:
@@ -361,7 +367,7 @@ jobs:
         working-directory: .
         run: |
           R="--resolve localhost:443:127.0.0.1 --resolve patient.localhost:443:127.0.0.1"
-          echo "127.0.0.1 patient.localhost" | sudo tee -a /etc/hosts
+          grep -q ' patient.localhost$' /etc/hosts || echo "127.0.0.1 patient.localhost" | sudo tee -a /etc/hosts
           scripts/ops/smoke.sh https://localhost https://patient.localhost
           curl -fsSk $R https://localhost/ | grep -o 'assets/index-[^"]*\.js' | head -1 |
             xargs -I{} curl -fsSk $R https://localhost/{} | grep -q 'test system with fictional data'
@@ -430,7 +436,7 @@ jobs:
         deploy-kit,
         staging-kit,
       ]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 30
     concurrency:
       group: deploy-staging
@@ -484,7 +490,7 @@ jobs:
         staging-kit,
         qa,
       ]
-    runs-on: ubuntu-latest
+    runs-on: ${{ github.actor != 'dependabot[bot]' && vars.CI_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
