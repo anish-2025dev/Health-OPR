@@ -139,6 +139,21 @@ describe('reception', () => {
     expect(callsTo(calls, `POST /queue/entries/${sita.id}/cancel`)).toHaveLength(0);
   });
 
+  it('on phones a queue row shows one main action and the rest under More (review 2026-12-15)', async () => {
+    await open('reception');
+    const row = await rowOf('Sita Devi');
+    // Sita is waiting: Call is the main action; the others are folded away below the sm width.
+    const main = within(row).getByRole('button', { name: 'Call' });
+    expect(main.parentElement).not.toHaveClass('hidden');
+    const more = within(row).getByRole('button', { name: 'More actions for Sita Devi' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    const folded = within(row).getByRole('button', { name: 'No-show' }).parentElement;
+    expect(folded).toHaveClass('hidden', 'sm:flex');
+    await userEvent.setup().click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(folded).not.toHaveClass('hidden');
+  });
+
   it('closes the day only after confirming', async () => {
     const { fx, calls, user } = await open('reception');
     vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
