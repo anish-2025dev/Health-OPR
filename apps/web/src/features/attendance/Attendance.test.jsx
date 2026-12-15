@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -334,6 +334,32 @@ describe('mark attendance', () => {
     expect(await screen.findByText(/Forgot to check out/)).toBeInTheDocument();
     expect(screen.queryByText('Daily log')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check in' })).toBeInTheDocument();
+  });
+
+  it('the daily log stops at today; corrections stay on week offs, since staff may work them (review 2026-12-15)', async () => {
+    const day = (date, status, extra = {}) => ({ ...MONTH.days[0], date, status, ...extra });
+    mockApi(
+      signedInRoutes({
+        'GET /me/attendance': json(200, {
+          ...MONTH,
+          today: '2026-11-10',
+          days: [
+            day('2026-11-08', 'week_off', { checkIn: null, checkOut: null }),
+            day('2026-11-09', 'present'),
+            day('2026-11-10', 'not_checked_in', { checkIn: null, checkOut: null }),
+            day('2026-11-11', 'upcoming', { checkIn: null, checkOut: null }),
+          ],
+        }),
+      }),
+    );
+    renderAt('/my-attendance');
+    const log = (await screen.findByRole('heading', { name: 'Daily log' })).closest('section');
+    const rows = within(log).getAllByRole('row').slice(1);
+    expect(rows.map((r) => r.cells[0].textContent.slice(0, 10))).toEqual(
+      ['Sun 8 Nov', 'Mon 9 Nov', 'Tue 10 Nov'].map((d) => expect.stringContaining(d)),
+    );
+    expect(within(rows[0]).getByRole('button', { name: 'Request correction' })).toBeTruthy();
+    expect(screen.queryByText(/Wed 11 Nov/)).toBeNull();
   });
 
   it('says a long late arrival in hours and minutes (review M6)', async () => {
