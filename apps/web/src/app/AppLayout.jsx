@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { MotionToggle, ThemeToggle } from '@/components/ThemeToggle';
 import { DEMO_MODE } from '@/lib/demo';
@@ -9,6 +9,7 @@ import { useApprovals } from '@/shell/use-approvals';
 import { productHeaderItems, useProductBadges } from '@/products/registry';
 import { accountLinksFor, findNavItem, navFor } from './navigation';
 import { plural } from '@/lib/format';
+import { useDismiss, useScrollLock } from '@/lib/use-dismiss';
 
 function Badge({ n }) {
   if (!n) return null;
@@ -141,6 +142,7 @@ export function AppLayout() {
   const approvals = useApprovals();
   const badges = { ...productBadges, approvals: approvals.total };
 
+  useScrollLock(drawer);
   // Escape closes the phone menu.
   useEffect(() => {
     if (!drawer) return undefined;
@@ -181,7 +183,7 @@ export function AppLayout() {
             className="scrim-in absolute inset-0 bg-scrim"
             onClick={() => setDrawer(false)}
           />
-          <aside className="glass-strong drawer-left absolute inset-y-2 left-2 w-[min(18rem,85vw)] overflow-y-auto rounded-[24px]">
+          <aside className="glass-strong drawer-left absolute inset-y-2 left-2 w-[min(18rem,85vw)] overflow-y-auto overscroll-contain rounded-[24px]">
             <Brand name={me.organization.name} />
             {menu}
           </aside>
@@ -247,6 +249,9 @@ export function AppLayout() {
  * The Profile menu: the person's profile, password, motion and sign-out, so the header stays short
  * on phones. The button says "Profile" so people know it is theirs (owner request 2026-12-14).
  */
+/** One row of the Profile menu: full width, a 44 px touch target. */
+const row = 'flex min-h-11 items-center rounded-[12px] px-3 text-sm hover:bg-sunk';
+
 function AccountMenu() {
   const auth = useAuth();
   const { me } = auth;
@@ -258,6 +263,10 @@ function AccountMenu() {
   const [openAt, setOpenAt] = useState(null);
   const open = openAt === location.pathname;
   const setOpen = (on) => setOpenAt(on ? location.pathname : null);
+  const box = useRef(null);
+  const button = useRef(null);
+  const close = useMemo(() => () => setOpenAt(null), []);
+  useDismiss(box, open, close, button);
   const initials = me.user.fullName
     .split(' ')
     .map((w) => w[0])
@@ -265,13 +274,14 @@ function AccountMenu() {
     .join('')
     .toUpperCase();
   return (
-    <div className="relative">
+    <div className="relative" ref={box}>
       <button
+        ref={button}
         type="button"
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="flex min-h-11 items-center gap-2 rounded-full bg-sunk py-1 pl-1 pr-3 text-left hover:bg-ink-200"
+        className="flex min-h-11 items-center gap-2 rounded-full bg-sunk p-1 text-left hover:bg-ink-200 sm:pr-3"
       >
         <span
           aria-hidden="true"
@@ -280,46 +290,49 @@ function AccountMenu() {
           {initials}
         </span>
         {/* The name is the visible words plus "account menu" (WCAG 2.5.3 label in name); the
-            spaces keep the words apart for assistive technology. */}
+            spaces keep the words apart for assistive technology. On phones only the initials
+            show (owner request 2026-12-15); "Profile" stays in the name for screen readers. */}
         <span className="flex flex-col leading-tight">
-          <span className="text-sm font-medium text-ink-800">Profile</span>{' '}
+          <span className="sr-only text-sm font-medium text-ink-800 sm:not-sr-only">Profile</span>{' '}
           <span className="hidden max-w-[12rem] truncate text-xs text-ink-500 lg:block">
             {me.user.fullName}
           </span>
         </span>{' '}
         <span className="sr-only">account menu</span>
-        <span aria-hidden="true" className="text-xs text-ink-500">
+        <span aria-hidden="true" className="hidden text-xs text-ink-500 sm:inline">
           ▾
         </span>
       </button>
       {open && (
         <div
           role="menu"
-          className="glass-strong absolute right-0 z-40 mt-2 w-64 space-y-3 rounded-[20px] p-4"
+          // Solid, not glass: inside the glass header a blur cannot reach the page behind, so
+          // glass here let the page's text show through the menu (seen on phones, 2026-12-15).
+          className="absolute right-0 z-40 mt-2 w-64 space-y-1 rounded-[20px] border border-ink-200 bg-surface p-2 shadow-[var(--t-shadow-lift)]"
         >
-          <div>
+          <div className="border-b border-ink-100 px-3 pb-2 pt-1">
             <p className="text-sm font-medium text-ink-800">{me.user.fullName}</p>
             <p className="text-xs text-ink-500">{me.roles.map((r) => r.label).join(', ')}</p>
           </div>
           {profileLinks.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className="block text-sm font-medium text-brand-700 hover:underline"
-            >
+            <Link key={l.to} to={l.to} className={`${row} font-medium text-brand-700`}>
               {l.label}
             </Link>
           ))}
-          <MotionToggle />
           {/* Employees sign in with a code and have no password. */}
           {me.user.email && (
-            <Link to="/account/password" className="block text-sm text-ink-700 hover:underline">
+            <Link to="/account/password" className={`${row} text-ink-700`}>
               Change password
             </Link>
           )}
-          <Button variant="secondary" size="sm" className="w-full" onClick={() => auth.logout()}>
-            Sign out
-          </Button>
+          <div className="px-3 py-1">
+            <MotionToggle />
+          </div>
+          <div className="border-t border-ink-100 px-1 pt-2">
+            <Button variant="secondary" size="sm" className="w-full" onClick={() => auth.logout()}>
+              Sign out
+            </Button>
+          </div>
         </div>
       )}
     </div>

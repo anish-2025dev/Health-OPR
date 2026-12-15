@@ -164,6 +164,46 @@ describe('the Profile menu (owner request 2026-12-14)', () => {
   });
 });
 
+describe('menus close like in other apps (owner request 2026-12-15)', () => {
+  const signedIn = () =>
+    mockApi({
+      'POST /auth/refresh': json(200, { accessToken: 't', expiresIn: 900 }),
+      'GET /auth/me': json(200, ME),
+      'GET /health/ready': health,
+    });
+
+  it('the Profile menu closes on a click outside it and on Escape', async () => {
+    signedIn();
+    renderApp('/');
+    const button = await screen.findByRole('button', { name: /account menu$/ });
+    const user = userEvent.setup();
+    await user.click(button);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    // A click inside the menu keeps it open.
+    await user.click(screen.getByText('Organization admin'));
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    await user.click(screen.getByRole('main'));
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveAttribute('aria-expanded', 'false');
+    await user.click(button);
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
+  it('the page behind the open phone menu does not scroll', async () => {
+    signedIn();
+    renderApp('/');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /^Menu/ }));
+    expect(screen.getByRole('dialog', { name: 'Menu' })).toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('hidden');
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Menu' })).not.toBeInTheDocument();
+    expect(document.body.style.overflow).toBe('');
+  });
+});
+
 describe('navigation by permission', () => {
   it('hides admin sections from a receptionist (the API enforces this too)', async () => {
     mockApi({
