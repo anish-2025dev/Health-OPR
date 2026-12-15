@@ -77,28 +77,41 @@ function Shell({ children }) {
     <div className="min-h-screen">
       <SkipLink />
       <header className="glass sticky top-2 z-20 mx-2 mt-2 rounded-[20px] text-ink-900 sm:top-4 sm:mx-4 sm:mt-4">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-2.5 sm:px-6">
+        {/* Phones: name and Sign out on the first row, the links and theme below (owner request
+            2026-12-15). Wider screens keep one row with Sign out last. */}
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4 py-2.5 sm:px-6">
           <Link to="/platform" className="flex items-center gap-2">
             <img src="/favicon.svg" alt="" className="h-7 w-7" />
-            <span className="font-display text-xl leading-none">Suntek · Platform console</span>
+            <span className="font-display text-xl leading-none">
+              Suntek · Platform<span className="hidden sm:inline"> console</span>
+            </span>
           </Link>
           {p.status === 'authenticated' && (
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <Link to="/platform" className="text-ink-700 hover:text-ink-900 hover:underline">
-                Clients
-              </Link>
-              <Link
-                to="/platform/agreements"
-                className="text-ink-700 hover:text-ink-900 hover:underline"
+            <>
+              <Button
+                size="sm"
+                variant="secondary"
+                className="ml-auto whitespace-nowrap sm:order-last sm:ml-0"
+                onClick={() => p.signOut()}
               >
-                Agreements
-              </Link>
-              <span className="hidden text-ink-500 sm:inline">{p.me.fullName}</span>
-              <ThemeToggle />
-              <Button size="sm" variant="secondary" onClick={() => p.signOut()}>
                 Sign out
               </Button>
-            </div>
+              <div className="flex w-full items-center gap-3 text-sm sm:ml-auto sm:w-auto">
+                <Link to="/platform" className="text-ink-700 hover:text-ink-900 hover:underline">
+                  Clients
+                </Link>
+                <Link
+                  to="/platform/agreements"
+                  className="text-ink-700 hover:text-ink-900 hover:underline"
+                >
+                  Agreements
+                </Link>
+                <span className="hidden text-ink-500 sm:inline">{p.me.fullName}</span>
+                <span className="ml-auto sm:ml-0">
+                  <ThemeToggle />
+                </span>
+              </div>
+            </>
           )}
         </div>
       </header>

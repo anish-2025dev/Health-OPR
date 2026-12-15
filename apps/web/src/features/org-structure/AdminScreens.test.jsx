@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { callsTo, fixture, freezeClock, json, mockApi, renderStaff } from '@/test/harness';
 
 // Organization set-up screens (owner) with responses recorded from the real API: branches, users,
@@ -42,6 +42,26 @@ describe('branches', () => {
         geofenceRadiusM: 50,
       }),
     );
+  });
+
+  it('"Use my current location" fills the point, and a blocked permission says how to allow it (owner report 2026-12-15)', async () => {
+    let answer = (ok) => ok({ coords: { latitude: 28.6139, longitude: 77.209, accuracy: 12 } });
+    vi.stubGlobal('navigator', {
+      ...navigator,
+      geolocation: { getCurrentPosition: (ok, fail) => answer(ok, fail) },
+    });
+    const { user } = await open('branches');
+    await user.click(await screen.findByRole('button', { name: 'Location' }));
+    await user.click(screen.getByRole('button', { name: 'Use my current location' }));
+    expect(screen.getByLabelText('Latitude')).toHaveValue('28.613900');
+    expect(screen.getByLabelText('Longitude')).toHaveValue('77.209000');
+    expect(screen.getByText(/accuracy of about ±12 m/)).toBeVisible();
+    answer = (ok, fail) => fail({ code: 1 });
+    await user.click(screen.getByRole('button', { name: 'Use my current location' }));
+    expect(
+      await screen.findByText(/Allow location for this site in your browser settings/),
+    ).toBeVisible();
+    vi.unstubAllGlobals();
   });
 
   it('warns about an active branch without an attendance location (owner decision 2026-12-14)', async () => {

@@ -65,6 +65,21 @@ describe('Drawer', () => {
     expect(field).toHaveValue('ok');
   });
 
+  it('stops the page behind it from scrolling while open (owner request 2026-12-15)', () => {
+    const { rerender } = render(
+      <Drawer open title="Edit" onClose={() => {}}>
+        x
+      </Drawer>,
+    );
+    expect(document.body.style.overflow).toBe('hidden');
+    rerender(
+      <Drawer open={false} title="Edit" onClose={() => {}}>
+        x
+      </Drawer>,
+    );
+    expect(document.body.style.overflow).toBe('');
+  });
+
   it('renders nothing while closed', () => {
     const { container } = render(<Drawer open={false} title="x" onClose={() => {}} />);
     expect(container).toBeEmptyDOMElement();

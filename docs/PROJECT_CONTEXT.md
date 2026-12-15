@@ -74,6 +74,15 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
 - **2026-12-12** M6d: each product's pages are listed in `apps/web/src/products/<key>/routes.jsx`;
   the combined app builds their routes with `shell/product-routes.jsx`, and each page's guard is
   its row in the M6a page-permission table. No URL or guard changed.
+- **2026-12-15** (owner requests on phone layout): the **Profile menu closes** on a click outside
+  it or on Escape (focus returns to its button), like other apps, and its panel is solid rather
+  than see-through. While the phone menu or a side panel is open, the **page behind it does not
+  scroll**. On phones the account button shows **only the initials** ("Profile" stays in its name
+  for screen readers). The platform console's header puts Sign out on the first row on phones.
+  **Small buttons and card links are at least 44 px tall on phones** (36 px and 20 px before);
+  from the `sm` width up they keep their compact size. A branch's **"Use my current location"**
+  worked on the demo when the browser allowed location; when location is blocked it now says how to
+  allow it (before: only "Location permission was denied.").
 - **2026-12-14** (owner decision): working days between an employee's joining date and the day the
   record was added (`employees.created_at`, in the branch's time zone) are **not recorded**: no
   attendance data exists, so they are **unpaid (loss of pay) but never "absent"**, because absences

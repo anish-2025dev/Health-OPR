@@ -13,7 +13,7 @@ export function Button({ variant = 'primary', size = 'md', className, ...props }
     danger: 'press bg-danger-50 text-danger-700 hover:bg-danger-200',
     ghost: 'text-ink-700 hover:bg-sunk',
   };
-  const sizes = { sm: 'min-h-9 px-3 py-1 text-xs', md: 'min-h-11 px-5 py-2 text-sm' };
+  const sizes = { sm: 'min-h-11 px-3 py-1 text-xs sm:min-h-9', md: 'min-h-11 px-5 py-2 text-sm' };
   return (
     <button
       type="button"

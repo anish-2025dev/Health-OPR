@@ -52,7 +52,10 @@ function Section({ title, summary, link, children }) {
         title={title}
         actions={
           link && (
-            <Link to={link.to} className="text-sm text-brand-700 hover:underline">
+            <Link
+              to={link.to}
+              className="inline-flex min-h-11 items-center sm:min-h-0 text-sm text-brand-700 hover:underline"
+            >
               {link.label} →
             </Link>
           )
@@ -61,7 +64,7 @@ function Section({ title, summary, link, children }) {
         {summary && <p className="text-sm text-ink-700">{summary}</p>}
         <button
           type="button"
-          className="no-print mt-2 text-sm font-medium text-brand-700 hover:underline"
+          className="no-print mt-2 inline-flex min-h-11 items-center sm:min-h-0 text-sm font-medium text-brand-700 hover:underline"
           aria-expanded={shown}
           aria-controls={shown ? id : undefined}
           onClick={() => setOpen(!open)}
