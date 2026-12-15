@@ -113,6 +113,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   collections and outstanding bills, payroll per month, totals only for its branches (shared
   permission `finance.totals`; `GET /analytics/money/hospital` and `/analytics/money/payroll`). D4 (09:40 on a 09:00 shift is a half day) and D5
   (a late patient can still be checked in and seen) needed no change.
+- **2026-12-15** (owner decision, Actions minutes): CI runs only for pull requests into `main`,
+  `qa` and `demo_for_oracle` (`ci.yml`, `pull_request.branches`). A pull request between working
+  branches runs nothing, so several changes are combined on one working branch first and reach
+  `demo_for_oracle` (or `qa`) in one pull request, with one CI run.
 - **2026-12-14** (owner decision): working days between an employee's joining date and the day the
   record was added (`employees.created_at`, in the branch's time zone) are **not recorded**: no
   attendance data exists, so they are **unpaid (loss of pay) but never "absent"**, because absences

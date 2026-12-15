@@ -84,6 +84,12 @@ From the UI/UX review of the client demo (first batch, web only; no API or data 
 | Admissions asks before discharging a patient.                                                                 | `ipd/AdmissionsPage.jsx`, `Admissions.test.jsx`                     |
 | Patient privacy and the patient profile ask before authorizing a family link.                                 | `patients/PrivacyPage.jsx`, `PatientsPages.jsx`, `format.js`, tests |
 
+## CI branch filter (2026-12-15, owner decision), to bring to `qa` by cherry-pick
+
+| Change                                                                                                | Files                                                                         |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| CI runs only for pull requests into `main`, `qa` and `demo_for_oracle`, not between working branches. | `.github/workflows/ci.yml`, `oracle-deployment.test.js`, `PROJECT_CONTEXT.md` |
+
 ## How to port (main's release process)
 
 Follow `docs/operations/release-process.md` on `main`. **One feature branch per row of the master
