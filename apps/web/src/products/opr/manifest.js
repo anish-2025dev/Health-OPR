@@ -120,6 +120,9 @@ export default Object.freeze({
   ],
   firstPages: [
     { to: '/clinic', rank: 50 },
+    // A nurse (records vitals) starts at the nursing station, before the queue a doctor starts at
+    // (owner approved 2026-12-15, role review).
+    { to: '/nursing', rank: 55, when: (a) => a.can('nursing.record') },
     { to: '/reception', rank: 60 },
     { to: '/pharmacy', rank: 70 },
     { to: '/lab', rank: 80 },
