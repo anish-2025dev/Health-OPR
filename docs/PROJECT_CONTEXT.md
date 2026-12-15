@@ -106,7 +106,10 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   shorter "Ask a question" and one reply form at a time. **Reports** (D3) replaces the Analytics
   menu item: one row of tabs (Hospital, Clinic, Workforce, in the address); whoever opens Reports no
   longer sees a separate Hospital intelligence item (manifest slot `reportTabs`). The employee page
-  links to the person's attendance month and back. D4 (09:40 on a 09:00 shift is a half day) and D5
+  links to the person's attendance month and back. **HR managers read payroll** (D1: salaries,
+  runs, payslip downloads; never prepare, approve or pay) for the same branches as their HR role,
+  organization-wide HR for every branch; a payroll manager's own HR role never widens what they may
+  change (`payrollScope`). D4 (09:40 on a 09:00 shift is a half day) and D5
   (a late patient can still be checked in and seen) needed no change.
 - **2026-12-14** (owner decision): working days between an employee's joining date and the day the
   record was added (`employees.created_at`, in the branch's time zone) are **not recorded**: no
@@ -239,7 +242,7 @@ change. Update it whenever a feature, decision, setting or deployment fact chang
   the whole organization**: the API refuses them limited to a branch, and such a stored row grants
   nothing. **A payroll manager is limited to branches** (`BRANCH_ONLY_ROLES`): it must be assigned
   with a branch, sees and runs only those branches' payroll (`auth.payrollBranchIds`, separate from
-  the general branch scope so other roles never widen it), and cannot change configuration that
+  the general branch scope so other roles never widen it; HR reads payroll since D1, 2026-12-15), and cannot change configuration that
   applies to every branch (payroll settings, components, policies, statutory rules: owner/admin
   only, `hr-payroll/scope.js`). Payroll runs for the whole organization are owner/admin only. An
   organization-wide payroll manager assigned earlier stops working until a branch is assigned; a
@@ -498,7 +501,7 @@ Other building blocks:
 | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | organization_owner, organization_admin | everything in their own organization (owner decision 2026-11-22: owners keep full permissions; platform-wide controls stay with Suntek super admins) **except `clinical.write`/`clinical.sign`**: clinical authorship belongs to doctors (HMS P7)                                                                                                                                                                                                  |
 | clinic_manager                         | branches.read, users.read, holidays.read, employees.read, attendance.read, leave.read, patients.read/manage, privacy.manage, doctors.manage, appointments.read/manage, queue.manage, tasks.read/manage, shift_requests.read/manage, ipd.read/manage, ipd.notes, billing.read/manage/pay, pharmacy.read/manage/dispense, lab.* (all six), nursing.read/record/manage, clinical.read, prescriptions.read (reads signed notes; never writes or signs) |
-| hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage, tasks.read/manage, claims.read/manage, shift_requests.read/manage, profile_requests.read/manage (**no patients**)                                                                                                                                                                                                |
+| hr_manager                             | branches.read, users.read, holidays.read, org_structure.manage, employees.read/manage, attendance.read/manage, leave.read/manage, payroll.read (read only, the payroll of their HR branches; D1, 2026-12-15), tasks.read/manage, claims.read/manage, shift_requests.read/manage, profile_requests.read/manage (**no patients**)                                                                                                                    |
 | payroll_manager                        | branches.read, holidays.read, employees.read, attendance.read, leave.read, payroll.read/manage/pay (**no approve, no patients**); **branch-only**: payroll of its branches, no org-wide runs or configuration                                                                                                                                                                                                                                      |
 | department_manager                     | branches.read, holidays.read **only**; sees and manages tasks and shift requests of **their own department** (`auth.departmentScope`, from their employee record) plus team rights from "reports to" (Q-11 decided 2026-11-22)                                                                                                                                                                                                                     |
 | team_leader                            | branches.read, holidays.read **only**; team rights come from "reports to" (owner decision: team leaders see only their own team). Assignable from migration 19                                                                                                                                                                                                                                                                                     |

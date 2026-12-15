@@ -92,18 +92,22 @@ export const activeAssignments = (assignments, usedProducts) =>
   );
 
 /**
- * Branches whose payroll the user may see and change: null for the whole organization (owner or
- * admin only), otherwise the branches of their payroll manager roles. Kept apart from the general
- * branch scope, so an organization-wide HR role never widens payroll.
+ * Branches whose payroll the user may see (and, with payroll.manage, change): null for the whole
+ * organization, otherwise a list of branches. Owner and admin: the whole organization. Payroll
+ * managers: their branches.
+ *
+ * Owner decision D1 (2026-12-15) replaces the 2026-12-09 rule for reading: an HR manager sees the
+ * payroll of the same branches as their HR role (organization-wide HR: every branch). HR holds
+ * payroll.read only, so this never lets HR change payroll. Someone who is also a payroll manager
+ * keeps their payroll manager branches only, so an HR role never widens what they may change.
  */
-export const payrollScope = (assignments) =>
-  assignments.some((a) => ORG_WIDE_ROLES.includes(a.role_key))
-    ? null
-    : [
-        ...new Set(
-          assignments.filter((a) => a.role_key === 'payroll_manager').map((a) => a.branch_id),
-        ),
-      ];
+export const payrollScope = (assignments) => {
+  if (assignments.some((a) => ORG_WIDE_ROLES.includes(a.role_key))) return null;
+  const payroll = assignments.filter((a) => a.role_key === 'payroll_manager');
+  const hr = assignments.filter((a) => a.role_key === 'hr_manager');
+  if (payroll.length === 0 && hr.some((a) => a.branch_id == null)) return null;
+  return [...new Set((payroll.length ? payroll : hr).map((a) => a.branch_id))];
+};
 
 export function permissionsFor(roleKeys) {
   const set = new Set();

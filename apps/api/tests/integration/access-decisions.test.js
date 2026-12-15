@@ -127,6 +127,24 @@ describe('payroll scope', () => {
     expect(all).toEqual(expect.arrayContaining(Object.values(runs).map((r) => r.id)));
   });
 
+  it('HR reads the payroll of their own HR branches and changes none (owner decision D1, 2026-12-15)', async () => {
+    const eastHr = await staff([{ role: 'hr_manager', branchId: east.id }], 'ehr');
+    const listed = (await eastHr.get('/payroll/runs')).body.data.map((r) => r.id);
+    expect(listed).toContain(runs.east.id);
+    expect(listed).not.toContain(runs.main.id);
+    expect(listed).not.toContain(runs.org.id);
+    expect((await eastHr.get(`/payroll/runs/${runs.main.id}`)).status).toBe(404);
+    expect(
+      (await eastHr.post('/payroll/runs', { month: '2026-04', branchId: east.id })).status,
+    ).toBe(403);
+    expect((await eastHr.post(`/payroll/runs/${runs.east.id}/calculate`, {})).status).toBe(403);
+    expect((await eastHr.post(`/payroll/runs/${runs.east.id}/approve`, {})).status).toBe(403);
+    // HR for the whole organization reads every branch's payroll.
+    const orgHr = await staff(['hr_manager'], 'ohr');
+    const all = (await orgHr.get('/payroll/runs')).body.data.map((r) => r.id);
+    expect(all).toEqual(expect.arrayContaining(Object.values(runs).map((r) => r.id)));
+  });
+
   it('a payroll manager cannot create a run for the whole organization or another branch', async () => {
     const refused = [
       await mainPayroll.post('/payroll/runs', { month: '2026-04', branchId: null }),
