@@ -132,6 +132,7 @@ export default Object.freeze({
   useBadges: () => ({}),
   headerItems: [],
   // Hospital figures (HMS P8) only for hospitals that use the hospital product.
+  approvalsCards: [],
   ownerCards: [
     { id: 'intelligence', show: has('intelligence.read'), Component: IntelligenceSummaryCard },
   ],

@@ -535,7 +535,7 @@ export function attendanceRouter({ db }) {
     res.json(result);
   });
 
-  /** Direct reports of the signed-in manager, with this month's summary. */
+  /** Direct reports of the signed-in manager, with this month's summary and today's status. */
   router.get('/team', requireEmployee, async (req, res) => {
     const q = validate(monthQuery, req.query);
     const result = await withTenant(db, req.auth.organizationId, async (trx) => {
@@ -557,7 +557,14 @@ export function attendanceRouter({ db }) {
           policy,
           month: q.month ?? currentMonth(emp.branch.timeZone),
         });
-        data.push({ employee: month.employee, summary: month.summary, month: month.month });
+        // Today's line for the manager's "My team today" card; null for another month.
+        const day = month.days.find((d) => d.date === month.today);
+        data.push({
+          employee: month.employee,
+          summary: month.summary,
+          month: month.month,
+          today: day ? { status: day.status, checkIn: day.checkIn, isLate: day.isLate } : null,
+        });
       }
       return { data };
     });
