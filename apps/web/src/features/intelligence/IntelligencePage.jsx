@@ -85,23 +85,23 @@ const dateLabel = (d) =>
  * consultations at a glance, for the caller's branches. Each section is shown only when the API
  * returns it (the caller holds that module's read permission).
  */
-export function IntelligencePage() {
+export function IntelligencePage({ embedded = false }) {
   const [filters, setFilters] = useState({ branchId: '', from: '', to: '' });
   const branches = useQuery({ queryKey: ['branches'], queryFn: () => apiFetch('/branches') });
   const q = useIntelligence(filters);
   const d = q.data;
   const set = (k) => (e) => setFilters({ ...filters, [k]: e.target.value });
+  const description = d
+    ? `${d.branch?.name ?? 'All your branches'} · ${dateLabel(d.period.from)} to ${dateLabel(d.period.to)} (${d.period.days} days). Today and open figures are live.`
+    : 'Admissions, diagnostics, billing, pharmacy and nursing at a glance.';
 
   return (
     <>
-      <PageHeader
-        title="Hospital intelligence"
-        description={
-          d
-            ? `${d.branch?.name ?? 'All your branches'} · ${dateLabel(d.period.from)} to ${dateLabel(d.period.to)} (${d.period.days} days). Today and open figures are live.`
-            : 'Admissions, diagnostics, billing, pharmacy and nursing at a glance.'
-        }
-      />
+      {embedded ? (
+        <p className="mb-4 text-sm text-ink-600">{description}</p>
+      ) : (
+        <PageHeader title="Hospital intelligence" description={description} />
+      )}
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <Field label="Branch" htmlFor="intel-branch">
           <Select
@@ -301,4 +301,9 @@ export function IntelligencePage() {
       )}
     </>
   );
+}
+
+/** The same figures as the "Hospital" tab of Reports (owner decision D3, 2026-12-15). */
+export function IntelligenceReport() {
+  return <IntelligencePage embedded />;
 }

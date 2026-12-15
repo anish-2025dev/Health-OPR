@@ -201,8 +201,25 @@ describe('hospital intelligence page', () => {
     expect(screen.getByText('5.5 h')).toBeInTheDocument();
     expect(screen.getByText('2.5 days')).toBeInTheDocument();
     expect(screen.getByText('₹1,23,456.50')).toBeInTheDocument();
+    // Owner decision D3 (2026-12-15): whoever opens Reports finds these figures as its Hospital
+    // tab, so the menu has one "Reports" item instead of a separate "Hospital intelligence".
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getByRole('link', { name: 'Hospital intelligence' })).toBeInTheDocument();
+    expect(within(nav).queryByText('Hospital intelligence')).not.toBeInTheDocument();
+  });
+
+  it('is the first tab of Reports, kept in the address (D3, 2026-12-15)', async () => {
+    renderAt('/analytics', MANAGER, {
+      'GET /analytics/clinic': () => json(503, { error: { code: 'X', message: 'Not now' } }),
+    });
+    expect(await screen.findByRole('heading', { name: 'Reports' })).toBeVisible();
+    const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Reports' })).toBeInTheDocument();
+    const hospital = screen.getByRole('tab', { name: 'Hospital' });
+    expect(hospital).toHaveAttribute('aria-selected', 'true');
+    expect(await screen.findByText('3 / 12')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: 'Clinic' }));
+    expect(screen.getByRole('tab', { name: 'Clinic' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByText('3 / 12')).not.toBeInTheDocument();
   });
 
   it('filters by branch and dates', async () => {

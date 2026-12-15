@@ -48,6 +48,10 @@ export const productOwnerCards = (products = WEB_PRODUCTS) =>
 export const productApprovalsCards = (products = WEB_PRODUCTS) =>
   products.flatMap((p) => p.approvalsCards.map((c) => ({ ...c, product: p.code })));
 
+/** Reports tabs of every product, with the product code. */
+export const productReportTabs = (products = WEB_PRODUCTS) =>
+  products.flatMap((p) => p.reportTabs.map((t) => ({ ...t, product: p.code })));
+
 /** Approval sources of the products the organization uses (`visible(code)`). */
 export const productApprovalSources = (auth, visible, products = WEB_PRODUCTS) =>
   products.filter((p) => visible(p.code)).flatMap((p) => p.approvalSources(auth));

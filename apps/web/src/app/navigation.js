@@ -1,4 +1,4 @@
-import { productVisible } from './access';
+import { canSeeReports, productVisible } from './access';
 import {
   productApprovalSources,
   productFirstPages,
@@ -46,9 +46,9 @@ const GROUPS = [
       {
         order: 50,
         to: '/analytics',
-        label: 'Analytics',
-        show: (a) =>
-          a.can('organization.manage') || a.can('doctors.manage') || a.can('employees.manage'),
+        // Owner decision D3 (2026-12-15): one Reports page; hospital figures are a tab of it.
+        label: 'Reports',
+        show: canSeeReports,
       },
     ],
   },
