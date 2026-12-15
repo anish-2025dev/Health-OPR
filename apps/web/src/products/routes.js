@@ -8,6 +8,7 @@ import { AnalyticsPage } from '@/features/analytics/AnalyticsPage';
 import { OwnerDashboardPage } from '@/features/analytics/OwnerDashboardPage';
 import { MyAnalyticsPage } from '@/features/role-analytics/MyAnalyticsPage';
 import { ApprovalsPage } from '@/features/approvals/ApprovalsPage';
+import { MoneyOverviewPage } from '@/features/analytics/MoneyOverviewPage';
 import { ROUTES } from 'virtual:web-routes';
 
 /**
@@ -35,6 +36,7 @@ export const SHARED_PAGES = [
   { path: '/insights', Page: MyAnalyticsPage },
   { path: '/analytics', Page: AnalyticsPage },
   { path: '/owner', Page: OwnerDashboardPage },
+  { path: '/money', Page: MoneyOverviewPage },
   { path: '/agreements', Page: AgreementsPage },
   { path: '/account/password', Page: ChangePasswordPage },
   { path: '/account/profile', Page: ProfilePage },

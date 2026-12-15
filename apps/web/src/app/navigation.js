@@ -55,7 +55,19 @@ const GROUPS = [
   { id: 'clinic', label: 'Clinic', items: [] },
   { id: 'my', label: 'My work', items: [] },
   { id: 'team', label: 'Staff', items: [] },
-  { id: 'money', label: 'Money', items: [] },
+  {
+    id: 'money',
+    label: 'Money',
+    items: [
+      // Owner decision D2 (2026-12-15). The owner has these totals on the owner dashboard.
+      {
+        order: 5,
+        to: '/money',
+        label: 'Money overview',
+        show: (a) => a.can('finance.totals') && !a.can('owner.dashboard'),
+      },
+    ],
+  },
   {
     id: 'settings',
     label: 'Settings',
@@ -133,6 +145,7 @@ export const approvalSources = (a) => productApprovalSources(a, (code) => produc
 const FIRST_PAGES = [
   { to: '/owner', rank: 10 },
   { to: '/approvals', rank: 20 },
+  { to: '/money', rank: 35 },
   ...productFirstPages(),
 ].sort((a, b) => a.rank - b.rank);
 
