@@ -45,9 +45,9 @@ export function MonthPicker({ month, onChange }) {
 
 function Stat({ label, value, tone = 'text-ink-900' }) {
   return (
-    <div className="rounded-lg border border-ink-200 bg-surface px-4 py-3">
+    <div className="rounded-lg border border-ink-200 bg-surface px-3 py-2">
       <p className="text-xs text-ink-500">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${tone}`}>{value}</p>
+      <p className={`mt-0.5 text-lg font-semibold ${tone}`}>{value}</p>
     </div>
   );
 }
@@ -55,7 +55,7 @@ function Stat({ label, value, tone = 'text-ink-900' }) {
 export function MonthSummary({ data }) {
   const s = data.summary;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 sm:gap-3 lg:grid-cols-7">
       <Stat label="Present" value={s.present} tone="text-success-700" />
       <Stat label="Half days" value={s.halfDay} tone="text-warning-700" />
       <Stat label="Absent" value={s.absent + s.incomplete} tone="text-danger-700" />
@@ -98,7 +98,12 @@ export function MonthView({ data, dayActionLabel, onDayAction }) {
               </thead>
               <tbody className="divide-y divide-ink-100">
                 {data.days
-                  .filter((d) => d.status !== 'not_employed')
+                  // Future days hold nothing yet; leaving them out keeps the log short.
+                  .filter(
+                    (d) =>
+                      !['not_employed', 'upcoming'].includes(d.status) &&
+                      !(data.today && d.date > data.today),
+                  )
                   .map((d) => (
                     <tr key={d.date} className={d.status === 'upcoming' ? 'text-ink-400' : ''}>
                       <td className="py-1.5 pr-3 whitespace-nowrap">

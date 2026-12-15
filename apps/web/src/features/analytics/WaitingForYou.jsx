@@ -43,7 +43,9 @@ function correctionSentence(r) {
 }
 
 /** Rows shown here; the rest are in the approval inbox. */
-const SHOWN = 8;
+// Three on the dashboard; the rest are counted by type (review 2026-12-15: eight full rows
+// made the dashboard 6 phone screens long).
+const SHOWN = 3;
 const CLAIM = { loan: 'Loan', advance: 'Salary advance', claim: 'Claim' };
 
 /** One row per item, in a single shape: who, what, when, and how it is decided. */
@@ -285,12 +287,21 @@ export function WaitingForYou() {
         </ul>
       )}
       {rows.length > shown.length && (
-        <p className="mt-2 text-sm text-ink-600">
-          {rows.length - shown.length} more in{' '}
-          <Link to="/approvals" className="text-brand-700 underline">
-            approvals
-          </Link>
-          .
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-600">
+          {rows.length - shown.length} more waiting:
+          {Object.entries(
+            rows
+              .filter((r) => !shown.includes(r))
+              .reduce((acc, r) => ({ ...acc, [r.type]: (acc[r.type] ?? 0) + 1 }), {}),
+          ).map(([type, n]) => (
+            <Link
+              key={type}
+              to="/approvals"
+              className="inline-flex min-h-11 items-center font-medium text-brand-700 hover:underline sm:min-h-0"
+            >
+              {type} ({n})
+            </Link>
+          ))}
         </p>
       )}
       <Drawer

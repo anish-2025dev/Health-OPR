@@ -24,6 +24,17 @@ export function peopleAnalyticsRouter({ db, authenticate }) {
       res.json(await service.hrView(db, req.auth, query));
     },
   );
+  // Finance's money totals (owner decision D2, 2026-12-15): approved payroll per month, totals
+  // only, for the caller's branches.
+  router.get(
+    '/money/payroll',
+    authenticate,
+    requirePermission(P.FINANCE_TOTALS),
+    async (req, res) => {
+      validate(selfQuery, req.query);
+      res.json(await service.payrollMoney(db, req.auth));
+    },
+  );
   return router;
 }
 

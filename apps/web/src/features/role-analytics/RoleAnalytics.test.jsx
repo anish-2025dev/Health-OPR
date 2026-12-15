@@ -661,6 +661,26 @@ describe('owner board', () => {
     expect(within(table).getByText('Asked 29 Nov')).toBeInTheDocument();
   });
 
+  it('shows 3 requests and counts the rest by type (review 2026-12-15)', async () => {
+    const six = Array.from({ length: 6 }, (_, i) => ({
+      ...LEAVE.data[0],
+      id: `lr${i}`,
+      employee: { id: `e${i}`, fullName: `Person ${i}` },
+    }));
+    renderAt('/owner', OWNER(), { 'GET /leave/requests': () => json(200, { data: six }) });
+    const table = (await screen.findByRole('heading', { name: 'Waiting for you' })).closest(
+      'section',
+    );
+    expect(
+      await within(table).findAllByRole('button', { name: /^Approve leave for/ }),
+    ).toHaveLength(3);
+    expect(within(table).getByText(/3 more waiting:/)).toBeInTheDocument();
+    expect(within(table).getByRole('link', { name: 'Leave (3)' })).toHaveAttribute(
+      'href',
+      '/approvals',
+    );
+  });
+
   it('rejects from the details drawer only with a comment', async () => {
     const calls = renderAt('/owner', OWNER(), {
       'GET /leave/requests': () => json(200, LEAVE),

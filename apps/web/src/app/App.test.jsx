@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -189,6 +189,21 @@ describe('menus close like in other apps (owner request 2026-12-15)', () => {
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
     expect(button).toHaveFocus();
+  });
+
+  it('on phones the theme switch is in the Profile menu, so the top bar fits 320 px (review 2026-12-15)', async () => {
+    signedIn();
+    renderApp('/');
+    const button = await screen.findByRole('button', { name: /account menu$/ });
+    // The top bar's switch is hidden below the sm width; the menu's copy is shown only there.
+    const header = screen.getByRole('banner');
+    expect(within(header).getAllByRole('group', { name: 'Theme' })[0].parentElement).toHaveClass(
+      'hidden',
+      'sm:inline-flex',
+    );
+    await userEvent.setup().click(button);
+    const inMenu = within(screen.getByRole('menu')).getByRole('group', { name: 'Theme' });
+    expect(inMenu.parentElement).toHaveClass('sm:hidden');
   });
 
   it('the page behind the open phone menu does not scroll', async () => {

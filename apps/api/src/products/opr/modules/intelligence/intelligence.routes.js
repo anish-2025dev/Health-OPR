@@ -4,7 +4,7 @@ import {
   PERMISSIONS as P,
   requirePermission,
 } from '../../../../shared/staff-access/permissions.js';
-import { intelligenceQuery } from './intelligence.schemas.js';
+import { intelligenceQuery, moneyQuery } from './intelligence.schemas.js';
 import * as service from './intelligence.service.js';
 
 /**
@@ -21,6 +21,17 @@ export function intelligenceRouter({ db, authenticate }) {
     async (req, res) => {
       const query = validate(intelligenceQuery, req.query);
       res.json(await service.intelligence(db, req.auth, query));
+    },
+  );
+  // Finance's money totals (owner decision D2, 2026-12-15): hospital collections and outstanding
+  // bills as totals only, for the caller's branches.
+  router.get(
+    '/money/hospital',
+    authenticate,
+    requirePermission(P.FINANCE_TOTALS),
+    async (req, res) => {
+      validate(moneyQuery, req.query);
+      res.json(await service.hospitalMoney(db, req.auth));
     },
   );
   return router;

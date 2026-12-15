@@ -71,7 +71,7 @@ email/password sign-ins are not limited.
 | `GET /attendance/employees/:id/month?month`                                         | `attendance.read`, the employee, or their manager | Month view                                                                                                                                                                                                         |
 | `PUT /attendance/employees/:id/days/:date` `{status?, checkIn?, checkOut?, reason}` | `attendance.manage`                               | Manual correction (reason required, audited)                                                                                                                                                                       |
 | `GET /attendance/regularizations?status`, `POST …/:id/approve`, `POST …/:id/reject` | `attendance.manage` or reporting manager          | Decide correction requests                                                                                                                                                                                         |
-| `GET /attendance/team?month`                                                        | reporting managers                                | Direct reports' monthly summary                                                                                                                                                                                    |
+| `GET /attendance/team?month`                                                        | reporting managers                                | Direct reports' monthly summary and `today` (status, check-in, late; null for another month)                                                                                                                       |
 | `GET /attendance/export?month&branchId&employeeId`                                  | `attendance.read`                                 | CSV export; `employeeId` gives one employee's month (404 outside your scope)                                                                                                                                       |
 | `GET /attendance/holidays/export?year`                                              | `holidays.read`                                   | CSV export                                                                                                                                                                                                         |
 
@@ -410,6 +410,13 @@ current month:
   `pending` {`leaveRequests`, `corrections`} plus `loans`, `advances`, `claims`, `awaitingPayout`
   with `claims.read`, and `payroll` [{`month`, `netPaise`, `grossPaise` (approved runs),
   `awaitingApprovalNetPaise`, `employees`}] with `payroll.read`.
+- `GET /analytics/money/hospital` (no query keys; Suntek-OPR): `finance.totals` (Finance, owner,
+  admin; owner decision D2, 2026-12-15). Totals for the caller's branches only: `collected`
+  {`todayPaise`, `monthToDatePaise`, `periodPaise` (last 30 days)}, `outstandingPaise`,
+  `outstandingBills`, `period`. No patient or bill detail.
+- `GET /analytics/money/payroll` (no query keys; Suntek-HRS): `finance.totals`. `months` (last six)
+  [{`month`, `netPaise`, `grossPaise` (approved runs), `awaitingApprovalNetPaise`, `employees`}] for
+  the caller's branches. Totals only, no one's salary.
 - `GET /me/analytics` (no query keys): the signed-in employee's own `thisMonth` (with `expected`
   working days so far), `months` (as above), `leave` {`year`, `balances` [{`type`, `available`,
   `used`, `pending`}]} and `payslips` [{`month`, `netPaise`}] (last six released, oldest first).

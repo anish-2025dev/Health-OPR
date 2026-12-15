@@ -24,6 +24,8 @@ DELETE /api/v1/tasks/:id class=staff product=hrs guards=-
 GET /api/v1/agreements class=staff product=shared guards=agreements.manage
 GET /api/v1/analytics/clinic class=staff product=opr guards=-
 GET /api/v1/analytics/intelligence class=staff product=opr guards=intelligence.read
+GET /api/v1/analytics/money/hospital class=staff product=opr guards=finance.totals
+GET /api/v1/analytics/money/payroll class=staff product=hrs guards=finance.totals
 GET /api/v1/analytics/owner class=staff product=hrs guards=-
 GET /api/v1/analytics/role/clinic class=staff product=opr guards=intelligence.read
 GET /api/v1/analytics/role/doctor class=staff product=opr guards=clinical.write
@@ -117,6 +119,7 @@ GET /api/v1/me/tasks class=staff product=hrs guards=-
 GET /api/v1/messages/options class=staff product=hrs guards=-
 GET /api/v1/messages/sent class=staff product=hrs guards=-
 GET /api/v1/messages/sent/:id/recipients class=staff product=hrs guards=-
+GET /api/v1/mgt/analytics/money/payroll class=staff product=hrs guards=finance.totals
 GET /api/v1/mgt/analytics/owner class=staff product=hrs guards=-
 GET /api/v1/mgt/analytics/role/hr class=staff product=hrs guards=employees.read,attendance.read
 GET /api/v1/mgt/analytics/workforce class=staff product=hrs guards=-
@@ -197,6 +200,7 @@ GET /api/v1/nursing/patients class=staff product=opr guards=nursing.read
 GET /api/v1/nursing/ranges class=staff product=opr guards=nursing.read
 GET /api/v1/ops/analytics/clinic class=staff product=opr guards=-
 GET /api/v1/ops/analytics/intelligence class=staff product=opr guards=intelligence.read
+GET /api/v1/ops/analytics/money/hospital class=staff product=opr guards=finance.totals
 GET /api/v1/ops/analytics/role/clinic class=staff product=opr guards=intelligence.read
 GET /api/v1/ops/analytics/role/doctor class=staff product=opr guards=clinical.write
 GET /api/v1/ops/analytics/role/lab class=staff product=opr guards=lab.read

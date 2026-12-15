@@ -1,4 +1,6 @@
 import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { IntelligenceReport } from '@/features/intelligence/IntelligencePage';
+import { canSeeReports } from '@/app/access';
 
 const has = (p) => (a) => a.can(p);
 
@@ -40,7 +42,8 @@ export default Object.freeze({
       order: 20,
       to: '/intelligence',
       label: 'Hospital intelligence',
-      show: has('intelligence.read'),
+      // Owner decision D3 (2026-12-15): a "Hospital" tab of Reports for anyone who opens Reports.
+      show: (a) => a.can('intelligence.read') && !canSeeReports(a),
     },
     {
       group: 'clinic',
@@ -120,6 +123,9 @@ export default Object.freeze({
   ],
   firstPages: [
     { to: '/clinic', rank: 50 },
+    // A nurse (records vitals) starts at the nursing station, before the queue a doctor starts at
+    // (owner approved 2026-12-15, role review).
+    { to: '/nursing', rank: 55, when: (a) => a.can('nursing.record') },
     { to: '/reception', rank: 60 },
     { to: '/pharmacy', rank: 70 },
     { to: '/lab', rank: 80 },
@@ -129,6 +135,15 @@ export default Object.freeze({
   useBadges: () => ({}),
   headerItems: [],
   // Hospital figures (HMS P8) only for hospitals that use the hospital product.
+  approvalsCards: [],
+  reportTabs: [
+    {
+      id: 'hospital',
+      label: 'Hospital',
+      show: has('intelligence.read'),
+      Component: IntelligenceReport,
+    },
+  ],
   ownerCards: [
     { id: 'intelligence', show: has('intelligence.read'), Component: IntelligenceSummaryCard },
   ],

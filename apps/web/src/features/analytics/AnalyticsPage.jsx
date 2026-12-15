@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
@@ -6,6 +7,8 @@ import { Button, Card, ErrorMessage, Input, PageHeader, Spinner } from '@/compon
 import { todayIst } from '@/lib/dates';
 import { CountUp } from '@/components/charts';
 import { plural } from '@/lib/format';
+import { productVisible } from '@/app/access';
+import { productReportTabs } from '@/products/registry';
 
 /** A headline number. */
 function Stat({ label, value, hint }) {
@@ -252,14 +255,24 @@ function Clinic() {
 
 export function AnalyticsPage() {
   const auth = useAuth();
+  // Owner decision D3 (2026-12-15): one Reports page, one row of tabs; product tabs come first.
   const tabs = [
-    auth.can('appointments.read') && ['clinic', 'Clinic'],
-    auth.can('employees.read') && auth.can('attendance.read') && ['workforce', 'Workforce'],
+    ...productReportTabs()
+      .filter((t) => productVisible(auth, t.product) && t.show(auth))
+      .map((t) => [t.id, t.label, t.Component]),
+    auth.can('appointments.read') && ['clinic', 'Clinic', Clinic],
+    auth.can('employees.read') &&
+      auth.can('attendance.read') && ['workforce', 'Workforce', Workforce],
   ].filter(Boolean);
-  const [tab, setTab] = useState(tabs[0]?.[0]);
+  // The tab is in the address, so a link or the back button opens the same tab.
+  const [params, setParams] = useSearchParams();
+  const current = tabs.find(([k]) => k === params.get('tab')) ?? tabs[0];
+  const tab = current?.[0];
+  const setTab = (k) => setParams({ tab: k }, { replace: true });
+  const Shown = current?.[2];
   return (
     <>
-      <PageHeader title="Analytics" description="Trends for your clinic and your team." />
+      <PageHeader title="Reports" description="Trends for your hospital, clinic and team." />
       {tabs.length > 1 && (
         <div className="mb-4 flex gap-2" role="tablist">
           {tabs.map(([k, label]) => (
@@ -276,8 +289,7 @@ export function AnalyticsPage() {
           ))}
         </div>
       )}
-      {tab === 'clinic' && <Clinic />}
-      {tab === 'workforce' && <Workforce />}
+      {Shown && <Shown />}
     </>
   );
 }
