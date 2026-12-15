@@ -200,6 +200,38 @@ describe('Nursing station (HMS P6)', () => {
     expect(screen.getByRole('heading', { name: 'Ravi Patient' })).toBeTruthy();
   });
 
+  it('out-of-range patients come first; in-range readings fold into one line (review 2026-12-15)', async () => {
+    const row = (id, name, latest) => ({
+      admission: { ...ADMISSION, id, patient: { id: `p${id}`, fullName: name, patientNumber: id } },
+      latest,
+      readingsLast24h: 1,
+    });
+    renderAt('/nursing', NURSE, {
+      'GET /nursing/patients': () =>
+        json(200, {
+          data: [
+            row('a3', 'Calm Patient', OBS2),
+            row('a4', 'New Patient', null),
+            row('a1', 'Fever Patient', OBS),
+          ],
+          rangesSet: true,
+        }),
+    });
+    await screen.findByRole('heading', { name: 'Fever Patient' });
+    const order = screen
+      .getAllByRole('heading', { level: 2 })
+      .map((h) => h.textContent)
+      .filter((t) => t.endsWith('Patient'));
+    expect(order).toEqual(['Fever Patient', 'New Patient', 'Calm Patient']);
+    const calm = screen.getByRole('heading', { name: 'Calm Patient' }).closest('section');
+    expect(within(calm).queryByText('Pulse')).toBeNull();
+    expect(within(calm).getByRole('link', { name: 'Record vitals' })).toBeTruthy();
+    await userEvent.setup().click(within(calm).getByRole('button', { name: 'Show readings' }));
+    expect(within(calm).getByText('Pulse')).toBeTruthy();
+    const fever = screen.getByRole('heading', { name: 'Fever Patient' }).closest('section');
+    expect(within(fever).getByText('Pulse')).toBeTruthy();
+  });
+
   it('records vitals with an Idempotency-Key', async () => {
     const calls = renderAt('/nursing/admissions/a1?record=1', NURSE, {
       'POST /nursing/admissions/a1/observations': () => json(201, { ...OBS, id: 'ob9', alerts: 1 }),

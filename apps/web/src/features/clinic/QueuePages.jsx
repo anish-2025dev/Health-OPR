@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useParams, useSearchParams } from 'react-router';
 import { apiFetch } from '@/lib/api-client';
@@ -378,6 +378,51 @@ function BookingPanel({ doctorId, date, initialPatientId }) {
   );
 }
 
+/** The step each queue status moves to next: the one action shown on phones. */
+const MAIN_ACTION = {
+  booked: 'check-in',
+  waiting: 'call',
+  called: 'start',
+  in_consultation: 'complete',
+};
+
+/**
+ * A queue row's actions. On phones only the next step (and the note link) shows; the rest open
+ * under "More", so one patient no longer fills half the screen (review 2026-12-15). From the sm
+ * width up every action shows, as before.
+ */
+function RowActions({ name, status, items }) {
+  const [open, setOpen] = useState(false);
+  const main = items.filter(([key]) => key === MAIN_ACTION[status] || key === 'note');
+  const rest = items.filter((item) => !main.includes(item));
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      {main.map(([key, el]) => (
+        <Fragment key={key}>{el}</Fragment>
+      ))}
+      {rest.length > 0 && (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            className="sm:hidden"
+            aria-expanded={open}
+            aria-label={`More actions for ${name}`}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? 'Less' : 'More'}
+          </Button>
+          <div className={`${open ? 'flex' : 'hidden'} flex-wrap gap-1 sm:flex`}>
+            {rest.map(([key, el]) => (
+              <Fragment key={key}>{el}</Fragment>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function QueueBoard({ doctorId, date }) {
   const auth = useAuth();
   const canManage = auth.can('appointments.manage');
@@ -425,6 +470,60 @@ function QueueBoard({ doctorId, date }) {
         {text}
       </Button>
     );
+    const open = ['booked', 'waiting', 'called'];
+    const actions = [
+      e.status === 'booked' && ['check-in', btn('check-in', 'Arrived', 'primary')],
+      ['waiting', 'called'].includes(e.status) && [
+        'call',
+        btn('call', e.status === 'called' ? 'Call again' : 'Call'),
+      ],
+      ['waiting', 'called'].includes(e.status) && ['start', btn('start', 'Start')],
+      ['called', 'in_consultation'].includes(e.status) && [
+        'complete',
+        btn('complete', 'Done', 'primary'),
+      ],
+      // A started visit: the note is one click away (review H4).
+      !canManage &&
+        auth.can('clinical.write') &&
+        e.status === 'in_consultation' && [
+          'note',
+          <Link
+            to="/consultations"
+            aria-label={`Write note for ${e.patient.fullName}`}
+            className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-brand-700 underline"
+          >
+            Write note
+          </Link>,
+        ],
+      open.includes(e.status) && ['no-show', btn('no-show', 'No-show', 'ghost')],
+      ['called', 'no_show'].includes(e.status) && [
+        'requeue',
+        btn('requeue', 'Back to queue', 'ghost'),
+      ],
+      canManage &&
+        [...open, 'in_consultation'].includes(e.status) &&
+        e.priority < 2 && [
+          'priority',
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => withReason(e, 'priority', 'Why does this patient need priority?')}
+          >
+            Prioritize
+          </Button>,
+        ],
+      canManage &&
+        open.includes(e.status) && [
+          'cancel',
+          <Button
+            size="sm"
+            variant="danger"
+            onClick={() => withReason(e, 'cancel', 'Reason for cancelling')}
+          >
+            Cancel
+          </Button>,
+        ],
+    ].filter(Boolean);
     return (
       <tr
         key={e.id}
@@ -445,51 +544,7 @@ function QueueBoard({ doctorId, date }) {
           <Badge tone={tone}>{label}</Badge>
         </td>
         <td className="py-2">
-          {b.isToday && (
-            <div className="flex flex-wrap gap-1">
-              {e.status === 'booked' && btn('check-in', 'Arrived', 'primary')}
-              {['waiting', 'called'].includes(e.status) &&
-                btn('call', e.status === 'called' ? 'Call again' : 'Call')}
-              {['waiting', 'called'].includes(e.status) && btn('start', 'Start')}
-              {['called', 'in_consultation'].includes(e.status) &&
-                btn('complete', 'Done', 'primary')}
-              {/* A started visit: the note is one click away (review H4). */}
-              {!canManage && auth.can('clinical.write') && e.status === 'in_consultation' && (
-                <Link
-                  to="/consultations"
-                  aria-label={`Write note for ${e.patient.fullName}`}
-                  className="inline-flex min-h-9 items-center rounded-lg px-2 text-sm font-medium text-brand-700 underline"
-                >
-                  Write note
-                </Link>
-              )}
-              {['booked', 'waiting', 'called'].includes(e.status) &&
-                btn('no-show', 'No-show', 'ghost')}
-              {['called', 'no_show'].includes(e.status) && btn('requeue', 'Back to queue', 'ghost')}
-              {canManage &&
-                ['booked', 'waiting', 'called', 'in_consultation'].includes(e.status) &&
-                e.priority < 2 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() =>
-                      withReason(e, 'priority', 'Why does this patient need priority?')
-                    }
-                  >
-                    Prioritize
-                  </Button>
-                )}
-              {canManage && ['booked', 'waiting', 'called'].includes(e.status) && (
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={() => withReason(e, 'cancel', 'Reason for cancelling')}
-                >
-                  Cancel
-                </Button>
-              )}
-            </div>
-          )}
+          {b.isToday && <RowActions name={e.patient.fullName} status={e.status} items={actions} />}
           {!b.isToday && canManage && e.status === 'booked' && e.appointmentId && (
             <Button
               size="sm"
@@ -550,20 +605,22 @@ function QueueBoard({ doctorId, date }) {
       {b.entries.length > 0 && openEntries.length === 0 && (
         <p className="text-sm text-ink-500">Nobody is waiting.</p>
       )}
-      <div className="overflow-x-auto">
-        <table className="w-full text-left text-sm">
-          <thead className="text-xs text-ink-500 uppercase">
-            <tr>
-              <th className="py-2 pr-3">Token</th>
-              <th className="py-2 pr-3">Patient</th>
-              <th className="py-2 pr-3">Slot</th>
-              <th className="py-2 pr-3">Status</th>
-              <th className="py-2">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink-100">{openEntries.map(renderRow)}</tbody>
-        </table>
-      </div>
+      {openEntries.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs text-ink-500 uppercase">
+              <tr>
+                <th className="py-2 pr-3">Token</th>
+                <th className="py-2 pr-3">Patient</th>
+                <th className="py-2 pr-3">Slot</th>
+                <th className="py-2 pr-3">Status</th>
+                <th className="py-2">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-ink-100">{openEntries.map(renderRow)}</tbody>
+          </table>
+        </div>
+      )}
       {closedEntries.length > 0 && (
         <details className="mt-4">
           <summary className="cursor-pointer text-sm text-ink-600">

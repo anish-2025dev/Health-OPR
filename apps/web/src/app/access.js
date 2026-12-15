@@ -30,3 +30,7 @@ export const pathVisible = (a, path) => {
   const code = productOfPath(path);
   return !code || productVisible(a, code);
 };
+
+/** Who opens Reports (/analytics): the menu rule, shared with products that add a Reports tab. */
+export const canSeeReports = (a) =>
+  a.can('organization.manage') || a.can('doctors.manage') || a.can('employees.manage');

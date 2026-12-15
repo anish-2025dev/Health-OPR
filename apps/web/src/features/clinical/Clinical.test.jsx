@@ -228,6 +228,28 @@ describe('Consultations (HMS P7)', () => {
     expect(await screen.findByText('Consultation note (draft)')).toBeTruthy();
   });
 
+  it('unsigned notes come first; recent notes show 5 at a time (review 2026-12-15)', async () => {
+    const notes = Array.from({ length: 7 }, (_, i) => ({
+      ...NOTE,
+      id: `n${i}`,
+      status: i < 2 ? 'draft' : 'signed',
+      patient: { ...PATIENT, fullName: `Patient ${i}` },
+      chiefComplaint: 'Fever',
+    }));
+    renderAt('/consultations', DOCTOR, {
+      'GET /clinical/notes': () => json(200, { data: notes }),
+    });
+    const unsigned = await screen.findByRole('heading', { name: 'Unsigned notes (2)' });
+    const box = unsigned.closest('section');
+    expect(within(box).getAllByRole('link', { name: /^Patient [01]$/ })).toHaveLength(2);
+    const recent = screen.getByRole('heading', { name: 'My recent notes' }).closest('section');
+    expect(within(recent).getAllByRole('link', { name: /^Patient/ })).toHaveLength(5);
+    await userEvent
+      .setup()
+      .click(within(recent).getByRole('button', { name: 'Show more (2 not shown)' }));
+    expect(within(recent).getAllByRole('link', { name: /^Patient/ })).toHaveLength(7);
+  });
+
   it('the author writes, prescribes and signs the draft', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     const calls = renderAt('/consultations/notes/n1', DOCTOR, {

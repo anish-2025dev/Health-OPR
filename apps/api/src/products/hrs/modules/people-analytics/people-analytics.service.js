@@ -154,3 +154,30 @@ export async function selfView(db, auth) {
     };
   });
 }
+
+/**
+ * GET /analytics/money/payroll (owner decision D2, 2026-12-15): payroll totals per month for the
+ * caller's branch scope, the last 6 months. Totals only: no one's salary.
+ */
+export async function payrollMoney(db, auth) {
+  const org = auth.organizationId;
+  const r = resolveRange('6m', localParts(new Date(), tzOf(auth)).date);
+  return withTenant(db, org, async (trx) => {
+    const pay = fillSeries(
+      r.keys,
+      await repo.payrollByMonth(trx, org, auth.branchIds, r.from, r.to),
+      ['net', 'gross', 'pending_net', 'employees'],
+      { text: ['net', 'gross', 'pending_net'] },
+    );
+    return {
+      generatedAt: new Date().toISOString(),
+      months: pay.map((p) => ({
+        month: p.key,
+        netPaise: p.net,
+        grossPaise: p.gross,
+        awaitingApprovalNetPaise: p.pending_net,
+        employees: p.employees,
+      })),
+    };
+  });
+}

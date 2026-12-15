@@ -78,7 +78,13 @@ function WardPatients() {
   });
   const rows = list.data?.data ?? [];
   const wards = [...new Map(rows.map((r) => [r.admission.ward.id, r.admission.ward])).values()];
-  const shown = wardId ? rows.filter((r) => r.admission.ward.id === wardId) : rows;
+  // Who needs a nurse first: readings outside range, then no readings yet, then all in range
+  // (review 2026-12-15: ten full cards were 4.5 phone screens). The API order stays within each.
+  const need = (r) => (r.latest ? (r.latest.alerts > 0 ? 0 : 2) : 1);
+  const shown = (wardId ? rows.filter((r) => r.admission.ward.id === wardId) : rows)
+    .map((r, i) => [r, i])
+    .sort(([a, i], [b, j]) => need(a) - need(b) || i - j)
+    .map(([r]) => r);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
@@ -122,6 +128,9 @@ function WardPatients() {
 
 function PatientCard({ row, canRecord }) {
   const { admission: a, latest } = row;
+  // All in range: the readings fold into one line until asked for.
+  const calm = Boolean(latest) && latest.alerts === 0;
+  const [open, setOpen] = useState(false);
   return (
     <Card
       title={a.patient.fullName}
@@ -131,7 +140,15 @@ function PatientCard({ row, canRecord }) {
         {a.patient.patientNumber} · {a.ward.name} · Bed {a.bed.bedCode}
         {a.attendingDoctor ? ` · ${a.attendingDoctor}` : ''}
       </p>
-      {latest ? (
+      {calm && !open && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-ink-600">
+          Last reading {formatDateTime(latest.recordedAt)} · {row.readingsLast24h} in the last 24 h
+          <Button size="sm" variant="ghost" aria-expanded={false} onClick={() => setOpen(true)}>
+            Show readings
+          </Button>
+        </p>
+      )}
+      {latest && (!calm || open) ? (
         <>
           <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
             {VITAL_FIELDS.filter((v) => latest.vitals[v.key] !== null).map((v) => (
@@ -154,7 +171,9 @@ function PatientCard({ row, canRecord }) {
           </p>
         </>
       ) : (
-        <p className="mt-3 text-sm text-ink-500">No readings recorded during this stay yet.</p>
+        !latest && (
+          <p className="mt-3 text-sm text-ink-500">No readings recorded during this stay yet.</p>
+        )
       )}
       <div className="mt-3 flex flex-wrap gap-2">
         <Link

@@ -122,6 +122,20 @@ describe('first page after sign-in', () => {
     expect(homePath(auth({ employee: { id: 'e1' } }))).toBe('/my-attendance');
   });
 
+  it('a nurse lands on the nursing station; a doctor keeps their queue (owner approved 2026-12-15)', () => {
+    const clinic = [
+      'patients.read',
+      'appointments.read',
+      'queue.manage',
+      'ipd.read',
+      'nursing.read',
+    ];
+    expect(homePath(auth({ permissions: [...clinic, 'nursing.record'], roles: ['nurse'] }))).toBe(
+      '/nursing',
+    );
+    expect(homePath(auth({ permissions: clinic, roles: ['doctor'] }))).toBe('/reception');
+  });
+
   it('reading leave is not deciding it: no approvals inbox for a payroll manager', () => {
     expect(
       approvalSources(auth({ permissions: ['leave.read'], roles: ['payroll_manager'] })),

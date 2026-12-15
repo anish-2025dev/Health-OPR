@@ -139,6 +139,14 @@ export const PAGES = Object.freeze([
     file: 'features/analytics/OwnerDashboardPage.jsx',
   },
   {
+    // Owner decision D2 (2026-12-15): Finance's read-only money totals.
+    path: '/money',
+    product: null,
+    view: 'finance.totals',
+    builds: ['app'],
+    file: 'features/analytics/MoneyOverviewPage.jsx',
+  },
+  {
     path: '/agreements',
     product: null,
     view: 'agreements.manage',
@@ -213,7 +221,7 @@ export const PAGES = Object.freeze([
     path: '/attendance/employees/:id',
     product: 'hrs',
     view: 'employeeAttendance',
-    actions: { 'Correct a day': 'attendance.manage' },
+    actions: { 'Correct a day': 'attendance.manage', 'Profile and job link': 'employees.read' },
     builds: HRS,
     file: 'features/attendance/AdminAttendancePages.jsx',
     decided: 'app: no guard; mgt: attendance.read. The API allows attendance.read or the manager',
@@ -325,7 +333,11 @@ export const PAGES = Object.freeze([
     path: '/employees/:id',
     product: 'hrs',
     view: 'employees.read',
-    actions: { 'Change the employee': 'employees.manage', 'Link a staff login': 'users.read' },
+    actions: {
+      'Change the employee': 'employees.manage',
+      'Link a staff login': 'users.read',
+      'Attendance month link': 'attendance.read',
+    },
     builds: HRS,
     file: 'features/employees/EmployeeFormPage.jsx',
     decided:

@@ -1,5 +1,6 @@
 import { canSeeRequests, canSeeTasks } from '@/app/access';
 import { CheckInButton } from '@/features/attendance/CheckInButton';
+import { TeamTodayCard } from '@/features/attendance/TeamTodayCard';
 import { useUnreadMessages } from '@/features/messages/shared';
 import { hrsApprovalSources } from '@/features/approvals/sources';
 
@@ -15,11 +16,14 @@ const isManager = (a) => Boolean(a.me.employee?.isManager);
  * - `paths`: URL prefixes of HRS pages (product visibility, P8).
  * - `nav`: menu items, each in a shared group, ordered by `order` within the group; `account: true`
  *   puts one in the Profile menu instead of the side menu.
- * - `firstPages`: candidate first pages after sign-in, by `rank` (lower first) across products.
+ * - `firstPages`: candidate first pages after sign-in, by `rank` (lower first) across products;
+ *   an optional `when(auth)` limits one to the people it suits.
  * - `approvalSources(auth)`: what can wait for this person's decision.
  * - `useBadges(auth)`: a hook returning menu badge counts by key.
  * - `headerItems`: components shown in the shared header.
  * - `ownerCards`: owner dashboard cards `{ id, show(auth), Component }`.
+ * - `approvalsCards`: cards on "Waiting for me" (the managers' first page), same shape.
+ * - `reportTabs`: tabs of Reports (/analytics) `{ id, label, show(auth), Component }`.
  * - `build`: the name of the product's own web build (`vite build --mode <build>`), and `shell`:
  *   its name badge, menu label and header tagline there (plan M6e).
  */
@@ -152,4 +156,6 @@ export default Object.freeze({
   useBadges: (auth) => ({ unread: useUnreadMessages(Boolean(auth.me.employee)) }),
   headerItems: [CheckInButton],
   ownerCards: [],
+  reportTabs: [],
+  approvalsCards: [{ id: 'team-today', show: isManager, Component: TeamTodayCard }],
 });

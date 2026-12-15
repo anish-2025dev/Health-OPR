@@ -219,7 +219,11 @@ export function AppLayout() {
             {productHeaderItems().map((Item, i) => (
               <Item key={i} />
             ))}
-            <ThemeToggle />
+            {/* On phones the theme switch is in the Profile menu, so the bar fits 320 px with a
+                Check in button (review 2026-12-15). */}
+            <span className="hidden sm:inline-flex">
+              <ThemeToggle />
+            </span>
             <AccountMenu />
           </div>
         </header>
@@ -319,6 +323,9 @@ function AccountMenu() {
               Change password
             </Link>
           )}
+          <div className="px-3 py-1 sm:hidden">
+            <ThemeToggle labels />
+          </div>
           <div className="px-3 py-1">
             <MotionToggle />
           </div>

@@ -442,6 +442,10 @@ describe('regularization requests', () => {
   it('team view shows direct reports to their manager only', async () => {
     const team = await api(managerToken).get('/attendance/team');
     expect(team.body.data.map((x) => x.employee.id)).toEqual([worker.id]);
+    // Today's status for the manager's home card (review 2026-12-15); none for another month.
+    expect(typeof team.body.data[0].today.status).toBe('string');
+    const past = await api(managerToken).get('/attendance/team?month=2020-01');
+    expect(past.body.data[0].today).toBeNull();
     expect((await api(workerToken).get('/attendance/team')).body.data).toEqual([]);
     expect((await api(workerToken).get(`/attendance/employees/${manager.id}/month`)).status).toBe(
       404,

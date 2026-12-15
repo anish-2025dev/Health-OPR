@@ -10,3 +10,6 @@ export const intelligenceQuery = z
     to: DATE.optional(),
   })
   .strict();
+
+/** GET /analytics/money/hospital: no options. */
+export const moneyQuery = z.object({}).strict();

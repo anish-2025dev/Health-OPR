@@ -290,6 +290,14 @@ describe('payroll runs', () => {
   });
 });
 
+describe('finance money totals (owner decision D2, 2026-12-15)', () => {
+  it('Finance reads hospital and payroll totals', async () => {
+    const finance = await staff(['finance_manager'], 'fin');
+    expect((await finance.get('/analytics/money/hospital')).status).toBe(200);
+    expect((await finance.get('/analytics/money/payroll')).status).toBe(200);
+  });
+});
+
 describe('the specification itself', () => {
   it('every documented path exists in the app', () => {
     const routes = new Set(listRoutes(app).map((r) => `${r.method} ${r.path}`));

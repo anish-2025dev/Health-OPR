@@ -139,3 +139,29 @@ export async function intelligence(db, auth, query) {
     return out;
   });
 }
+
+/**
+ * GET /analytics/money/hospital (owner decision D2, 2026-12-15): collections and outstanding bills
+ * as totals for the caller's branch scope. No patient or bill detail.
+ */
+export async function hospitalMoney(db, auth) {
+  const org = auth.organizationId;
+  const today = localParts(new Date(), auth.organization?.timezone || 'Asia/Kolkata').date;
+  const period = resolvePeriod({}, today);
+  return withTenant(db, org, async (trx) => {
+    const args = [trx, org, auth.branchIds];
+    const b = await repo.billFigures(...args, period);
+    const p = await repo.paymentFigures(...args, period);
+    return {
+      generatedAt: new Date().toISOString(),
+      period: { from: period.from, to: period.to, days: period.days },
+      collected: {
+        todayPaise: paise(p.collected_today),
+        monthToDatePaise: paise(p.collected_month),
+        periodPaise: paise(p.collected_period),
+      },
+      outstandingPaise: paise(b.outstanding),
+      outstandingBills: n(b.outstanding_bills),
+    };
+  });
+}

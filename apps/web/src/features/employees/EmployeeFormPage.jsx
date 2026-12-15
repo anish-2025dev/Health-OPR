@@ -186,9 +186,14 @@ export function EmployeeFormPage() {
   } = useForm({ resolver: zodResolver(schema), defaultValues: EMPTY });
   const status = useWatch({ control, name: 'employmentStatus' });
 
+  // Fill the form once its lists are there: a select can't show a value it has no option for, so
+  // a manager list that loaded later showed "—" for a set manager (review 2026-12-15).
+  const listsReady = Object.entries(lookups).every(
+    ([key, q]) => q.data !== undefined || q.isError || (key === 'users' && !canLinkLogin),
+  );
   useEffect(() => {
-    if (employee.data) reset(fromEmployee(employee.data));
-  }, [employee.data, reset]);
+    if (employee.data && listsReady) reset(fromEmployee(employee.data));
+  }, [employee.data, listsReady, reset]);
 
   const save = useMutation({
     mutationFn: (values) =>
@@ -230,6 +235,15 @@ export function EmployeeFormPage() {
               <Badge tone={STATUS_TONE[e.employmentStatus]}>
                 {STATUS_LABEL[e.employmentStatus]}
               </Badge>
+            )}
+            {/* This person's other records, one click away (review 2026-12-15). */}
+            {!isNew && auth.can('attendance.read') && (
+              <Link
+                to={`/attendance/employees/${e.id}`}
+                className="text-sm text-brand-700 hover:underline"
+              >
+                Attendance month
+              </Link>
             )}
             <Link to="/employees" className="text-sm text-ink-600 hover:text-ink-900">
               ← All employees

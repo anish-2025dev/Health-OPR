@@ -56,6 +56,7 @@ employee (Employee)
   holidays.read
 finance_manager (Finance)
   claims.disburse
+  finance.totals
 hr_manager (HR manager)
   attendance.manage
   attendance.read
@@ -68,6 +69,7 @@ hr_manager (HR manager)
   leave.manage
   leave.read
   org_structure.manage
+  payroll.read
   profile_requests.manage
   profile_requests.read
   shift_requests.manage
@@ -117,6 +119,7 @@ organization_admin (Organization admin)
   doctors.manage
   employees.manage
   employees.read
+  finance.totals
   holidays.read
   intelligence.read
   ipd.manage
@@ -175,6 +178,7 @@ organization_owner (Organization owner)
   doctors.manage
   employees.manage
   employees.read
+  finance.totals
   holidays.read
   intelligence.read
   ipd.manage

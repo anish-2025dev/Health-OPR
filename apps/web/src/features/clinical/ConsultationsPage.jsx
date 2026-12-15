@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Alert, Badge, Button, Card, ErrorMessage, PageHeader, Spinner } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
+import { useShowMore } from '@/lib/use-show-more';
+import { ShowMoreButton } from '@/components/ShowMore';
 import { QUEUE_STATUS, timeOf } from '@/features/clinic/format';
 import { CLINICAL_SAFETY_HINT, NOTE_STATUS, clinicalApi, useClinicalAccess } from './clinical-api';
 
@@ -44,6 +46,28 @@ function ConsultationAction({ consultation, onStart, busy }) {
  * A doctor's consultations (HMS P7): today's queue tokens and their admitted patients, each with
  * "start / continue consultation", and their recent notes.
  */
+function NoteList({ notes }) {
+  if (notes.length === 0) return null;
+  return (
+    <ul className="divide-y divide-ink-100">
+      {notes.map((n) => (
+        <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span className="text-sm">
+            <Link to={`/consultations/notes/${n.id}`} className="font-medium text-brand-700">
+              {n.patient.fullName}
+            </Link>{' '}
+            <span className="text-ink-500">
+              {n.chiefComplaint ?? 'No complaint written'} ·{' '}
+              {formatDateTime(n.signedAt ?? n.updatedAt)}
+            </span>
+          </span>
+          <NoteBadge status={n.status} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function ConsultationsPage() {
   const { canWrite } = useClinicalAccess();
   const navigate = useNavigate();
@@ -56,6 +80,13 @@ export function ConsultationsPage() {
     queryKey: ['clinical', 'notes', 'mine'],
     queryFn: () => clinicalApi.notes({ mine: 'true', limit: 20 }),
   });
+  // Unsigned notes first: a draft sat in a 20-row list and was easy to miss (review 2026-12-15).
+  const drafts = useQuery({
+    queryKey: ['clinical', 'notes', 'mine', 'draft'],
+    queryFn: () => clinicalApi.notes({ mine: 'true', status: 'draft', limit: 50 }),
+  });
+  const unsigned = (drafts.data?.data ?? []).filter((n) => n.status === 'draft');
+  const recent = useShowMore(mine.data?.data, 5);
   const start = useMutation({
     mutationFn: clinicalApi.start,
     onSuccess: (note) => navigate(`/consultations/notes/${note.id}`),
@@ -79,6 +110,14 @@ export function ConsultationsPage() {
       )}
       {w?.doctor && (
         <div className="grid gap-6">
+          {unsigned.length > 0 && (
+            <Card title={`Unsigned notes (${unsigned.length})`}>
+              <p className="mb-2 text-sm text-ink-600">
+                Finish and sign these; an unsigned note is not part of the record yet.
+              </p>
+              <NoteList notes={unsigned} />
+            </Card>
+          )}
           <Card
             title={`Queue · ${w.doctor.displayName}`}
             actions={
@@ -203,27 +242,8 @@ export function ConsultationsPage() {
             {mine.data?.data.length === 0 && (
               <p className="text-sm text-ink-500">You have not written any notes yet.</p>
             )}
-            {mine.data?.data.length > 0 && (
-              <ul className="divide-y divide-ink-100">
-                {mine.data.data.map((n) => (
-                  <li key={n.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span className="text-sm">
-                      <Link
-                        to={`/consultations/notes/${n.id}`}
-                        className="font-medium text-brand-700"
-                      >
-                        {n.patient.fullName}
-                      </Link>{' '}
-                      <span className="text-ink-500">
-                        {n.chiefComplaint ?? 'No complaint written'} ·{' '}
-                        {formatDateTime(n.signedAt ?? n.updatedAt)}
-                      </span>
-                    </span>
-                    <NoteBadge status={n.status} />
-                  </li>
-                ))}
-              </ul>
-            )}
+            <NoteList notes={recent.shown} />
+            <ShowMoreButton hidden={recent.hidden} onClick={recent.more} />
           </Card>
         </div>
       )}

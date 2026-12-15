@@ -52,6 +52,8 @@ export const ownerOnly = Object.freeze([permissions.PAYROLL_APPROVE]);
 export const branchOnlyRoles = Object.freeze(['payroll_manager']);
 
 export const roles = Object.freeze({
+  // Owner decision D1 (2026-12-15): HR managers see salaries and download payslips (payroll.read).
+  // Preparing, approving and paying payroll stay with payroll managers and the owner.
   hr_manager: {
     label: 'HR manager',
     permissions: [
@@ -65,6 +67,7 @@ export const roles = Object.freeze({
       P.ATTENDANCE_MANAGE,
       P.LEAVE_READ,
       P.LEAVE_MANAGE,
+      P.PAYROLL_READ,
       P.TASKS_READ,
       P.TASKS_MANAGE,
       P.CLAIMS_READ,
@@ -109,6 +112,7 @@ export const roles = Object.freeze({
   },
   // Finance (owner decision 2026-11-21): records when approved loans/advances are paid out. Sees no
   // unapproved requests, HR files, payroll or patient data, and cannot change HR decisions.
-  finance_manager: { label: 'Finance', permissions: [P.CLAIMS_DISBURSE] },
+  // Owner decision D2 (2026-12-15): plus money totals, read-only (finance.totals).
+  finance_manager: { label: 'Finance', permissions: [P.CLAIMS_DISBURSE, P.FINANCE_TOTALS] },
   employee: { label: 'Employee', permissions: [P.HOLIDAYS_READ] },
 });

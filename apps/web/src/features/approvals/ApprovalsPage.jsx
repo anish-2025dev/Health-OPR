@@ -1,10 +1,14 @@
 import { Link } from 'react-router';
 import { PageHeader, Spinner } from '@/components/ui';
 import { useApprovals } from '@/shell/use-approvals';
+import { useAuth } from '@/features/auth/auth-context';
+import { productVisible } from '@/app/access';
+import { productApprovalsCards } from '@/products/registry';
 
 export function ApprovalsPage() {
   const { items, total } = useApprovals();
   const waiting = items.filter((i) => i.n > 0 || i.loading);
+  const auth = useAuth();
   return (
     <>
       <PageHeader
@@ -15,6 +19,14 @@ export function ApprovalsPage() {
             : `${total} item${total === 1 ? ' needs' : 's need'} your decision.`
         }
       />
+      {/* Product cards, only for products the organization uses (e.g. "My team today"). */}
+      {productApprovalsCards()
+        .filter((card) => productVisible(auth, card.product) && card.show(auth))
+        .map(({ id, Component }) => (
+          <div key={id} className="mb-6">
+            <Component />
+          </div>
+        ))}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {waiting.map((i) => (
           <li key={i.key}>

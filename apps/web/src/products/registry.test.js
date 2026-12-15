@@ -16,7 +16,15 @@ describe('web product registry', () => {
     for (const p of WEB_PRODUCTS) {
       expect(p.code).toMatch(/^[A-Z_]+$/);
       expect(p.key).toMatch(/^[a-z]+$/);
-      for (const part of ['paths', 'nav', 'firstPages', 'headerItems', 'ownerCards'])
+      for (const part of [
+        'paths',
+        'nav',
+        'firstPages',
+        'headerItems',
+        'ownerCards',
+        'approvalsCards',
+        'reportTabs',
+      ])
         expect(Array.isArray(p[part])).toBe(true);
       expect(typeof p.approvalSources).toBe('function');
       expect(typeof p.useBadges).toBe('function');

@@ -445,6 +445,7 @@ export function AttendanceRegisterPage() {
 
 export function EmployeeAttendancePage() {
   const { id } = useParams();
+  const auth = useAuth();
   const [month, setMonth] = useState(currentMonth());
   const [editing, setEditing] = useState(null);
   const [exportError, setExportError] = useState(null);
@@ -478,6 +479,11 @@ export function EmployeeAttendancePage() {
             >
               Export CSV
             </Button>
+            {auth.can('employees.read') && (
+              <Link to={`/employees/${id}`} className="text-sm text-brand-700 hover:underline">
+                Profile and job
+              </Link>
+            )}
           </div>
         }
       />
