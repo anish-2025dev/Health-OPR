@@ -159,14 +159,14 @@ function PatientCard({ row, canRecord }) {
       <div className="mt-3 flex flex-wrap gap-2">
         <Link
           to={`/nursing/admissions/${a.id}`}
-          className="text-sm font-semibold text-brand-700 hover:underline"
+          className="inline-flex min-h-11 items-center sm:min-h-0 text-sm font-semibold text-brand-700 hover:underline"
         >
           Open chart
         </Link>
         {canRecord && (
           <Link
             to={`/nursing/admissions/${a.id}?record=1`}
-            className="text-sm font-semibold text-brand-700 hover:underline"
+            className="inline-flex min-h-11 items-center sm:min-h-0 text-sm font-semibold text-brand-700 hover:underline"
           >
             Record vitals
           </Link>

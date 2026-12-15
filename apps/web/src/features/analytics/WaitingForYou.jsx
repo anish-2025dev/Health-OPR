@@ -198,7 +198,10 @@ export function WaitingForYou() {
     <Card
       title="Waiting for you"
       actions={
-        <Link to="/approvals" className="text-sm text-brand-700 hover:underline">
+        <Link
+          to="/approvals"
+          className="inline-flex min-h-11 items-center sm:min-h-0 text-sm text-brand-700 hover:underline"
+        >
           All approvals →
         </Link>
       }
