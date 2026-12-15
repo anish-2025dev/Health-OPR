@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { apiFetch } from '@/lib/api-client';
 import { useAuth } from '@/features/auth/auth-context';
 import { productVisible } from '@/app/access';
+import { getPosition } from '@/features/attendance/geo';
 import {
   Alert,
   Badge,
@@ -99,26 +100,20 @@ function GeofenceForm({ branch, onDone }) {
     },
   });
 
+  // The same location reading and messages as the attendance check-in (owner report 2026-12-15:
+  // a blocked permission only said "denied", without how to allow it).
   const useCurrentLocation = () => {
     setGeoError(null);
-    if (!navigator.geolocation) return setGeoError('This browser cannot share its location.');
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
+    getPosition()
+      .then((pos) => {
         // Map coordinates, not money.
-        setLat(pos.coords.latitude.toFixed(6)); // nosemgrep: no-float-money
-        setLng(pos.coords.longitude.toFixed(6)); // nosemgrep: no-float-money
-        setFix(Math.round(pos.coords.accuracy));
-      },
-      (err) => {
-        setLocating(false);
-        setGeoError(
-          err.code === 1 ? 'Location permission was denied.' : 'Could not get a location fix.',
-        );
-      },
-      { enableHighAccuracy: true, timeout: 20_000, maximumAge: 0 },
-    );
+        setLat(pos.latitude.toFixed(6)); // nosemgrep: no-float-money
+        setLng(pos.longitude.toFixed(6)); // nosemgrep: no-float-money
+        setFix(Math.round(pos.accuracy));
+      })
+      .catch((err) => setGeoError(err.message))
+      .finally(() => setLocating(false));
   };
 
   const latValid = lat === '' || (Number(lat) >= -90 && Number(lat) <= 90);
