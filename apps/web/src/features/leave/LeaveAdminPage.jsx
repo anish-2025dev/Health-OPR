@@ -138,10 +138,25 @@ function Requests() {
                       ? 'Approve (level 1)'
                       : 'Approve'}
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => setAsking(r.id)}>
-                    Ask for more information
+                  {/* One reply form at a time (owner decision D6, 2026-12-15). */}
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setAsking(r.id);
+                      setRejecting(null);
+                    }}
+                  >
+                    Ask a question
                   </Button>
-                  <Button size="sm" variant="danger" onClick={() => setRejecting(r.id)}>
+                  <Button
+                    size="sm"
+                    variant="danger"
+                    onClick={() => {
+                      setRejecting(r.id);
+                      setAsking(null);
+                    }}
+                  >
                     Reject
                   </Button>
                 </div>
@@ -166,6 +181,9 @@ function Requests() {
                 <Button type="submit" size="sm" disabled={question.trim().length < 3}>
                   Send question
                 </Button>
+                <Button size="sm" variant="ghost" onClick={() => setAsking(null)}>
+                  Cancel
+                </Button>
               </form>
             )}
             {rejecting === r.id && (
@@ -189,6 +207,9 @@ function Requests() {
                   disabled={comment.trim().length < 3}
                 >
                   Confirm reject
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => setRejecting(null)}>
+                  Cancel
                 </Button>
               </form>
             )}
