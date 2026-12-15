@@ -18,6 +18,8 @@ import {
 import { currentMonth, fmtDate } from '@/features/attendance/format';
 import { MonthPicker } from '@/features/attendance/MonthView';
 import { Toast } from '@/components/overlays';
+import { ShowMoreButton } from '@/components/ShowMore';
+import { useShowMore } from '@/lib/use-show-more';
 import { REQUEST_TONE } from './format';
 import { noun, plural } from '@/lib/format';
 
@@ -56,6 +58,19 @@ function Requests() {
       queryClient.invalidateQueries({ queryKey: ['leave'] });
     },
   });
+  // Ten requests first, with a line saying what is waiting (review 2026-12-15: 22 requests with
+  // three buttons each filled 2.6 screens).
+  const list = useShowMore(q.data?.data, 10);
+  const all = q.data?.data ?? [];
+  const waiting = all.filter((r) => r.info?.waitingForEmployee).length;
+  const ready = all.filter((r) => r.canDecide && !r.info?.waitingForEmployee).length;
+  const summary = [
+    plural(all.length, 'request'),
+    ready > 0 && `${ready} ready to decide`,
+    waiting > 0 && `${waiting} waiting for the employee`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <Card
       title="Leave requests"
@@ -77,8 +92,9 @@ function Requests() {
       {q.isPending && <Spinner />}
       <ErrorMessage error={q.error || decide.error} />
       {q.data?.data.length === 0 && <p className="text-sm text-ink-500">No requests.</p>}
+      {all.length > 0 && <p className="mb-1 text-sm text-ink-600">{summary}</p>}
       <ul className="divide-y divide-ink-100 text-sm">
-        {q.data?.data.map((r) => (
+        {list.shown.map((r) => (
           <li key={r.id} className="py-3">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
@@ -179,6 +195,7 @@ function Requests() {
           </li>
         ))}
       </ul>
+      <ShowMoreButton hidden={list.hidden} onClick={list.more} />
     </Card>
   );
 }
