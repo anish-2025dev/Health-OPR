@@ -193,3 +193,15 @@ export async function insertMar(trx, row) {
   const [entry] = await trx('medication_administrations').insert(row).returning('*');
   return entry;
 }
+
+export const findMarView = (trx, org, id) =>
+  trx('medication_administrations as m')
+    .leftJoin('users as u', on('u', 'nurse_user_id', 'm'))
+    .where({ 'm.organization_id': org, 'm.id': id })
+    .first('m.*', 'u.full_name as nurse_name');
+
+export const findPrescriptionItem = (trx, org, id) =>
+  trx('prescription_items as i')
+    .join('prescriptions as rx', on('rx', 'prescription_id', 'i'))
+    .where({ 'i.organization_id': org, 'i.id': id })
+    .first('i.id', 'i.patient_id', 'rx.status');

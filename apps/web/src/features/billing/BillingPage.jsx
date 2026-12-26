@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/auth-context';
 import { productInfo } from '@/app/access';
@@ -67,8 +67,10 @@ function billsSummary(bills) {
 
 export function BillingPage() {
   const { canManage } = useBillingAccess();
-  const [status, setStatus] = useState('open');
-  const [term, setTerm] = useState('');
+  const [params] = useSearchParams();
+  const initialQ = params.get('q') ?? '';
+  const [status, setStatus] = useState(initialQ ? 'all' : 'open');
+  const [term, setTerm] = useState(initialQ);
   const [newOpen, setNewOpen] = useState(false);
   const q = term.trim().length >= 2 ? term.trim() : '';
   const bills = useQuery({

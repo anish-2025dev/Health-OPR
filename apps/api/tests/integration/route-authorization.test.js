@@ -356,9 +356,11 @@ describe('route authorization (S-6)', () => {
         ? ['billing.read']
         : route.includes('/tax-rules')
           ? ['tax_rules.manage']
-          : route.endsWith('/payments')
-            ? ['billing.pay']
-            : ['billing.manage'];
+          : route.endsWith('/refunds')
+            ? ['billing.refund']
+            : route.endsWith('/payments') || route.includes('/deposits')
+              ? ['billing.pay']
+              : ['billing.manage'];
       expect(g, route).toEqual(expected);
     }
     const holders = (p) =>
@@ -490,7 +492,12 @@ describe('route authorization (S-6)', () => {
       .map((r) => [key(r), r.guards.filter((g) => typeof g === 'string' && g.includes('.'))]);
     expect(clinical.length).toBeGreaterThanOrEqual(9);
     const expectedFor = (route) => {
-      if (route === 'GET /api/v1/clinical/prescriptions') return ['prescriptions.read'];
+      if (
+        route === 'GET /api/v1/clinical/prescriptions' ||
+        route === 'GET /api/v1/clinical/prescriptions/:id/pdf'
+      ) {
+        return ['prescriptions.read'];
+      }
       if (route === 'GET /api/v1/clinical/patients/:id/timeline') return ['patients.read'];
       if (route === 'GET /api/v1/clinical/worklist') return ['clinical.write'];
       if (route.startsWith('GET ')) return ['clinical.read'];

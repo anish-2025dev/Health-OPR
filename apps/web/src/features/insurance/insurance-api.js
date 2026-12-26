@@ -20,11 +20,16 @@ export const insuranceApi = {
       body,
       headers: { 'Idempotency-Key': key },
     }),
-  updateStage: (id, body, key) =>
+  updateStage: (id, body) =>
     apiFetch(`/insurance/claims/${id}/stage`, {
       method: 'POST',
       body,
-      headers: key ? { 'Idempotency-Key': key } : undefined,
+    }),
+  settle: (id, body, key) =>
+    apiFetch(`/insurance/claims/${id}/settle`, {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': key },
     }),
   searchPatients: (q) => apiFetch(`/patients?status=active&q=${encodeURIComponent(q)}`),
 };

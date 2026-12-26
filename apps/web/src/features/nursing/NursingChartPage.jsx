@@ -204,9 +204,12 @@ function MarCard({ admissionId, canRecord }) {
           </div>
         </form>
       )}
-      {rows.length === 0 ? (
+      {mar.isPending && <Spinner />}
+      <ErrorMessage error={mar.error} />
+      {!mar.isPending && !mar.error && rows.length === 0 && (
         <p className="text-sm text-ink-500">No medication administrations recorded yet.</p>
-      ) : (
+      )}
+      {!mar.isPending && !mar.error && rows.length > 0 && (
         <table className="w-full min-w-[640px] text-left text-sm">
           <thead className="text-xs uppercase text-ink-500">
             <tr>

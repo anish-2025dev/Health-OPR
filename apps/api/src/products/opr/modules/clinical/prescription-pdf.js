@@ -19,7 +19,8 @@ const formatDate = (iso) => {
 export function renderPrescriptionPdf({ organization, branch, doctor, patient, prescription }) {
   const doc = new PDFDocument({
     size: 'A4',
-    margin: 44,
+    margins: { top: 44, left: 44, right: 44, bottom: 72 },
+    bufferPages: true,
     info: {
       Title: `Prescription - ${patient.fullName}`,
       Author: doctor?.displayName ?? organization.name,
@@ -34,6 +35,9 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
 
   const width = doc.page.width - 88;
   doc.font('Helvetica-Bold').fontSize(17).fillColor('#101d35').text(organization.name, 44, 44);
+  if (organization.legalName) {
+    doc.font('Helvetica').fontSize(9).fillColor('#475569').text(organization.legalName);
+  }
   if (branch?.name) {
     doc.font('Helvetica').fontSize(10).fillColor('#475569').text(branch.name);
   }
@@ -58,14 +62,12 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
     .stroke();
   doc.moveDown(0.8);
 
-  // Patient & doctor summary
   doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text('Patient: ', { continued: true });
   doc.font('Helvetica').text(`${patient.fullName} (${patient.patientNumber})`);
   doc.font('Helvetica-Bold').text('Doctor: ', { continued: true });
   doc.font('Helvetica').text(doctor?.displayName ?? '—');
   doc.moveDown(1);
 
-  // Medicines table
   doc.font('Helvetica-Bold').fontSize(12).fillColor('#0f172a').text('Rx — Prescribed Medicines');
   doc.moveDown(0.5);
 
@@ -74,15 +76,12 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
     doc.font('Helvetica-Oblique').fontSize(10).fillColor('#64748b').text('No medicines listed.');
   } else {
     items.forEach((item, idx) => {
+      if (doc.y > doc.page.height - 130) doc.addPage();
       const lineTitle = `${idx + 1}. ${item.medicineName}${item.quantity ? ` (Qty: ${item.quantity})` : ''}`;
       doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#17243a').text(lineTitle);
       const parts = [item.dose, item.frequency, item.duration, item.route].filter(Boolean);
       if (parts.length) {
-        doc
-          .font('Helvetica')
-          .fontSize(9.5)
-          .fillColor('#334155')
-          .text(`   ${parts.join(' · ')}`);
+        doc.font('Helvetica').fontSize(9.5).fillColor('#334155').text(`   ${parts.join(' · ')}`);
       }
       if (item.instructions) {
         doc
@@ -96,22 +95,26 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
   }
 
   if (prescription.notes) {
+    if (doc.y > doc.page.height - 110) doc.addPage();
     doc.moveDown(0.6);
     doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text('Advice for the patient');
     doc.font('Helvetica').fontSize(9.5).fillColor('#334155').text(prescription.notes);
   }
 
-  doc.moveDown(2);
-  doc
-    .font('Helvetica')
-    .fontSize(8.5)
-    .fillColor('#64748b')
-    .text(
-      `Digitally signed record · Generated from HealthOS (Suntek-OPR). Verify before dispensing.`,
-      44,
-      doc.page.height - 64,
-      { align: 'center', width },
-    );
+  const range = doc.bufferedPageRange();
+  for (let i = range.start; i < range.start + range.count; i += 1) {
+    doc.switchToPage(i);
+    doc
+      .font('Helvetica')
+      .fontSize(8.5)
+      .fillColor('#64748b')
+      .text(
+        `Digitally signed record · Generated from HealthOS (Suntek-OPR) · Page ${i + 1} of ${range.count}`,
+        44,
+        doc.page.height - 48,
+        { align: 'center', width, lineBreak: false },
+      );
+  }
 
   doc.end();
   return done;

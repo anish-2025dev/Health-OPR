@@ -627,8 +627,32 @@ export async function alerts(db, auth, { branchId, days = DEFAULT_EXPIRY_DAYS })
 export async function returnStock(db, auth, audit, body, key) {
   const org = auth.organizationId;
   return withTenant(db, org, async (trx) => {
+    const formatMovement = (m) => ({
+      id: m.id,
+      itemId: m.item_id,
+      batchId: m.batch_id,
+      movementType: m.movement_type,
+      qtyChange: m.qty_change,
+      qtyAfter: m.qty_after,
+      reason: m.reason,
+      dispenseId: m.dispense_id,
+      patientId: m.patient_id,
+      createdAt: m.created_at,
+    });
     const existing = await repo.findMovementByKey(trx, org, key);
-    if (existing) return { movement: existing, replayed: true };
+    if (existing) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.movement_type !== 'return' ||
+        existing.dispense_id !== body.dispenseId ||
+        existing.batch_id !== body.batchId ||
+        existing.qty_change !== body.quantity ||
+        existing.actor_user_id !== auth.userId
+      ) {
+        throw keyReused();
+      }
+      return { movement: formatMovement(existing), replayed: true };
+    }
 
     const dsp = await repo.findDispense(trx, org, body.dispenseId);
     if (!dsp || !inBranchScope(auth, dsp.branch_id)) throw notFound('Dispense not found');
@@ -651,22 +675,27 @@ export async function returnStock(db, auth, audit, body, key) {
 
     const after = batch.qty_on_hand + body.quantity;
     await repo.setBatchQty(trx, org, batch.id, after);
-    const [movement] = await repo.insertMovements(trx, [
-      {
-        organization_id: org,
-        branch_id: dsp.branch_id,
-        item_id: dsp.item_id,
-        batch_id: batch.id,
-        movement_type: 'return',
-        qty_change: body.quantity,
-        qty_after: after,
-        reason: body.reason,
-        patient_id: dsp.patient_id,
-        dispense_id: dsp.id,
-        idempotency_key: key,
-        actor_user_id: auth.userId,
-      },
-    ]);
+    let movement;
+    try {
+      [movement] = await repo.insertMovements(trx, [
+        {
+          organization_id: org,
+          branch_id: dsp.branch_id,
+          item_id: dsp.item_id,
+          batch_id: batch.id,
+          movement_type: 'return',
+          qty_change: body.quantity,
+          qty_after: after,
+          reason: body.reason,
+          patient_id: dsp.patient_id,
+          dispense_id: dsp.id,
+          idempotency_key: key,
+          actor_user_id: auth.userId,
+        },
+      ]);
+    } catch (err) {
+      throw translateUnique(err);
+    }
     await recordAudit(trx, {
       ...audit,
       action: 'pharmacy.stock_returned',
@@ -675,6 +704,6 @@ export async function returnStock(db, auth, audit, body, key) {
       reason: body.reason,
       metadata: { dispenseId: dsp.id, itemId: dsp.item_id, quantity: body.quantity, after },
     });
-    return { movement, replayed: false };
+    return { movement: formatMovement(movement), replayed: false };
   });
 }

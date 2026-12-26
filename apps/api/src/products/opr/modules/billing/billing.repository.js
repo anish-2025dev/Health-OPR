@@ -223,20 +223,24 @@ export const findEncounter = (trx, org, id) =>
 // --------------------------------------------------------------------------- summary / refunds
 export function billingSummary(trx, org, branchIds, { branchId, from, to }) {
   const bq = trx('patient_bills').where({ organization_id: org });
-  const pq = trx('bill_payments').where({ organization_id: org });
-  const rq = trx('bill_refunds').where({ organization_id: org });
+  const pq = trx('bill_payments as bp')
+    .join('branches as br', on('br', 'branch_id', 'bp'))
+    .where('bp.organization_id', org);
+  const rq = trx('bill_refunds as rf')
+    .join('branches as br', on('br', 'branch_id', 'rf'))
+    .where('rf.organization_id', org);
   if (branchId) {
     bq.where('branch_id', branchId);
-    pq.where('branch_id', branchId);
-    rq.where('branch_id', branchId);
+    pq.where('bp.branch_id', branchId);
+    rq.where('rf.branch_id', branchId);
   }
   if (from) {
-    pq.whereRaw('received_at::date >= ?::date', [from]);
-    rq.whereRaw('refunded_at::date >= ?::date', [from]);
+    pq.whereRaw('(bp.received_at AT TIME ZONE br.timezone)::date >= ?::date', [from]);
+    rq.whereRaw('(rf.refunded_at AT TIME ZONE br.timezone)::date >= ?::date', [from]);
   }
   if (to) {
-    pq.whereRaw('received_at::date <= ?::date', [to]);
-    rq.whereRaw('refunded_at::date <= ?::date', [to]);
+    pq.whereRaw('(bp.received_at AT TIME ZONE br.timezone)::date <= ?::date', [to]);
+    rq.whereRaw('(rf.refunded_at AT TIME ZONE br.timezone)::date <= ?::date', [to]);
   }
   return Promise.all([
     scoped(bq, 'branch_id', branchIds).first(
@@ -248,14 +252,36 @@ export function billingSummary(trx, org, branchIds, { branchId, from, to }) {
         "coalesce((sum(total_amount - paid_amount) FILTER (WHERE status IN ('finalized', 'partially_paid')) * 100)::bigint, 0)::text AS outstanding_paise",
       ),
     ),
-    scoped(pq, 'branch_id', branchIds).first(
-      trx.raw('coalesce((sum(amount) * 100)::bigint, 0)::text AS paid_paise'),
+    scoped(pq, 'bp.branch_id', branchIds).first(
+      trx.raw('coalesce((sum(bp.amount) * 100)::bigint, 0)::text AS paid_paise'),
     ),
-    scoped(rq, 'branch_id', branchIds).first(
-      trx.raw('coalesce((sum(amount) * 100)::bigint, 0)::text AS refunded_paise'),
+    scoped(rq, 'rf.branch_id', branchIds).first(
+      trx.raw('coalesce((sum(rf.amount) * 100)::bigint, 0)::text AS refunded_paise'),
     ),
   ]);
 }
+
+export const findDepositView = (trx, org, id) =>
+  trx('patient_deposits as d')
+    .join('patients as p', on('p', 'patient_id', 'd'))
+    .join('branches as br', on('br', 'branch_id', 'd'))
+    .leftJoin('patient_bills as b', on('b', 'bill_id', 'd'))
+    .leftJoin('users as u', on('u', 'recorded_by_user_id', 'd'))
+    .where({ 'd.organization_id': org, 'd.id': id })
+    .first(
+      'd.*',
+      'p.full_name as patient_name',
+      'p.patient_number',
+      'br.name as branch_name',
+      'b.bill_number',
+      'u.full_name as recorded_by_name',
+    );
+
+export const findRefundView = (trx, org, id) =>
+  trx('bill_refunds as r')
+    .leftJoin('users as u', on('u', 'refunded_by_user_id', 'r'))
+    .where({ 'r.organization_id': org, 'r.id': id })
+    .first('r.*', 'u.full_name as refunded_by_name');
 
 export const listRefunds = (trx, org, billId) =>
   trx('bill_refunds as r')

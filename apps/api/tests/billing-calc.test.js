@@ -169,13 +169,13 @@ describe('payment methods, deposits and refunds', () => {
     expect(depositBalancePaise(entries)).toBe(300000n);
     const openBill = { status: 'finalized', total_amount: '2000.00', paid_amount: '0.00' };
     expect(
-      depositApplyRefusal({ bill: openBill, balanceDuePaise: 300000n, amountPaise: 200000n }),
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 300000n, amountPaise: 200000n }),
     ).toBeNull();
     expect(
-      depositApplyRefusal({ bill: openBill, balanceDuePaise: 100000n, amountPaise: 150000n }),
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 100000n, amountPaise: 150000n }),
     ).toBe('INSUFFICIENT_DEPOSIT');
     expect(
-      depositApplyRefusal({ bill: openBill, balanceDuePaise: 300000n, amountPaise: 250000n }),
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 300000n, amountPaise: 250000n }),
     ).toBe('OVERPAYMENT');
   });
 

@@ -36,7 +36,7 @@ test('admissions and billing pages show KPI summary tiles', async ({ page, a11y 
   await a11y('billing kpis');
 });
 
-test('clinic manager opens TPA & insurance claims worklist', async ({ page, a11y }) => {
+test('owner opens TPA & insurance claims worklist', async ({ page, a11y }) => {
   await staffLogin(page, E2E.owner);
   await page.goto(`${STAFF}/insurance`);
   await expect(page.getByRole('heading', { level: 1, name: 'TPA & insurance' })).toBeVisible();

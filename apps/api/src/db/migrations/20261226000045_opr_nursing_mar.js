@@ -31,8 +31,8 @@ export async function up(knex) {
       FOREIGN KEY (organization_id, branch_id) REFERENCES branches (organization_id, id),
       FOREIGN KEY (organization_id, branch_id, patient_id, admission_id)
         REFERENCES ipd_admissions (organization_id, branch_id, patient_id, id),
-      FOREIGN KEY (organization_id, prescription_item_id)
-        REFERENCES prescription_items (organization_id, id),
+      FOREIGN KEY (organization_id, patient_id, prescription_item_id)
+        REFERENCES prescription_items (organization_id, patient_id, id),
       FOREIGN KEY (organization_id, nurse_user_id) REFERENCES users (organization_id, id),
       CHECK (status = 'given' OR (note IS NOT NULL AND length(note) >= 3))
     );

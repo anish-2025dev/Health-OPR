@@ -62,6 +62,7 @@ export async function up(knex) {
       approved_amount        numeric(12, 2) NOT NULL DEFAULT 0 CHECK (approved_amount >= 0),
       paid_amount            numeric(12, 2) NOT NULL DEFAULT 0 CHECK (paid_amount >= 0),
       settlement_payment_id  uuid,
+      settlement_idempotency_key text CHECK (settlement_idempotency_key IS NULL OR length(settlement_idempotency_key) BETWEEN 8 AND 100),
       notes                  text CHECK (notes IS NULL OR length(notes) <= 1000),
       idempotency_key        text NOT NULL CHECK (length(idempotency_key) BETWEEN 8 AND 100),
       created_by_user_id     uuid NOT NULL,
@@ -91,6 +92,9 @@ export async function up(knex) {
     CREATE UNIQUE INDEX insurance_claims_settlement_payment
       ON insurance_claims (organization_id, settlement_payment_id)
       WHERE settlement_payment_id IS NOT NULL;
+    CREATE UNIQUE INDEX insurance_claims_settlement_key
+      ON insurance_claims (organization_id, settlement_idempotency_key)
+      WHERE settlement_idempotency_key IS NOT NULL;
     CREATE INDEX insurance_claims_branch_stage
       ON insurance_claims (organization_id, branch_id, stage, created_at DESC);
     CREATE INDEX insurance_claims_patient ON insurance_claims (organization_id, patient_id);

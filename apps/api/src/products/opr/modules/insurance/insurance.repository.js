@@ -91,6 +91,11 @@ export function findClaim(trx, org, id, { lock = false } = {}) {
 export const findClaimByKey = (trx, org, key) =>
   trx('insurance_claims').where({ organization_id: org, idempotency_key: key }).first();
 
+export const findClaimBySettlementKey = (trx, org, key) =>
+  trx('insurance_claims')
+    .where({ organization_id: org, settlement_idempotency_key: key })
+    .first();
+
 export async function insertClaim(trx, row) {
   const [claim] = await trx('insurance_claims').insert(row).returning('*');
   return claim;

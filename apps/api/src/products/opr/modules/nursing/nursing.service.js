@@ -376,10 +376,20 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
   return withTenant(db, org, async (trx) => {
     const existing = await repo.findMarByKey(trx, org, key);
     if (existing) {
-      if (existing.admission_id !== admissionId || existing.nurse_user_id !== auth.userId) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.admission_id !== admissionId ||
+        existing.nurse_user_id !== auth.userId ||
+        existing.medicine_name !== body.medicineName ||
+        (existing.dose_given ?? null) !== (body.doseGiven ?? null) ||
+        (existing.route ?? null) !== (body.route ?? null) ||
+        existing.status !== body.status ||
+        (existing.note ?? null) !== (body.note ?? null) ||
+        (existing.prescription_item_id ?? null) !== (body.prescriptionItemId ?? null)
+      ) {
         throw keyReused();
       }
-      return { entry: presentMar(existing), replayed: true };
+      return { entry: presentMar(await repo.findMarView(trx, org, existing.id)), replayed: true };
     }
     const admission = await repo.findAdmissionForRecording(trx, org, admissionId);
     if (!admission || !inBranchScope(auth, admission.branch_id)) {
@@ -393,21 +403,46 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
     if (refusal === 'ADMISSION_NOT_ACTIVE') throw admissionEnded();
     if (refusal) throw conflict(refusal, 'Invalid medication administration entry');
 
-    const entry = await repo.insertMar(trx, {
-      organization_id: org,
-      branch_id: admission.branch_id,
-      admission_id: admission.id,
-      patient_id: admission.patient_id,
-      prescription_item_id: body.prescriptionItemId ?? null,
-      medicine_name: body.medicineName,
-      dose_given: body.doseGiven ?? null,
-      route: body.route ?? null,
-      status: body.status,
-      note: body.note ?? null,
-      administered_at: body.administeredAt ? new Date(body.administeredAt) : trx.fn.now(),
-      nurse_user_id: auth.userId,
-      idempotency_key: key,
-    });
+    if (body.prescriptionItemId) {
+      if (!auth.modules?.clinical) {
+        throw conflict(
+          'MODULE_DISABLED',
+          'Linking MAR entries to prescriptions requires the clinical module to be switched on',
+        );
+      }
+      const rxItem = await repo.findPrescriptionItem(trx, org, body.prescriptionItemId);
+      if (!rxItem || rxItem.patient_id !== admission.patient_id) {
+        throw notFound('Prescription item not found for this patient');
+      }
+      if (rxItem.status !== 'signed') {
+        throw conflict(
+          'PRESCRIPTION_NOT_SIGNED',
+          'Only signed prescription items can be recorded on MAR',
+        );
+      }
+    }
+
+    let entry;
+    try {
+      entry = await repo.insertMar(trx, {
+        organization_id: org,
+        branch_id: admission.branch_id,
+        admission_id: admission.id,
+        patient_id: admission.patient_id,
+        prescription_item_id: body.prescriptionItemId ?? null,
+        medicine_name: body.medicineName,
+        dose_given: body.doseGiven ?? null,
+        route: body.route ?? null,
+        status: body.status,
+        note: body.note ?? null,
+        administered_at: body.administeredAt ? new Date(body.administeredAt) : trx.fn.now(),
+        nurse_user_id: auth.userId,
+        idempotency_key: key,
+      });
+    } catch (err) {
+      if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
     await recordAudit(trx, {
       ...audit,
       action: 'nursing.mar_recorded',
@@ -415,6 +450,6 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
       entityId: entry.id,
       metadata: { admissionId, patientId: admission.patient_id, status: entry.status },
     });
-    return { entry: presentMar(entry), replayed: false };
+    return { entry: presentMar(await repo.findMarView(trx, org, entry.id)), replayed: false };
   });
 }

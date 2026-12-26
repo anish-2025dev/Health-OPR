@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { withTenant } from '../../../../core/db.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
 import { fromPaise, toPaise } from '../../../../core/money.js';
@@ -23,6 +24,8 @@ const REFUSAL_MESSAGES = {
   PAID_EXCEEDS_APPROVED: 'Paid amount cannot exceed the approved amount',
 };
 const refused = (code) => conflict(code, REFUSAL_MESSAGES[code]);
+const derivedKey = (prefix, key) =>
+  `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
 
 const presentPayer = (p) => ({
   id: p.id,
@@ -159,32 +162,56 @@ export async function createClaim(db, auth, audit, body, key) {
   if (claimedPaise <= 0n) {
     throw new AppError(400, 'VALIDATION_ERROR', 'Claimed amount must be greater than zero');
   }
-  const expected = {
-    patientId: body.patientId,
-    billId: body.billId ?? null,
-    insurerName: body.insurerName,
-    claimedAmountPaise: claimedPaise,
-    userId: auth.userId,
-  };
   return withTenant(db, org, async (trx) => {
     const existing = await repo.findClaimByKey(trx, org, key);
     if (existing) {
-      if (!sameClaimRequest(existing, expected)) throw keyReused();
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        !sameClaimRequest(existing, {
+          patientId: body.patientId,
+          branchId: existing.branch_id,
+          billId: body.billId ?? null,
+          admissionId: body.admissionId ?? null,
+          payerId: body.payerId ?? null,
+          policyNumber: body.policyNumber ?? null,
+          insurerName: body.insurerName,
+          claimedAmountPaise: claimedPaise,
+          userId: auth.userId,
+        }) ||
+        (body.branchId && body.branchId !== existing.branch_id)
+      ) {
+        throw keyReused();
+      }
       return { claim: await claimDetail(trx, org, existing.id), replayed: true };
     }
 
     const patient = await repo.findPatient(trx, org, body.patientId);
     if (!patient) throw notFound('Patient not found');
+    if (patient.status !== 'active') {
+      throw conflict('PATIENT_INACTIVE', 'Claims can only be opened for active patients');
+    }
     let branchId = body.branchId ?? null;
     if (body.billId) {
       const bill = await repo.findBill(trx, org, body.billId);
       if (!bill || bill.patient_id !== body.patientId) throw notFound('Bill not found for patient');
+      if (bill.status !== 'finalized' && bill.status !== 'partially_paid') {
+        throw conflict(
+          'BILL_NOT_CLAIMABLE',
+          'Only a finalized or partially paid bill can be linked to a claim',
+        );
+      }
+      if (branchId && branchId !== bill.branch_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Bill belongs to a different branch');
+      }
       branchId = bill.branch_id;
     }
     if (body.admissionId) {
       const adm = await repo.findAdmission(trx, org, body.admissionId);
       if (!adm || adm.patient_id !== body.patientId) {
         throw notFound('Admission not found for patient');
+      }
+      if (branchId && branchId !== adm.branch_id) {
+        throw new AppError(400, 'VALIDATION_ERROR', 'Admission belongs to a different branch');
       }
       branchId = branchId ?? adm.branch_id;
     }
@@ -193,30 +220,36 @@ export async function createClaim(db, auth, audit, body, key) {
 
     if (body.payerId) {
       const payer = await repo.findPayer(trx, org, body.payerId);
-      if (!payer) throw notFound('Payer not found');
+      if (!payer || !payer.active) throw notFound('Active payer not found');
     }
 
     const seq = await repo.nextClaimNumber(trx, org);
     const claimNumber = formatClaimNumber(seq);
-    const claim = await repo.insertClaim(trx, {
-      organization_id: org,
-      branch_id: branchId,
-      patient_id: body.patientId,
-      bill_id: body.billId ?? null,
-      admission_id: body.admissionId ?? null,
-      payer_id: body.payerId ?? null,
-      insurer_name: body.insurerName,
-      policy_number: body.policyNumber ?? null,
-      claim_number: claimNumber,
-      stage: 'preauthorization',
-      claimed_amount: fromPaise(claimedPaise),
-      approved_amount: '0.00',
-      paid_amount: '0.00',
-      notes: body.notes ?? null,
-      idempotency_key: key,
-      created_by_user_id: auth.userId,
-      updated_by_user_id: auth.userId,
-    });
+    let claim;
+    try {
+      claim = await repo.insertClaim(trx, {
+        organization_id: org,
+        branch_id: branchId,
+        patient_id: body.patientId,
+        bill_id: body.billId ?? null,
+        admission_id: body.admissionId ?? null,
+        payer_id: body.payerId ?? null,
+        insurer_name: body.insurerName,
+        policy_number: body.policyNumber ?? null,
+        claim_number: claimNumber,
+        stage: 'preauthorization',
+        claimed_amount: fromPaise(claimedPaise),
+        approved_amount: '0.00',
+        paid_amount: '0.00',
+        notes: body.notes ?? null,
+        idempotency_key: key,
+        created_by_user_id: auth.userId,
+        updated_by_user_id: auth.userId,
+      });
+    } catch (err) {
+      if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
     await repo.insertEvent(trx, {
       organization_id: org,
       claim_id: claim.id,
@@ -241,19 +274,17 @@ export async function createClaim(db, auth, audit, body, key) {
   });
 }
 
-export async function updateClaimStage(db, auth, audit, id, body, key) {
+export async function updateClaimStage(db, auth, audit, id, body) {
   const org = auth.organizationId;
   return withTenant(db, org, async (trx) => {
     const claim = await repo.findClaim(trx, org, id, { lock: true });
     if (!claim || !inBranchScope(auth, claim.branch_id)) throw notFound('Claim not found');
 
     const approvedPaise = body.approvedAmount ? toPaise(body.approvedAmount) : null;
-    const paidPaise = body.paidAmount ? toPaise(body.paidAmount) : null;
     const refusal = stageChangeRefusal({
       claim,
       toStage: body.stage,
       approvedAmountPaise: approvedPaise,
-      paidAmountPaise: paidPaise,
       note: body.note ?? null,
     });
     if (refusal) throw refused(refusal);
@@ -264,23 +295,6 @@ export async function updateClaimStage(db, auth, audit, id, body, key) {
       const nextApproved = approvedPaise ?? toPaise(claim.claimed_amount);
       patch.approved_amount = fromPaise(nextApproved);
       eventAmount = patch.approved_amount;
-    }
-    if (body.stage === 'paid') {
-      const nextPaid = paidPaise ?? toPaise(claim.approved_amount);
-      patch.paid_amount = fromPaise(nextPaid);
-      eventAmount = patch.paid_amount;
-      if (claim.bill_id) {
-        const settlement = await recordPaymentInTransaction(trx, {
-          auth,
-          audit,
-          billId: claim.bill_id,
-          amount: patch.paid_amount,
-          method: 'insurance_tpa',
-          reference: body.reference ?? claim.claim_number,
-          idempotencyKey: `tpa-${key}`,
-        });
-        patch.settlement_payment_id = settlement.payment.id;
-      }
     }
 
     await repo.updateClaim(trx, org, claim.id, patch);
@@ -306,5 +320,84 @@ export async function updateClaimStage(db, auth, audit, id, body, key) {
       },
     });
     return claimDetail(trx, org, claim.id);
+  });
+}
+
+export async function settleClaim(db, auth, audit, id, body, key) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const settled = await repo.findClaimBySettlementKey(trx, org, key);
+    if (settled) {
+      if (
+        !inBranchScope(auth, settled.branch_id) ||
+        settled.id !== id ||
+        settled.updated_by_user_id !== auth.userId ||
+        (body.paidAmount && toPaise(body.paidAmount) !== toPaise(settled.paid_amount))
+      ) {
+        throw keyReused();
+      }
+      return { claim: await claimDetail(trx, org, settled.id), replayed: true };
+    }
+
+    const claim = await repo.findClaim(trx, org, id, { lock: true });
+    if (!claim || !inBranchScope(auth, claim.branch_id)) throw notFound('Claim not found');
+
+    const paidPaise = body.paidAmount ? toPaise(body.paidAmount) : null;
+    const refusal = stageChangeRefusal({
+      claim,
+      toStage: 'paid',
+      paidAmountPaise: paidPaise,
+      note: body.note ?? null,
+    });
+    if (refusal) throw refused(refusal);
+
+    const nextPaid = fromPaise(paidPaise ?? toPaise(claim.approved_amount));
+    const patch = {
+      stage: 'paid',
+      paid_amount: nextPaid,
+      settlement_idempotency_key: key,
+      updated_by_user_id: auth.userId,
+    };
+    if (claim.bill_id) {
+      const settlement = await recordPaymentInTransaction(trx, {
+        auth,
+        audit,
+        billId: claim.bill_id,
+        amount: nextPaid,
+        method: 'insurance_tpa',
+        reference: body.reference ?? claim.claim_number,
+        idempotencyKey: derivedKey('tpa', key),
+      });
+      patch.settlement_payment_id = settlement.payment.id;
+    }
+
+    try {
+      await repo.updateClaim(trx, org, claim.id, patch);
+    } catch (err) {
+      if (err.code === '23505' && /settlement/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
+    await repo.insertEvent(trx, {
+      organization_id: org,
+      claim_id: claim.id,
+      from_stage: claim.stage,
+      to_stage: 'paid',
+      amount: nextPaid,
+      note: body.note ?? null,
+      actor_user_id: auth.userId,
+    });
+    await recordAudit(trx, {
+      ...audit,
+      action: 'insurance.claim_stage_changed',
+      entityType: 'insurance_claim',
+      entityId: claim.id,
+      metadata: {
+        claimNumber: claim.claim_number,
+        from: claim.stage,
+        to: 'paid',
+        amount: nextPaid,
+      },
+    });
+    return { claim: await claimDetail(trx, org, claim.id), replayed: false };
   });
 }

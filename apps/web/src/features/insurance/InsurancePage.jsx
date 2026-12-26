@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/auth-context';
 import { productInfo } from '@/app/access';
@@ -34,8 +34,10 @@ export const StageBadge = ({ stage }) => (
 
 export function InsurancePage() {
   const { canManage } = useInsuranceAccess();
-  const [stage, setStage] = useState('open');
-  const [term, setTerm] = useState('');
+  const [params] = useSearchParams();
+  const initialQ = params.get('q') ?? '';
+  const [stage, setStage] = useState(initialQ ? 'all' : 'open');
+  const [term, setTerm] = useState(initialQ);
   const [open, setOpen] = useState(false);
   const q = term.trim().length >= 2 ? term.trim() : '';
   const claims = useQuery({
@@ -51,21 +53,23 @@ export function InsurancePage() {
         description="Patient preauthorization, claim submissions, queries, approvals and bill settlement."
         actions={canManage && <Button onClick={() => setOpen((v) => !v)}>New claim</Button>}
       />
-      <div className="mb-6 grid gap-4 sm:grid-cols-4">
-        <Card title="Total claims">
-          <p className="text-2xl font-bold">{summary?.totalClaims ?? 0}</p>
-        </Card>
-        <Card title="Pending claims">
-          <p className="text-2xl font-bold">{summary?.pendingClaims ?? 0}</p>
-          <p className="text-xs text-ink-500">{inrPaise(summary?.pendingPaise ?? '0')} claimed</p>
-        </Card>
-        <Card title="Approved">
-          <p className="text-2xl font-bold">{inrPaise(summary?.approvedPaise ?? '0')}</p>
-        </Card>
-        <Card title="Paid">
-          <p className="text-2xl font-bold">{inrPaise(summary?.paidPaise ?? '0')}</p>
-        </Card>
-      </div>
+      {summary && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-4">
+          <Card title="Total claims">
+            <p className="text-2xl font-bold">{summary.totalClaims}</p>
+          </Card>
+          <Card title="Pending claims">
+            <p className="text-2xl font-bold">{summary.pendingClaims}</p>
+            <p className="text-xs text-ink-500">{inrPaise(summary.pendingPaise)} claimed</p>
+          </Card>
+          <Card title="Approved">
+            <p className="text-2xl font-bold">{inrPaise(summary.approvedPaise)}</p>
+          </Card>
+          <Card title="Paid">
+            <p className="text-2xl font-bold">{inrPaise(summary.paidPaise)}</p>
+          </Card>
+        </div>
+      )}
       {open && canManage && (
         <div className="mb-6">
           <NewClaimForm onClose={() => setOpen(false)} />
@@ -276,12 +280,17 @@ export function ClaimDetailPage() {
 
   const update = useMutation({
     mutationFn: () => {
+      if (stage === 'paid') {
+        const body = {};
+        if (amount.trim()) body.paidAmount = amount.trim();
+        if (reference.trim()) body.reference = reference.trim();
+        if (note.trim()) body.note = note.trim();
+        return insuranceApi.settle(id, body, key);
+      }
       const body = { stage };
       if (stage === 'approved' && amount.trim()) body.approvedAmount = amount.trim();
-      if (stage === 'paid' && amount.trim()) body.paidAmount = amount.trim();
-      if (stage === 'paid' && reference.trim()) body.reference = reference.trim();
       if (note.trim()) body.note = note.trim();
-      return insuranceApi.updateStage(id, body, stage === 'paid' ? key : undefined);
+      return insuranceApi.updateStage(id, body);
     },
     onSuccess: () => {
       setStage('');
@@ -366,7 +375,12 @@ export function ClaimDetailPage() {
                   id="ins-stage"
                   required
                   value={stage}
-                  onChange={(e) => setStage(e.target.value)}
+                  onChange={(e) => {
+                    setStage(e.target.value);
+                    setAmount('');
+                    setNote('');
+                    setReference('');
+                  }}
                 >
                   <option value="">Choose stage</option>
                   {nextStages.map((s) => (
@@ -402,6 +416,7 @@ export function ClaimDetailPage() {
                 <Input
                   id="ins-stage-note"
                   required={stage === 'query_raised' || stage === 'rejected'}
+                  minLength={stage === 'query_raised' || stage === 'rejected' ? 3 : undefined}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />

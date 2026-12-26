@@ -51,8 +51,14 @@ export const createClaimBody = z
 
 export const updateStageBody = z
   .object({
-    stage: z.enum(CLAIM_STAGES),
+    stage: z.enum(CLAIM_STAGES.filter((s) => s !== 'paid')),
     approvedAmount: POSITIVE_MONEY.optional(),
+    note: z.string().trim().max(1000).nullable().optional(),
+  })
+  .strict();
+
+export const settleClaimBody = z
+  .object({
     paidAmount: POSITIVE_MONEY.optional(),
     reference: z.string().trim().min(1).max(100).nullable().optional(),
     note: z.string().trim().max(1000).nullable().optional(),

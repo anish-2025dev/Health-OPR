@@ -94,12 +94,21 @@ describe('TPA & insurance claim rules', () => {
     ).toBe('CLAIM_CLOSED');
   });
 
-  it('matches idempotent retries strictly on patient, bill, insurer, amount, and creator', () => {
-    const existing = baseClaim();
+  it('matches idempotent retries strictly on patient, branch, bill, admission, payer, policy, insurer, amount, and creator', () => {
+    const existing = baseClaim({
+      branch_id: 'b1',
+      admission_id: null,
+      payer_id: null,
+      policy_number: 'POL-1',
+    });
     expect(
       sameClaimRequest(existing, {
         patientId: 'p1',
+        branchId: 'b1',
         billId: null,
+        admissionId: null,
+        payerId: null,
+        policyNumber: 'POL-1',
         insurerName: 'star health tpa',
         claimedAmountPaise: 5000000n,
         userId: 'u1',
@@ -108,9 +117,13 @@ describe('TPA & insurance claim rules', () => {
     expect(
       sameClaimRequest(existing, {
         patientId: 'p1',
+        branchId: 'b1',
         billId: null,
+        admissionId: null,
+        payerId: null,
+        policyNumber: 'POL-2',
         insurerName: 'Star Health TPA',
-        claimedAmountPaise: 4999999n,
+        claimedAmountPaise: 5000000n,
         userId: 'u1',
       }),
     ).toBe(false);

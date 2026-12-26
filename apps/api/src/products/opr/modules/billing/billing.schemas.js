@@ -74,18 +74,25 @@ export const createTaxRuleBody = z
 
 export const endTaxRuleBody = z.object({ effectiveTo: DATE }).strict();
 
+const VALID_DATE = DATE.refine((s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}, 'Enter a valid calendar date');
+
 export const billingSummaryQuery = z.object({
   branchId: uuid.optional(),
-  from: DATE.optional(),
-  to: DATE.optional(),
+  from: VALID_DATE.optional(),
+  to: VALID_DATE.optional(),
 });
+
+const DEPOSIT_METHODS = PAYMENT_METHODS.filter((m) => m !== 'insurance_tpa');
 
 export const depositBody = z
   .object({
     patientId: uuid,
     branchId: uuid.optional(),
     amount: POSITIVE_MONEY,
-    method: z.enum(PAYMENT_METHODS),
+    method: z.enum(DEPOSIT_METHODS),
     reference: z.string().trim().min(1).max(100).nullable().optional(),
     note: z.string().trim().min(1).max(300).nullable().optional(),
   })

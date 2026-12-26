@@ -81,7 +81,11 @@ export function stageChangeRefusal({
 export function sameClaimRequest(existing, expected) {
   return (
     existing.patient_id === expected.patientId &&
+    existing.branch_id === expected.branchId &&
     (existing.bill_id ?? null) === (expected.billId ?? null) &&
+    (existing.admission_id ?? null) === (expected.admissionId ?? null) &&
+    (existing.payer_id ?? null) === (expected.payerId ?? null) &&
+    (existing.policy_number ?? null) === (expected.policyNumber ?? null) &&
     existing.insurer_name.toLowerCase() === expected.insurerName.toLowerCase() &&
     toPaise(existing.claimed_amount) === expected.claimedAmountPaise &&
     existing.created_by_user_id === expected.userId

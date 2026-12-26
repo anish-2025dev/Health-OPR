@@ -29,8 +29,8 @@ export function HospitalSettingsPage() {
     queryKey: ['organization', 'current'],
     queryFn: () => apiFetch('/organizations/current'),
   });
-  const [name, setName] = useState('');
-  const [legalName, setLegalName] = useState('');
+  const [name, setName] = useState(null);
+  const [legalName, setLegalName] = useState(null);
   const [saved, setSaved] = useState(false);
 
   const save = useMutation({
@@ -38,12 +38,14 @@ export function HospitalSettingsPage() {
       apiFetch('/organizations/current', {
         method: 'PATCH',
         body: {
-          name: (name || org.data?.name || '').trim(),
-          legalName: (legalName || org.data?.legalName || '').trim() || null,
+          name: (name ?? org.data?.name ?? '').trim(),
+          legalName: (legalName ?? org.data?.legalName ?? '').trim() || null,
         },
       }),
     onSuccess: () => {
       setSaved(true);
+      setName(null);
+      setLegalName(null);
       qc.invalidateQueries({ queryKey: ['organization', 'current'] });
     },
   });
@@ -79,14 +81,14 @@ export function HospitalSettingsPage() {
                 id="hs-name"
                 required
                 minLength={2}
-                value={name || data.name || ''}
+                value={name ?? data.name ?? ''}
                 onChange={(e) => setName(e.target.value)}
               />
             </Field>
             <Field label="Legal name" htmlFor="hs-legal">
               <Input
                 id="hs-legal"
-                value={legalName || data.legalName || ''}
+                value={legalName ?? data.legalName ?? ''}
                 onChange={(e) => setLegalName(e.target.value)}
               />
             </Field>

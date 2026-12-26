@@ -13,6 +13,7 @@ import {
   idempotencyKey,
   listClaimsQuery,
   listPayersQuery,
+  settleClaimBody,
   updateStageBody,
 } from './insurance.schemas.js';
 import * as service from './insurance.service.js';
@@ -57,33 +58,24 @@ export function insuranceRouter({ db }) {
   router.get('/claims/:id', read, async (req, res) => {
     res.json(await service.getClaim(db, req.auth, idParam(req, 'id', 'Claim')));
   });
-  router.post('/claims/:id/stage', manage, async (req, res, next) => {
+  router.post('/claims/:id/stage', manage, async (req, res) => {
     const id = idParam(req, 'id', 'Claim');
     const body = validate(updateStageBody, req.body);
-    // Settling a claim as paid requires the separate insurance.settle permission & Idempotency-Key.
-    if (body.stage === 'paid') {
-      return settle(req, res, async (err) => {
-        if (err) return next(err);
-        try {
-          const key = idempotencyKey(req, { required: true });
-          const result = await service.updateClaimStage(
-            db,
-            req.auth,
-            auditContext(req),
-            id,
-            body,
-            key,
-          );
-          return res.json(result);
-        } catch (innerErr) {
-          return next(innerErr);
-        }
-      });
-    }
-    const key = idempotencyKey(req);
-    return res.json(
-      await service.updateClaimStage(db, req.auth, auditContext(req), id, body, key),
+    res.json(await service.updateClaimStage(db, req.auth, auditContext(req), id, body));
+  });
+  router.post('/claims/:id/settle', settle, async (req, res) => {
+    const id = idParam(req, 'id', 'Claim');
+    const body = validate(settleClaimBody, req.body);
+    const key = idempotencyKey(req, { required: true });
+    const { claim, replayed } = await service.settleClaim(
+      db,
+      req.auth,
+      auditContext(req),
+      id,
+      body,
+      key,
     );
+    res.status(replayed ? 200 : 200).json(claim);
   });
 
   return router;

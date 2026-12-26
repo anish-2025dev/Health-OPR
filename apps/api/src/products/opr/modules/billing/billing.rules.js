@@ -135,10 +135,10 @@ export function depositBalancePaise(entries) {
 }
 
 /** Why a deposit cannot be applied to a bill, or null. */
-export function depositApplyRefusal({ bill, balanceDuePaise, amountPaise }) {
+export function depositApplyRefusal({ bill, depositBalancePaise: availablePaise, amountPaise }) {
   if (!PAYABLE_STATUSES.includes(bill.status)) return 'BILL_NOT_PAYABLE';
   if (amountPaise <= 0n) return 'INVALID_AMOUNT';
-  if (amountPaise > balanceDuePaise) return 'INSUFFICIENT_DEPOSIT';
+  if (amountPaise > availablePaise) return 'INSUFFICIENT_DEPOSIT';
   if (amountPaise > balancePaise(bill)) return 'OVERPAYMENT';
   return null;
 }
