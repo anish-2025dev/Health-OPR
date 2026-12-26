@@ -204,6 +204,21 @@ describe('loans and advances switched off by the owner', () => {
       screen.getByText('Your organization does not offer employee loans at the moment.'),
     ).toBeInTheDocument();
   });
+  it('hides file picker and shows upload-unavailable hint when uploads are off', async () => {
+    renderAt('/my-claims', EMPLOYEE_ME, {
+      'GET /me/claims': () => json(200, { data: [] }),
+      'GET /me/claims/options': () =>
+        json(200, { loansEnabled: true, advancesEnabled: true, uploadsAvailable: false }),
+    });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'New request' }));
+    await waitFor(() =>
+      expect(
+        screen.getByText('A shared link to a bill or letter. File upload is not available on this server yet.'),
+      ).toBeInTheDocument(),
+    );
+    expect(screen.queryByLabelText('Bills or letters (optional)')).toBeNull();
+  });
 });
 
 describe('owner pages', () => {

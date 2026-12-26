@@ -80,6 +80,7 @@ function NewClaimForm({ onDone }) {
         !options.data.loansEnabled && 'employee loans',
       ].filter(Boolean)
     : [];
+  const uploadsOff = options.data?.uploadsAvailable === false;
   const [chosen, setForm] = useState(EMPTY);
   const [files, setFiles] = useState([]);
   const [uploadFailed, setUploadFailed] = useState([]);
@@ -232,7 +233,11 @@ function NewClaimForm({ onDone }) {
           <Field
             label="Link to supporting document (optional)"
             htmlFor="cl-doc"
-            hint="A shared link to a bill or letter. File upload is not available yet."
+            hint={
+              uploadsOff
+                ? 'A shared link to a bill or letter. File upload is not available on this server yet.'
+                : 'Optional shared link (https://) to a bill or letter.'
+            }
           >
             <Input
               id="cl-doc"
@@ -254,9 +259,11 @@ function NewClaimForm({ onDone }) {
             />
           </Field>
         </div>
-        <div className="sm:col-span-3">
-          <FilePicker files={files} onChange={setFiles} />
-        </div>
+        {!uploadsOff && (
+          <div className="sm:col-span-3">
+            <FilePicker files={files} onChange={setFiles} />
+          </div>
+        )}
         <div className="space-y-2 sm:col-span-3">
           <ErrorMessage error={submit.error} />
           {uploadFailed.length > 0 && (
