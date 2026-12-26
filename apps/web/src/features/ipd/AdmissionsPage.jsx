@@ -65,6 +65,21 @@ export function AdmissionsPage() {
           )
         }
       />
+      {beds.data && (
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {[
+            ['Total beds', bedList.length],
+            ['Occupied', bedList.filter((b) => b.status === 'occupied').length],
+            ['Available', bedList.filter((b) => b.status === 'available').length],
+            ['Maintenance', bedList.filter((b) => b.status === 'maintenance').length],
+          ].map(([label, n]) => (
+            <div key={label} className="tile lift p-4">
+              <p className="text-xs text-ink-500">{label}</p>
+              <p className="text-2xl font-semibold text-ink-900">{n}</p>
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <div className="min-w-0 space-y-6">
           {(wards.isPending || beds.isPending) && <Spinner />}

@@ -24,6 +24,7 @@ import {
   waitText,
 } from './format';
 import { IntelligenceSummaryCard } from '@/features/intelligence/IntelligenceCards';
+import { PatientJourneyFlow } from '@/components/PatientJourneyFlow';
 import { productVisible } from '@/app/access';
 
 const REFRESH_MS = 5000;
@@ -713,6 +714,9 @@ export function ClinicDashboardPage() {
             <p className="text-2xl font-semibold text-ink-900">{summary.data ? n : '—'}</p>
           </div>
         ))}
+      </div>
+      <div className="mb-6">
+        <PatientJourneyFlow />
       </div>
       {/* Hospital figures (HMS P8): hospital product in use and the dashboard permission held. */}
       {productVisible(auth, 'SUNTEK_OPS') && auth.can('intelligence.read') && (

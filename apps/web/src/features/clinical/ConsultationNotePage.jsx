@@ -11,6 +11,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
+import { apiDownload } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import { itemLabel } from '@/features/pharmacy/pharmacy-api';
 import { NoteBadge } from './ConsultationsPage';
@@ -402,7 +403,25 @@ function SignedNote({ note, canAddendum }) {
         </dl>
       </Card>
       <div className="space-y-6">
-        <Card title="Prescription">
+        <Card
+          title="Prescription"
+          actions={
+            n.status === 'signed' && n.prescription ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() =>
+                  apiDownload(
+                    `/clinical/prescriptions/${n.prescription.id}/pdf`,
+                    `prescription-${n.patient.patientNumber}.pdf`,
+                  )
+                }
+              >
+                Download PDF
+              </Button>
+            ) : null
+          }
+        >
           {!n.prescription || n.prescription.items.length === 0 ? (
             <p className="text-sm text-ink-500">No medicines prescribed.</p>
           ) : (

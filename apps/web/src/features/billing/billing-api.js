@@ -25,6 +25,20 @@ export const billingApi = {
       body,
       headers: { 'Idempotency-Key': key },
     }),
+  summary: () => apiFetch('/billing/summary'),
+  deposits: (patientId) => apiFetch(`/billing/deposits?${qs({ patientId })}`),
+  addDeposit: (body, key) =>
+    apiFetch('/billing/deposits', {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': key },
+    }),
+  refund: (id, body, key) =>
+    apiFetch(`/billing/bills/${id}/refunds`, {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': key },
+    }),
   taxRules: () => apiFetch('/billing/tax-rules'),
   addTaxRule: (body) => apiFetch('/billing/tax-rules', { method: 'POST', body }),
   approveTaxRule: (id) =>
@@ -56,7 +70,14 @@ export const CATEGORY = {
   other: 'Other',
 };
 
-export const PAYMENT_METHOD = { cash: 'Cash', card: 'Card', upi: 'UPI', other: 'Other' };
+export const PAYMENT_METHOD = {
+  cash: 'Cash',
+  card: 'Card',
+  upi: 'UPI',
+  bank_transfer: 'Bank transfer',
+  insurance_tpa: 'Insurance / TPA',
+  other: 'Other',
+};
 
 export const TAX_RULE_STATUS = {
   draft: { label: 'Draft (not used yet)', tone: 'amber' },

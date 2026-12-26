@@ -75,6 +75,11 @@ export function BillingPage() {
     queryKey: ['billing', 'bills', status, q],
     queryFn: () => billingApi.bills({ status, q }),
   });
+  const summary = useQuery({
+    queryKey: ['billing', 'summary'],
+    queryFn: () => billingApi.summary(),
+    retry: false,
+  });
   const list = useShowMore(bills.data?.data);
   return (
     <>
@@ -93,6 +98,25 @@ export function BillingPage() {
           </span>
         }
       />
+      {summary.data && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-4">
+          <Card title="Paid">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.paidPaise)}</p>
+          </Card>
+          <Card title="Outstanding">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.outstandingPaise)}</p>
+            <p className="text-xs text-ink-500">
+              {plural(summary.data.outstandingBills, 'unpaid bill')}
+            </p>
+          </Card>
+          <Card title="Open drafts">
+            <p className="text-2xl font-bold">{summary.data.draftBills}</p>
+          </Card>
+          <Card title="Refunded">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.refundedPaise)}</p>
+          </Card>
+        </div>
+      )}
       {newOpen && canManage && (
         <div className="mb-6">
           <NewBillForm onClose={() => setNewOpen(false)} />

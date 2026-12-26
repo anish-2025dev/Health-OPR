@@ -14,6 +14,9 @@ import {
 import { AdmissionsPage } from '@/features/ipd/AdmissionsPage';
 import { BillDetailPage, BillPrintPage, BillingPage } from '@/features/billing/BillingPage';
 import { TaxRulesPage } from '@/features/billing/TaxRulesPage';
+import { ClaimDetailPage, InsurancePage } from '@/features/insurance/InsurancePage';
+import { HospitalSettingsPage } from '@/features/settings/HospitalSettingsPage';
+import { RoadmapPage } from '@/features/settings/RoadmapPage';
 import { PharmacyPage } from '@/features/pharmacy/PharmacyPage';
 import { PharmacyItemPage } from '@/features/pharmacy/PharmacyItemPage';
 import { LabPage } from '@/features/lab/LabPage';
@@ -46,6 +49,10 @@ export const pages = [
   { path: '/billing/bills/:id', Page: BillDetailPage },
   { path: '/billing/bills/:id/print', Page: BillPrintPage },
   { path: '/billing/tax-rules', Page: TaxRulesPage },
+  { path: '/insurance', Page: InsurancePage },
+  { path: '/insurance/claims/:id', Page: ClaimDetailPage },
+  { path: '/settings/hospital', Page: HospitalSettingsPage },
+  { path: '/roadmap', Page: RoadmapPage },
   { path: '/intelligence', Page: IntelligencePage },
   { path: '/pharmacy', Page: PharmacyPage },
   { path: '/pharmacy/items/:id', Page: PharmacyItemPage },
