@@ -1223,6 +1223,7 @@ export async function seedMore(ctx) {
         ['ICU', 'icu', ['B07', 'B08', 'B09', 'B17', 'B18']],
         ['Private Room', 'private', ['B10', 'B11', 'B12', 'B19', 'B20']],
         ['Maternity Ward', 'general', ['M01', 'M02', 'M03', 'M04']],
+        ['Emergency', 'emergency', ['E01', 'E02', 'E03', 'E04']],
       ];
       for (const [name, wardType, codes] of wards) {
         const ward = await call('POST', '/ipd/wards', { branchId, name, wardType });
@@ -2057,6 +2058,7 @@ export async function seedMore(ctx) {
       ['USG-ABD', 'Ultrasound abdomen and pelvis', 'ultrasound', '1200'],
       ['CT-HEAD', 'CT head (plain)', 'ct', '2800'],
       ['MRI-LS', 'MRI lumbar spine', 'mri', '6500'],
+      ['ECG', 'ECG (12-lead)', 'other', '300'],
     ];
     const tests = labTests;
     await as('clinic', async () => {
