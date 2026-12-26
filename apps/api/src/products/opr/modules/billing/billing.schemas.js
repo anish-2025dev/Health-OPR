@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { AppError } from '../../../../core/errors.js';
-import { BILL_CATEGORIES, BILL_STATUSES, PAYMENT_METHODS } from './billing.rules.js';
+import {
+  BILL_CATEGORIES,
+  BILL_STATUSES,
+  MANUAL_PAYMENT_METHODS,
+  PAYMENT_METHODS,
+} from './billing.rules.js';
 
 const uuid = z.string().uuid();
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
@@ -49,7 +54,7 @@ export const cancelBody = z.object({ reason: z.string().trim().min(3).max(500) }
 export const paymentBody = z
   .object({
     amount: POSITIVE_MONEY,
-    method: z.enum(PAYMENT_METHODS),
+    method: z.enum(MANUAL_PAYMENT_METHODS),
     reference: z.string().trim().min(1).max(100).nullable().optional(),
   })
   .strict();
@@ -73,6 +78,51 @@ export const createTaxRuleBody = z
   .strict();
 
 export const endTaxRuleBody = z.object({ effectiveTo: DATE }).strict();
+
+const VALID_DATE = DATE.refine((s) => {
+  const d = new Date(`${s}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}, 'Enter a valid calendar date');
+
+export const billingSummaryQuery = z.object({
+  branchId: uuid.optional(),
+  from: VALID_DATE.optional(),
+  to: VALID_DATE.optional(),
+});
+
+export const depositBody = z
+  .object({
+    patientId: uuid,
+    branchId: uuid.optional(),
+    amount: POSITIVE_MONEY,
+    method: z.enum(MANUAL_PAYMENT_METHODS),
+    reference: z.string().trim().min(1).max(100).nullable().optional(),
+    note: z.string().trim().min(1).max(300).nullable().optional(),
+  })
+  .strict();
+
+export const applyDepositBody = z
+  .object({
+    billId: uuid,
+    amount: POSITIVE_MONEY,
+    note: z.string().trim().min(1).max(300).nullable().optional(),
+  })
+  .strict();
+
+export const refundBody = z
+  .object({
+    amount: POSITIVE_MONEY,
+    method: z.enum(PAYMENT_METHODS),
+    reason: z.string().trim().min(3).max(500),
+    reference: z.string().trim().min(1).max(100).nullable().optional(),
+  })
+  .strict();
+
+export const depositsQuery = z.object({
+  patientId: uuid.optional(),
+  branchId: uuid.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
 
 /** The Idempotency-Key header, in the same format as bookings and admissions. */
 export function idempotencyKey(req, { required = false } = {}) {

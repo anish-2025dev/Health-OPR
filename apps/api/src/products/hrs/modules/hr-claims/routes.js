@@ -377,6 +377,7 @@ export function selfClaimsRouter({ db, storage }) {
     res.json({
       loansEnabled: Boolean(s?.loans_enabled),
       advancesEnabled: Boolean(s?.advances_enabled),
+      uploadsAvailable: Boolean(storage?.provider && storage.provider !== 'none'),
     });
   });
 

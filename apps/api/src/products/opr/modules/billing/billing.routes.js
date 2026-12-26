@@ -9,14 +9,19 @@ import {
 } from '../../../../shared/staff-access/permissions.js';
 import {
   addLineBody,
+  applyDepositBody,
+  billingSummaryQuery,
   cancelBody,
   createBillBody,
   createTaxRuleBody,
+  depositBody,
+  depositsQuery,
   endTaxRuleBody,
   idempotencyKey,
   listBillsQuery,
   listTaxRulesQuery,
   paymentBody,
+  refundBody,
 } from './billing.schemas.js';
 import * as service from './billing.service.js';
 
@@ -31,7 +36,45 @@ export function billingRouter({ db }) {
   const read = requirePermission(P.BILLING_READ);
   const manage = requirePermission(P.BILLING_MANAGE);
   const pay = requirePermission(P.BILLING_PAY);
+  const refund = requirePermission(P.BILLING_REFUND);
   const taxManage = requirePermission(P.TAX_RULES_MANAGE);
+
+  router.get('/summary', read, async (req, res) => {
+    const query = validate(billingSummaryQuery, req.query);
+    res.json(await service.getSummary(db, req.auth, query));
+  });
+
+  // ------------------------------------------------------------------------------ deposits
+  router.get('/deposits', read, async (req, res) => {
+    const query = validate(depositsQuery, req.query);
+    res.json({ data: await service.listDeposits(db, req.auth, query) });
+  });
+  router.post('/deposits', pay, async (req, res) => {
+    const body = validate(depositBody, req.body);
+    const key = idempotencyKey(req, { required: true });
+    const { entry, replayed } = await service.recordDeposit(
+      db,
+      req.auth,
+      auditContext(req),
+      body,
+      key,
+    );
+    res.status(replayed ? 200 : 201).json(entry);
+  });
+  router.post('/deposits/:patientId/apply', pay, async (req, res) => {
+    const patientId = idParam(req, 'patientId', 'Patient');
+    const body = validate(applyDepositBody, req.body);
+    const key = idempotencyKey(req, { required: true });
+    const { bill, replayed } = await service.applyDeposit(
+      db,
+      req.auth,
+      auditContext(req),
+      patientId,
+      body,
+      key,
+    );
+    res.status(replayed ? 200 : 201).json(bill);
+  });
 
   // ------------------------------------------------------------------------------ tax rules
   router.get('/tax-rules', read, async (req, res) => {
@@ -93,6 +136,20 @@ export function billingRouter({ db }) {
     const body = validate(paymentBody, req.body);
     const key = idempotencyKey(req, { required: true });
     const { replayed, ...result } = await service.recordPayment(
+      db,
+      req.auth,
+      auditContext(req),
+      id,
+      body,
+      key,
+    );
+    res.status(replayed ? 200 : 201).json(result);
+  });
+  router.post('/bills/:id/refunds', refund, async (req, res) => {
+    const id = idParam(req, 'id', 'Bill');
+    const body = validate(refundBody, req.body);
+    const key = idempotencyKey(req, { required: true });
+    const { replayed, ...result } = await service.recordRefund(
       db,
       req.auth,
       auditContext(req),

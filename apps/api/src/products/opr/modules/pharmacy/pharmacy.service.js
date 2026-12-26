@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { withTenant } from '../../../../core/db.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
+import { fromPaise, toPaise } from '../../../../core/money.js';
 import { localParts } from '../../../../core/time.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
 import { addLineToOpenBill } from '../billing/index.js';
@@ -12,8 +13,10 @@ import {
   isExpired,
   planDispense,
   quantityAfter,
+  returnQtyRefusal,
   sameDispenseRequest,
   stockLevel,
+  summarizeDispenseBatches,
 } from './pharmacy.rules.js';
 
 const inBranchScope = (auth, branchId) =>
@@ -93,39 +96,43 @@ const presentMovement = (m) => ({
   createdAt: m.created_at,
 });
 
-const presentDispense = (d, batches = []) => ({
-  id: d.id,
-  quantity: d.quantity,
-  unitPrice: d.unit_price,
-  notes: d.notes,
-  item: {
-    id: d.item_id,
-    name: d.item_name,
-    strength: d.item_strength,
-    unit: d.item_unit,
-  },
-  patient: { id: d.patient_id, fullName: d.patient_name, patientNumber: d.patient_number },
-  branch: { id: d.branch_id, name: d.branch_name },
-  bill: {
-    id: d.bill_id,
-    billNumber: d.bill_number,
-    status: d.bill_status,
-    lineId: d.bill_line_item_id,
-    // Null when the line was later removed from the draft bill.
-    taxRatePercent: d.tax_rate_percent ?? null,
-    taxAmount: d.tax_amount ?? null,
-    lineTotal: d.line_total ?? null,
-  },
-  batches: batches.map((b) => ({
-    batchId: b.batch_id,
-    batchNo: b.batch_no,
-    expiryDate: b.expiry_date,
-    qty: -b.qty_change,
-  })),
-  prescriptionItemId: d.prescription_item_id ?? null,
-  dispensedBy: d.dispensed_by_name ?? null,
-  dispensedAt: d.dispensed_at,
-});
+const presentDispense = (d, batches = []) => {
+  const summary = summarizeDispenseBatches(batches);
+  const issuedQty = summary.issuedQty || d.quantity;
+  const returnedQty = summary.returnedQty;
+  const netQty = issuedQty - returnedQty;
+  return {
+    id: d.id,
+    quantity: d.quantity,
+    issuedQty,
+    returnedQty,
+    netQty,
+    unitPrice: d.unit_price,
+    notes: d.notes,
+    item: {
+      id: d.item_id,
+      name: d.item_name,
+      strength: d.item_strength,
+      unit: d.item_unit,
+    },
+    patient: { id: d.patient_id, fullName: d.patient_name, patientNumber: d.patient_number },
+    branch: { id: d.branch_id, name: d.branch_name },
+    bill: {
+      id: d.bill_id,
+      billNumber: d.bill_number,
+      status: d.bill_status,
+      lineId: d.bill_line_item_id,
+      // Null when the line was later removed from the draft bill.
+      taxRatePercent: d.tax_rate_percent ?? null,
+      taxAmount: d.tax_amount ?? null,
+      lineTotal: d.line_total ?? null,
+    },
+    batches: summary.batches,
+    prescriptionItemId: d.prescription_item_id ?? null,
+    dispensedBy: d.dispensed_by_name ?? null,
+    dispensedAt: d.dispensed_at,
+  };
+};
 
 async function dispenseView(trx, org, id) {
   const d = await repo.findDispenseView(trx, org, id);
@@ -617,6 +624,180 @@ export async function alerts(db, auth, { branchId, days = DEFAULT_EXPIRY_DAYS })
       lowStock: low.map((i) => presentItem(i, days)),
       expiring: soon.filter((b) => !isExpired(b, b.today)).map(batch),
       expired: soon.filter((b) => isExpired(b, b.today)).map(batch),
+    };
+  });
+}
+
+// --------------------------------------------------------------------------------- returns
+/** Returns previously dispensed units back into their original batch (`movement_type = 'return'`). */
+export async function returnStock(db, auth, audit, body, key) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const formatMovement = (m, meta = {}) => ({
+      id: m.id,
+      itemId: m.item_id,
+      batchId: m.batch_id,
+      movementType: m.movement_type,
+      qtyChange: m.qty_change,
+      qtyAfter: m.qty_after,
+      reason: m.reason,
+      dispenseId: m.dispense_id,
+      patientId: m.patient_id,
+      billingAction: meta.billingAction ?? 'no_charge_line',
+      billId: meta.billId ?? null,
+      billStatus: meta.billStatus ?? null,
+      adjustmentLineId: meta.adjustmentLineId ?? null,
+      expiredBatchWarning: Boolean(meta.expiredBatchWarning),
+      createdAt: m.created_at,
+    });
+    const existing = await repo.findMovementByKey(trx, org, key);
+    if (existing) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.movement_type !== 'return' ||
+        existing.dispense_id !== body.dispenseId ||
+        existing.batch_id !== body.batchId ||
+        existing.qty_change !== body.quantity ||
+        existing.actor_user_id !== auth.userId
+      ) {
+        throw keyReused();
+      }
+      const prevDispense = await repo.findDispense(trx, org, existing.dispense_id);
+      const prevBill = prevDispense?.bill_id
+        ? await repo.findDispenseBill(trx, org, prevDispense.bill_id)
+        : null;
+      const adjLine = await repo.findBillLineBySource(trx, org, `pharmacy_return:${existing.id}`);
+      const prevBatch = await repo.findBatchForUpdate(trx, org, existing.batch_id);
+      const today = todayAt(await repo.findBranch(trx, org, existing.branch_id));
+      const billingAction = adjLine
+        ? 'draft_adjusted'
+        : prevBill?.status === 'cancelled'
+          ? 'bill_cancelled'
+          : prevBill && prevBill.status !== 'draft'
+            ? 'credit_pending'
+            : 'no_charge_line';
+      return {
+        movement: formatMovement(existing, {
+          billingAction,
+          billId: prevBill?.id ?? null,
+          billStatus: prevBill?.status ?? null,
+          adjustmentLineId: adjLine?.id ?? null,
+          expiredBatchWarning: prevBatch ? isExpired(prevBatch, today) : false,
+        }),
+        replayed: true,
+      };
+    }
+
+    const dsp = await repo.findDispense(trx, org, body.dispenseId);
+    if (!dsp || !inBranchScope(auth, dsp.branch_id)) throw notFound('Dispense not found');
+    const batch = await repo.findBatchForUpdate(trx, org, body.batchId);
+    if (!batch || batch.item_id !== dsp.item_id) throw notFound('Batch not found for dispense');
+
+    const totals = await repo.dispenseBatchReturnTotals(trx, org, dsp.id, batch.id);
+    if (totals.dispensedQty === 0) throw notFound('This batch was not part of the dispense');
+    const refusal = returnQtyRefusal({
+      dispensedQty: totals.dispensedQty,
+      alreadyReturnedQty: totals.returnedQty,
+      quantity: body.quantity,
+    });
+    if (refusal) {
+      throw conflict(
+        refusal,
+        `Cannot return ${body.quantity}; only ${totals.dispensedQty - totals.returnedQty} remaining from this dispense`,
+      );
+    }
+
+    const today = todayAt(await repo.findBranch(trx, org, dsp.branch_id));
+    const expiredBatchWarning = isExpired(batch, today);
+    const after = batch.qty_on_hand + body.quantity;
+    await repo.setBatchQty(trx, org, batch.id, after);
+    let movement;
+    try {
+      [movement] = await repo.insertMovements(trx, [
+        {
+          organization_id: org,
+          branch_id: dsp.branch_id,
+          item_id: dsp.item_id,
+          batch_id: batch.id,
+          movement_type: 'return',
+          qty_change: body.quantity,
+          qty_after: after,
+          reason: body.reason,
+          patient_id: dsp.patient_id,
+          dispense_id: dsp.id,
+          idempotency_key: key,
+          actor_user_id: auth.userId,
+        },
+      ]);
+    } catch (err) {
+      throw translateUnique(err);
+    }
+
+    // Reconcile the patient's bill: automatically post a negative adjustment on a draft bill when
+    // the original line is still present, or flag finalized/paid bills for a credit decision.
+    let billingAction = 'no_charge_line';
+    let billStatus = null;
+    let adjustmentLineId = null;
+    if (dsp.bill_id) {
+      const bill = await repo.findDispenseBill(trx, org, dsp.bill_id, { lock: true });
+      billStatus = bill?.status ?? null;
+      if (bill?.status === 'draft') {
+        const origLine = dsp.bill_line_item_id
+          ? await repo.findBillLine(trx, org, dsp.bill_line_item_id)
+          : null;
+        if (origLine && toPaise(dsp.unit_price) > 0n) {
+          const item = await repo.findItemSummary(trx, org, dsp.item_id);
+          const adj = await addLineToOpenBill(trx, {
+            organizationId: org,
+            branchId: dsp.branch_id,
+            patientId: dsp.patient_id,
+            category: 'pharmacy',
+            description: `Return: ${label(item?.name ?? 'Medicine', item?.strength ?? null)}`.slice(
+              0,
+              200,
+            ),
+            qty: String(body.quantity),
+            unitPrice: fromPaise(-toPaise(dsp.unit_price)),
+            actorUserId: auth.userId,
+            sourceRef: `pharmacy_return:${movement.id}`,
+          });
+          billingAction = 'draft_adjusted';
+          adjustmentLineId = adj.lineId;
+        }
+      } else if (bill?.status === 'cancelled') {
+        billingAction = 'bill_cancelled';
+      } else if (bill) {
+        billingAction = 'credit_pending';
+      }
+    }
+
+    await recordAudit(trx, {
+      ...audit,
+      action: 'pharmacy.stock_returned',
+      entityType: 'inventory_batch',
+      entityId: batch.id,
+      reason: body.reason,
+      metadata: {
+        dispenseId: dsp.id,
+        itemId: dsp.item_id,
+        quantity: body.quantity,
+        after,
+        billId: dsp.bill_id ?? null,
+        billStatus,
+        billingAction,
+        adjustmentLineId,
+        expiredBatchWarning,
+      },
+    });
+    return {
+      movement: formatMovement(movement, {
+        billingAction,
+        billId: dsp.bill_id ?? null,
+        billStatus,
+        adjustmentLineId,
+        expiredBatchWarning,
+      }),
+      replayed: false,
     };
   });
 }

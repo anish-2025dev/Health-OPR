@@ -30,11 +30,14 @@ export default Object.freeze({
     '/messaging',
     '/admissions',
     '/billing',
+    '/insurance',
     '/pharmacy',
     '/lab',
     '/nursing',
     '/consultations',
     '/intelligence',
+    '/settings/hospital',
+    '/roadmap',
   ],
   nav: [
     {
@@ -88,6 +91,13 @@ export default Object.freeze({
       label: 'Billing & payments',
       show: has('billing.read'),
     },
+    {
+      group: 'clinic',
+      order: 75,
+      to: '/insurance',
+      label: 'TPA & insurance',
+      show: has('insurance.read'),
+    },
     { group: 'clinic', order: 80, to: '/pharmacy', label: 'Pharmacy', show: has('pharmacy.read') },
     { group: 'clinic', order: 90, to: '/lab', label: 'Lab & radiology', show: has('lab.read') },
     {
@@ -112,6 +122,20 @@ export default Object.freeze({
       // Same rule as the page (`patients.manage`): receptionists open it for the clinic QR code and
       // family links; the privacy settings tabs need `privacy.manage` (owner request 2026-12-12).
       show: has('patients.manage'),
+    },
+    {
+      group: 'settings',
+      order: 60,
+      to: '/settings/hospital',
+      label: 'Hospital settings',
+      show: has('organization.manage'),
+    },
+    {
+      group: 'settings',
+      order: 70,
+      to: '/roadmap',
+      label: 'Features & roadmap',
+      show: () => true,
     },
     {
       group: 'settings',

@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { withTenant } from '../../../../core/db.js';
 import { validate } from '../../../../core/validate.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
@@ -10,10 +11,13 @@ import {
   balancePaise,
   billTotals,
   cancelRefusal,
+  depositApplyRefusal,
+  depositBalancePaise,
   finalizeRefusal,
   isEditable,
   lineAmounts,
   paymentRefusal,
+  refundRefusal,
   samePaymentRequest,
   statusAfterPayment,
 } from './billing.rules.js';
@@ -39,8 +43,16 @@ const MESSAGES = {
   BILL_CANCELLED: 'This bill is already cancelled',
   BILL_HAS_PAYMENTS: 'A bill with payments cannot be cancelled',
   BILL_NOT_PAYABLE: 'Payments are taken only on a finalized bill with a balance',
+  INVALID_AMOUNT: 'Amount must be greater than zero',
   OVERPAYMENT: 'This payment is more than the balance due',
+  INSUFFICIENT_DEPOSIT: 'The patient deposit balance is lower than this amount',
+  BILL_NOT_REFUNDABLE: 'Only a finalized or paid bill can be refunded',
+  NOTHING_TO_REFUND: 'This bill has no refundable paid balance',
+  REFUND_EXCEEDS_PAID: 'Refund amount cannot exceed the remaining paid balance',
 };
+
+/** Derives a fixed-length (<=100 char) collision-safe internal idempotency key. */
+const derivedKey = (prefix, key) => `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
 const refused = (code) => conflict(code, MESSAGES[code]);
 
 // ------------------------------------------------------------------------------ presenters
@@ -132,11 +144,23 @@ async function billDetail(trx, org, id) {
   const bill = await repo.findBillView(trx, org, id);
   const lines = await repo.listLines(trx, org, id);
   const payments = await repo.listPayments(trx, org, id);
+  const refunds = await repo.listRefunds(trx, org, id);
+  const refundedPaise = refunds.reduce((sum, r) => sum + toPaise(r.amount), 0n);
   return {
     ...presentBill(bill),
+    refundedAmount: fromPaise(refundedPaise),
     lines: lines.map(presentLine),
     taxSummary: taxSummary(lines),
     payments: payments.map(presentPayment),
+    refunds: refunds.map((r) => ({
+      id: r.id,
+      amount: r.amount,
+      method: r.method,
+      reason: r.reason,
+      reference: r.reference,
+      refundedAt: r.refunded_at,
+      refundedBy: r.refunded_by_name ?? null,
+    })),
   };
 }
 
@@ -615,6 +639,286 @@ export async function recordPayment(db, auth, audit, billId, body, key) {
       metadata: { paymentId: payment.id, amount: payment.amount, method: payment.method },
     });
     return result(payment.id, false);
+  });
+}
+
+/** Internal transactional payment helper reused by TPA settlement and deposit application. */
+export async function recordPaymentInTransaction(
+  trx,
+  { auth, audit, billId, amount, method, reference = null, idempotencyKey: key },
+) {
+  const org = auth.organizationId;
+  const amountPaise = toPaise(amount);
+  const expected = { billId, amountPaise, method, userId: auth.userId };
+  const existing = await repo.findPaymentByKey(trx, org, key);
+  if (existing) {
+    if (!samePaymentRequest(existing, expected)) throw keyReused();
+    return { payment: existing, replayed: true };
+  }
+  const bill = await loadBill(trx, auth, billId);
+  const refusal = paymentRefusal(bill, amountPaise);
+  if (refusal) throw refused(refusal);
+  let payment;
+  try {
+    payment = await repo.insertPayment(trx, {
+      organization_id: org,
+      branch_id: bill.branch_id,
+      bill_id: bill.id,
+      amount: fromPaise(amountPaise),
+      method,
+      reference,
+      idempotency_key: key,
+      received_by_user_id: auth.userId,
+    });
+  } catch (err) {
+    if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+    throw err;
+  }
+  const paidPaise = toPaise(bill.paid_amount) + amountPaise;
+  await repo.updateBill(trx, org, bill.id, {
+    paid_amount: fromPaise(paidPaise),
+    status: statusAfterPayment(toPaise(bill.total_amount), paidPaise),
+  });
+  await recordAudit(trx, {
+    ...audit,
+    action: 'billing.payment_recorded',
+    entityType: 'patient_bill',
+    entityId: bill.id,
+    metadata: { paymentId: payment.id, amount: payment.amount, method: payment.method },
+  });
+  return { payment, replayed: false };
+}
+
+export async function getSummary(db, auth, query) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const [bills, paid, refunded] = await repo.billingSummary(trx, org, auth.branchIds, query);
+    return {
+      paidPaise: String(paid?.paid_paise ?? '0'),
+      outstandingPaise: String(bills?.outstanding_paise ?? '0'),
+      outstandingBills: Number(bills?.outstanding_bills ?? 0),
+      draftBills: Number(bills?.draft_bills ?? 0),
+      refundedPaise: String(refunded?.refunded_paise ?? '0'),
+    };
+  });
+}
+
+const presentDeposit = (d) => ({
+  id: d.id,
+  entryType: d.entry_type,
+  amount: d.amount,
+  method: d.method,
+  reference: d.reference,
+  note: d.note,
+  patient: { id: d.patient_id, fullName: d.patient_name, patientNumber: d.patient_number },
+  branch: { id: d.branch_id, name: d.branch_name },
+  bill: d.bill_id ? { id: d.bill_id, billNumber: d.bill_number ?? null } : null,
+  recordedBy: d.recorded_by_name ?? null,
+  recordedAt: d.recorded_at,
+});
+
+export async function listDeposits(db, auth, query) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const rows = await repo.listDeposits(trx, org, query, auth.branchIds);
+    return rows.map(presentDeposit);
+  });
+}
+
+const presentRefund = (r) => ({
+  id: r.id,
+  amount: r.amount,
+  method: r.method,
+  reason: r.reason,
+  reference: r.reference,
+  refundedAt: r.refunded_at,
+  refundedBy: r.refunded_by_name ?? null,
+});
+
+export async function recordDeposit(db, auth, audit, body, key) {
+  const org = auth.organizationId;
+  const amountPaise = toPaise(body.amount);
+  if (amountPaise <= 0n) throw invalid('Amount must be greater than zero');
+  return withTenant(db, org, async (trx) => {
+    const existing = await repo.findDepositByKey(trx, org, key);
+    if (existing) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.entry_type !== 'deposit' ||
+        existing.patient_id !== body.patientId ||
+        toPaise(existing.amount) !== amountPaise ||
+        existing.method !== body.method ||
+        existing.recorded_by_user_id !== auth.userId
+      ) {
+        throw keyReused();
+      }
+      return {
+        entry: presentDeposit(await repo.findDepositView(trx, org, existing.id)),
+        replayed: true,
+      };
+    }
+    const patient = await repo.findPatient(trx, org, body.patientId);
+    if (!patient) throw notFound('Patient not found');
+    if (patient.status !== 'active') {
+      throw conflict('PATIENT_INACTIVE', 'Deposits can only be recorded for active patients');
+    }
+    let resolvedBranch = body.branchId ?? (auth.branchIds?.length === 1 ? auth.branchIds[0] : null);
+    if (!resolvedBranch) {
+      const branches = await trx('branches').where({ organization_id: org }).select('id');
+      if (branches.length === 1) resolvedBranch = branches[0].id;
+      else throw invalid('Choose a branch');
+    }
+    if (!inBranchScope(auth, resolvedBranch)) throw notFound('Branch not found');
+    const br = await repo.findBranch(trx, org, resolvedBranch);
+    if (!br) throw notFound('Branch not found');
+    let entry;
+    try {
+      entry = await repo.insertDeposit(trx, {
+        organization_id: org,
+        branch_id: br.id,
+        patient_id: body.patientId,
+        bill_id: null,
+        entry_type: 'deposit',
+        amount: fromPaise(amountPaise),
+        method: body.method,
+        reference: body.reference ?? null,
+        note: body.note ?? null,
+        idempotency_key: key,
+        recorded_by_user_id: auth.userId,
+      });
+    } catch (err) {
+      if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
+    await recordAudit(trx, {
+      ...audit,
+      action: 'billing.deposit_recorded',
+      entityType: 'patient_deposit',
+      entityId: entry.id,
+      metadata: { patientId: body.patientId, amount: entry.amount, method: entry.method },
+    });
+    return {
+      entry: presentDeposit(await repo.findDepositView(trx, org, entry.id)),
+      replayed: false,
+    };
+  });
+}
+
+export async function applyDeposit(db, auth, audit, patientId, body, key) {
+  const org = auth.organizationId;
+  const amountPaise = toPaise(body.amount);
+  if (amountPaise <= 0n) throw invalid('Amount must be greater than zero');
+  return withTenant(db, org, async (trx) => {
+    const existing = await repo.findDepositByKey(trx, org, key);
+    if (existing) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.entry_type !== 'apply' ||
+        !existing.bill_id ||
+        existing.bill_id !== body.billId ||
+        existing.patient_id !== patientId ||
+        toPaise(existing.amount) !== amountPaise ||
+        existing.recorded_by_user_id !== auth.userId
+      ) {
+        throw keyReused();
+      }
+      return { bill: await billDetail(trx, org, existing.bill_id), replayed: true };
+    }
+    const bill = await loadBill(trx, auth, body.billId);
+    if (bill.patient_id !== patientId) throw notFound('Bill not found for patient');
+    await repo.lockPatientDeposit(trx, org, bill.branch_id, patientId);
+    const entries = await repo.listPatientDepositEntries(trx, org, patientId, bill.branch_id);
+    const bal = depositBalancePaise(entries);
+    const refusal = depositApplyRefusal({ bill, depositBalancePaise: bal, amountPaise });
+    if (refusal) throw refused(refusal);
+    try {
+      await repo.insertDeposit(trx, {
+        organization_id: org,
+        branch_id: bill.branch_id,
+        patient_id: patientId,
+        bill_id: bill.id,
+        entry_type: 'apply',
+        amount: fromPaise(amountPaise),
+        method: 'other',
+        reference: bill.bill_number,
+        note: body.note ?? 'Applied to bill',
+        idempotency_key: key,
+        recorded_by_user_id: auth.userId,
+      });
+    } catch (err) {
+      if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
+    await recordPaymentInTransaction(trx, {
+      auth,
+      audit,
+      billId: bill.id,
+      amount: fromPaise(amountPaise),
+      method: 'other',
+      reference: 'Deposit applied',
+      idempotencyKey: derivedKey('dep', key),
+    });
+    return { bill: await billDetail(trx, org, bill.id), replayed: false };
+  });
+}
+
+export async function recordRefund(db, auth, audit, billId, body, key) {
+  const org = auth.organizationId;
+  const amountPaise = toPaise(body.amount);
+  if (amountPaise <= 0n) throw invalid('Amount must be greater than zero');
+  return withTenant(db, org, async (trx) => {
+    const existing = await repo.findRefundByKey(trx, org, key);
+    if (existing) {
+      if (
+        !inBranchScope(auth, existing.branch_id) ||
+        existing.bill_id !== billId ||
+        toPaise(existing.amount) !== amountPaise ||
+        existing.method !== body.method ||
+        existing.refunded_by_user_id !== auth.userId
+      ) {
+        throw keyReused();
+      }
+      return {
+        refund: presentRefund(await repo.findRefundView(trx, org, existing.id)),
+        bill: await billDetail(trx, org, existing.bill_id),
+        replayed: true,
+      };
+    }
+    const bill = await loadBill(trx, auth, billId);
+    const refunds = await repo.listRefunds(trx, org, billId);
+    const refundedPaise = refunds.reduce((sum, r) => sum + toPaise(r.amount), 0n);
+    const refusal = refundRefusal({ bill, refundedPaise, amountPaise });
+    if (refusal) throw refused(refusal);
+    let refund;
+    try {
+      refund = await repo.insertRefund(trx, {
+        organization_id: org,
+        branch_id: bill.branch_id,
+        bill_id: bill.id,
+        amount: fromPaise(amountPaise),
+        method: body.method,
+        reason: body.reason,
+        reference: body.reference ?? null,
+        idempotency_key: key,
+        refunded_by_user_id: auth.userId,
+      });
+    } catch (err) {
+      if (err.code === '23505' && /idempotency_key/.test(err.constraint ?? '')) throw keyReused();
+      throw err;
+    }
+    await recordAudit(trx, {
+      ...audit,
+      action: 'billing.refund_recorded',
+      entityType: 'patient_bill',
+      entityId: bill.id,
+      reason: body.reason,
+      metadata: { refundId: refund.id, amount: refund.amount, method: refund.method },
+    });
+    return {
+      refund: presentRefund(await repo.findRefundView(trx, org, refund.id)),
+      bill: await billDetail(trx, org, bill.id),
+      replayed: false,
+    };
   });
 }
 

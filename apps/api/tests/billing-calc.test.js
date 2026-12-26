@@ -1,12 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { fromPaise } from '../src/core/money.js';
+import { paymentBody } from '../src/products/opr/modules/billing/billing.schemas.js';
 import {
+  MANUAL_PAYMENT_METHODS,
+  PAYMENT_METHODS,
   balancePaise,
   billTotals,
   cancelRefusal,
+  depositApplyRefusal,
+  depositBalancePaise,
   finalizeRefusal,
   lineAmounts,
   paymentRefusal,
+  refundRefusal,
   roundDiv,
   samePaymentRequest,
   statusAfterPayment,
@@ -147,5 +153,61 @@ describe('bill state rules', () => {
     expect(samePaymentRequest(existing, { ...same, billId: 'b2' })).toBe(false);
     expect(samePaymentRequest(existing, { ...same, method: 'cash' })).toBe(false);
     expect(samePaymentRequest(existing, { ...same, userId: 'u2' })).toBe(false);
+  });
+});
+
+describe('payment methods, deposits and refunds', () => {
+  it('supports bank_transfer and insurance_tpa payment modes, reserving insurance_tpa for claim settlement', () => {
+    expect(PAYMENT_METHODS).toContain('bank_transfer');
+    expect(PAYMENT_METHODS).toContain('insurance_tpa');
+    expect(MANUAL_PAYMENT_METHODS).toContain('bank_transfer');
+    expect(MANUAL_PAYMENT_METHODS).not.toContain('insurance_tpa');
+    expect(paymentBody.safeParse({ amount: '100.00', method: 'insurance_tpa' }).success).toBe(
+      false,
+    );
+    expect(paymentBody.safeParse({ amount: '100.00', method: 'bank_transfer' }).success).toBe(true);
+  });
+
+  it('computes net deposit balance and guards deposit application', () => {
+    const entries = [
+      { entry_type: 'deposit', amount: '5000.00' },
+      { entry_type: 'apply', amount: '1500.00' },
+      { entry_type: 'refund', amount: '500.00' },
+    ];
+    expect(depositBalancePaise(entries)).toBe(300000n);
+    const openBill = { status: 'finalized', total_amount: '2000.00', paid_amount: '0.00' };
+    expect(
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 300000n, amountPaise: 200000n }),
+    ).toBeNull();
+    expect(
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 100000n, amountPaise: 150000n }),
+    ).toBe('INSUFFICIENT_DEPOSIT');
+    expect(
+      depositApplyRefusal({ bill: openBill, depositBalancePaise: 300000n, amountPaise: 250000n }),
+    ).toBe('OVERPAYMENT');
+  });
+
+  it('guards refunds against draft/cancelled bills and over-refunding', () => {
+    expect(
+      refundRefusal({
+        bill: { status: 'draft', paid_amount: '0.00' },
+        refundedPaise: 0n,
+        amountPaise: 100n,
+      }),
+    ).toBe('BILL_NOT_REFUNDABLE');
+    expect(
+      refundRefusal({
+        bill: { status: 'paid', paid_amount: '1000.00' },
+        refundedPaise: 40000n,
+        amountPaise: 60001n,
+      }),
+    ).toBe('REFUND_EXCEEDS_PAID');
+    expect(
+      refundRefusal({
+        bill: { status: 'paid', paid_amount: '1000.00' },
+        refundedPaise: 40000n,
+        amountPaise: 60000n,
+      }),
+    ).toBeNull();
   });
 });

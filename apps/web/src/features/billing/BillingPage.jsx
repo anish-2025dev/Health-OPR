@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/features/auth/auth-context';
 import { productInfo } from '@/app/access';
@@ -19,7 +19,14 @@ import { formatDateTime, plural } from '@/lib/format';
 import { inrPaise, inrRupees, paiseToRupees, rupeesToPaise } from '@/lib/money';
 import { useShowMore } from '@/lib/use-show-more';
 import { ShowMoreButton } from '@/components/ShowMore';
-import { BILL_STATUS, CATEGORY, PAYMENT_METHOD, billingApi, newRequestKey } from './billing-api';
+import {
+  BILL_STATUS,
+  CATEGORY,
+  MANUAL_PAYMENT_METHOD,
+  PAYMENT_METHOD,
+  billingApi,
+  newRequestKey,
+} from './billing-api';
 
 /** What the signed-in person may do here. The API enforces every rule; this only hides actions. */
 function useBillingAccess() {
@@ -67,13 +74,20 @@ function billsSummary(bills) {
 
 export function BillingPage() {
   const { canManage } = useBillingAccess();
-  const [status, setStatus] = useState('open');
-  const [term, setTerm] = useState('');
+  const [params] = useSearchParams();
+  const initialQ = params.get('q') ?? '';
+  const [status, setStatus] = useState(initialQ ? 'all' : 'open');
+  const [term, setTerm] = useState(initialQ);
   const [newOpen, setNewOpen] = useState(false);
   const q = term.trim().length >= 2 ? term.trim() : '';
   const bills = useQuery({
     queryKey: ['billing', 'bills', status, q],
     queryFn: () => billingApi.bills({ status, q }),
+  });
+  const summary = useQuery({
+    queryKey: ['billing', 'summary'],
+    queryFn: () => billingApi.summary(),
+    retry: false,
   });
   const list = useShowMore(bills.data?.data);
   return (
@@ -93,6 +107,25 @@ export function BillingPage() {
           </span>
         }
       />
+      {summary.data && (
+        <div className="mb-6 grid gap-4 sm:grid-cols-4">
+          <Card title="Paid">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.paidPaise)}</p>
+          </Card>
+          <Card title="Outstanding">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.outstandingPaise)}</p>
+            <p className="text-xs text-ink-500">
+              {plural(summary.data.outstandingBills, 'unpaid bill')}
+            </p>
+          </Card>
+          <Card title="Open drafts">
+            <p className="text-2xl font-bold">{summary.data.draftBills}</p>
+          </Card>
+          <Card title="Refunded">
+            <p className="text-2xl font-bold">{inrPaise(summary.data.refundedPaise)}</p>
+          </Card>
+        </div>
+      )}
       {newOpen && canManage && (
         <div className="mb-6">
           <NewBillForm onClose={() => setNewOpen(false)} />
@@ -641,7 +674,7 @@ function PaymentForm({ bill }) {
         </Field>
         <Field label="Paid by" htmlFor="pay-method">
           <Select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {Object.entries(PAYMENT_METHOD).map(([v, l]) => (
+            {Object.entries(MANUAL_PAYMENT_METHOD).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>

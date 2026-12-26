@@ -29,6 +29,13 @@ export const nursingApi = {
     }),
   ranges: () => apiFetch('/nursing/ranges'),
   saveRanges: (body) => apiFetch('/nursing/ranges', { method: 'PUT', body }),
+  mar: (admissionId) => apiFetch(`/nursing/admissions/${admissionId}/mar`),
+  recordMar: (admissionId, body, key) =>
+    apiFetch(`/nursing/admissions/${admissionId}/mar`, {
+      method: 'POST',
+      body,
+      headers: { 'Idempotency-Key': key },
+    }),
 };
 
 /**

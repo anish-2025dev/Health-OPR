@@ -219,3 +219,122 @@ export const findAdmission = (trx, org, id) =>
 
 export const findEncounter = (trx, org, id) =>
   trx('encounters').where({ organization_id: org, id }).first('id', 'patient_id', 'branch_id');
+
+// --------------------------------------------------------------------------- summary / refunds
+export function billingSummary(trx, org, branchIds, { branchId, from, to }) {
+  const bq = trx('patient_bills').where({ organization_id: org });
+  const pq = trx('bill_payments as bp')
+    .join('branches as br', on('br', 'branch_id', 'bp'))
+    .where('bp.organization_id', org);
+  const rq = trx('bill_refunds as rf')
+    .join('branches as br', on('br', 'branch_id', 'rf'))
+    .where('rf.organization_id', org);
+  if (branchId) {
+    bq.where('branch_id', branchId);
+    pq.where('bp.branch_id', branchId);
+    rq.where('rf.branch_id', branchId);
+  }
+  if (from) {
+    pq.whereRaw('(bp.received_at AT TIME ZONE br.timezone)::date >= ?::date', [from]);
+    rq.whereRaw('(rf.refunded_at AT TIME ZONE br.timezone)::date >= ?::date', [from]);
+  }
+  if (to) {
+    pq.whereRaw('(bp.received_at AT TIME ZONE br.timezone)::date <= ?::date', [to]);
+    rq.whereRaw('(rf.refunded_at AT TIME ZONE br.timezone)::date <= ?::date', [to]);
+  }
+  return Promise.all([
+    scoped(bq, 'branch_id', branchIds).first(
+      trx.raw("count(*) FILTER (WHERE status = 'draft')::int AS draft_bills"),
+      trx.raw(
+        "count(*) FILTER (WHERE status IN ('finalized', 'partially_paid'))::int AS outstanding_bills",
+      ),
+      trx.raw(
+        "coalesce((sum(total_amount - paid_amount) FILTER (WHERE status IN ('finalized', 'partially_paid')) * 100)::bigint, 0)::text AS outstanding_paise",
+      ),
+    ),
+    scoped(pq, 'bp.branch_id', branchIds).first(
+      trx.raw('coalesce((sum(bp.amount) * 100)::bigint, 0)::text AS paid_paise'),
+    ),
+    scoped(rq, 'rf.branch_id', branchIds).first(
+      trx.raw('coalesce((sum(rf.amount) * 100)::bigint, 0)::text AS refunded_paise'),
+    ),
+  ]);
+}
+
+export const findDepositView = (trx, org, id) =>
+  trx('patient_deposits as d')
+    .join('patients as p', on('p', 'patient_id', 'd'))
+    .join('branches as br', on('br', 'branch_id', 'd'))
+    .leftJoin('patient_bills as b', on('b', 'bill_id', 'd'))
+    .leftJoin('users as u', on('u', 'recorded_by_user_id', 'd'))
+    .where({ 'd.organization_id': org, 'd.id': id })
+    .first(
+      'd.*',
+      'p.full_name as patient_name',
+      'p.patient_number',
+      'br.name as branch_name',
+      'b.bill_number',
+      'u.full_name as recorded_by_name',
+    );
+
+export const findRefundView = (trx, org, id) =>
+  trx('bill_refunds as r')
+    .leftJoin('users as u', on('u', 'refunded_by_user_id', 'r'))
+    .where({ 'r.organization_id': org, 'r.id': id })
+    .first('r.*', 'u.full_name as refunded_by_name');
+
+export const listRefunds = (trx, org, billId) =>
+  trx('bill_refunds as r')
+    .leftJoin('users as u', on('u', 'refunded_by_user_id', 'r'))
+    .where({ 'r.organization_id': org, 'r.bill_id': billId })
+    .select('r.*', 'u.full_name as refunded_by_name')
+    .orderBy([{ column: 'r.refunded_at' }, { column: 'r.id' }]);
+
+export const findRefundByKey = (trx, org, key) =>
+  trx('bill_refunds').where({ organization_id: org, idempotency_key: key }).first();
+
+export async function insertRefund(trx, row) {
+  const [refund] = await trx('bill_refunds').insert(row).returning('*');
+  return refund;
+}
+
+// --------------------------------------------------------------------------------- deposits
+export function listDeposits(trx, org, { patientId, branchId, limit }, branchIds) {
+  const q = trx('patient_deposits as d')
+    .join('patients as p', on('p', 'patient_id', 'd'))
+    .join('branches as br', on('br', 'branch_id', 'd'))
+    .leftJoin('patient_bills as b', on('b', 'bill_id', 'd'))
+    .leftJoin('users as u', on('u', 'recorded_by_user_id', 'd'))
+    .where('d.organization_id', org)
+    .select(
+      'd.*',
+      'p.full_name as patient_name',
+      'p.patient_number',
+      'br.name as branch_name',
+      'b.bill_number',
+      'u.full_name as recorded_by_name',
+    )
+    .orderBy('d.recorded_at', 'desc')
+    .limit(limit);
+  if (patientId) q.where('d.patient_id', patientId);
+  if (branchId) q.where('d.branch_id', branchId);
+  return scoped(q, 'd.branch_id', branchIds);
+}
+
+export const listPatientDepositEntries = (trx, org, patientId, branchId) =>
+  trx('patient_deposits')
+    .where({ organization_id: org, patient_id: patientId, branch_id: branchId })
+    .select('entry_type', 'amount');
+
+export const lockPatientDeposit = (trx, org, branchId, patientId) =>
+  trx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+    `patient_deposits:${org}:${branchId}:${patientId}`,
+  ]);
+
+export const findDepositByKey = (trx, org, key) =>
+  trx('patient_deposits').where({ organization_id: org, idempotency_key: key }).first();
+
+export async function insertDeposit(trx, row) {
+  const [entry] = await trx('patient_deposits').insert(row).returning('*');
+  return entry;
+}

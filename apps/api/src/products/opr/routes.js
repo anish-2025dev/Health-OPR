@@ -20,6 +20,7 @@ import { branchesRouter } from '../../shared/branches/index.js';
 import { encountersRouter } from './modules/encounters/index.js';
 import { ipdRouter } from './modules/ipd/index.js';
 import { billingRouter } from './modules/billing/index.js';
+import { insuranceRouter } from './modules/insurance/index.js';
 import { pharmacyRouter } from './modules/pharmacy/index.js';
 import { labRouter } from './modules/lab/index.js';
 import { nursingRouter } from './modules/nursing/index.js';
@@ -73,6 +74,7 @@ export function createOpsRouter({
   router.use('/encounters', authenticate, encountersRouter({ db }));
   router.use('/ipd', authenticate, ipdRouter({ db }));
   router.use('/billing', authenticate, billingRouter({ db }));
+  router.use('/insurance', authenticate, insuranceRouter({ db }));
   router.use('/pharmacy', authenticate, pharmacyRouter({ db }));
   router.use('/lab', authenticate, labRouter({ db }));
   // Gated modules (D1): off for a hospital until Suntek switches them on after the review.

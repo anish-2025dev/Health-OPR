@@ -87,6 +87,17 @@ export function clinicalRouter({ db }) {
     const query = validate(prescriptionsQuery, req.query);
     res.json({ data: await service.listPrescriptions(db, req.auth, query) });
   });
+  router.get(
+    '/prescriptions/:id/pdf',
+    requirePermission(P.PRESCRIPTIONS_READ),
+    async (req, res) => {
+      const id = idParam(req, 'Prescription');
+      const { buffer, fileName } = await service.getPrescriptionPdf(db, req.auth, id);
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `inline; filename="${fileName}"`);
+      res.send(buffer);
+    },
+  );
 
   // Patient history: every section is filtered by the viewer's permissions in the service.
   router.get('/patients/:id/timeline', requirePermission(P.PATIENTS_READ), async (req, res) => {

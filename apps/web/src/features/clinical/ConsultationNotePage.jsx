@@ -11,6 +11,7 @@ import {
   Select,
   Spinner,
 } from '@/components/ui';
+import { apiDownload } from '@/lib/api-client';
 import { formatDateTime } from '@/lib/format';
 import { itemLabel } from '@/features/pharmacy/pharmacy-api';
 import { NoteBadge } from './ConsultationsPage';
@@ -375,6 +376,7 @@ function NoteEditor({ note }) {
 // ----------------------------------------------------------------------------- signed view
 function SignedNote({ note, canAddendum }) {
   const n = note;
+  const [pdfError, setPdfError] = useState(null);
   return (
     <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
       <Card
@@ -402,7 +404,27 @@ function SignedNote({ note, canAddendum }) {
         </dl>
       </Card>
       <div className="space-y-6">
-        <Card title="Prescription">
+        <Card
+          title="Prescription"
+          actions={
+            n.status === 'signed' && n.prescription ? (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setPdfError(null);
+                  apiDownload(
+                    `/clinical/prescriptions/${n.prescription.id}/pdf`,
+                    `prescription-${n.patient.patientNumber}.pdf`,
+                  ).catch(setPdfError);
+                }}
+              >
+                Download PDF
+              </Button>
+            ) : null
+          }
+        >
+          <ErrorMessage error={pdfError} />
           {!n.prescription || n.prescription.items.length === 0 ? (
             <p className="text-sm text-ink-500">No medicines prescribed.</p>
           ) : (

@@ -151,6 +151,7 @@ export function registerPlatformSubscriptionRoutes(
     if (!GATED_MODULE_CODES.includes(code)) throw notFound('Module not found');
     const body = validate(moduleSwitchSchema, req.body);
     const orgId = req.params.id;
+    await refuseDemoHospital(orgId); // DEMO2 only: the shared demo hospital keeps its modules on
     const result = await withTenant(db, orgId, async (trx) => {
       const before = await moduleSwitches(trx, orgId);
       if (before[code] === body.enabled) return { switches: before, changed: false };

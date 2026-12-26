@@ -23,9 +23,11 @@ auth.session_limit_revoked
 billing.bill_cancelled
 billing.bill_finalized
 billing.bill_opened
+billing.deposit_recorded
 billing.line_added
 billing.line_removed
 billing.payment_recorded
+billing.refund_recorded
 billing.tax_rule_approved
 billing.tax_rule_deleted
 billing.tax_rule_drafted
@@ -58,6 +60,10 @@ encounter.created
 encounter.updated
 holiday.created
 holiday.deleted
+insurance.claim_bill_linked
+insurance.claim_created
+insurance.claim_stage_changed
+insurance.payer_created
 ipd.admitted
 ipd.bed_status_changed
 ipd.beds_created
@@ -85,6 +91,7 @@ leave.type_updated
 loan_settings.changed
 module.switched_off
 module.switched_on
+nursing.mar_recorded
 nursing.observation_corrected
 nursing.observation_recorded
 nursing.ranges_updated
@@ -118,6 +125,7 @@ pharmacy.item_created
 pharmacy.item_updated
 pharmacy.stock_adjusted
 pharmacy.stock_received
+pharmacy.stock_returned
 platform.agreement_draft_created
 platform.agreement_published
 platform.invite_created

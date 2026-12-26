@@ -81,6 +81,7 @@ describe('owner switches loans and advances on or off', () => {
     expect((await workerApi.get('/me/claims/options')).body).toEqual({
       loansEnabled: false,
       advancesEnabled: false,
+      uploadsAvailable: true,
     });
     const loan = await submitLoan();
     expect(loan.status).toBe(403);
@@ -119,6 +120,7 @@ describe('owner switches loans and advances on or off', () => {
     expect((await workerApi.get('/me/claims/options')).body).toEqual({
       loansEnabled: true,
       advancesEnabled: false,
+      uploadsAvailable: true,
     });
     expect((await hr.get('/hr/claims/loan-settings')).body.canChange).toBe(false);
     await owner.put('/hr/claims/loan-settings', SETTINGS).expect(200);

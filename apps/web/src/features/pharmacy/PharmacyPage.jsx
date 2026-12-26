@@ -538,7 +538,14 @@ function DispenseTab() {
                     {d.patient.fullName}
                     <span className="block text-xs text-ink-500">{d.patient.patientNumber}</span>
                   </td>
-                  <td className="py-2 pr-3 text-right">{d.quantity}</td>
+                  <td className="py-2 pr-3 text-right">
+                    {d.netQty ?? d.quantity}
+                    {d.returnedQty > 0 && (
+                      <span className="block text-xs text-ink-500">
+                        {d.issuedQty ?? d.quantity} issued · {d.returnedQty} ret.
+                      </span>
+                    )}
+                  </td>
                   <td className="py-2 pr-3">{d.bill.billNumber}</td>
                   <td className="py-2 pr-3">{formatDateTime(d.dispensedAt)}</td>
                 </tr>

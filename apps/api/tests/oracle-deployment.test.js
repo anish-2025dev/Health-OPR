@@ -140,6 +140,11 @@ describe('staging and production environments', () => {
   it('the scripts refuse settings that do not fit the environment', () => {
     const lib = read('scripts/lib.sh');
     expect(lib).toContain('SMS_DEMO_CODES must be off in production');
+    expect(lib).toContain('DEMO_ALL_CODES must be off in production');
+    expect(lib).toContain('DEMO_RESET_DAILY must be off in production');
+    expect(lib).toContain('DEMO_SERVE_WEB must be off in production');
+    expect(lib).toContain('SMS_PROVIDER must not be console in production');
+    expect(lib).toContain('STORAGE_PROVIDER must not be local in production');
     expect(lib).toContain('MSG91_AUTH_KEY must be empty on staging');
     expect(lib).toContain('WHATSAPP_PROVIDER must be empty on staging');
     expect(lib).toMatch(/load_env\(\) \{[\s\S]*check_policy\n\}/);

@@ -4,6 +4,7 @@ import { recordAudit } from '../../../../shared/audit/index.js';
 import { localDate } from '../clinic/calc.js';
 import { openOutpatientEncounter } from '../encounters/index.js';
 import { PERMISSIONS as P } from '../../../../shared/staff-access/permissions.js';
+import { renderPrescriptionPdf } from './prescription-pdf.js';
 import * as repo from './clinical.repository.js';
 import {
   ITEM_FIELDS,
@@ -643,5 +644,33 @@ export async function timeline(db, auth, patientId, { limit }) {
       },
       sections,
     };
+  });
+}
+
+/** Generates a printable PDF for a signed prescription (excludes clinical note text). */
+export async function getPrescriptionPdf(db, auth, id) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const rx = await repo.findPrescriptionById(trx, org, id);
+    if (!rx || !inBranchScope(auth, rx.branch_id)) throw notFound('Prescription not found');
+    if (rx.status !== 'signed') {
+      throw conflict('PRESCRIPTION_NOT_SIGNED', 'Only signed prescriptions can be printed');
+    }
+    const items = await repo.listItems(trx, org, [rx.id]);
+    const organization = (await repo.findOrganization(trx, org)) ?? { name: 'HealthOS Hospital' };
+    const buffer = await renderPrescriptionPdf({
+      organization: { name: organization.name, legalName: organization.legal_name },
+      branch: { name: rx.branch_name },
+      doctor: { displayName: rx.doctor_name },
+      patient: { fullName: rx.patient_name, patientNumber: rx.patient_number },
+      prescription: {
+        id: rx.id,
+        signedAt: rx.signed_at,
+        notes: rx.notes,
+        items: items.map(presentItem),
+      },
+    });
+    const safeNumber = String(rx.patient_number ?? 'patient').replace(/[^A-Za-z0-9_-]/g, '');
+    return { buffer, fileName: `prescription-${safeNumber}.pdf` };
   });
 }

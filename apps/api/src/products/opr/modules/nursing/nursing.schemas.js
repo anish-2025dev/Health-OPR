@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { AppError } from '../../../../core/errors.js';
 import { FLUIDS, VITALS, VITAL_KEYS, rangeProblem, tenths } from './nursing.rules.js';
+import { MAR_STATUSES } from './mar.rules.js';
 
 const uuid = z.string().uuid();
 
@@ -69,6 +70,30 @@ export const wardPatientsQuery = z.object({
 export const observationsQuery = z.object({
   limit: z.coerce.number().int().min(1).max(500).default(300),
 });
+
+export const marQuery = z.object({
+  limit: z.coerce.number().int().min(1).max(500).default(200),
+});
+
+export const marBody = z
+  .object({
+    medicineName: z.string().trim().min(2).max(160),
+    doseGiven: z.string().trim().min(1).max(80).nullable().optional(),
+    route: z.string().trim().min(1).max(40).nullable().optional(),
+    status: z.enum(MAR_STATUSES),
+    note: z.string().trim().min(1).max(500).nullable().optional(),
+    prescriptionItemId: uuid.nullable().optional(),
+    administeredAt: z.string().datetime({ offset: true }).optional(),
+  })
+  .strict()
+  .refine((b) => b.status !== 'given' || Boolean(b.doseGiven && b.doseGiven.trim().length >= 1), {
+    message: 'Enter the dose given when marking a dose as given',
+    path: ['doseGiven'],
+  })
+  .refine((b) => b.status === 'given' || (b.note && b.note.length >= 3), {
+    message: 'Enter a reason (at least 3 characters) when a dose is missed, held, or refused',
+    path: ['note'],
+  });
 
 const bound = z
   .union([z.string(), z.number()])

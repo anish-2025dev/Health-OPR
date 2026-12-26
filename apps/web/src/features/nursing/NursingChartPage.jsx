@@ -10,6 +10,7 @@ import {
   Field,
   Input,
   PageHeader,
+  Select,
   Spinner,
 } from '@/components/ui';
 import { formatDateTime } from '@/lib/format';
@@ -98,8 +99,162 @@ export function NursingChartPage() {
           )}
           <p className="mt-3 text-xs text-ink-500">{RANGE_SOURCE_HINT}</p>
         </Card>
+        <MarCard admissionId={a.id} canRecord={canRecord && active} />
       </div>
     </>
+  );
+}
+
+const MAR_TONE = { given: 'green', missed: 'red', held: 'amber', refused: 'slate' };
+
+function MarCard({ admissionId, canRecord }) {
+  const refresh = useRefreshNursing();
+  const [medicineName, setMedicineName] = useState('');
+  const [doseGiven, setDoseGiven] = useState('');
+  const [route, setRoute] = useState('');
+  const [status, setStatus] = useState('given');
+  const [note, setNote] = useState('');
+  const [administeredAt, setAdministeredAt] = useState('');
+  const [key, setKey] = useState(newRequestKey);
+  const mar = useQuery({
+    queryKey: ['nursing', 'mar', admissionId],
+    queryFn: () => nursingApi.mar(admissionId),
+    retry: false,
+  });
+  const save = useMutation({
+    mutationFn: () =>
+      nursingApi.recordMar(
+        admissionId,
+        {
+          medicineName: medicineName.trim(),
+          doseGiven: doseGiven.trim() || null,
+          route: route.trim() || null,
+          status,
+          note: note.trim() || null,
+          ...(administeredAt ? { administeredAt: new Date(administeredAt).toISOString() } : {}),
+        },
+        key,
+      ),
+    onSuccess: () => {
+      setMedicineName('');
+      setDoseGiven('');
+      setRoute('');
+      setStatus('given');
+      setNote('');
+      setAdministeredAt('');
+      setKey(newRequestKey());
+      refresh();
+    },
+  });
+  const rows = mar.data?.data ?? [];
+  return (
+    <Card title="Medication Administration Record (MAR)">
+      {canRecord && (
+        <form
+          className="mb-4 grid gap-3 sm:grid-cols-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            save.mutate();
+          }}
+        >
+          <Field label="Medicine" htmlFor="mar-med">
+            <Input
+              id="mar-med"
+              required
+              minLength={2}
+              value={medicineName}
+              onChange={(e) => setMedicineName(e.target.value)}
+            />
+          </Field>
+          <Field label={status === 'given' ? 'Dose *' : 'Dose (optional)'} htmlFor="mar-dose">
+            <Input
+              id="mar-dose"
+              required={status === 'given'}
+              placeholder="e.g. 500 mg"
+              value={doseGiven}
+              onChange={(e) => setDoseGiven(e.target.value)}
+            />
+          </Field>
+          <Field label="Route" htmlFor="mar-route">
+            <Input
+              id="mar-route"
+              placeholder="Oral / IV"
+              value={route}
+              onChange={(e) => setRoute(e.target.value)}
+            />
+          </Field>
+          <Field label="Status" htmlFor="mar-status">
+            <Select id="mar-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value="given">Given</option>
+              <option value="missed">Missed</option>
+              <option value="held">Held</option>
+              <option value="refused">Refused</option>
+            </Select>
+          </Field>
+          <Field label={status === 'given' ? 'Note (optional)' : 'Reason *'} htmlFor="mar-note">
+            <Input
+              id="mar-note"
+              required={status !== 'given'}
+              minLength={status !== 'given' ? 3 : undefined}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+            />
+          </Field>
+          <div className="flex flex-wrap items-end gap-3 sm:col-span-5">
+            <Field label="Time given (optional)" htmlFor="mar-time">
+              <Input
+                id="mar-time"
+                type="datetime-local"
+                className="w-60"
+                value={administeredAt}
+                onChange={(e) => setAdministeredAt(e.target.value)}
+              />
+            </Field>
+            <Button type="submit" disabled={save.isPending}>
+              Record dose
+            </Button>
+          </div>
+          <div className="sm:col-span-5">
+            <ErrorMessage error={save.error} />
+          </div>
+        </form>
+      )}
+      {mar.isPending && <Spinner />}
+      <ErrorMessage error={mar.error} />
+      {!mar.isPending && !mar.error && rows.length === 0 && (
+        <p className="text-sm text-ink-500">No medication administrations recorded yet.</p>
+      )}
+      {!mar.isPending && !mar.error && rows.length > 0 && (
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="text-xs uppercase text-ink-500">
+            <tr>
+              <th className="py-2 pr-3">Time</th>
+              <th className="py-2 pr-3">Medicine</th>
+              <th className="py-2 pr-3">Dose / Route</th>
+              <th className="py-2 pr-3">Status</th>
+              <th className="py-2 pr-3">Nurse</th>
+              <th className="py-2">Note</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-ink-100">
+            {rows.map((m) => (
+              <tr key={m.id}>
+                <td className="py-2 pr-3">{formatDateTime(m.administeredAt)}</td>
+                <td className="py-2 pr-3 font-medium">{m.medicineName}</td>
+                <td className="py-2 pr-3">
+                  {[m.doseGiven, m.route].filter(Boolean).join(' · ') || '—'}
+                </td>
+                <td className="py-2 pr-3">
+                  <Badge tone={MAR_TONE[m.status]}>{m.status}</Badge>
+                </td>
+                <td className="py-2 pr-3">{m.nurseName ?? '—'}</td>
+                <td className="py-2">{m.note ?? '—'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
   );
 }
 

@@ -6,6 +6,7 @@ import { createMemoryStore, createRedisStore } from './core/rate-limit.js';
 import { createApp } from './app.js';
 import { createSmsSender } from './integrations/sms/index.js';
 import { createWhatsAppSender } from './integrations/whatsapp/index.js';
+import { createStorage } from './integrations/storage/index.js';
 import http from 'node:http';
 import { demoMaintenance, startDemoResets } from './demo/daily-reset.js';
 
@@ -41,12 +42,21 @@ if (whatsapp.provider === 'none') {
   logger.warn('WHATSAPP_APP_SECRET is not set: incoming WhatsApp webhooks will be rejected');
 }
 
+const storage = createStorage(config);
+if (storage.provider === 'none') {
+  logger.warn(
+    { reason: storage.reason },
+    'File storage is off: claim evidence uploads are unavailable',
+  );
+}
+
 const app = createApp({
   config,
   logger,
   db,
   sms,
   whatsapp,
+  storage,
   rateLimitStore: redis ? createRedisStore(redis) : createMemoryStore(),
   checks: {
     postgres: () => db.raw('select 1'),

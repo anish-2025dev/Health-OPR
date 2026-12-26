@@ -470,6 +470,38 @@ export function PatientDetailPage() {
                 Book / walk-in
               </Link>
             )}
+            {auth.can('billing.read') && (
+              <Link
+                to={`/billing?q=${encodeURIComponent(p.patientNumber)}`}
+                className="rounded-lg border border-outline px-3 py-2 text-sm font-medium"
+              >
+                Billing
+              </Link>
+            )}
+            {auth.can('lab.read') && (
+              <Link
+                to={`/lab?patientId=${p.id}`}
+                className="rounded-lg border border-outline px-3 py-2 text-sm font-medium"
+              >
+                Lab & radiology
+              </Link>
+            )}
+            {auth.can('ipd.read') && (
+              <Link
+                to="/admissions"
+                className="rounded-lg border border-outline px-3 py-2 text-sm font-medium"
+              >
+                Admissions
+              </Link>
+            )}
+            {auth.can('insurance.read') && (
+              <Link
+                to={`/insurance?q=${encodeURIComponent(p.patientNumber)}`}
+                className="rounded-lg border border-outline px-3 py-2 text-sm font-medium"
+              >
+                TPA & insurance
+              </Link>
+            )}
           </div>
         }
       />

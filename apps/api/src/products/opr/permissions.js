@@ -25,6 +25,11 @@ export const permissions = Object.freeze({
   BILLING_READ: 'billing.read', // bills, lines, payments and the tax rules in force
   BILLING_MANAGE: 'billing.manage', // open a bill, add/remove lines on a draft, finalize, cancel
   BILLING_PAY: 'billing.pay', // record a payment
+  BILLING_REFUND: 'billing.refund', // record a refund / credit note against paid bills
+  // TPA & patient insurance claims (distinct from HR employee claims).
+  INSURANCE_READ: 'insurance.read',
+  INSURANCE_MANAGE: 'insurance.manage', // manage payers, create claims, move up to approved/rejected
+  INSURANCE_SETTLE: 'insurance.settle', // mark claim paid and settle linked bill
   // GST rates are data (owner decision 2026-12-06): only an owner or admin drafts, approves or
   // ends a tax rule.
   TAX_RULES_MANAGE: 'tax_rules.manage',
@@ -91,6 +96,10 @@ export const roles = Object.freeze({
       P.BILLING_READ,
       P.BILLING_MANAGE,
       P.BILLING_PAY,
+      P.BILLING_REFUND,
+      P.INSURANCE_READ,
+      P.INSURANCE_MANAGE,
+      P.INSURANCE_SETTLE,
       P.PHARMACY_READ,
       P.PHARMACY_MANAGE,
       P.PHARMACY_DISPENSE,
@@ -125,6 +134,8 @@ export const roles = Object.freeze({
       P.BILLING_READ,
       P.BILLING_MANAGE,
       P.BILLING_PAY,
+      P.INSURANCE_READ,
+      P.INSURANCE_MANAGE,
       // Walk-in tests (owner decision 2026-12-06); status only, never result values.
       P.LAB_READ,
       P.LAB_ORDER,
