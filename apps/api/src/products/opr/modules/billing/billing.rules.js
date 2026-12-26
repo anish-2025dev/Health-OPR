@@ -27,7 +27,15 @@ export const BILL_STATUSES = Object.freeze([
   'cancelled',
 ]);
 export const PAYABLE_STATUSES = Object.freeze(['finalized', 'partially_paid']);
-export const PAYMENT_METHODS = Object.freeze(['cash', 'card', 'upi', 'other']);
+export const PAYMENT_METHODS = Object.freeze([
+  'cash',
+  'card',
+  'upi',
+  'bank_transfer',
+  'insurance_tpa',
+  'other',
+]);
+export const DEPOSIT_ENTRY_TYPES = Object.freeze(['deposit', 'apply', 'refund']);
 export const TAX_RULE_STATUSES = Object.freeze(['draft', 'approved', 'retired']);
 
 /** a / b rounded to the nearest integer, halves away from zero (BigInt, b > 0). */
@@ -114,3 +122,33 @@ export function samePaymentRequest(existing, expected) {
 
 /** Lines can change only on a draft. */
 export const isEditable = (bill) => bill.status === 'draft';
+
+/** Net available deposit balance (paise) from append-only patient_deposits rows. */
+export function depositBalancePaise(entries) {
+  let bal = 0n;
+  for (const e of entries) {
+    const amt = toPaise(e.amount);
+    if (e.entry_type === 'deposit') bal += amt;
+    else bal -= amt;
+  }
+  return bal;
+}
+
+/** Why a deposit cannot be applied to a bill, or null. */
+export function depositApplyRefusal({ bill, balanceDuePaise, amountPaise }) {
+  if (!PAYABLE_STATUSES.includes(bill.status)) return 'BILL_NOT_PAYABLE';
+  if (amountPaise <= 0n) return 'INVALID_AMOUNT';
+  if (amountPaise > balanceDuePaise) return 'INSUFFICIENT_DEPOSIT';
+  if (amountPaise > balancePaise(bill)) return 'OVERPAYMENT';
+  return null;
+}
+
+/** Why a refund cannot be recorded against a bill, or null. */
+export function refundRefusal({ bill, refundedPaise, amountPaise }) {
+  if (bill.status === 'draft' || bill.status === 'cancelled') return 'BILL_NOT_REFUNDABLE';
+  if (amountPaise <= 0n) return 'INVALID_AMOUNT';
+  const refundable = toPaise(bill.paid_amount) - refundedPaise;
+  if (refundable <= 0n) return 'NOTHING_TO_REFUND';
+  if (amountPaise > refundable) return 'REFUND_EXCEEDS_PAID';
+  return null;
+}

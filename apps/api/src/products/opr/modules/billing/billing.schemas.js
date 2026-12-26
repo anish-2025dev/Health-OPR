@@ -74,6 +74,46 @@ export const createTaxRuleBody = z
 
 export const endTaxRuleBody = z.object({ effectiveTo: DATE }).strict();
 
+export const billingSummaryQuery = z.object({
+  branchId: uuid.optional(),
+  from: DATE.optional(),
+  to: DATE.optional(),
+});
+
+export const depositBody = z
+  .object({
+    patientId: uuid,
+    branchId: uuid.optional(),
+    amount: POSITIVE_MONEY,
+    method: z.enum(PAYMENT_METHODS),
+    reference: z.string().trim().min(1).max(100).nullable().optional(),
+    note: z.string().trim().min(1).max(300).nullable().optional(),
+  })
+  .strict();
+
+export const applyDepositBody = z
+  .object({
+    billId: uuid,
+    amount: POSITIVE_MONEY,
+    note: z.string().trim().min(1).max(300).nullable().optional(),
+  })
+  .strict();
+
+export const refundBody = z
+  .object({
+    amount: POSITIVE_MONEY,
+    method: z.enum(PAYMENT_METHODS),
+    reason: z.string().trim().min(3).max(500),
+    reference: z.string().trim().min(1).max(100).nullable().optional(),
+  })
+  .strict();
+
+export const depositsQuery = z.object({
+  patientId: uuid.optional(),
+  branchId: uuid.optional(),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
+});
+
 /** The Idempotency-Key header, in the same format as bookings and admissions. */
 export function idempotencyKey(req, { required = false } = {}) {
   const key = req.get('idempotency-key');

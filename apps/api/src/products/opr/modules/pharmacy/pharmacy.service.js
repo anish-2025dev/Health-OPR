@@ -12,6 +12,7 @@ import {
   isExpired,
   planDispense,
   quantityAfter,
+  returnQtyRefusal,
   sameDispenseRequest,
   stockLevel,
 } from './pharmacy.rules.js';
@@ -618,5 +619,62 @@ export async function alerts(db, auth, { branchId, days = DEFAULT_EXPIRY_DAYS })
       expiring: soon.filter((b) => !isExpired(b, b.today)).map(batch),
       expired: soon.filter((b) => isExpired(b, b.today)).map(batch),
     };
+  });
+}
+
+// --------------------------------------------------------------------------------- returns
+/** Returns previously dispensed units back into their original batch (`movement_type = 'return'`). */
+export async function returnStock(db, auth, audit, body, key) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const existing = await repo.findMovementByKey(trx, org, key);
+    if (existing) return { movement: existing, replayed: true };
+
+    const dsp = await repo.findDispense(trx, org, body.dispenseId);
+    if (!dsp || !inBranchScope(auth, dsp.branch_id)) throw notFound('Dispense not found');
+    const batch = await repo.findBatchForUpdate(trx, org, body.batchId);
+    if (!batch || batch.item_id !== dsp.item_id) throw notFound('Batch not found for dispense');
+
+    const totals = await repo.dispenseBatchReturnTotals(trx, org, dsp.id, batch.id);
+    if (totals.dispensedQty === 0) throw notFound('This batch was not part of the dispense');
+    const refusal = returnQtyRefusal({
+      dispensedQty: totals.dispensedQty,
+      alreadyReturnedQty: totals.returnedQty,
+      quantity: body.quantity,
+    });
+    if (refusal) {
+      throw conflict(
+        refusal,
+        `Cannot return ${body.quantity}; only ${totals.dispensedQty - totals.returnedQty} remaining from this dispense`,
+      );
+    }
+
+    const after = batch.qty_on_hand + body.quantity;
+    await repo.setBatchQty(trx, org, batch.id, after);
+    const [movement] = await repo.insertMovements(trx, [
+      {
+        organization_id: org,
+        branch_id: dsp.branch_id,
+        item_id: dsp.item_id,
+        batch_id: batch.id,
+        movement_type: 'return',
+        qty_change: body.quantity,
+        qty_after: after,
+        reason: body.reason,
+        patient_id: dsp.patient_id,
+        dispense_id: dsp.id,
+        idempotency_key: key,
+        actor_user_id: auth.userId,
+      },
+    ]);
+    await recordAudit(trx, {
+      ...audit,
+      action: 'pharmacy.stock_returned',
+      entityType: 'inventory_batch',
+      entityId: batch.id,
+      reason: body.reason,
+      metadata: { dispenseId: dsp.id, itemId: dsp.item_id, quantity: body.quantity, after },
+    });
+    return { movement, replayed: false };
   });
 }

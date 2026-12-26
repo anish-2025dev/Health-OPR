@@ -172,3 +172,24 @@ export async function insertObservation(trx, row) {
   const [obs] = await trx('nursing_observations').insert(row).returning('*');
   return obs;
 }
+
+// ------------------------------------------------------------------------------- MAR
+export const listMarForEncounter = (trx, org, encounterId, limit) =>
+  trx('medication_administrations as m')
+    .join('ipd_admissions as a', on('a', 'admission_id', 'm'))
+    .leftJoin('users as u', on('u', 'nurse_user_id', 'm'))
+    .where({ 'm.organization_id': org, 'a.encounter_id': encounterId })
+    .select('m.*', 'u.full_name as nurse_name')
+    .orderBy([
+      { column: 'm.administered_at', order: 'desc' },
+      { column: 'm.created_at', order: 'desc' },
+    ])
+    .limit(limit);
+
+export const findMarByKey = (trx, org, key) =>
+  trx('medication_administrations').where({ organization_id: org, idempotency_key: key }).first();
+
+export async function insertMar(trx, row) {
+  const [entry] = await trx('medication_administrations').insert(row).returning('*');
+  return entry;
+}

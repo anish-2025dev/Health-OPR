@@ -249,6 +249,25 @@ export const listDispenseBatches = (trx, org, dispenseIds) =>
     .select('m.dispense_id', 'm.batch_id', 'm.qty_change', 'b.batch_no', 'b.expiry_date')
     .orderBy([{ column: 'b.expiry_date' }, { column: 'm.id' }]);
 
+export const findDispense = (trx, org, id) =>
+  trx('pharmacy_dispenses').where({ organization_id: org, id }).first();
+
+export const findBatchForUpdate = (trx, org, id) =>
+  trx('inventory_batches').where({ organization_id: org, id }).forUpdate().first();
+
+export async function dispenseBatchReturnTotals(trx, org, dispenseId, batchId) {
+  const row = await trx('inventory_movements')
+    .where({ organization_id: org, dispense_id: dispenseId, batch_id: batchId })
+    .first(
+      trx.raw("coalesce(-sum(qty_change) FILTER (WHERE movement_type = 'dispense'), 0)::int AS dispensed_qty"),
+      trx.raw("coalesce(sum(qty_change) FILTER (WHERE movement_type = 'return'), 0)::int AS returned_qty"),
+    );
+  return {
+    dispensedQty: Number(row?.dispensed_qty ?? 0),
+    returnedQty: Number(row?.returned_qty ?? 0),
+  };
+}
+
 // ------------------------------------------------------------------------------- references
 export const findBranch = (trx, org, id) =>
   trx('branches').where({ organization_id: org, id }).first('id', 'name', 'timezone');

@@ -4,10 +4,14 @@ clinic_manager (Clinic manager)
   billing.manage
   billing.pay
   billing.read
+  billing.refund
   branches.read
   clinical.read
   doctors.manage
   holidays.read
+  insurance.manage
+  insurance.read
+  insurance.settle
   intelligence.read
   ipd.manage
   ipd.notes
@@ -109,6 +113,7 @@ organization_admin (Organization admin)
   billing.manage
   billing.pay
   billing.read
+  billing.refund
   branches.manage
   branches.read
   claims.audit
@@ -121,6 +126,9 @@ organization_admin (Organization admin)
   employees.read
   finance.totals
   holidays.read
+  insurance.manage
+  insurance.read
+  insurance.settle
   intelligence.read
   ipd.manage
   ipd.notes
@@ -168,6 +176,7 @@ organization_owner (Organization owner)
   billing.manage
   billing.pay
   billing.read
+  billing.refund
   branches.manage
   branches.read
   claims.audit
@@ -180,6 +189,9 @@ organization_owner (Organization owner)
   employees.read
   finance.totals
   holidays.read
+  insurance.manage
+  insurance.read
+  insurance.settle
   intelligence.read
   ipd.manage
   ipd.notes
@@ -244,6 +256,8 @@ receptionist (Receptionist)
   billing.read
   branches.read
   holidays.read
+  insurance.manage
+  insurance.read
   ipd.manage
   ipd.read
   lab.order

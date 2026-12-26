@@ -105,6 +105,15 @@ export const alertsQuery = z.object({
   days: z.coerce.number().int().min(1).max(365).optional(),
 });
 
+export const returnBody = z
+  .object({
+    dispenseId: uuid,
+    batchId: uuid,
+    quantity: QTY,
+    reason: text(3, 300),
+  })
+  .strict();
+
 /** The Idempotency-Key header, in the same format as bookings, admissions and payments. */
 export function idempotencyKey(req, { required = false } = {}) {
   const key = req.get('idempotency-key');

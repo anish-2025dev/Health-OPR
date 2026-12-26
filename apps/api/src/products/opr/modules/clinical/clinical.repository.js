@@ -365,6 +365,12 @@ export const findItemForDispense = (trx, org, id) =>
     .where({ 'i.organization_id': org, 'i.id': id })
     .first('i.id', 'i.patient_id', 'rx.branch_id', 'rx.status');
 
+export const findPrescriptionById = (trx, org, id) =>
+  prescriptionsQuery(trx, org).where('rx.id', id).first();
+
+export const findOrganization = (trx, org) =>
+  trx('organizations').where({ id: org }).first('id', 'name', 'legal_name');
+
 // --------------------------------------------------------------------------------- timeline
 export const timelineEncounters = (trx, org, patientId, limit, branchIds) =>
   scoped(

@@ -96,3 +96,10 @@ export function sameDispenseRequest(existing, expected) {
     existing.dispensed_by_user_id === expected.userId
   );
 }
+
+/** Why a pharmacy return against a dispense batch cannot be recorded, or null. */
+export function returnQtyRefusal({ dispensedQty, alreadyReturnedQty, quantity }) {
+  if (!Number.isInteger(quantity) || quantity <= 0) return 'INVALID_QUANTITY';
+  if (alreadyReturnedQty + quantity > dispensedQty) return 'RETURN_EXCEEDS_DISPENSED';
+  return null;
+}

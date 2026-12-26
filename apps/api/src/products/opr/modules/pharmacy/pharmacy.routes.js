@@ -18,6 +18,7 @@ import {
   listItemsQuery,
   listMovementsQuery,
   receiveBody,
+  returnBody,
   updateItemBody,
 } from './pharmacy.schemas.js';
 import * as service from './pharmacy.service.js';
@@ -103,6 +104,18 @@ export function pharmacyRouter({ db }) {
       key,
     );
     res.status(replayed ? 200 : 201).json(result);
+  });
+  router.post('/returns', manage, async (req, res) => {
+    const body = validate(returnBody, req.body);
+    const key = idempotencyKey(req, { required: true });
+    const { movement, replayed } = await service.returnStock(
+      db,
+      req.auth,
+      auditContext(req),
+      body,
+      key,
+    );
+    res.status(replayed ? 200 : 201).json(movement);
   });
 
   // --------------------------------------------------------------------------------- alerts

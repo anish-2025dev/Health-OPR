@@ -2,6 +2,7 @@ import { withTenant } from '../../../../core/db.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
 import * as repo from './nursing.repository.js';
+import { marEntryRefusal } from './mar.rules.js';
 import { FLUIDS, VITALS, flagsFor, sameObservationRequest, vitalByKey } from './nursing.rules.js';
 
 const inBranchScope = (auth, branchId) =>
@@ -340,5 +341,80 @@ export async function correctObservation(db, auth, audit, id, body, key) {
       },
     });
     return { observation: await observationView(trx, org, obs.id), replayed: false };
+  });
+}
+
+// ----------------------------------------------------------------------------------- MAR
+const presentMar = (m) => ({
+  id: m.id,
+  admissionId: m.admission_id,
+  prescriptionItemId: m.prescription_item_id,
+  medicineName: m.medicine_name,
+  doseGiven: m.dose_given,
+  route: m.route,
+  status: m.status,
+  note: m.note,
+  administeredAt: m.administered_at,
+  nurseName: m.nurse_name ?? null,
+  createdAt: m.created_at,
+});
+
+export async function listMar(db, auth, admissionId, { limit }) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const admission = await repo.findAdmissionView(trx, org, admissionId);
+    if (!admission || !inBranchScope(auth, admission.branch_id)) {
+      throw notFound('Admission not found');
+    }
+    const rows = await repo.listMarForEncounter(trx, org, admission.encounter_id, limit);
+    return { data: rows.map(presentMar) };
+  });
+}
+
+export async function recordMar(db, auth, audit, admissionId, body, key) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const existing = await repo.findMarByKey(trx, org, key);
+    if (existing) {
+      if (existing.admission_id !== admissionId || existing.nurse_user_id !== auth.userId) {
+        throw keyReused();
+      }
+      return { entry: presentMar(existing), replayed: true };
+    }
+    const admission = await repo.findAdmissionForRecording(trx, org, admissionId);
+    if (!admission || !inBranchScope(auth, admission.branch_id)) {
+      throw notFound('Admission not found');
+    }
+    const refusal = marEntryRefusal({
+      status: body.status,
+      note: body.note,
+      admissionStatus: admission.status,
+    });
+    if (refusal === 'ADMISSION_NOT_ACTIVE') throw admissionEnded();
+    if (refusal) throw conflict(refusal, 'Invalid medication administration entry');
+
+    const entry = await repo.insertMar(trx, {
+      organization_id: org,
+      branch_id: admission.branch_id,
+      admission_id: admission.id,
+      patient_id: admission.patient_id,
+      prescription_item_id: body.prescriptionItemId ?? null,
+      medicine_name: body.medicineName,
+      dose_given: body.doseGiven ?? null,
+      route: body.route ?? null,
+      status: body.status,
+      note: body.note ?? null,
+      administered_at: body.administeredAt ? new Date(body.administeredAt) : trx.fn.now(),
+      nurse_user_id: auth.userId,
+      idempotency_key: key,
+    });
+    await recordAudit(trx, {
+      ...audit,
+      action: 'nursing.mar_recorded',
+      entityType: 'medication_administration',
+      entityId: entry.id,
+      metadata: { admissionId, patientId: admission.patient_id, status: entry.status },
+    });
+    return { entry: presentMar(entry), replayed: false };
   });
 }

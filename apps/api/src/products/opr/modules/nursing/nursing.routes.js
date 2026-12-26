@@ -10,6 +10,8 @@ import {
 import {
   correctBody,
   idempotencyKey,
+  marBody,
+  marQuery,
   observationsQuery,
   rangesBody,
   recordBody,
@@ -66,6 +68,19 @@ export function nursingRouter({ db }) {
       key,
     );
     res.status(replayed ? 200 : 201).json(observation);
+  });
+
+  router.get('/admissions/:id/mar', read, async (req, res) => {
+    const id = idParam(req, 'Admission');
+    const query = validate(marQuery, req.query);
+    res.json(await service.listMar(db, req.auth, id, query));
+  });
+  router.post('/admissions/:id/mar', record, async (req, res) => {
+    const id = idParam(req, 'Admission');
+    const body = validate(marBody, req.body);
+    const key = idempotencyKey(req);
+    const { entry, replayed } = await service.recordMar(db, req.auth, auditContext(req), id, body, key);
+    res.status(replayed ? 200 : 201).json(entry);
   });
 
   router.get('/ranges', read, async (req, res) => {
