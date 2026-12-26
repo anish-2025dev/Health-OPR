@@ -57,6 +57,8 @@ export const updateStageBody = z
   })
   .strict();
 
+export const linkClaimBillBody = z.object({ billId: uuid }).strict();
+
 export const settleClaimBody = z
   .object({
     paidAmount: POSITIVE_MONEY.optional(),

@@ -62,7 +62,11 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
     .stroke();
   doc.moveDown(0.8);
 
-  doc.font('Helvetica-Bold').fontSize(10).fillColor('#0f172a').text('Patient: ', { continued: true });
+  doc
+    .font('Helvetica-Bold')
+    .fontSize(10)
+    .fillColor('#0f172a')
+    .text('Patient: ', { continued: true });
   doc.font('Helvetica').text(`${patient.fullName} (${patient.patientNumber})`);
   doc.font('Helvetica-Bold').text('Doctor: ', { continued: true });
   doc.font('Helvetica').text(doctor?.displayName ?? '—');
@@ -81,7 +85,11 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
       doc.font('Helvetica-Bold').fontSize(10.5).fillColor('#17243a').text(lineTitle);
       const parts = [item.dose, item.frequency, item.duration, item.route].filter(Boolean);
       if (parts.length) {
-        doc.font('Helvetica').fontSize(9.5).fillColor('#334155').text(`   ${parts.join(' · ')}`);
+        doc
+          .font('Helvetica')
+          .fontSize(9.5)
+          .fillColor('#334155')
+          .text(`   ${parts.join(' · ')}`);
       }
       if (item.instructions) {
         doc
@@ -104,6 +112,9 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
   const range = doc.bufferedPageRange();
   for (let i = range.start; i < range.start + range.count; i += 1) {
     doc.switchToPage(i);
+    // Drawing below `height - margins.bottom` triggers PDFKit auto-pagination unless bottom margin is zeroed temporarily.
+    const savedBottom = doc.page.margins.bottom;
+    doc.page.margins.bottom = 0;
     doc
       .font('Helvetica')
       .fontSize(8.5)
@@ -114,6 +125,7 @@ export function renderPrescriptionPdf({ organization, branch, doctor, patient, p
         doc.page.height - 48,
         { align: 'center', width, lineBreak: false },
       );
+    doc.page.margins.bottom = savedBottom;
   }
 
   doc.end();

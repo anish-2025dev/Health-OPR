@@ -36,6 +36,16 @@ tags:
     description: Employee financial requests (Suntek-HRS)
   - name: payroll
     description: Payroll runs (Suntek-HRS)
+  - name: insurance
+    description: Patient TPA & insurance payers and claims (Suntek-OPR)
+  - name: billing
+    description: Patient billing summary, deposits and refunds (Suntek-OPR)
+  - name: nursing
+    description: Medication Administration Records (Suntek-OPR)
+  - name: clinical
+    description: Signed e-Prescription PDF rendering (Suntek-OPR)
+  - name: pharmacy
+    description: Pharmacy stock returns and draft bill adjustments (Suntek-OPR)
 
 paths:
   /health:
@@ -668,6 +678,537 @@ paths:
         '404': { $ref: '#/components/responses/Error' }
         '409': { $ref: '#/components/responses/Error' }
 
+  /insurance/payers:
+    get:
+      tags: [insurance]
+      operationId: listInsurancePayers
+      summary: List TPA and insurance payers
+      parameters:
+        - name: activeOnly
+          in: query
+          schema: { type: string, enum: ['true', 'false'] }
+      responses:
+        '200':
+          description: Payer list
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/InsurancePayer' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [insurance]
+      operationId: createInsurancePayer
+      summary: Create a TPA or insurance payer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 160 }
+                payerType: { type: string, enum: [tpa, insurer, government, corporate] }
+                code: { type: [string, 'null'] }
+                contactPhone: { type: [string, 'null'] }
+                contactEmail: { type: [string, 'null'], format: email }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsurancePayer' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /insurance/claims:
+    get:
+      tags: [insurance]
+      operationId: listInsuranceClaims
+      summary: List patient TPA and insurance claims with summary totals
+      parameters:
+        - name: stage
+          in: query
+          schema:
+            type: string
+            enum: [preauthorization, submitted, query_raised, approved, rejected, paid, open, all]
+        - name: branchId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: patientId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 100 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: Claims and KPI summary
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, summary]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/InsuranceClaim' } }
+                  summary:
+                    type: object
+                    required: [totalClaims, pendingClaims, pendingPaise, approvedPaise, paidPaise]
+                    properties:
+                      totalClaims: { type: integer }
+                      pendingClaims: { type: integer }
+                      pendingPaise: { $ref: '#/components/schemas/Paise' }
+                      approvedPaise: { $ref: '#/components/schemas/Paise' }
+                      paidPaise: { $ref: '#/components/schemas/Paise' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [insurance]
+      operationId: createInsuranceClaim
+      summary: Open a preauthorization or patient insurance claim (idempotent)
+      parameters:
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, insurerName, claimedAmount]
+              properties:
+                patientId: { $ref: '#/components/schemas/Uuid' }
+                branchId: { $ref: '#/components/schemas/Uuid' }
+                billId: { $ref: '#/components/schemas/NullableUuid' }
+                admissionId: { $ref: '#/components/schemas/NullableUuid' }
+                payerId: { $ref: '#/components/schemas/NullableUuid' }
+                insurerName: { type: string, minLength: 2, maxLength: 160 }
+                policyNumber: { type: [string, 'null'] }
+                claimedAmount: { $ref: '#/components/schemas/Rupees' }
+                notes: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Idempotent replay of existing claim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /insurance/claims/{id}:
+    get:
+      tags: [insurance]
+      operationId: getInsuranceClaim
+      summary: Get one insurance claim with immutable stage timeline
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: Claim details
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /insurance/claims/{id}/bill:
+    post:
+      tags: [insurance]
+      operationId: linkInsuranceClaimBill
+      summary: Link a finalized or partially paid bill to an open claim before settlement
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [billId]
+              properties:
+                billId: { $ref: '#/components/schemas/Uuid' }
+      responses:
+        '200':
+          description: Updated claim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /insurance/claims/{id}/stage:
+    post:
+      tags: [insurance]
+      operationId: updateInsuranceClaimStage
+      summary: Transition an insurance claim stage up to approved or rejected
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [stage]
+              properties:
+                stage:
+                  type: string
+                  enum: [preauthorization, submitted, query_raised, approved, rejected]
+                approvedAmount: { $ref: '#/components/schemas/Rupees' }
+                note: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Updated claim
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /insurance/claims/{id}/settle:
+    post:
+      tags: [insurance]
+      operationId: settleInsuranceClaim
+      summary: Mark an approved bill-linked claim paid and post an atomic insurance_tpa bill payment
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paidAmount: { $ref: '#/components/schemas/Rupees' }
+                reference: { type: [string, 'null'] }
+                note: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Settled claim with linked settlementPaymentId
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InsuranceClaim' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /billing/summary:
+    get:
+      tags: [billing]
+      operationId: getBillingSummary
+      summary: Get branch-scoped billing totals (paid, outstanding, drafts, refunded)
+      parameters:
+        - name: branchId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Billing summary totals
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BillingSummary' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /billing/deposits:
+    get:
+      tags: [billing]
+      operationId: listPatientDeposits
+      summary: List append-only patient deposit ledger entries
+      parameters:
+        - name: patientId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: branchId
+          in: query
+          schema: { type: string, format: uuid }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        '200':
+          description: Deposit ledger entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/PatientDeposit' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [billing]
+      operationId: recordPatientDeposit
+      summary: Record a patient advance deposit (idempotent; manual payment methods only)
+      parameters:
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [patientId, amount, method]
+              properties:
+                patientId: { $ref: '#/components/schemas/Uuid' }
+                branchId: { $ref: '#/components/schemas/Uuid' }
+                amount: { $ref: '#/components/schemas/Rupees' }
+                method: { type: string, enum: [cash, card, upi, bank_transfer, other] }
+                reference: { type: [string, 'null'] }
+                note: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Idempotent replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientDeposit' }
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PatientDeposit' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /billing/deposits/{patientId}/apply:
+    post:
+      tags: [billing]
+      operationId: applyPatientDeposit
+      summary: Apply available patient deposit balance to a finalized or partially paid bill
+      parameters:
+        - name: patientId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [billId, amount]
+              properties:
+                billId: { $ref: '#/components/schemas/Uuid' }
+                amount: { $ref: '#/components/schemas/Rupees' }
+                note: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Idempotent replay with updated bill
+          content:
+            application/json:
+              schema: { type: object }
+        '201':
+          description: Applied with updated bill
+          content:
+            application/json:
+              schema: { type: object }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /billing/bills/{id}/refunds:
+    post:
+      tags: [billing]
+      operationId: recordBillRefund
+      summary: Record an append-only refund against a finalized or paid bill
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method, reason]
+              properties:
+                amount: { $ref: '#/components/schemas/Rupees' }
+                method:
+                  type: string
+                  enum: [cash, card, upi, bank_transfer, insurance_tpa, other]
+                reason: { type: string, minLength: 3, maxLength: 500 }
+                reference: { type: [string, 'null'] }
+      responses:
+        '200':
+          description: Idempotent replay
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refund, bill]
+                properties:
+                  refund: { $ref: '#/components/schemas/BillRefund' }
+                  bill: { type: object }
+        '201':
+          description: Refund recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [refund, bill]
+                properties:
+                  refund: { $ref: '#/components/schemas/BillRefund' }
+                  bill: { type: object }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /nursing/admissions/{id}/mar:
+    get:
+      tags: [nursing]
+      operationId: listAdmissionMar
+      summary: List append-only Medication Administration Record entries for an admission stay
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 500 }
+      responses:
+        '200':
+          description: MAR entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/MarEntry' } }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    post:
+      tags: [nursing]
+      operationId: recordAdmissionMar
+      summary: Record a medication administration entry (validates stay, timestamp, dose, and signed prescription match)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [medicineName, status]
+              properties:
+                medicineName: { type: string, minLength: 2, maxLength: 160 }
+                doseGiven: { type: [string, 'null'], maxLength: 80 }
+                route: { type: [string, 'null'], maxLength: 40 }
+                status: { type: string, enum: [given, missed, held, refused] }
+                note: { type: [string, 'null'], maxLength: 500 }
+                prescriptionItemId: { $ref: '#/components/schemas/NullableUuid' }
+                administeredAt: { $ref: '#/components/schemas/Timestamp' }
+      responses:
+        '200':
+          description: Idempotent replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarEntry' }
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MarEntry' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /clinical/prescriptions/{id}/pdf:
+    get:
+      tags: [clinical]
+      operationId: getPrescriptionPdf
+      summary: Download a signed e-Prescription PDF (excludes private clinical note text)
+      parameters:
+        - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: PDF document
+          content:
+            application/pdf:
+              schema: { type: string, format: binary }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /pharmacy/returns:
+    post:
+      tags: [pharmacy]
+      operationId: returnPharmacyStock
+      summary: Return dispensed units to their original batch and adjust a draft bill or flag credit_pending
+      parameters:
+        - $ref: '#/components/parameters/RequiredIdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dispenseId, batchId, quantity, reason]
+              properties:
+                dispenseId: { $ref: '#/components/schemas/Uuid' }
+                batchId: { $ref: '#/components/schemas/Uuid' }
+                quantity: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 3, maxLength: 300 }
+      responses:
+        '200':
+          description: Idempotent replay
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PharmacyReturn' }
+        '201':
+          description: Return recorded
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PharmacyReturn' }
+        '400': { $ref: '#/components/responses/Error' }
+        '401': { $ref: '#/components/responses/Error' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error' }
+
 components:
   securitySchemes:
     bearer:
@@ -685,6 +1226,11 @@ components:
     IdempotencyKey:
       name: Idempotency-Key
       in: header
+      schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$' }
+    RequiredIdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
       schema: { type: string, pattern: '^[A-Za-z0-9_-]{8,100}$' }
     Csrf:
       name: X-Requested-With
@@ -1079,4 +1625,140 @@ components:
             gross: { $ref: '#/components/schemas/Rupees' }
             deductions: { $ref: '#/components/schemas/Rupees' }
             net: { $ref: '#/components/schemas/Rupees' }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+
+    InsurancePayer:
+      type: object
+      required: [id, name, payerType, active, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        name: { type: string }
+        payerType: { type: string, enum: [tpa, insurer, government, corporate] }
+        code: { type: [string, 'null'] }
+        contactPhone: { type: [string, 'null'] }
+        contactEmail: { type: [string, 'null'] }
+        active: { type: boolean }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+
+    InsuranceClaim:
+      type: object
+      required:
+        [
+          id,
+          claimNumber,
+          stage,
+          patient,
+          branch,
+          insurerName,
+          claimedAmount,
+          approvedAmount,
+          paidAmount,
+          createdAt,
+        ]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        claimNumber: { type: string }
+        stage:
+          type: string
+          enum: [preauthorization, submitted, query_raised, approved, rejected, paid]
+        patient: { type: object }
+        branch: { type: object }
+        bill: { type: [object, 'null'] }
+        admissionId: { $ref: '#/components/schemas/NullableUuid' }
+        payerId: { $ref: '#/components/schemas/NullableUuid' }
+        insurerName: { type: string }
+        policyNumber: { type: [string, 'null'] }
+        claimedAmount: { $ref: '#/components/schemas/Rupees' }
+        approvedAmount: { $ref: '#/components/schemas/Rupees' }
+        paidAmount: { $ref: '#/components/schemas/Rupees' }
+        settlementPaymentId: { $ref: '#/components/schemas/NullableUuid' }
+        notes: { type: [string, 'null'] }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+        updatedAt: { $ref: '#/components/schemas/Timestamp' }
+
+    BillingSummary:
+      type: object
+      required: [paidPaise, outstandingPaise, outstandingBills, draftBills, refundedPaise]
+      properties:
+        paidPaise: { $ref: '#/components/schemas/Paise' }
+        outstandingPaise: { $ref: '#/components/schemas/Paise' }
+        outstandingBills: { type: integer }
+        draftBills: { type: integer }
+        refundedPaise: { $ref: '#/components/schemas/Paise' }
+
+    PatientDeposit:
+      type: object
+      required: [id, entryType, amount, method, patient, branch, recordedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        entryType: { type: string, enum: [deposit, apply, refund] }
+        amount: { $ref: '#/components/schemas/Rupees' }
+        method: { type: string }
+        reference: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        patient: { type: object }
+        branch: { type: object }
+        bill: { type: [object, 'null'] }
+        recordedAt: { $ref: '#/components/schemas/Timestamp' }
+
+    BillRefund:
+      type: object
+      required: [id, amount, method, reason, refundedAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        amount: { $ref: '#/components/schemas/Rupees' }
+        method: { type: string }
+        reason: { type: string }
+        reference: { type: [string, 'null'] }
+        refundedAt: { $ref: '#/components/schemas/Timestamp' }
+
+    MarEntry:
+      type: object
+      required: [id, admissionId, medicineName, status, administeredAt, createdAt]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        admissionId: { $ref: '#/components/schemas/Uuid' }
+        prescriptionItemId: { $ref: '#/components/schemas/NullableUuid' }
+        medicineName: { type: string }
+        doseGiven: { type: [string, 'null'] }
+        route: { type: [string, 'null'] }
+        status: { type: string, enum: [given, missed, held, refused] }
+        note: { type: [string, 'null'] }
+        administeredAt: { $ref: '#/components/schemas/Timestamp' }
+        nurseName: { type: [string, 'null'] }
+        createdAt: { $ref: '#/components/schemas/Timestamp' }
+
+    PharmacyReturn:
+      type: object
+      required:
+        [
+          id,
+          itemId,
+          batchId,
+          movementType,
+          qtyChange,
+          qtyAfter,
+          reason,
+          dispenseId,
+          billingAction,
+          expiredBatchWarning,
+          createdAt,
+        ]
+      properties:
+        id: { $ref: '#/components/schemas/Uuid' }
+        itemId: { $ref: '#/components/schemas/Uuid' }
+        batchId: { $ref: '#/components/schemas/Uuid' }
+        movementType: { const: return }
+        qtyChange: { type: integer }
+        qtyAfter: { type: integer }
+        reason: { type: string }
+        dispenseId: { $ref: '#/components/schemas/Uuid' }
+        patientId: { $ref: '#/components/schemas/NullableUuid' }
+        billingAction:
+          type: string
+          enum: [draft_adjusted, credit_pending, bill_cancelled, no_charge_line]
+        billId: { $ref: '#/components/schemas/NullableUuid' }
+        billStatus: { type: [string, 'null'] }
+        adjustmentLineId: { $ref: '#/components/schemas/NullableUuid' }
+        expiredBatchWarning: { type: boolean }
         createdAt: { $ref: '#/components/schemas/Timestamp' }

@@ -23,8 +23,11 @@ function useInsuranceAccess() {
   const auth = useAuth();
   const writable = productInfo(auth, 'SUNTEK_OPS')?.writable !== false;
   return {
+    branchIds: auth.me?.branchIds ?? null,
     canManage: auth.can('insurance.manage') && writable,
     canSettle: auth.can('insurance.settle') && writable,
+    canReadBranches: auth.can('branches.read'),
+    canReadBilling: auth.can('billing.read'),
   };
 }
 
@@ -125,7 +128,10 @@ export function InsurancePage() {
               {claims.data.data.map((c) => (
                 <tr key={c.id}>
                   <td className="py-2 pr-3 font-medium">
-                    <Link className="text-brand-700 hover:underline" to={`/insurance/claims/${c.id}`}>
+                    <Link
+                      className="text-brand-700 hover:underline"
+                      to={`/insurance/claims/${c.id}`}
+                    >
                       {c.claimNumber}
                     </Link>
                   </td>
@@ -157,38 +163,71 @@ export function InsurancePage() {
   );
 }
 
+const isClaimableBill = (b) => b.status === 'finalized' || b.status === 'partially_paid';
+
 function NewClaimForm({ onClose }) {
   const qc = useQueryClient();
+  const { branchIds, canReadBranches, canReadBilling } = useInsuranceAccess();
   const [term, setTerm] = useState('');
   const [patientId, setPatientId] = useState('');
+  const [branchId, setBranchId] = useState('');
+  const [billId, setBillId] = useState('');
   const [insurerName, setInsurerName] = useState('');
   const [policyNumber, setPolicyNumber] = useState('');
   const [claimedAmount, setClaimedAmount] = useState('');
   const [notes, setNotes] = useState('');
   const [key] = useState(newRequestKey);
 
+  const branches = useQuery({
+    queryKey: ['insurance', 'branches'],
+    queryFn: () => insuranceApi.branches(),
+    enabled: canReadBranches,
+  });
+  const branchOptions = (branches.data?.data ?? []).filter(
+    (b) => branchIds === null || branchIds.includes(b.id),
+  );
+  const selectedBranchId =
+    branchId ||
+    (branchOptions.length === 1
+      ? branchOptions[0].id
+      : branchIds?.length === 1
+        ? branchIds[0]
+        : '');
+
   const patients = useQuery({
     queryKey: ['insurance', 'patients', term],
     queryFn: () => insuranceApi.searchPatients(term.trim()),
     enabled: term.trim().length >= 2,
   });
+  const bills = useQuery({
+    queryKey: ['insurance', 'bills', patientId, selectedBranchId],
+    queryFn: () => insuranceApi.eligibleBills(patientId, selectedBranchId || undefined),
+    enabled: Boolean(patientId && canReadBilling),
+  });
+  const eligibleBills = (bills.data?.data ?? []).filter(isClaimableBill);
+  const selectedBill = eligibleBills.find((b) => b.id === billId) ?? null;
+
   const save = useMutation({
-    mutationFn: () =>
-      insuranceApi.createClaim(
-        {
-          patientId,
-          insurerName: insurerName.trim(),
-          policyNumber: policyNumber.trim() || null,
-          claimedAmount: claimedAmount.trim(),
-          notes: notes.trim() || null,
-        },
-        key,
-      ),
+    mutationFn: () => {
+      const resolvedBranch = selectedBill?.branch?.id ?? (selectedBranchId || undefined);
+      const body = {
+        patientId,
+        billId: billId || null,
+        insurerName: insurerName.trim(),
+        policyNumber: policyNumber.trim() || null,
+        claimedAmount: claimedAmount.trim(),
+        notes: notes.trim() || null,
+      };
+      if (resolvedBranch) body.branchId = resolvedBranch;
+      return insuranceApi.createClaim(body, key);
+    },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['insurance'] });
       onClose();
     },
   });
+
+  const needsBranchChoice = branchOptions.length > 1 && !selectedBranchId && !selectedBill;
 
   return (
     <Card title="New insurance claim">
@@ -213,7 +252,10 @@ function NewClaimForm({ onClose }) {
             id="ins-patient"
             required
             value={patientId}
-            onChange={(e) => setPatientId(e.target.value)}
+            onChange={(e) => {
+              setPatientId(e.target.value);
+              setBillId('');
+            }}
           >
             <option value="">Choose patient</option>
             {(patients.data?.data ?? []).map((p) => (
@@ -223,6 +265,52 @@ function NewClaimForm({ onClose }) {
             ))}
           </Select>
         </Field>
+        {branchOptions.length > 1 && (
+          <Field label="Branch" htmlFor="ins-branch">
+            <Select
+              id="ins-branch"
+              required={!selectedBill}
+              value={selectedBranchId}
+              onChange={(e) => {
+                setBranchId(e.target.value);
+                setBillId('');
+              }}
+            >
+              <option value="">Choose branch</option>
+              {branchOptions.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {canReadBilling && (
+          <Field
+            label="Eligible bill (optional for preauth)"
+            htmlFor="ins-bill"
+            hint="A finalized or partially paid bill must be linked before marking the claim paid."
+          >
+            <Select
+              id="ins-bill"
+              value={billId}
+              disabled={!patientId}
+              onChange={(e) => {
+                const nextBillId = e.target.value;
+                setBillId(nextBillId);
+                const match = eligibleBills.find((b) => b.id === nextBillId);
+                if (match?.branch?.id) setBranchId(match.branch.id);
+              }}
+            >
+              <option value="">Link later (preauthorization)</option>
+              {eligibleBills.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.billNumber} · Balance {inrRupees(b.balanceAmount)} ({b.branch.name})
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
         <Field label="Insurance / TPA name" htmlFor="ins-name">
           <Input
             id="ins-name"
@@ -252,7 +340,7 @@ function NewClaimForm({ onClose }) {
           <Input id="ins-notes" value={notes} onChange={(e) => setNotes(e.target.value)} />
         </Field>
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" disabled={save.isPending || !patientId}>
+          <Button type="submit" disabled={save.isPending || !patientId || needsBranchChoice}>
             Create claim
           </Button>
           <Button type="button" variant="secondary" onClick={onClose}>
@@ -260,6 +348,72 @@ function NewClaimForm({ onClose }) {
           </Button>
         </div>
       </form>
+    </Card>
+  );
+}
+
+function LinkBillCard({ claim }) {
+  const qc = useQueryClient();
+  const { canReadBilling } = useInsuranceAccess();
+  const [billId, setBillId] = useState('');
+  const bills = useQuery({
+    queryKey: ['insurance', 'bills', claim.patient.id, claim.branch.id],
+    queryFn: () => insuranceApi.eligibleBills(claim.patient.id, claim.branch.id),
+    enabled: canReadBilling,
+  });
+  const eligible = (bills.data?.data ?? []).filter(
+    (b) => isClaimableBill(b) && b.branch.id === claim.branch.id,
+  );
+  const link = useMutation({
+    mutationFn: () => insuranceApi.linkBill(claim.id, billId),
+    onSuccess: () => {
+      setBillId('');
+      qc.invalidateQueries({ queryKey: ['insurance'] });
+    },
+  });
+
+  return (
+    <Card title="Link eligible bill">
+      <p className="mb-3 text-sm text-ink-600">
+        A finalized or partially paid bill in {claim.branch.name} must be linked before this claim
+        can be marked paid.
+      </p>
+      {!canReadBilling ? (
+        <Alert tone="amber">Bill lookup requires billing access.</Alert>
+      ) : (
+        <form
+          className="space-y-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            link.mutate();
+          }}
+        >
+          <ErrorMessage error={link.error || bills.error} />
+          <Field label="Eligible bill" htmlFor="ins-link-bill">
+            <Select
+              id="ins-link-bill"
+              required
+              value={billId}
+              onChange={(e) => setBillId(e.target.value)}
+            >
+              <option value="">Choose finalized or partially paid bill</option>
+              {eligible.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.billNumber} · Balance {inrRupees(b.balanceAmount)}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          {!bills.isPending && eligible.length === 0 && (
+            <p className="text-xs text-ink-500">
+              No finalized or partially paid bills found for this patient in {claim.branch.name}.
+            </p>
+          )}
+          <Button type="submit" disabled={link.isPending || !billId}>
+            Link bill
+          </Button>
+        </form>
+      )}
     </Card>
   );
 }
@@ -299,13 +453,18 @@ export function ClaimDetailPage() {
       setReference('');
       setKey(newRequestKey());
       qc.invalidateQueries({ queryKey: ['insurance'] });
+      qc.invalidateQueries({ queryKey: ['billing'] });
     },
   });
 
   if (claim.isPending) return <Spinner />;
   if (claim.error) return <ErrorMessage error={claim.error} />;
   const c = claim.data;
-  const nextStages = (NEXT_STAGES[c.stage] ?? []).filter((s) => s !== 'paid' || canSettle);
+  const nextStages = (NEXT_STAGES[c.stage] ?? []).filter((s) =>
+    s === 'paid' ? canSettle : canManage,
+  );
+  const canLinkBill = !c.bill && canManage && c.stage !== 'paid' && c.stage !== 'rejected';
+  const settleBlocked = stage === 'paid' && !c.bill;
 
   return (
     <>
@@ -326,6 +485,10 @@ export function ClaimDetailPage() {
               <dd>
                 <StageBadge stage={c.stage} />
               </dd>
+            </div>
+            <div className="flex justify-between">
+              <dt>Branch</dt>
+              <dd>{c.branch.name}</dd>
             </div>
             <div className="flex justify-between">
               <dt>Claimed</dt>
@@ -360,9 +523,17 @@ export function ClaimDetailPage() {
             )}
           </dl>
         </Card>
-        {canManage && nextStages.length > 0 && (
+        {canLinkBill && <LinkBillCard claim={c} />}
+        {nextStages.length > 0 && (
           <Card title="Update stage">
             <ErrorMessage error={update.error} />
+            {settleBlocked && (
+              <div className="mb-3">
+                <Alert tone="amber">
+                  Link a finalized or partially paid bill before marking this claim paid.
+                </Alert>
+              </div>
+            )}
             <form
               className="space-y-3"
               onSubmit={(e) => {
@@ -421,7 +592,7 @@ export function ClaimDetailPage() {
                   onChange={(e) => setNote(e.target.value)}
                 />
               </Field>
-              <Button type="submit" disabled={update.isPending || !stage}>
+              <Button type="submit" disabled={update.isPending || !stage || settleBlocked}>
                 Save update
               </Button>
             </form>

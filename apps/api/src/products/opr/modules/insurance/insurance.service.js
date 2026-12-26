@@ -5,7 +5,12 @@ import { fromPaise, toPaise } from '../../../../core/money.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
 import { recordPaymentInTransaction } from '../billing/index.js';
 import * as repo from './insurance.repository.js';
-import { formatClaimNumber, sameClaimRequest, stageChangeRefusal } from './insurance.rules.js';
+import {
+  TERMINAL_STAGES,
+  formatClaimNumber,
+  sameClaimRequest,
+  stageChangeRefusal,
+} from './insurance.rules.js';
 
 const inBranchScope = (auth, branchId) =>
   auth.branchIds === null || auth.branchIds.includes(branchId);
@@ -19,13 +24,14 @@ const REFUSAL_MESSAGES = {
   REJECTION_REASON_REQUIRED: 'Add a reason (at least 3 characters) for rejecting the claim',
   APPROVED_AMOUNT_INVALID: 'Approved amount must be greater than zero',
   APPROVED_EXCEEDS_CLAIMED: 'Approved amount cannot exceed the claimed amount',
+  CLAIM_BILL_REQUIRED: 'Link a finalized or partially paid bill before marking the claim paid',
+  BILL_ALREADY_LINKED: 'This claim is already linked to another bill',
   CLAIM_NOT_APPROVED: 'Approve the claim before marking it paid',
   PAID_AMOUNT_INVALID: 'Paid amount must be greater than zero',
   PAID_EXCEEDS_APPROVED: 'Paid amount cannot exceed the approved amount',
 };
 const refused = (code) => conflict(code, REFUSAL_MESSAGES[code]);
-const derivedKey = (prefix, key) =>
-  `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
+const derivedKey = (prefix, key) => `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
 
 const presentPayer = (p) => ({
   id: p.id,
@@ -323,6 +329,51 @@ export async function updateClaimStage(db, auth, audit, id, body) {
   });
 }
 
+export async function linkClaimBill(db, auth, audit, id, body) {
+  const org = auth.organizationId;
+  return withTenant(db, org, async (trx) => {
+    const claim = await repo.findClaim(trx, org, id, { lock: true });
+    if (!claim || !inBranchScope(auth, claim.branch_id)) throw notFound('Claim not found');
+    if (TERMINAL_STAGES.includes(claim.stage)) throw refused('CLAIM_CLOSED');
+    if (claim.bill_id === body.billId) return claimDetail(trx, org, claim.id);
+    if (claim.bill_id) throw refused('BILL_ALREADY_LINKED');
+
+    const bill = await repo.findBill(trx, org, body.billId);
+    if (!bill || bill.patient_id !== claim.patient_id) throw notFound('Bill not found for patient');
+    if (bill.branch_id !== claim.branch_id) {
+      throw new AppError(400, 'VALIDATION_ERROR', 'Bill belongs to a different branch');
+    }
+    if (bill.status !== 'finalized' && bill.status !== 'partially_paid') {
+      throw conflict(
+        'BILL_NOT_CLAIMABLE',
+        'Only a finalized or partially paid bill can be linked to a claim',
+      );
+    }
+
+    await repo.updateClaim(trx, org, claim.id, {
+      bill_id: bill.id,
+      updated_by_user_id: auth.userId,
+    });
+    await repo.insertEvent(trx, {
+      organization_id: org,
+      claim_id: claim.id,
+      from_stage: claim.stage,
+      to_stage: claim.stage,
+      amount: null,
+      note: `Linked bill ${bill.bill_number}`,
+      actor_user_id: auth.userId,
+    });
+    await recordAudit(trx, {
+      ...audit,
+      action: 'insurance.claim_bill_linked',
+      entityType: 'insurance_claim',
+      entityId: claim.id,
+      metadata: { claimNumber: claim.claim_number, billId: bill.id, billNumber: bill.bill_number },
+    });
+    return claimDetail(trx, org, claim.id);
+  });
+}
+
 export async function settleClaim(db, auth, audit, id, body, key) {
   const org = auth.organizationId;
   return withTenant(db, org, async (trx) => {
@@ -352,24 +403,22 @@ export async function settleClaim(db, auth, audit, id, body, key) {
     if (refusal) throw refused(refusal);
 
     const nextPaid = fromPaise(paidPaise ?? toPaise(claim.approved_amount));
+    const settlement = await recordPaymentInTransaction(trx, {
+      auth,
+      audit,
+      billId: claim.bill_id,
+      amount: nextPaid,
+      method: 'insurance_tpa',
+      reference: body.reference ?? claim.claim_number,
+      idempotencyKey: derivedKey('tpa', key),
+    });
     const patch = {
       stage: 'paid',
       paid_amount: nextPaid,
       settlement_idempotency_key: key,
+      settlement_payment_id: settlement.payment.id,
       updated_by_user_id: auth.userId,
     };
-    if (claim.bill_id) {
-      const settlement = await recordPaymentInTransaction(trx, {
-        auth,
-        audit,
-        billId: claim.bill_id,
-        amount: nextPaid,
-        method: 'insurance_tpa',
-        reference: body.reference ?? claim.claim_number,
-        idempotencyKey: derivedKey('tpa', key),
-      });
-      patch.settlement_payment_id = settlement.payment.id;
-    }
 
     try {
       await repo.updateClaim(trx, org, claim.id, patch);

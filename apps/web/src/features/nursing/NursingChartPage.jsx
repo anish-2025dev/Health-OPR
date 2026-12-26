@@ -114,6 +114,7 @@ function MarCard({ admissionId, canRecord }) {
   const [route, setRoute] = useState('');
   const [status, setStatus] = useState('given');
   const [note, setNote] = useState('');
+  const [administeredAt, setAdministeredAt] = useState('');
   const [key, setKey] = useState(newRequestKey);
   const mar = useQuery({
     queryKey: ['nursing', 'mar', admissionId],
@@ -130,6 +131,7 @@ function MarCard({ admissionId, canRecord }) {
           route: route.trim() || null,
           status,
           note: note.trim() || null,
+          ...(administeredAt ? { administeredAt: new Date(administeredAt).toISOString() } : {}),
         },
         key,
       ),
@@ -139,6 +141,7 @@ function MarCard({ admissionId, canRecord }) {
       setRoute('');
       setStatus('given');
       setNote('');
+      setAdministeredAt('');
       setKey(newRequestKey());
       refresh();
     },
@@ -163,9 +166,10 @@ function MarCard({ admissionId, canRecord }) {
               onChange={(e) => setMedicineName(e.target.value)}
             />
           </Field>
-          <Field label="Dose" htmlFor="mar-dose">
+          <Field label={status === 'given' ? 'Dose *' : 'Dose (optional)'} htmlFor="mar-dose">
             <Input
               id="mar-dose"
+              required={status === 'given'}
               placeholder="e.g. 500 mg"
               value={doseGiven}
               onChange={(e) => setDoseGiven(e.target.value)}
@@ -196,11 +200,22 @@ function MarCard({ admissionId, canRecord }) {
               onChange={(e) => setNote(e.target.value)}
             />
           </Field>
-          <div className="sm:col-span-5">
-            <ErrorMessage error={save.error} />
+          <div className="flex flex-wrap items-end gap-3 sm:col-span-5">
+            <Field label="Time given (optional)" htmlFor="mar-time">
+              <Input
+                id="mar-time"
+                type="datetime-local"
+                className="w-60"
+                value={administeredAt}
+                onChange={(e) => setAdministeredAt(e.target.value)}
+              />
+            </Field>
             <Button type="submit" disabled={save.isPending}>
               Record dose
             </Button>
+          </div>
+          <div className="sm:col-span-5">
+            <ErrorMessage error={save.error} />
           </div>
         </form>
       )}
@@ -226,7 +241,9 @@ function MarCard({ admissionId, canRecord }) {
               <tr key={m.id}>
                 <td className="py-2 pr-3">{formatDateTime(m.administeredAt)}</td>
                 <td className="py-2 pr-3 font-medium">{m.medicineName}</td>
-                <td className="py-2 pr-3">{[m.doseGiven, m.route].filter(Boolean).join(' · ') || '—'}</td>
+                <td className="py-2 pr-3">
+                  {[m.doseGiven, m.route].filter(Boolean).join(' · ') || '—'}
+                </td>
                 <td className="py-2 pr-3">
                   <Badge tone={MAR_TONE[m.status]}>{m.status}</Badge>
                 </td>

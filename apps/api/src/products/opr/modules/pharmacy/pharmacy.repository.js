@@ -240,17 +240,41 @@ export function listDispenses(trx, org, { patientId, itemId, branchId, limit }, 
   return scoped(query, 'd.branch_id', branchIds);
 }
 
-/** The batches a dispense took from (its ledger rows). */
+/** The batches a dispense took from and any later returns (its ledger rows). */
 export const listDispenseBatches = (trx, org, dispenseIds) =>
   trx('inventory_movements as m')
     .join('inventory_batches as b', on('b', 'batch_id', 'm'))
     .where('m.organization_id', org)
     .whereIn('m.dispense_id', dispenseIds)
-    .select('m.dispense_id', 'm.batch_id', 'm.qty_change', 'b.batch_no', 'b.expiry_date')
+    .select(
+      'm.dispense_id',
+      'm.batch_id',
+      'm.movement_type',
+      'm.qty_change',
+      'b.batch_no',
+      'b.expiry_date',
+    )
     .orderBy([{ column: 'b.expiry_date' }, { column: 'm.id' }]);
 
 export const findDispense = (trx, org, id) =>
   trx('pharmacy_dispenses').where({ organization_id: org, id }).first();
+
+export function findDispenseBill(trx, org, billId, { lock = false } = {}) {
+  const q = trx('patient_bills')
+    .where({ organization_id: org, id: billId })
+    .first('id', 'status', 'bill_number');
+  if (lock) q.forUpdate();
+  return q;
+}
+
+export const findBillLine = (trx, org, lineId) =>
+  trx('bill_line_items').where({ organization_id: org, id: lineId }).first('id');
+
+export const findBillLineBySource = (trx, org, sourceRef) =>
+  trx('bill_line_items').where({ organization_id: org, source_ref: sourceRef }).first('id');
+
+export const findItemSummary = (trx, org, id) =>
+  trx('inventory_items').where({ organization_id: org, id }).first('name', 'strength');
 
 export const findBatchForUpdate = (trx, org, id) =>
   trx('inventory_batches').where({ organization_id: org, id }).forUpdate().first();
@@ -259,8 +283,12 @@ export async function dispenseBatchReturnTotals(trx, org, dispenseId, batchId) {
   const row = await trx('inventory_movements')
     .where({ organization_id: org, dispense_id: dispenseId, batch_id: batchId })
     .first(
-      trx.raw("coalesce(-sum(qty_change) FILTER (WHERE movement_type = 'dispense'), 0)::int AS dispensed_qty"),
-      trx.raw("coalesce(sum(qty_change) FILTER (WHERE movement_type = 'return'), 0)::int AS returned_qty"),
+      trx.raw(
+        "coalesce(-sum(qty_change) FILTER (WHERE movement_type = 'dispense'), 0)::int AS dispensed_qty",
+      ),
+      trx.raw(
+        "coalesce(sum(qty_change) FILTER (WHERE movement_type = 'return'), 0)::int AS returned_qty",
+      ),
     );
   return {
     dispensedQty: Number(row?.dispensed_qty ?? 0),

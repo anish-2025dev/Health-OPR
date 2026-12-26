@@ -18,8 +18,7 @@ const NEW_TABLES = [
   'insurance_claims',
   'insurance_claim_events',
 ];
-const STAGES =
-  "('preauthorization', 'submitted', 'query_raised', 'approved', 'rejected', 'paid')";
+const STAGES = "('preauthorization', 'submitted', 'query_raised', 'approved', 'rejected', 'paid')";
 const PAYER_TYPES = "('tpa', 'insurer', 'government', 'corporate')";
 
 export async function up(knex) {

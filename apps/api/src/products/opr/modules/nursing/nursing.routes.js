@@ -79,7 +79,14 @@ export function nursingRouter({ db }) {
     const id = idParam(req, 'Admission');
     const body = validate(marBody, req.body);
     const key = idempotencyKey(req);
-    const { entry, replayed } = await service.recordMar(db, req.auth, auditContext(req), id, body, key);
+    const { entry, replayed } = await service.recordMar(
+      db,
+      req.auth,
+      auditContext(req),
+      id,
+      body,
+      key,
+    );
     res.status(replayed ? 200 : 201).json(entry);
   });
 

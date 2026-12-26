@@ -11,7 +11,7 @@ import {
 const baseClaim = (over = {}) => ({
   id: 'c1',
   patient_id: 'p1',
-  bill_id: null,
+  bill_id: 'b1',
   insurer_name: 'Star Health TPA',
   stage: 'preauthorization',
   claimed_amount: '50000.00',
@@ -78,6 +78,13 @@ describe('TPA & insurance claim rules', () => {
     ).toBe('PAID_EXCEEDS_APPROVED');
     expect(
       stageChangeRefusal({
+        claim: baseClaim({ stage: 'approved', approved_amount: '45000.00', bill_id: null }),
+        toStage: 'paid',
+        paidAmountPaise: 4500000n,
+      }),
+    ).toBe('CLAIM_BILL_REQUIRED');
+    expect(
+      stageChangeRefusal({
         claim: baseClaim({ stage: 'approved', approved_amount: '45000.00' }),
         toStage: 'paid',
         paidAmountPaise: 4500000n,
@@ -97,6 +104,7 @@ describe('TPA & insurance claim rules', () => {
   it('matches idempotent retries strictly on patient, branch, bill, admission, payer, policy, insurer, amount, and creator', () => {
     const existing = baseClaim({
       branch_id: 'b1',
+      bill_id: null,
       admission_id: null,
       payer_id: null,
       policy_number: 'POL-1',

@@ -19,7 +19,14 @@ import { formatDateTime, plural } from '@/lib/format';
 import { inrPaise, inrRupees, paiseToRupees, rupeesToPaise } from '@/lib/money';
 import { useShowMore } from '@/lib/use-show-more';
 import { ShowMoreButton } from '@/components/ShowMore';
-import { BILL_STATUS, CATEGORY, PAYMENT_METHOD, billingApi, newRequestKey } from './billing-api';
+import {
+  BILL_STATUS,
+  CATEGORY,
+  MANUAL_PAYMENT_METHOD,
+  PAYMENT_METHOD,
+  billingApi,
+  newRequestKey,
+} from './billing-api';
 
 /** What the signed-in person may do here. The API enforces every rule; this only hides actions. */
 function useBillingAccess() {
@@ -667,7 +674,7 @@ function PaymentForm({ bill }) {
         </Field>
         <Field label="Paid by" htmlFor="pay-method">
           <Select id="pay-method" value={method} onChange={(e) => setMethod(e.target.value)}>
-            {Object.entries(PAYMENT_METHOD).map(([v, l]) => (
+            {Object.entries(MANUAL_PAYMENT_METHOD).map(([v, l]) => (
               <option key={v} value={v}>
                 {l}
               </option>

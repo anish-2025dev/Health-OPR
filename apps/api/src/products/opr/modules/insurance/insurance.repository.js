@@ -92,9 +92,7 @@ export const findClaimByKey = (trx, org, key) =>
   trx('insurance_claims').where({ organization_id: org, idempotency_key: key }).first();
 
 export const findClaimBySettlementKey = (trx, org, key) =>
-  trx('insurance_claims')
-    .where({ organization_id: org, settlement_idempotency_key: key })
-    .first();
+  trx('insurance_claims').where({ organization_id: org, settlement_idempotency_key: key }).first();
 
 export async function insertClaim(trx, row) {
   const [claim] = await trx('insurance_claims').insert(row).returning('*');
@@ -149,9 +147,7 @@ export const findBranch = (trx, org, id) =>
 export const findBill = (trx, org, id) =>
   trx('patient_bills')
     .where({ organization_id: org, id })
-    .first('id', 'patient_id', 'branch_id', 'status');
+    .first('id', 'bill_number', 'patient_id', 'branch_id', 'status');
 
 export const findAdmission = (trx, org, id) =>
-  trx('ipd_admissions')
-    .where({ organization_id: org, id })
-    .first('id', 'patient_id', 'branch_id');
+  trx('ipd_admissions').where({ organization_id: org, id }).first('id', 'patient_id', 'branch_id');

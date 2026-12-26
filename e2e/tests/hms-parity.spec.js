@@ -9,7 +9,7 @@ test('owner sees patient journey flow, hospital settings, and in-app roadmap', a
 }) => {
   await staffLogin(page, E2E.owner);
   await page.goto(`${STAFF}/clinic`);
-  await expect(page.getByText('TPA & Claims')).toBeVisible();
+  await expect(page.getByText('Discharge')).toBeVisible();
   await a11y('clinic today journey');
 
   await page.goto(`${STAFF}/settings/hospital`);

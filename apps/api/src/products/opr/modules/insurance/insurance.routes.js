@@ -11,6 +11,7 @@ import {
   createClaimBody,
   createPayerBody,
   idempotencyKey,
+  linkClaimBillBody,
   listClaimsQuery,
   listPayersQuery,
   settleClaimBody,
@@ -57,6 +58,11 @@ export function insuranceRouter({ db }) {
   });
   router.get('/claims/:id', read, async (req, res) => {
     res.json(await service.getClaim(db, req.auth, idParam(req, 'id', 'Claim')));
+  });
+  router.post('/claims/:id/bill', manage, async (req, res) => {
+    const id = idParam(req, 'id', 'Claim');
+    const body = validate(linkClaimBillBody, req.body);
+    res.json(await service.linkClaimBill(db, req.auth, auditContext(req), id, body));
   });
   router.post('/claims/:id/stage', manage, async (req, res) => {
     const id = idParam(req, 'id', 'Claim');

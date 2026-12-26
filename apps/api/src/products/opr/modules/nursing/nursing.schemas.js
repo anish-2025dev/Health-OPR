@@ -86,6 +86,10 @@ export const marBody = z
     administeredAt: z.string().datetime({ offset: true }).optional(),
   })
   .strict()
+  .refine((b) => b.status !== 'given' || Boolean(b.doseGiven && b.doseGiven.trim().length >= 1), {
+    message: 'Enter the dose given when marking a dose as given',
+    path: ['doseGiven'],
+  })
   .refine((b) => b.status === 'given' || (b.note && b.note.length >= 3), {
     message: 'Enter a reason (at least 3 characters) when a dose is missed, held, or refused',
     path: ['note'],

@@ -214,7 +214,9 @@ describe('loans and advances switched off by the owner', () => {
     await user.click(await screen.findByRole('button', { name: 'New request' }));
     await waitFor(() =>
       expect(
-        screen.getByText('A shared link to a bill or letter. File upload is not available on this server yet.'),
+        screen.getByText(
+          'A shared link to a bill or letter. File upload is not available on this server yet.',
+        ),
       ).toBeInTheDocument(),
     );
     expect(screen.queryByLabelText('Bills or letters (optional)')).toBeNull();

@@ -40,12 +40,14 @@ const FEATURES = {
     'billing',
     'clinic',
     'clinical',
+    'insurance',
     'intelligence',
     'ipd',
     'lab',
     'nursing',
     'patients',
     'pharmacy',
+    'settings',
   ],
 };
 

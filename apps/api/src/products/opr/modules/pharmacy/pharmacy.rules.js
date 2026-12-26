@@ -103,3 +103,44 @@ export function returnQtyRefusal({ dispensedQty, alreadyReturnedQty, quantity })
   if (alreadyReturnedQty + quantity > dispensedQty) return 'RETURN_EXCEEDS_DISPENSED';
   return null;
 }
+
+/**
+ * Summarizes dispense and return inventory movements per batch so API callers see issued,
+ * returned, and net quantities separately instead of mixed signed rows.
+ */
+export function summarizeDispenseBatches(movements) {
+  const byBatch = new Map();
+  let totalIssued = 0;
+  let totalReturned = 0;
+  for (const m of movements) {
+    let entry = byBatch.get(m.batch_id);
+    if (!entry) {
+      entry = {
+        batchId: m.batch_id,
+        batchNo: m.batch_no,
+        expiryDate: m.expiry_date,
+        issuedQty: 0,
+        returnedQty: 0,
+        netQty: 0,
+        qty: 0,
+      };
+      byBatch.set(m.batch_id, entry);
+    }
+    if (m.movement_type === 'return') {
+      entry.returnedQty += m.qty_change;
+      totalReturned += m.qty_change;
+    } else {
+      const issued = -m.qty_change;
+      entry.issuedQty += issued;
+      totalIssued += issued;
+    }
+    entry.netQty = entry.issuedQty - entry.returnedQty;
+    entry.qty = entry.netQty;
+  }
+  return {
+    batches: [...byBatch.values()],
+    issuedQty: totalIssued,
+    returnedQty: totalReturned,
+    netQty: totalIssued - totalReturned,
+  };
+}

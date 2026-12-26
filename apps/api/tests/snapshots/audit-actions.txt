@@ -60,6 +60,7 @@ encounter.created
 encounter.updated
 holiday.created
 holiday.deleted
+insurance.claim_bill_linked
 insurance.claim_created
 insurance.claim_stage_changed
 insurance.payer_created

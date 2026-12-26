@@ -52,8 +52,7 @@ const MESSAGES = {
 };
 
 /** Derives a fixed-length (<=100 char) collision-safe internal idempotency key. */
-const derivedKey = (prefix, key) =>
-  `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
+const derivedKey = (prefix, key) => `${prefix}-${createHash('sha256').update(key).digest('hex')}`;
 const refused = (code) => conflict(code, MESSAGES[code]);
 
 // ------------------------------------------------------------------------------ presenters
@@ -753,7 +752,10 @@ export async function recordDeposit(db, auth, audit, body, key) {
       ) {
         throw keyReused();
       }
-      return { entry: presentDeposit(await repo.findDepositView(trx, org, existing.id)), replayed: true };
+      return {
+        entry: presentDeposit(await repo.findDepositView(trx, org, existing.id)),
+        replayed: true,
+      };
     }
     const patient = await repo.findPatient(trx, org, body.patientId);
     if (!patient) throw notFound('Patient not found');
@@ -795,7 +797,10 @@ export async function recordDeposit(db, auth, audit, body, key) {
       entityId: entry.id,
       metadata: { patientId: body.patientId, amount: entry.amount, method: entry.method },
     });
-    return { entry: presentDeposit(await repo.findDepositView(trx, org, entry.id)), replayed: false };
+    return {
+      entry: presentDeposit(await repo.findDepositView(trx, org, entry.id)),
+      replayed: false,
+    };
   });
 }
 

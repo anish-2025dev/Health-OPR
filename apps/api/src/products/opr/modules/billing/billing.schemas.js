@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import { AppError } from '../../../../core/errors.js';
-import { BILL_CATEGORIES, BILL_STATUSES, PAYMENT_METHODS } from './billing.rules.js';
+import {
+  BILL_CATEGORIES,
+  BILL_STATUSES,
+  MANUAL_PAYMENT_METHODS,
+  PAYMENT_METHODS,
+} from './billing.rules.js';
 
 const uuid = z.string().uuid();
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD');
@@ -49,7 +54,7 @@ export const cancelBody = z.object({ reason: z.string().trim().min(3).max(500) }
 export const paymentBody = z
   .object({
     amount: POSITIVE_MONEY,
-    method: z.enum(PAYMENT_METHODS),
+    method: z.enum(MANUAL_PAYMENT_METHODS),
     reference: z.string().trim().min(1).max(100).nullable().optional(),
   })
   .strict();
@@ -85,14 +90,12 @@ export const billingSummaryQuery = z.object({
   to: VALID_DATE.optional(),
 });
 
-const DEPOSIT_METHODS = PAYMENT_METHODS.filter((m) => m !== 'insurance_tpa');
-
 export const depositBody = z
   .object({
     patientId: uuid,
     branchId: uuid.optional(),
     amount: POSITIVE_MONEY,
-    method: z.enum(DEPOSIT_METHODS),
+    method: z.enum(MANUAL_PAYMENT_METHODS),
     reference: z.string().trim().min(1).max(100).nullable().optional(),
     note: z.string().trim().min(1).max(300).nullable().optional(),
   })

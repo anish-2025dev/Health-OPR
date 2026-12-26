@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fromPaise } from '../src/core/money.js';
+import { paymentBody } from '../src/products/opr/modules/billing/billing.schemas.js';
 import {
+  MANUAL_PAYMENT_METHODS,
   PAYMENT_METHODS,
   balancePaise,
   billTotals,
@@ -155,9 +157,15 @@ describe('bill state rules', () => {
 });
 
 describe('payment methods, deposits and refunds', () => {
-  it('supports bank_transfer and insurance_tpa payment modes', () => {
+  it('supports bank_transfer and insurance_tpa payment modes, reserving insurance_tpa for claim settlement', () => {
     expect(PAYMENT_METHODS).toContain('bank_transfer');
     expect(PAYMENT_METHODS).toContain('insurance_tpa');
+    expect(MANUAL_PAYMENT_METHODS).toContain('bank_transfer');
+    expect(MANUAL_PAYMENT_METHODS).not.toContain('insurance_tpa');
+    expect(paymentBody.safeParse({ amount: '100.00', method: 'insurance_tpa' }).success).toBe(
+      false,
+    );
+    expect(paymentBody.safeParse({ amount: '100.00', method: 'bank_transfer' }).success).toBe(true);
   });
 
   it('computes net deposit balance and guards deposit application', () => {

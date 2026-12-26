@@ -35,6 +35,10 @@ export const PAYMENT_METHODS = Object.freeze([
   'insurance_tpa',
   'other',
 ]);
+/** Methods allowed on manual payment receipts; `insurance_tpa` is reserved for linked claim settlement. */
+export const MANUAL_PAYMENT_METHODS = Object.freeze(
+  PAYMENT_METHODS.filter((m) => m !== 'insurance_tpa'),
+);
 export const DEPOSIT_ENTRY_TYPES = Object.freeze(['deposit', 'apply', 'refund']);
 export const TAX_RULE_STATUSES = Object.freeze(['draft', 'approved', 'retired']);
 

@@ -12,6 +12,9 @@ const qs = (params) =>
 export const insuranceApi = {
   payers: () => apiFetch('/insurance/payers'),
   createPayer: (body) => apiFetch('/insurance/payers', { method: 'POST', body }),
+  branches: () => apiFetch('/branches'),
+  eligibleBills: (patientId, branchId) =>
+    apiFetch(`/billing/bills?${qs({ patientId, branchId, status: 'open' })}`),
   claims: ({ stage, q }) => apiFetch(`/insurance/claims?${qs({ stage, q })}`),
   claim: (id) => apiFetch(`/insurance/claims/${id}`),
   createClaim: (body, key) =>
@@ -19,6 +22,11 @@ export const insuranceApi = {
       method: 'POST',
       body,
       headers: { 'Idempotency-Key': key },
+    }),
+  linkBill: (id, billId) =>
+    apiFetch(`/insurance/claims/${id}/bill`, {
+      method: 'POST',
+      body: { billId },
     }),
   updateStage: (id, body) =>
     apiFetch(`/insurance/claims/${id}/stage`, {

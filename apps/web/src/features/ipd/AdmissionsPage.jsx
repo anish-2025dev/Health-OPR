@@ -43,9 +43,14 @@ export function AdmissionsPage() {
     queryKey: ['ipd', 'admissions', listStatus],
     queryFn: () => ipdApi.admissions(listStatus),
   });
+  const discharged = useQuery({
+    queryKey: ['ipd', 'admissions', 'discharged'],
+    queryFn: () => ipdApi.admissions('discharged'),
+  });
   const list = useShowMore(admissions.data?.data);
 
   const bedList = beds.data?.data ?? [];
+  const maintenanceCount = bedList.filter((b) => b.status === 'maintenance').length;
   const bed = bedList.find((b) => b.id === selectedBed) ?? null;
   const select = (id) => {
     setSelectedBed(id);
@@ -68,14 +73,19 @@ export function AdmissionsPage() {
       {beds.data && (
         <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
-            ['Total beds', bedList.length],
-            ['Occupied', bedList.filter((b) => b.status === 'occupied').length],
-            ['Available', bedList.filter((b) => b.status === 'available').length],
-            ['Maintenance', bedList.filter((b) => b.status === 'maintenance').length],
-          ].map(([label, n]) => (
+            [
+              'Total beds',
+              bedList.length,
+              maintenanceCount > 0 ? `${maintenanceCount} in maintenance` : null,
+            ],
+            ['Occupied', bedList.filter((b) => b.status === 'occupied').length, null],
+            ['Available', bedList.filter((b) => b.status === 'available').length, null],
+            ['Discharged', discharged.data?.data.length ?? 0, null],
+          ].map(([label, n, hint]) => (
             <div key={label} className="tile lift p-4">
               <p className="text-xs text-ink-500">{label}</p>
               <p className="text-2xl font-semibold text-ink-900">{n}</p>
+              {hint && <p className="text-xs text-ink-500">{hint}</p>}
             </div>
           ))}
         </div>

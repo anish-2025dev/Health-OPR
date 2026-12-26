@@ -69,6 +69,7 @@ export function stageChangeRefusal({
     if (approved > claimed) return 'APPROVED_EXCEEDS_CLAIMED';
   }
   if (toStage === 'paid') {
+    if (!claim.bill_id) return 'CLAIM_BILL_REQUIRED';
     if (existingApproved <= 0n) return 'CLAIM_NOT_APPROVED';
     const paid = paidAmountPaise ?? existingApproved;
     if (paid <= 0n) return 'PAID_AMOUNT_INVALID';

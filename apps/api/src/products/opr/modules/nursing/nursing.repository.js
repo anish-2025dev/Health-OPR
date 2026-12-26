@@ -204,4 +204,4 @@ export const findPrescriptionItem = (trx, org, id) =>
   trx('prescription_items as i')
     .join('prescriptions as rx', on('rx', 'prescription_id', 'i'))
     .where({ 'i.organization_id': org, 'i.id': id })
-    .first('i.id', 'i.patient_id', 'rx.status');
+    .first('i.id', 'i.patient_id', 'i.medicine_name', 'i.dose', 'i.route', 'rx.status');

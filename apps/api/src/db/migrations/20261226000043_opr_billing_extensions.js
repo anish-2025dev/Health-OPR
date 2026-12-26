@@ -98,14 +98,40 @@ export async function up(knex) {
   }
 }
 
+/**
+ * Backward-compatible application rollback: never deletes posted financial ledgers or narrows
+ * `bill_payments_method_check` while `bank_transfer` / `insurance_tpa` payments exist.
+ * Removing populated deposit/refund ledgers or historical payment methods requires a separate,
+ * reviewed data-retention and archive migration approved by finance and engineering.
+ */
 export async function down(knex) {
   await knex.raw(`
-    DROP TABLE IF EXISTS bill_refunds;
-    DROP TABLE IF EXISTS patient_deposits;
-    DROP FUNCTION IF EXISTS bill_refunds_append_only();
-    DROP FUNCTION IF EXISTS patient_deposits_append_only();
-    ALTER TABLE bill_payments DROP CONSTRAINT IF EXISTS bill_payments_method_check;
-    ALTER TABLE bill_payments
-      ADD CONSTRAINT bill_payments_method_check CHECK (method IN ${OLD_METHODS});
+    DO $$
+    BEGIN
+      IF EXISTS (SELECT 1 FROM bill_refunds) THEN
+        RAISE NOTICE 'Preserving bill_refunds because it contains posted refund rows';
+      ELSE
+        DROP TABLE IF EXISTS bill_refunds;
+        DROP FUNCTION IF EXISTS bill_refunds_append_only();
+      END IF;
+
+      IF EXISTS (SELECT 1 FROM patient_deposits) THEN
+        RAISE NOTICE 'Preserving patient_deposits because it contains posted deposit rows';
+      ELSE
+        DROP TABLE IF EXISTS patient_deposits;
+        DROP FUNCTION IF EXISTS patient_deposits_append_only();
+      END IF;
+
+      IF EXISTS (
+        SELECT 1 FROM bill_payments WHERE method IN ('bank_transfer', 'insurance_tpa')
+      ) THEN
+        RAISE NOTICE 'Preserving expanded bill_payments_method_check because bank_transfer/insurance_tpa rows exist';
+      ELSE
+        ALTER TABLE bill_payments DROP CONSTRAINT IF EXISTS bill_payments_method_check;
+        ALTER TABLE bill_payments
+          ADD CONSTRAINT bill_payments_method_check CHECK (method IN ${OLD_METHODS});
+      END IF;
+    END
+    $$;
   `);
 }

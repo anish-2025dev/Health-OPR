@@ -47,6 +47,6 @@ describe('Hospital settings and roadmap pages', () => {
     expect(screen.getByText('Core workflows')).toBeVisible();
     expect(screen.getByText('Hospital deployment & reviews')).toBeVisible();
     expect(screen.getByText('Extended platform')).toBeVisible();
-    expect(screen.getByText('TPA & Claims')).toBeVisible();
+    expect(screen.getByText('Discharge')).toBeVisible();
   });
 });

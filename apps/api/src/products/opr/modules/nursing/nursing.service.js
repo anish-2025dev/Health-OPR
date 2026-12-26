@@ -2,7 +2,7 @@ import { withTenant } from '../../../../core/db.js';
 import { AppError, conflict, notFound } from '../../../../core/errors.js';
 import { recordAudit } from '../../../../shared/audit/index.js';
 import * as repo from './nursing.repository.js';
-import { marEntryRefusal } from './mar.rules.js';
+import { administeredAtRefusal, marEntryRefusal, medicineNameMatches } from './mar.rules.js';
 import { FLUIDS, VITALS, flagsFor, sameObservationRequest, vitalByKey } from './nursing.rules.js';
 
 const inBranchScope = (auth, branchId) =>
@@ -380,9 +380,8 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
         !inBranchScope(auth, existing.branch_id) ||
         existing.admission_id !== admissionId ||
         existing.nurse_user_id !== auth.userId ||
-        existing.medicine_name !== body.medicineName ||
+        !medicineNameMatches(existing.medicine_name, body.medicineName) ||
         (existing.dose_given ?? null) !== (body.doseGiven ?? null) ||
-        (existing.route ?? null) !== (body.route ?? null) ||
         existing.status !== body.status ||
         (existing.note ?? null) !== (body.note ?? null) ||
         (existing.prescription_item_id ?? null) !== (body.prescriptionItemId ?? null)
@@ -397,12 +396,31 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
     }
     const refusal = marEntryRefusal({
       status: body.status,
+      doseGiven: body.doseGiven,
       note: body.note,
       admissionStatus: admission.status,
     });
     if (refusal === 'ADMISSION_NOT_ACTIVE') throw admissionEnded();
+    if (refusal === 'MAR_DOSE_REQUIRED') {
+      throw invalid('Enter the dose given when marking a dose as given');
+    }
     if (refusal) throw conflict(refusal, 'Invalid medication administration entry');
 
+    const timeRefusal = administeredAtRefusal({
+      administeredAt: body.administeredAt,
+      admittedAt: admission.admitted_at,
+      futureSlackMs: FUTURE_SLACK_MS,
+    });
+    if (timeRefusal === 'ADMINISTERED_IN_FUTURE') {
+      throw invalid('The administration time is in the future');
+    }
+    if (timeRefusal === 'ADMINISTERED_BEFORE_ADMISSION') {
+      throw invalid('The administration time is before the patient was admitted');
+    }
+    if (timeRefusal) throw invalid('The administration time is invalid');
+
+    let medicineName = body.medicineName;
+    let route = body.route ?? null;
     if (body.prescriptionItemId) {
       if (!auth.modules?.clinical) {
         throw conflict(
@@ -420,6 +438,14 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
           'Only signed prescription items can be recorded on MAR',
         );
       }
+      if (!medicineNameMatches(body.medicineName, rxItem.medicine_name)) {
+        throw conflict(
+          'PRESCRIPTION_ITEM_MISMATCH',
+          `Medicine name does not match the signed prescription item (${rxItem.medicine_name})`,
+        );
+      }
+      medicineName = rxItem.medicine_name;
+      route = route ?? rxItem.route ?? null;
     }
 
     let entry;
@@ -430,9 +456,9 @@ export async function recordMar(db, auth, audit, admissionId, body, key) {
         admission_id: admission.id,
         patient_id: admission.patient_id,
         prescription_item_id: body.prescriptionItemId ?? null,
-        medicine_name: body.medicineName,
+        medicine_name: medicineName,
         dose_given: body.doseGiven ?? null,
-        route: body.route ?? null,
+        route,
         status: body.status,
         note: body.note ?? null,
         administered_at: body.administeredAt ? new Date(body.administeredAt) : trx.fn.now(),

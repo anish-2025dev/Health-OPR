@@ -79,6 +79,11 @@ export const PAYMENT_METHOD = {
   other: 'Other',
 };
 
+/** Methods offered for manual counter receipts; TPA credits post only via claim settlement. */
+export const MANUAL_PAYMENT_METHOD = Object.fromEntries(
+  Object.entries(PAYMENT_METHOD).filter(([key]) => key !== 'insurance_tpa'),
+);
+
 export const TAX_RULE_STATUS = {
   draft: { label: 'Draft (not used yet)', tone: 'amber' },
   approved: { label: 'Approved', tone: 'green' },
